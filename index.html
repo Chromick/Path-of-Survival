@@ -193,6 +193,49 @@ input:focus,select:focus{outline:1px solid #c9a227}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-track{background:#0d0b14}
 ::-webkit-scrollbar-thumb{background:#6b5320;border-radius:5px}
 .group select{font-size:13.5px}
+
+/* ===== v0.5 identidade PoE: ícones, soquetes no item, HUD, opções ===== */
+.classicon{width:54px;height:54px;object-fit:cover;border:2px solid #8a743f;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.7);vertical-align:middle}
+.classicon-wrap{position:relative;display:inline-block}
+.asc-badge{position:absolute;right:-6px;bottom:-6px;background:linear-gradient(180deg,#6b3f1c,#3a220c);border:1px solid #c9a227;color:#f3d9a4;
+ font-size:10px;padding:1px 5px;border-radius:8px;letter-spacing:.05em}
+.sockgrid{display:inline-grid;grid-template-columns:repeat(2,25px);gap:9px 15px;justify-content:center;padding:4px}
+.sock{width:25px;height:25px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 38% 35%,rgba(255,255,255,.28),rgba(0,0,0,.85) 72%);box-shadow:inset 0 0 7px #000,0 2px 5px rgba(0,0,0,.7)}
+.sock .gemdot{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.65),0 0 7px rgba(255,255,255,.25)}
+.sock.link-r::after{content:'';position:absolute;right:-16px;top:50%;transform:translateY(-50%);width:15px;height:6px;
+ background:linear-gradient(180deg,#f3d27a,#8a6a2f);border-radius:3px;box-shadow:0 0 6px rgba(243,210,122,.6);z-index:1}
+.sock.link-l::before{content:'';position:absolute;left:-16px;top:50%;transform:translateY(-50%);width:15px;height:6px;
+ background:linear-gradient(180deg,#f3d27a,#8a6a2f);border-radius:3px;box-shadow:0 0 6px rgba(243,210,122,.6);z-index:1}
+.sock.link-d::after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);width:6px;height:10px;
+ background:linear-gradient(90deg,#8a6a2f,#f3d27a,#8a6a2f);border-radius:3px;z-index:1}
+.slot .sockgrid{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:2}
+.cell .minisock{position:absolute;left:2px;bottom:2px;display:flex;gap:2px}
+.cell .minisock i{width:8px;height:8px;border-radius:50%;border:2px solid;display:block;background:rgba(0,0,0,.7)}
+/* HUD estilo PoE */
+.orb{width:128px;height:128px;border:4px solid #8a743f;box-shadow:0 0 0 3px #241a08,0 0 34px rgba(0,0,0,.9),inset 0 0 26px #000}
+#lifeorb{left:14px;bottom:16px}#manaorb{right:14px;bottom:16px}
+#flasks{left:156px;bottom:18px;gap:4px}
+.flask{width:44px;height:66px;border:2px solid #8a743f;border-radius:6px 6px 14px 14px;background:linear-gradient(180deg,rgba(30,24,16,.9),rgba(8,6,10,.95))}
+#skillsbar{right:156px;bottom:18px;display:grid;grid-template-columns:repeat(3,54px);gap:4px}
+.skillslot{width:54px;height:54px;border:2px solid #8a743f;background:linear-gradient(180deg,#241c30,#0d0a16)}
+.classzone.sel{background:radial-gradient(ellipse at 50% 88%,rgba(255,232,175,.34),rgba(255,232,175,.08) 45%,transparent 68%)}
+.classzone.sel::before{content:attr(data-name);position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);
+ color:#f3d9a4;letter-spacing:.24em;font-size:14px;text-shadow:0 2px 6px #000;background:rgba(0,0,0,.55);padding:3px 12px;border:1px solid #8a743f}
+/* Opções estilo PoE */
+.optpanel{width:min(680px,96vw);margin:3vh auto;background:linear-gradient(180deg,rgba(24,19,14,.97),rgba(12,9,7,.98));
+ border:1px solid #8a743f;box-shadow:0 0 0 3px rgba(0,0,0,.6),0 20px 60px rgba(0,0,0,.85);text-align:left}
+.opttitle{text-align:center;padding:12px;color:#f3d9a4;letter-spacing:.34em;font-size:22px;border-bottom:1px solid #6b5320;
+ background:linear-gradient(180deg,#3d2c12,#1c1206)}
+.opttabs{display:flex;gap:4px;padding:10px 14px 0;flex-wrap:wrap}
+.opttab{cursor:pointer;background:#241a0e;border:1px solid #6b5320;border-bottom:0;color:#cbbd97;padding:7px 16px;font-family:inherit;font-size:14.5px}
+.opttab.sel{background:#4a3418;color:#ffe9bb}
+.optbody{padding:16px 22px;min-height:300px}
+.optrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);color:#d8c9a3;font-size:15.5px}
+.opttoggle{cursor:pointer;width:34px;height:34px;border-radius:50%;border:2px solid #8a743f;flex:none;font-size:16px;
+ background:radial-gradient(circle at 38% 32%,#ffb27a,#8e3a12 72%);color:#fff;text-shadow:0 1px 2px #000}
+.opttoggle.off{background:radial-gradient(circle at 38% 32%,#9a9aa2,#33333c 72%);color:transparent}
+.optfoot{display:flex;gap:12px;justify-content:center;padding:14px;border-top:1px solid #6b5320}
 </style>
 </head>
 <body>
@@ -334,16 +377,32 @@ function itemDesc(it){
 }
 function socketsHTML(it,group){
   if(!it||!it.sockets||!it.sockets.length)return '<span class="small">sem soquetes</span>';
-  let h='<span class="socketsline">';
-  it.sockets.forEach((c,i)=>{
-    if(i>0)h+='<span class="link" style="opacity:'+(i<it.links?1:.25)+'"></span>';
-    let cls='socket empty',ch='·';
-    if(group&&i===0){cls='socket skill';ch='◆';}
-    else if(group&&group.supports&&group.supports[i-1]){const sp=SUPPORT_MAP[group.supports[i-1]];
-      cls='socket sup-'+(sp?sp.color:'blue');ch='◆';}
-    const colDot={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c];
-    h+='<span class="'+cls+'" style="border-color:'+colDot+'" title="soquete '+c+'">'+ch+'</span>';});
+  const order=[0,1,3,2,4,5].filter(i=>i<it.sockets.length);
+  const ring={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#f2f2f2'};
+  let h='<span class="sockgrid">';
+  order.forEach((idx,pos)=>{
+    const c=it.sockets[idx];
+    let gem='';
+    if(group&&idx===0)gem='<span class="gemdot" style="background:radial-gradient(circle at 38% 32%,#e6d4ff,#6a2fd6 72%)"></span>';
+    else if(group&&group.supports&&group.supports[idx-1]){
+      const sp=SUPPORT_MAP[group.supports[idx-1]];
+      const gc={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',colorless:'#ddd'}[sp?sp.color:'blue'];
+      gem='<span class="gemdot" style="background:radial-gradient(circle at 38% 32%,#fff,'+gc+' 55%,rgba(0,0,0,.6))"></span>';
+    }
+    // elo dourado com o próximo soquete da ordem, se estiver dentro do grupo ligado
+    let linkCls='';
+    const next=order[pos+1];
+    if(next!==undefined&&idx<it.links&&next<it.links){
+      if(pos%2===0)linkCls=' link-r';
+      else if(pos===1||pos===3)linkCls=' link-d';
+    }
+    h+='<span class="sock'+linkCls+'" style="border:3px solid '+ring[c]+'" title="soquete '+c+'">'+gem+'</span>';
+  });
   return h+'</span>';
+}
+function classIconHTML(cls,asc,size){
+  const img='<img class="classicon" src="assets/icon-'+cls.toLowerCase()+'.webp" alt="'+cls+'"'+(size?' style="width:'+size+'px;height:'+size+'px"':'')+'>';
+  return asc?'<span class="classicon-wrap">'+img+'<span class="asc-badge" title="'+esc(asc)+'">★ '+esc(asc.split(' ')[0])+'</span></span>':img;
 }
 
 /* ---------- Save (personagens + baú compartilhado) ---------- */
@@ -728,7 +787,7 @@ function renderMenu(){
       h+='<button class="charcard'+(ch&&c.id===ch.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span class="icon">'+CLASS_ICON[c.cls]+'</span><b>'+esc(c.name)+'</b><br>'+c.cls+(c.asc?' · '+esc(c.asc):'')+'<br><span class="small">nível '+c.level+' · recorde '+fmtT(c.best)+'</span></button>';
     h+='<button class="charcard" data-act="creation"><span class="icon">＋</span><b>Novo personagem</b><br><span class="small">7 classes · 21 ascendências</span></button></div>';
   }
-  h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
+  h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="options">⚙️ Opções</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
   if(ui.msg)h+='<p class="sub" style="color:#f3d27a">'+esc(ui.msg)+'</p>';
   h+='<p class="small" style="margin-top:20px">'+PATCH_INFO+'<br>'+ACTIVES.length+' gemas ativas · '+SUPPORTS.length+' suportes · '+CURRENCIES.length+' currencies · '+NOTABLES.length+' notables · '+KEYSTONES.length+' keystones</p>';
   showScreen(h);
@@ -741,8 +800,8 @@ function renderCreation(){
   let h='<div class="creation-top"><div class="creation-title">CREATION</div>'
     +'<div class="creation-banner">Escolha sua classe selecionando um exilado abaixo.</div></div>';
   for(const[name,left,width]of CLASS_ZONES)
-    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
-  h+='<div class="lore"><h3>'+ui.createCls+'</h3>'
+    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" data-name="'+name.toUpperCase()+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
+  h+='<div class="lore">'+classIconHTML(ui.createCls,null,72)+'<h3>'+ui.createCls+'</h3>'
     +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
     +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
     +'<br>Ascendência no nível 33</p></div>';
@@ -751,6 +810,38 @@ function renderCreation(){
     +'<button class="poebtn" data-act="select">Cancel</button></div>';
   s.innerHTML=h;
   const inp=$('charname');if(inp)inp.addEventListener('input',e=>ui.createName=e.target.value);
+}
+
+
+/* ---------- Opções estilo PoE ---------- */
+let settings={clock:true,hints:true,xpbar:true,shake:true};
+try{Object.assign(settings,JSON.parse(localStorage.getItem('pos-settings'))||{});}catch(e){}
+let optTab='UI';
+function renderOptions(){
+  mode='options';$('screen').className='screen menu-bg';
+  const rows={
+    'Gráficos':[['shake','Tremor de tela ao tomar dano'],['xpbar','Barra de XP na base da tela']],
+    'Jogo':[['hints','Dicas de controle na tela']],
+    'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
+    'Som':[],
+    'Atalhos':[],
+    'Notificações':[['hints','Avisos de gema e saque']]};
+  let h='<div class="optpanel"><div class="opttitle">OPÇÕES</div><div class="opttabs">';
+  for(const t of Object.keys(rows))h+='<button class="opttab'+(optTab===t?' sel':'')+'" data-act="opttab" data-id="'+t+'">'+t+'</button>';
+  h+='</div><div class="optbody"><h3 style="letter-spacing:.2em;margin-bottom:8px">'+optTab.toUpperCase()+'</h3>';
+  if(optTab==='Atalhos'){
+    h+=[['Mover','WASD / setas / joystick'],['Dash','Espaço / Shift'],['Frascos','1 a 5'],['Inventário na run','I'],['Pausa','P / Esc'],['Portal (banca 75%)','V']]
+      .map(r=>'<div class="optrow"><span>'+r[0]+'</span><b style="color:#f3d9a4">'+r[1]+'</b></div>').join('');
+  }else if(optTab==='Som'){
+    h+='<p class="sub">O jogo ainda não tem trilha nem efeitos — quando tiver, os volumes moram aqui.</p>';
+  }else{
+    h+='<div class="optrow"><span>Idioma</span><b style="color:#f3d9a4">Português (Brasil)</b></div>';
+    for(const[key,label]of rows[optTab])
+      h+='<div class="optrow"><span>'+label+'</span><button class="opttoggle'+(settings[key]?'':' off')+'" data-act="opttoggle" data-id="'+key+'">✓</button></div>';
+  }
+  h+='</div><div class="optfoot"><button class="poebtn big" data-act="optsave">Salvar</button>'+
+     '<button class="poebtn big" data-act="menu">Fechar</button></div></div>';
+  showScreen(h);
 }
 
 function renderAscension(){
@@ -794,7 +885,7 @@ function tabContentHTML(){
     h+='<p class="small" style="text-align:left;margin-bottom:7px">'+(tab==='Premium Quad'?'Aba quad: grade gigante pra guardar tudo.':'Aba premium comum.')+' Clique num item pra selecionar; use os botões ao lado pra mover.</p><div class="grid">';
     const cells=tab==='Premium Quad'?96:60;
     for(let i=0;i<cells;i++){const it=save.shared.stashItems[i];
-      h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+'</div>'
+      h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+(it.sockets&&it.sockets.length?'<span class="minisock">'+it.sockets.map(c=>'<i style="border-color:'+({red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c])+'"></i>').join('')+'</span>':'')+'</div>'
            :'<div class="cell"></div>';}
     return h+'</div>';
   }
@@ -935,7 +1026,7 @@ function renderHideout(){
   h+='</div>'+tabContentHTML()+'</div>';
   // inventário + boneco
   h+='<div class="panel invbox"><h3 style="text-align:center;letter-spacing:.14em">⚜ INVENTÁRIO ⚜</h3>'+
-     '<p class="small" style="text-align:center">'+CLASS_ICON[ch.cls]+' '+esc(ch.name)+' · '+ch.cls+' nível '+ch.level+'</p><div class="doll">';
+     '<p class="small" style="text-align:center">'+classIconHTML(ch.cls,ch.asc,40)+' '+esc(ch.name)+' · '+ch.cls+' nível '+ch.level+'</p><div class="doll">';
   const DOLL_POS={weapon:'1/1/3/2',swapL:'1/2/2/3',helmet:'1/3/2/4',amulet:'1/4/2/5',swapR:'1/5/2/6',offhand:'1/6/3/7',
     ring1:'2/2/3/3',armor:'2/3/4/4',ring2:'2/4/3/5',gloves:'3/1/5/3',belt:'4/3/5/5',boots:'3/5/5/7'};
   h+='<div class="slot swap" style="grid-area:'+DOLL_POS.swapL+'" title="Armas secundárias I/II">I</div>'+
@@ -953,7 +1044,7 @@ function renderHideout(){
   ch.flasks.forEach((f,i)=>{h+='<div class="flaskslot" title="'+esc(f.name)+' — tecla '+(i+1)+'">'+f.icon+'<small>'+(i+1)+' · '+f.charges+'/'+f.max+'</small></div>';});
   h+='</div>'+gemPanelHTML(ch)+'<h3>🎒 Inventário</h3><div class="grid" style="margin-top:7px">';
   for(let i=0;i<60;i++){const it=ch.inventory[i];
-    h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+'</div>':'<div class="cell"></div>';}
+    h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+(it.sockets&&it.sockets.length?'<span class="minisock">'+it.sockets.map(c=>'<i style="border-color:'+({red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c])+'"></i>').join('')+'</span>':'')+'</div>':'<div class="cell"></div>';}
   h+='</div><div class="tooltip panel" style="background:rgba(0,0,0,.35)">';
   if(sel)h+='<b>'+SLOT_LABEL[sel.item.slot]+'</b><br>'+itemDesc(sel.item)+'<br>'+socketsHTML(sel.item);
   else if(ui.selCurrency)h+='<span class="currencyc">'+esc(ui.selCurrency)+'</span> ×'+curCount(ui.selCurrency)+'<br><span class="small">'+esc((CURRENCY_MAP[ui.selCurrency]||{}).effect||'')+' — selecione um item e clique em Aplicar.</span>';
@@ -1514,7 +1605,8 @@ function update(dt){
   lines=lines.filter(l=>l.life>0);
   shake*=0.88;
   // HUD
-  $('topbar').innerHTML='<span>⏱ <b>'+fmtT(time)+'</b></span><span>Nível <b>'+P.lvl+'</b></span><span>☠ <b>'+kills+'</b></span><span>Tier <b>'+runTier+(runDepth?' · prof. '+(runDepth+1):'')+'</b></span><span>⭐ Score/XP <b>'+runScore.toLocaleString('pt-BR')+'</b></span><span>'+esc(cur().name)+'</span>';
+  $('hint').style.display=settings.hints?'':'none';$('xpwrap').style.display=settings.xpbar?'':'none';
+  $('topbar').innerHTML=(settings.clock?'<span>⏱ <b>'+fmtT(time)+'</b></span>':'')+<span>Nível <b>'+P.lvl+'</b></span><span>☠ <b>'+kills+'</b></span><span>Tier <b>'+runTier+(runDepth?' · prof. '+(runDepth+1):'')+'</b></span><span>⭐ Score/XP <b>'+runScore.toLocaleString('pt-BR')+'</b></span><span>'+esc(cur().name)+'</span>';
   $('xpbar').style.width=clamp(P.xp/P.xpNext*100,0,100)+'%';
   $('lifefill').style.height=clamp(P.hp/P.maxhp*100,0,100)+'%';
   $('lifetext').innerHTML='<small>VIDA</small>'+Math.ceil(Math.max(0,P.hp))+'/'+P.maxhp;
@@ -1726,6 +1818,10 @@ document.addEventListener('click',e=>{
   switch(act){
     case 'menu': renderMenu();break;
     case 'select': renderSelect();break;
+    case 'options': renderOptions();break;
+    case 'opttab': optTab=id;renderOptions();break;
+    case 'opttoggle': settings[id]=!settings[id];renderOptions();break;
+    case 'optsave': localStorage.setItem('pos-settings',JSON.stringify(settings));ui.msg='Opções salvas.';renderMenu();break;
     case 'playchar': if(save.characters.length)renderMenu();else renderCreation();break;
     case 'dologin': doLogin(false);break;
     case 'docreateaccount': doLogin(true);break;

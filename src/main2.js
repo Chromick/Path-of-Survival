@@ -165,7 +165,7 @@ function renderMenu(){
       h+='<button class="charcard'+(ch&&c.id===ch.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span class="icon">'+CLASS_ICON[c.cls]+'</span><b>'+esc(c.name)+'</b><br>'+c.cls+(c.asc?' · '+esc(c.asc):'')+'<br><span class="small">nível '+c.level+' · recorde '+fmtT(c.best)+'</span></button>';
     h+='<button class="charcard" data-act="creation"><span class="icon">＋</span><b>Novo personagem</b><br><span class="small">7 classes · 21 ascendências</span></button></div>';
   }
-  h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
+  h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="options">⚙️ Opções</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
   if(ui.msg)h+='<p class="sub" style="color:#f3d27a">'+esc(ui.msg)+'</p>';
   h+='<p class="small" style="margin-top:20px">'+PATCH_INFO+'<br>'+ACTIVES.length+' gemas ativas · '+SUPPORTS.length+' suportes · '+CURRENCIES.length+' currencies · '+NOTABLES.length+' notables · '+KEYSTONES.length+' keystones</p>';
   showScreen(h);
@@ -178,8 +178,8 @@ function renderCreation(){
   let h='<div class="creation-top"><div class="creation-title">CREATION</div>'
     +'<div class="creation-banner">Escolha sua classe selecionando um exilado abaixo.</div></div>';
   for(const[name,left,width]of CLASS_ZONES)
-    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
-  h+='<div class="lore"><h3>'+ui.createCls+'</h3>'
+    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" data-name="'+name.toUpperCase()+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
+  h+='<div class="lore">'+classIconHTML(ui.createCls,null,72)+'<h3>'+ui.createCls+'</h3>'
     +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
     +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
     +'<br>Ascendência no nível 33</p></div>';
@@ -188,6 +188,38 @@ function renderCreation(){
     +'<button class="poebtn" data-act="select">Cancel</button></div>';
   s.innerHTML=h;
   const inp=$('charname');if(inp)inp.addEventListener('input',e=>ui.createName=e.target.value);
+}
+
+
+/* ---------- Opções estilo PoE ---------- */
+let settings={clock:true,hints:true,xpbar:true,shake:true};
+try{Object.assign(settings,JSON.parse(localStorage.getItem('pos-settings'))||{});}catch(e){}
+let optTab='UI';
+function renderOptions(){
+  mode='options';$('screen').className='screen menu-bg';
+  const rows={
+    'Gráficos':[['shake','Tremor de tela ao tomar dano'],['xpbar','Barra de XP na base da tela']],
+    'Jogo':[['hints','Dicas de controle na tela']],
+    'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
+    'Som':[],
+    'Atalhos':[],
+    'Notificações':[['hints','Avisos de gema e saque']]};
+  let h='<div class="optpanel"><div class="opttitle">OPÇÕES</div><div class="opttabs">';
+  for(const t of Object.keys(rows))h+='<button class="opttab'+(optTab===t?' sel':'')+'" data-act="opttab" data-id="'+t+'">'+t+'</button>';
+  h+='</div><div class="optbody"><h3 style="letter-spacing:.2em;margin-bottom:8px">'+optTab.toUpperCase()+'</h3>';
+  if(optTab==='Atalhos'){
+    h+=[['Mover','WASD / setas / joystick'],['Dash','Espaço / Shift'],['Frascos','1 a 5'],['Inventário na run','I'],['Pausa','P / Esc'],['Portal (banca 75%)','V']]
+      .map(r=>'<div class="optrow"><span>'+r[0]+'</span><b style="color:#f3d9a4">'+r[1]+'</b></div>').join('');
+  }else if(optTab==='Som'){
+    h+='<p class="sub">O jogo ainda não tem trilha nem efeitos — quando tiver, os volumes moram aqui.</p>';
+  }else{
+    h+='<div class="optrow"><span>Idioma</span><b style="color:#f3d9a4">Português (Brasil)</b></div>';
+    for(const[key,label]of rows[optTab])
+      h+='<div class="optrow"><span>'+label+'</span><button class="opttoggle'+(settings[key]?'':' off')+'" data-act="opttoggle" data-id="'+key+'">✓</button></div>';
+  }
+  h+='</div><div class="optfoot"><button class="poebtn big" data-act="optsave">Salvar</button>'+
+     '<button class="poebtn big" data-act="menu">Fechar</button></div></div>';
+  showScreen(h);
 }
 
 function renderAscension(){
@@ -231,7 +263,7 @@ function tabContentHTML(){
     h+='<p class="small" style="text-align:left;margin-bottom:7px">'+(tab==='Premium Quad'?'Aba quad: grade gigante pra guardar tudo.':'Aba premium comum.')+' Clique num item pra selecionar; use os botões ao lado pra mover.</p><div class="grid">';
     const cells=tab==='Premium Quad'?96:60;
     for(let i=0;i<cells;i++){const it=save.shared.stashItems[i];
-      h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+'</div>'
+      h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+(it.sockets&&it.sockets.length?'<span class="minisock">'+it.sockets.map(c=>'<i style="border-color:'+({red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c])+'"></i>').join('')+'</span>':'')+'</div>'
            :'<div class="cell"></div>';}
     return h+'</div>';
   }
@@ -372,7 +404,7 @@ function renderHideout(){
   h+='</div>'+tabContentHTML()+'</div>';
   // inventário + boneco
   h+='<div class="panel invbox"><h3 style="text-align:center;letter-spacing:.14em">⚜ INVENTÁRIO ⚜</h3>'+
-     '<p class="small" style="text-align:center">'+CLASS_ICON[ch.cls]+' '+esc(ch.name)+' · '+ch.cls+' nível '+ch.level+'</p><div class="doll">';
+     '<p class="small" style="text-align:center">'+classIconHTML(ch.cls,ch.asc,40)+' '+esc(ch.name)+' · '+ch.cls+' nível '+ch.level+'</p><div class="doll">';
   const DOLL_POS={weapon:'1/1/3/2',swapL:'1/2/2/3',helmet:'1/3/2/4',amulet:'1/4/2/5',swapR:'1/5/2/6',offhand:'1/6/3/7',
     ring1:'2/2/3/3',armor:'2/3/4/4',ring2:'2/4/3/5',gloves:'3/1/5/3',belt:'4/3/5/5',boots:'3/5/5/7'};
   h+='<div class="slot swap" style="grid-area:'+DOLL_POS.swapL+'" title="Armas secundárias I/II">I</div>'+
@@ -390,7 +422,7 @@ function renderHideout(){
   ch.flasks.forEach((f,i)=>{h+='<div class="flaskslot" title="'+esc(f.name)+' — tecla '+(i+1)+'">'+f.icon+'<small>'+(i+1)+' · '+f.charges+'/'+f.max+'</small></div>';});
   h+='</div>'+gemPanelHTML(ch)+'<h3>🎒 Inventário</h3><div class="grid" style="margin-top:7px">';
   for(let i=0;i<60;i++){const it=ch.inventory[i];
-    h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+'</div>':'<div class="cell"></div>';}
+    h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+(it.sockets&&it.sockets.length?'<span class="minisock">'+it.sockets.map(c=>'<i style="border-color:'+({red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c])+'"></i>').join('')+'</span>':'')+'</div>':'<div class="cell"></div>';}
   h+='</div><div class="tooltip panel" style="background:rgba(0,0,0,.35)">';
   if(sel)h+='<b>'+SLOT_LABEL[sel.item.slot]+'</b><br>'+itemDesc(sel.item)+'<br>'+socketsHTML(sel.item);
   else if(ui.selCurrency)h+='<span class="currencyc">'+esc(ui.selCurrency)+'</span> ×'+curCount(ui.selCurrency)+'<br><span class="small">'+esc((CURRENCY_MAP[ui.selCurrency]||{}).effect||'')+' — selecione um item e clique em Aplicar.</span>';

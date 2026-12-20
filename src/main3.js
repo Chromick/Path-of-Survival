@@ -418,7 +418,8 @@ function update(dt){
   lines=lines.filter(l=>l.life>0);
   shake*=0.88;
   // HUD
-  $('topbar').innerHTML='<span>⏱ <b>'+fmtT(time)+'</b></span><span>Nível <b>'+P.lvl+'</b></span><span>☠ <b>'+kills+'</b></span><span>Tier <b>'+runTier+(runDepth?' · prof. '+(runDepth+1):'')+'</b></span><span>⭐ Score/XP <b>'+runScore.toLocaleString('pt-BR')+'</b></span><span>'+esc(cur().name)+'</span>';
+  $('hint').style.display=settings.hints?'':'none';$('xpwrap').style.display=settings.xpbar?'':'none';
+  $('topbar').innerHTML=(settings.clock?'<span>⏱ <b>'+fmtT(time)+'</b></span>':'')+<span>Nível <b>'+P.lvl+'</b></span><span>☠ <b>'+kills+'</b></span><span>Tier <b>'+runTier+(runDepth?' · prof. '+(runDepth+1):'')+'</b></span><span>⭐ Score/XP <b>'+runScore.toLocaleString('pt-BR')+'</b></span><span>'+esc(cur().name)+'</span>';
   $('xpbar').style.width=clamp(P.xp/P.xpNext*100,0,100)+'%';
   $('lifefill').style.height=clamp(P.hp/P.maxhp*100,0,100)+'%';
   $('lifetext').innerHTML='<small>VIDA</small>'+Math.ceil(Math.max(0,P.hp))+'/'+P.maxhp;
@@ -630,6 +631,10 @@ document.addEventListener('click',e=>{
   switch(act){
     case 'menu': renderMenu();break;
     case 'select': renderSelect();break;
+    case 'options': renderOptions();break;
+    case 'opttab': optTab=id;renderOptions();break;
+    case 'opttoggle': settings[id]=!settings[id];renderOptions();break;
+    case 'optsave': localStorage.setItem('pos-settings',JSON.stringify(settings));ui.msg='Opções salvas.';renderMenu();break;
     case 'playchar': if(save.characters.length)renderMenu();else renderCreation();break;
     case 'dologin': doLogin(false);break;
     case 'docreateaccount': doLogin(true);break;

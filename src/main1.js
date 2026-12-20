@@ -109,16 +109,32 @@ function itemDesc(it){
 }
 function socketsHTML(it,group){
   if(!it||!it.sockets||!it.sockets.length)return '<span class="small">sem soquetes</span>';
-  let h='<span class="socketsline">';
-  it.sockets.forEach((c,i)=>{
-    if(i>0)h+='<span class="link" style="opacity:'+(i<it.links?1:.25)+'"></span>';
-    let cls='socket empty',ch='·';
-    if(group&&i===0){cls='socket skill';ch='◆';}
-    else if(group&&group.supports&&group.supports[i-1]){const sp=SUPPORT_MAP[group.supports[i-1]];
-      cls='socket sup-'+(sp?sp.color:'blue');ch='◆';}
-    const colDot={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c];
-    h+='<span class="'+cls+'" style="border-color:'+colDot+'" title="soquete '+c+'">'+ch+'</span>';});
+  const order=[0,1,3,2,4,5].filter(i=>i<it.sockets.length);
+  const ring={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#f2f2f2'};
+  let h='<span class="sockgrid">';
+  order.forEach((idx,pos)=>{
+    const c=it.sockets[idx];
+    let gem='';
+    if(group&&idx===0)gem='<span class="gemdot" style="background:radial-gradient(circle at 38% 32%,#e6d4ff,#6a2fd6 72%)"></span>';
+    else if(group&&group.supports&&group.supports[idx-1]){
+      const sp=SUPPORT_MAP[group.supports[idx-1]];
+      const gc={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',colorless:'#ddd'}[sp?sp.color:'blue'];
+      gem='<span class="gemdot" style="background:radial-gradient(circle at 38% 32%,#fff,'+gc+' 55%,rgba(0,0,0,.6))"></span>';
+    }
+    // elo dourado com o próximo soquete da ordem, se estiver dentro do grupo ligado
+    let linkCls='';
+    const next=order[pos+1];
+    if(next!==undefined&&idx<it.links&&next<it.links){
+      if(pos%2===0)linkCls=' link-r';
+      else if(pos===1||pos===3)linkCls=' link-d';
+    }
+    h+='<span class="sock'+linkCls+'" style="border:3px solid '+ring[c]+'" title="soquete '+c+'">'+gem+'</span>';
+  });
   return h+'</span>';
+}
+function classIconHTML(cls,asc,size){
+  const img='<img class="classicon" src="assets/icon-'+cls.toLowerCase()+'.webp" alt="'+cls+'"'+(size?' style="width:'+size+'px;height:'+size+'px"':'')+'>';
+  return asc?'<span class="classicon-wrap">'+img+'<span class="asc-badge" title="'+esc(asc)+'">★ '+esc(asc.split(' ')[0])+'</span></span>':img;
 }
 
 /* ---------- Save (personagens + baú compartilhado) ---------- */

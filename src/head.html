@@ -193,6 +193,49 @@ input:focus,select:focus{outline:1px solid #c9a227}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-track{background:#0d0b14}
 ::-webkit-scrollbar-thumb{background:#6b5320;border-radius:5px}
 .group select{font-size:13.5px}
+
+/* ===== v0.5 identidade PoE: ícones, soquetes no item, HUD, opções ===== */
+.classicon{width:54px;height:54px;object-fit:cover;border:2px solid #8a743f;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.7);vertical-align:middle}
+.classicon-wrap{position:relative;display:inline-block}
+.asc-badge{position:absolute;right:-6px;bottom:-6px;background:linear-gradient(180deg,#6b3f1c,#3a220c);border:1px solid #c9a227;color:#f3d9a4;
+ font-size:10px;padding:1px 5px;border-radius:8px;letter-spacing:.05em}
+.sockgrid{display:inline-grid;grid-template-columns:repeat(2,25px);gap:9px 15px;justify-content:center;padding:4px}
+.sock{width:25px;height:25px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 38% 35%,rgba(255,255,255,.28),rgba(0,0,0,.85) 72%);box-shadow:inset 0 0 7px #000,0 2px 5px rgba(0,0,0,.7)}
+.sock .gemdot{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.65),0 0 7px rgba(255,255,255,.25)}
+.sock.link-r::after{content:'';position:absolute;right:-16px;top:50%;transform:translateY(-50%);width:15px;height:6px;
+ background:linear-gradient(180deg,#f3d27a,#8a6a2f);border-radius:3px;box-shadow:0 0 6px rgba(243,210,122,.6);z-index:1}
+.sock.link-l::before{content:'';position:absolute;left:-16px;top:50%;transform:translateY(-50%);width:15px;height:6px;
+ background:linear-gradient(180deg,#f3d27a,#8a6a2f);border-radius:3px;box-shadow:0 0 6px rgba(243,210,122,.6);z-index:1}
+.sock.link-d::after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);width:6px;height:10px;
+ background:linear-gradient(90deg,#8a6a2f,#f3d27a,#8a6a2f);border-radius:3px;z-index:1}
+.slot .sockgrid{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:2}
+.cell .minisock{position:absolute;left:2px;bottom:2px;display:flex;gap:2px}
+.cell .minisock i{width:8px;height:8px;border-radius:50%;border:2px solid;display:block;background:rgba(0,0,0,.7)}
+/* HUD estilo PoE */
+.orb{width:128px;height:128px;border:4px solid #8a743f;box-shadow:0 0 0 3px #241a08,0 0 34px rgba(0,0,0,.9),inset 0 0 26px #000}
+#lifeorb{left:14px;bottom:16px}#manaorb{right:14px;bottom:16px}
+#flasks{left:156px;bottom:18px;gap:4px}
+.flask{width:44px;height:66px;border:2px solid #8a743f;border-radius:6px 6px 14px 14px;background:linear-gradient(180deg,rgba(30,24,16,.9),rgba(8,6,10,.95))}
+#skillsbar{right:156px;bottom:18px;display:grid;grid-template-columns:repeat(3,54px);gap:4px}
+.skillslot{width:54px;height:54px;border:2px solid #8a743f;background:linear-gradient(180deg,#241c30,#0d0a16)}
+.classzone.sel{background:radial-gradient(ellipse at 50% 88%,rgba(255,232,175,.34),rgba(255,232,175,.08) 45%,transparent 68%)}
+.classzone.sel::before{content:attr(data-name);position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);
+ color:#f3d9a4;letter-spacing:.24em;font-size:14px;text-shadow:0 2px 6px #000;background:rgba(0,0,0,.55);padding:3px 12px;border:1px solid #8a743f}
+/* Opções estilo PoE */
+.optpanel{width:min(680px,96vw);margin:3vh auto;background:linear-gradient(180deg,rgba(24,19,14,.97),rgba(12,9,7,.98));
+ border:1px solid #8a743f;box-shadow:0 0 0 3px rgba(0,0,0,.6),0 20px 60px rgba(0,0,0,.85);text-align:left}
+.opttitle{text-align:center;padding:12px;color:#f3d9a4;letter-spacing:.34em;font-size:22px;border-bottom:1px solid #6b5320;
+ background:linear-gradient(180deg,#3d2c12,#1c1206)}
+.opttabs{display:flex;gap:4px;padding:10px 14px 0;flex-wrap:wrap}
+.opttab{cursor:pointer;background:#241a0e;border:1px solid #6b5320;border-bottom:0;color:#cbbd97;padding:7px 16px;font-family:inherit;font-size:14.5px}
+.opttab.sel{background:#4a3418;color:#ffe9bb}
+.optbody{padding:16px 22px;min-height:300px}
+.optrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);color:#d8c9a3;font-size:15.5px}
+.opttoggle{cursor:pointer;width:34px;height:34px;border-radius:50%;border:2px solid #8a743f;flex:none;font-size:16px;
+ background:radial-gradient(circle at 38% 32%,#ffb27a,#8e3a12 72%);color:#fff;text-shadow:0 1px 2px #000}
+.opttoggle.off{background:radial-gradient(circle at 38% 32%,#9a9aa2,#33333c 72%);color:transparent}
+.optfoot{display:flex;gap:12px;justify-content:center;padding:14px;border-top:1px solid #6b5320}
 </style>
 </head>
 <body>
