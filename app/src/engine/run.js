@@ -540,7 +540,7 @@ function draw(){
     ctx.stroke();ctx.globalAlpha=1;}
   for(const e of enemies){const p=S(e);if(p.x<-90||p.y<-90||p.x>W+90||p.y>H+90)continue;
     const spr=SPR[e.boss?'boss':e.elite?'demon':(e.r>17?'skeleton':'zombie')];
-    const sz=e.r*3.4;
+    const sz=e.r*4.6;
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.9,e.r*0.9,e.r*0.32,0,0,6.29);ctx.fill();
     if(spr&&spr.complete&&spr.naturalWidth){if(e.flash>0)ctx.globalAlpha=.55;
       ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=6;ctx.filter='brightness(1.7) saturate(1.25)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.shadowBlur=0;ctx.globalAlpha=1;
@@ -563,8 +563,7 @@ function draw(){
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,20,7,0,0,6.29);ctx.fill();
   if(port&&port.complete&&port.naturalWidth){ctx.filter='brightness(1.65) saturate(1.2)';
     ctx.drawImage(port,pp.x-55,pp.y-94+bobY,110,126);ctx.filter='none';}
-  ctx.strokeStyle='rgba(243,210,122,.85)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.ellipse(pp.x,pp.y+26,35,12,0,0,6.29);ctx.stroke();
+
   ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(pp.x-33,pp.y-92+bobY,66,8);
   ctx.fillStyle='#c22e2e';ctx.fillRect(pp.x-32,pp.y-91+bobY,64*clamp(P.hp/P.maxhp,0,1),6);
   if(P.maxes>0){ctx.fillStyle='rgba(140,220,255,.85)';ctx.fillRect(pp.x-32,pp.y-91+bobY,64*clamp(P.es/P.maxes,0,1),3);}
