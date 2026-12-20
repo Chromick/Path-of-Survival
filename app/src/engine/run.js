@@ -90,6 +90,7 @@ function scoreMul(){return (1+(runTier-1)*0.6)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
 const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Image();i.src='/sprites/enemy-'+n+'.webp';SPR[n]=i;}
+const GROUND=new Image();GROUND.src='/arena-ground.webp';
 const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/icon-'+c+'.webp';PORTRAIT[c]=i;}
 function makeGroup(active,level,quality,piece,supports){
   const meta=ACTIVE_MAP[active]||{name:active,tags:[],req:1};
@@ -500,6 +501,10 @@ function draw(){
   ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
   if(!P||mode==='menu'||mode==='creation')return;
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
+  if(GROUND.complete&&GROUND.naturalWidth){const ts=512;
+    const gx=-(((camX%ts)+ts)%ts),gy=-(((camY%ts)+ts)%ts);
+    for(let x=gx-ts;x<W+ts;x+=ts)for(let y=gy-ts;y<H+ts;y+=ts)ctx.drawImage(GROUND,x,y,ts,ts);
+    ctx.fillStyle='rgba(5,4,10,.45)';ctx.fillRect(0,0,W,H);}
   // chão de pedra: manchas determinísticas + vinheta
   for(let i=0;i<70;i++){const sx=((i*733)%2400)-1200-Math.floor(camX/2400)*0,sy=((i*389)%1600)-800;
     const wx=Math.floor((camX+sx)/2400)*2400+sx,wy=Math.floor((camY+sy)/1600)*1600+sy;
@@ -538,7 +543,7 @@ function draw(){
     const sz=e.r*3.4;
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.9,e.r*0.9,e.r*0.32,0,0,6.29);ctx.fill();
     if(spr&&spr.complete&&spr.naturalWidth){if(e.flash>0)ctx.globalAlpha=.55;
-      ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.globalAlpha=1;}
+      ctx.filter='brightness(1.55) saturate(1.2)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.globalAlpha=1;}
     else{ctx.fillStyle=e.flash>0?'#ffffff':e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,6.29);ctx.fill();}
     if(e.elite||e.boss){ctx.strokeStyle=e.boss?'#ff5a3c':'#ffb03c';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();

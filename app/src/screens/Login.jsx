@@ -31,11 +31,11 @@ export default function Login({onLogin}){
             <b className="text-gold-400">G</b>&nbsp; Entrar com Google</button>
         </div>
         <div className="flex flex-row flex-wrap lg:flex-col gap-2 lg:w-[132px]">
-          <PoeButton big onClick={submit}>{mode==='login'?'Log In':'Create'}</PoeButton>
-          <PoeButton onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Create':'Log In'}</PoeButton>
+          <PoeButton big onClick={submit}>{mode==='login'?'Entrar':'Criar conta'}</PoeButton>
+          <PoeButton onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Criar conta':'Entrar'}</PoeButton>
           <PoeButton onClick={()=>onLogin({guest:true})}>Convidado</PoeButton>
-          <PoeButton>Credits</PoeButton>
-          <PoeButton>Exit</PoeButton>
+          <PoeButton>Créditos</PoeButton>
+          <PoeButton>Sair</PoeButton>
         </div>
       </div>
       {msg&&<p className="text-center text-gold-300 mt-2">{msg}</p>}

@@ -18,17 +18,17 @@ export function Select({save,account,onPlay,onCreate,onLogout}){
         </button>))}
       {!save.characters.length&&<p className="text-muted">Nenhum exilado ainda. Crie o primeiro.</p>}
       <div className="flex gap-2.5 justify-center pt-2">
-        <PoeButton big disabled={!sel} onClick={()=>onPlay(sel)}>Play</PoeButton>
-        <PoeButton onClick={onCreate}>Create</PoeButton>
-        <PoeButton onClick={onLogout}>Log Out</PoeButton>
+        <PoeButton big disabled={!sel} onClick={()=>onPlay(sel)}>Jogar</PoeButton>
+        <PoeButton onClick={onCreate}>Criar</PoeButton>
+        <PoeButton onClick={onLogout}>Sair</PoeButton>
       </div>
     </div>
   </div>;
 }
 export function Options({onClose}){
-  const [tab,setTab]=useState('UI');
+  const [tab,setTab]=useState('Gráficos');
   const [settings,setSettings]=useState(()=>{try{return{clock:true,hints:true,xpbar:true,shake:true,...JSON.parse(localStorage.getItem('pos-settings'))};}catch{return{clock:true,hints:true,xpbar:true,shake:true};}});
-  const rows={'Gráficos':[['shake','Tremor de tela ao tomar dano'],['xpbar','Barra de XP na base da tela']],
+  const rows={'Gráficos':[['shake','Tremor de tela ao tomar dano'],['glow','Brilho dos efeitos de habilidade'],['vignette','Vinheta escura nas bordas']],
     'Jogo':[['hints','Dicas de controle na tela']],
     'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
     'Som':[],'Atalhos':[],'Notificações':[['hints','Avisos de gema e saque']]};
@@ -43,7 +43,10 @@ export function Options({onClose}){
         <h3 className="tracking-[.2em] text-gold-300 mb-2">{tab.toUpperCase()}</h3>
         {tab==='Atalhos'?[['Mover','WASD / setas / joystick'],['Dash','Espaço / Shift'],['Frascos','1 a 5'],['Inventário na run','I'],['Pausa','P / Esc'],['Portal (banca 75%)','V']]
           .map(([a,b])=><div key={a} className="flex justify-between py-2 border-b border-white/5"><span>{a}</span><b className="text-gold-300">{b}</b></div>)
-        :tab==='Som'?<p className="text-muted">O jogo ainda não tem trilha nem efeitos — quando tiver, os volumes moram aqui.</p>
+        :tab==='Som'?<div>{[['music','Música ambiente'],['sfx','Efeitos sonoros']].map(([k,l])=>(
+            <div key={k} className="flex justify-between items-center py-2 border-b border-white/5"><span>{l}</span>
+            <Toggle on={settings[k]!==false} onClick={()=>setSettings(s=>({...s,[k]:s[k]===false}))}/></div>))}
+            <p className="text-muted text-sm mt-2">Trilha e efeitos sintetizados no navegador (WebAudio), sem download.</p></div>
         :<><div className="flex justify-between py-2 border-b border-white/5"><span>Idioma</span><b className="text-gold-300">Português (Brasil)</b></div>
           {rows[tab].map(([key,label])=>(
             <div key={key} className="flex justify-between items-center py-2 border-b border-white/5">
@@ -73,10 +76,10 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,o
       </div>
       <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(tier)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
       <div className="flex gap-2 justify-center flex-wrap mt-3">
-        <PoeButton onClick={()=>onNav('hideout')}>🧰 Baú e inventário</PoeButton>
-        <PoeButton onClick={()=>onNav('loadout')}>💎 Gemas iniciais ({ch.loadout.length}/3)</PoeButton>
-        <PoeButton onClick={()=>onNav('ascension')}>🏛️ {ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':ch.level>=33?'Escolher ascendência!':'Ascendência (nível 33)'}</PoeButton>
-        <PoeButton onClick={()=>onNav('tree')}>🌳 Árvore de passivas ({ch.points-ch.passives.length} pts)</PoeButton>
+        <PoeButton onClick={()=>onNav('hideout')}><img src="/sprites/item-belt.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Baú e inventário</PoeButton>
+        <PoeButton onClick={()=>onNav('loadout')}><img src="/sprites/orb-chromatic.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Gemas iniciais ({ch.loadout.length}/3)</PoeButton>
+        <PoeButton onClick={()=>onNav('ascension')}><img src="/sprites/item-helmet.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>{ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':ch.level>=33?'Escolher ascendência!':'Ascendência (nível 33)'}</PoeButton>
+        <PoeButton onClick={()=>onNav('tree')}><img src="/sprites/orb-vaal.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Árvore de passivas ({ch.points-ch.passives.length} pts)</PoeButton>
       </div>
     </>}
     <div className="flex gap-3 justify-center flex-wrap mt-5 px-4">
@@ -92,8 +95,8 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,o
         <span className="text-muted text-sm">7 classes · 21 ascendências</span></button>
     </div>
     <div className="flex gap-2 justify-center flex-wrap mt-5 px-4">
-      <PoeButton onClick={onOptions}>⚙️ Opções</PoeButton>
-      <PoeButton onClick={onLogout}>🚪 Sair da conta</PoeButton>
+      <PoeButton onClick={onOptions}><img src="/sprites/orb-fusing.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Opções</PoeButton>
+      <PoeButton onClick={onLogout}><img src="/sprites/item-boots.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Sair da conta</PoeButton>
     </div>
     <p className="text-muted text-xs mt-5">{PATCH_INFO}<br/>
       {ACTIVES.length} gemas ativas · {SUPPORTS.length} suportes · {CURRENCIES.length} currencies · {NOTABLES.length} notables · {KEYSTONES.length} keystones</p>

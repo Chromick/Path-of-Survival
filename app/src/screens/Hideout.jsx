@@ -91,7 +91,7 @@ export default function Hideout({save,ch,onBack,refresh}){
             :'<span class="text-muted">Clique num item ou numa currency. Craft: selecione a currency, selecione o item, clique em Aplicar.</span>'}}/>
         {msg&&<p className="text-gold-300 text-sm mt-1.5">{msg}</p>}
         <div className="flex gap-2 mt-2.5 flex-wrap">
-          {currency&&sel&&<PoeButton onClick={apply}>⚗️ Aplicar {currency}</PoeButton>}
+          {currency&&sel&&<PoeButton onClick={apply}>Aplicar {currency}</PoeButton>}
           {sel?.where==='inventory'&&<PoeButton onClick={equip}>Equipar</PoeButton>}
           {sel?.where==='gear'&&<PoeButton onClick={unequip}>Desequipar</PoeButton>}
         </div>
