@@ -30,7 +30,7 @@ export function Tree({ch,onBack,refresh}){
     const cv=ref.current,ctx=cv.getContext('2d');
     const start=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
     if(!view.current)view.current={x:start.x,y:start.y,scale:2.6};
-    const NODE_ICONS=['sword','shield','flame','lightning','heart','skull','bow','star'].map(n=>{const i=new Image();i.src='/sprites/node-'+n+'.webp';return i;});
+    const NODE_ICONS=['sword','shield','flame','lightning','heart','skull','bow','star'].map(n=>{const i=new Image();i.onload=()=>draw();i.src='/sprites/node-'+n+'.webp';return i;});
     const draw=()=>{
       const v=view.current,W=cv.width,H=cv.height;
       ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
@@ -52,7 +52,7 @@ export function Tree({ch,onBack,refresh}){
         ctx.beginPath();ctx.arc(x,y,r,0,7);
         ctx.fillStyle=isStart?'#c9a227':alloc?'#f3d27a':n.kind==='keystone'?'#7a2a1c':n.kind==='notable'?'#4a3418':(n.x<-2500?'#4a2323':n.x>2500?'#234a2a':'#232a4a');
         ctx.fill();ctx.strokeStyle=alloc||isStart?'#ffe9bb':'#8a743f';ctx.lineWidth=1.6;ctx.stroke();
-        if((n.kind==='notable'||n.kind==='keystone')&&v.scale>0.5){const ic=NODE_ICONS[Math.abs([...id].reduce((a,c)=>a+c.charCodeAt(0),0))%8];
+        if((n.kind==='notable'||n.kind==='keystone')&&v.scale>0.3){const ic=NODE_ICONS[Math.abs([...id].reduce((a,c)=>a+c.charCodeAt(0),0))%8];
           if(ic.complete&&ic.naturalWidth)ctx.drawImage(ic,x-r,y-r,r*2,r*2);}
         if(isStart||n.kind==='keystone'&&v.scale>0.42||n.kind==='notable'&&v.scale>0.85){
           ctx.fillStyle='#e8dfc9';ctx.font='11px Georgia';ctx.textAlign='center';
