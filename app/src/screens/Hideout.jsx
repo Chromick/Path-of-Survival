@@ -20,7 +20,7 @@ export default function Hideout({save,ch,onBack,refresh}){
       className={`relative flex flex-col items-center justify-center overflow-hidden cursor-pointer border-2 bg-gradient-to-b from-[#33240f] to-[#171008] ${it?RARITY_BORDER[it.rarity]:'border-gold-600'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it):' (vazio)')}>
       <small className="absolute top-0.5 left-0.5 right-0.5 text-[8px] tracking-wide text-gold-300 bg-black/55 text-center uppercase">{E.SLOT_LABEL[slot]}</small>
-      <img src={`/sprites/item-${it&&/Arco/.test(it.base||'')?'bow':it&&/Varinha|Cetro/.test(it.base||'')?'wand':slot}.webp`} alt="" className={`h-[62px] mt-2 object-contain ${it?'':'opacity-25 grayscale'}`}/>
+      <img src={`/sprites/item-${it&&/Arco/.test(it.base||'')?'bow':it&&/Varinha|Cetro/.test(it.base||'')?'wand':slot}.webp`} alt="" className={`h-[84px] mt-1 object-contain ${it?'':'opacity-25 grayscale'}`}/>
       {it&&<span className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2"><SocketGrid item={it} group={group} zoom={0.78}/></span>}
       {it&&<span className={`absolute bottom-0.5 left-0 right-0 text-center text-[10px] truncate px-1 ${it.rarity==='rare'?'text-rarity-rare':it.rarity==='magic'?'text-rarity-magic':it.rarity==='unique'?'text-rarity-unique':'text-parchment'}`}>{E.itemTitle(it)}</span>}
     </div>;};
