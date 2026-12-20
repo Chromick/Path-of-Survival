@@ -561,7 +561,7 @@ function draw(){
   const port=PORTRAIT[(cur().cls||'witch').toLowerCase()];
   const bobY=Math.sin(performance.now()/180)*2;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,20,7,0,0,6.29);ctx.fill();
-  if(port&&port.complete&&port.naturalWidth){ctx.shadowColor='rgba(243,210,122,.8)';ctx.shadowBlur=7;ctx.filter='brightness(1.65) saturate(1.2)';
+  if(port&&port.complete&&port.naturalWidth){ctx.shadowColor='rgba(243,210,122,.8)';ctx.shadowBlur=14;ctx.filter='brightness(2.1) saturate(1.35) contrast(1.1)';
     ctx.drawImage(port,pp.x-55,pp.y-94+bobY,110,126);ctx.filter='none';ctx.shadowBlur=0;}
 
   ctx.strokeStyle='rgba(243,210,122,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(pp.x,pp.y+27,36,11,0,0,6.29);ctx.stroke();
