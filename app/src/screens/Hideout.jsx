@@ -42,7 +42,7 @@ export default function Hideout({save,ch,onBack,refresh}){
             {currencies.map(([name,,effect])=>{const n=E.curCount(name);return (
               <button key={name} title={effect} onClick={()=>setCurrency(name)}
                 className={`text-left px-2 py-1.5 border text-[13px] ${currency===name?'border-gold-400 bg-bronze-900/70':'border-white/10 bg-black/40'} ${n?'':'opacity-45'}`}>
-                <span className="text-[#e8c987]">{name}</span> <span className="text-muted">×{n}</span>
+                <img src={`/sprites/orb-${/Chaos/.test(name)?'chaos':/Exalt/.test(name)?'exalted':/Fusing/.test(name)?'fusing':/Chromatic/.test(name)?'chromatic':/Alchemy/.test(name)?'alchemy':/Vaal/.test(name)?'vaal':/Divine/.test(name)?'divine':/Mirror/.test(name)?'mirror':'chaos'}.webp`} alt="" className="inline h-7 align-[-8px] mr-1"/><span className="text-[#e8c987]">{name}</span> <span className="text-muted">×{n}</span>
               </button>);})}
           </div>
           :<p className="text-muted text-sm">{tab==='Map'?`Mapas guardados: ${save.shared.maps.map(m=>'Tier '+m.tier).join(', ')||'nenhum'}`
@@ -73,8 +73,8 @@ export default function Hideout({save,ch,onBack,refresh}){
               <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-10 mx-auto object-contain"/><small className="text-muted">{i+1} · {f.charges}/{f.max}</small>
             </div>))}
         </div>
-        <p className="text-gold-400 mt-2">🪙 {E.curCount('Chaos Orb')*10+E.curCount('Orb of Alchemy')*3} <span className="text-muted text-sm">ouro do esconderijo</span></p>
-        <h3 className="mt-3 mb-1.5">🎒 Inventário</h3>
+        <p className="text-gold-400 mt-2">{E.curCount('Chaos Orb')*10+E.curCount('Orb of Alchemy')*3} <span className="text-muted text-sm">ouro do esconderijo</span></p>
+        <h3 className="mt-3 mb-1.5">Inventário</h3>
         <div className="grid grid-cols-12 gap-[3px]">
           {Array.from({length:60},(_,i)=>{const it=ch.inventory[i];return (
             <div key={i} onClick={()=>it&&setSel({item:it,where:'inventory'})} title={it?E.itemTitle(it):''}

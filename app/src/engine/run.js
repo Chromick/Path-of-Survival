@@ -281,7 +281,7 @@ function levelUp(){
   P.lvl++;P.xp-=P.xpNext;P.xpNext=Math.round(6+P.lvl*4.2);
   const choices=[];
   const newActive=randomActiveName();
-  choices.push({icon:'💎',tag:'Gema ativa',name:newActive,
+  choices.push({icon:'◆',tag:'Gema ativa',name:newActive,
     desc:(ACTIVE_MAP[newActive].tags.join(', '))+' — entra na run agora; no fim você pode levá-la pra próxima.',
     apply:()=>addActiveToRun(newActive)});
   const supName=randomSupportName();const sp=SUPPORT_MAP[supName];
@@ -289,10 +289,10 @@ function levelUp(){
     desc:'Soqueta na primeira ativa compatível com ligação livre.',
     apply:()=>socketSupport(supName)});
   const g=pick(groups);
-  choices.push({icon:'⬆️',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
+  choices.push({icon:'▲',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
     desc:'Mais dano e efeito nessa ativa.',
     apply:()=>{g.level++;const lo=cur().loadout.find(x=>x.active===g.active);if(lo)lo.level=g.level;}});
-  choices.push({icon:'❤️',tag:'Atributo',name:'Vitalidade',desc:'+28 de vida máxima e cura 28.',
+  choices.push({icon:'♥',tag:'Atributo',name:'Vitalidade',desc:'+28 de vida máxima e cura 28.',
     apply:()=>{P.maxhp+=28;P.hp=Math.min(P.maxhp,P.hp+28);}});
   choices.push({icon:'👢',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
     apply:()=>{P.speed*=1.08;P.magnet+=32;}});
@@ -304,7 +304,7 @@ function addActiveToRun(name){
   if(!runFound.includes(name))runFound.push(name);
   if(groups.some(g=>g.active===name)){const g=groups.find(g=>g.active===name);g.level++;toast(name+' subiu de nível!');return;}
   groups.push(makeGroup(name,1,0,null,[]));
-  save.shared.gemsSeen[name]=1;toast('💎 Nova ativa na run: '+name);
+  save.shared.gemsSeen[name]=1;toast('Nova ativa na run: '+name);
 }
 function socketSupport(name){
   save.shared.gemsSeen[name]=1;
@@ -352,7 +352,7 @@ function update(dt){
     const r=Math.random();spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');
     if(time>75&&Math.random()<0.45)spawnEnemy('chaser');}
   eliteT-=dt;if(eliteT<=0){eliteT=48;spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento, currency e gema!');}
-  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('☠ O CHEFE CHEGOU');shake=6;}
+  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('O CHEFE CHEGOU');shake=6;}
   for(const g of groups){g.cd-=dt;
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
       const m=supportMods(g);if(m.repeat>0&&g.behavior!=='minion'&&g.behavior!=='aura')setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
@@ -433,7 +433,7 @@ function pickup(l){
       burst(P.x,P.y,'#f3d27a',22,200);updateBuild();}
     else{addScore(150);toast(l.tier.icon+' Quality no máximo em tudo: virou +score');}
   }
-  else if(l.kind==='currency'){addCurrency(l.name,1);toast('🪙 '+l.name+' (×'+curCount(l.name)+' no baú)');}
+  else if(l.kind==='currency'){addCurrency(l.name,1);toast(l.name+' (×'+curCount(l.name)+' no baú)');}
   else if(l.kind==='gem'){
     save.shared.gemsSeen[l.name]=1;
     if(l.gemKind==='active')addActiveToRun(l.name);else socketSupport(l.name);
@@ -493,7 +493,7 @@ function doCarry(name){
     persist();return name+' subiu para o nível '+existing.level+' (quality '+existing.quality+'%) já soquetada em '+SLOT_LABEL[existing.piece]+'.';
   }
   addGemToBag(ch,name,g?g.level:1,g?g.quality||0:0);
-  persist();return '💎 '+name+' foi pra sua bolsa de gemas. Arraste ela pro soquete do item que quiser.';
+  persist();return name+' foi pra sua bolsa de gemas. Arraste ela pro soquete do item que quiser.';
 }
 
 /* ---------- Desenho ---------- */
@@ -543,7 +543,8 @@ function draw(){
     const sz=e.r*3.4;
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.9,e.r*0.9,e.r*0.32,0,0,6.29);ctx.fill();
     if(spr&&spr.complete&&spr.naturalWidth){if(e.flash>0)ctx.globalAlpha=.55;
-      ctx.filter='brightness(1.55) saturate(1.2)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.globalAlpha=1;}
+      ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=6;ctx.filter='brightness(1.7) saturate(1.25)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.shadowBlur=0;ctx.globalAlpha=1;
+      if(e.hp<e.maxhp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r,p.y-e.r*1.55,e.r*2,4);ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-e.r*1.55,e.r*2*clamp(e.hp/e.maxhp,0,1),4);}}
     else{ctx.fillStyle=e.flash>0?'#ffffff':e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,6.29);ctx.fill();}
     if(e.elite||e.boss){ctx.strokeStyle=e.boss?'#ff5a3c':'#ffb03c';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();

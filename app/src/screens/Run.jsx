@@ -53,9 +53,9 @@ export default function Run({tier,onExit}){
       onPointerUp={()=>R.setJoy(null)} onPointerCancel={()=>R.setJoy(null)}/>
     {/* topo */}
     <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
-      <span>⏱ <b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
-      <span>☠ <b>{hud?.kills||0}</b></span><span>Tier <b>{hud?.runTier||tier}{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</b></span>
-      <span>⭐ Score/XP <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
+      <span><b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
+      <span><b>{hud?.kills||0}</b></span><span>Tier <b>{hud?.runTier||tier}{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</b></span>
+      <span>Score/XP <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
       WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar</div>
@@ -91,7 +91,7 @@ export default function Run({tier,onExit}){
     <div className="absolute right-3 lg:right-[156px] bottom-[196px] lg:bottom-[18px] grid grid-cols-3 gap-1">
       {hud?.groups.slice(0,6).map(g=>(
         <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
-          <span>💎</span><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+          <img src="/sprites/orb-chromatic.webp" alt="" className="h-6"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
     </div>
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.dash();}}
@@ -116,8 +116,8 @@ export default function Run({tier,onExit}){
           <h3 className="text-gold-300 mt-1">{c.name}</h3><p className="text-sm text-muted mt-1">{c.desc}</p>
         </button>))}
     </Overlay>}
-    {event?.type==='boss'&&<Overlay title="☠ CHEFE DERROTADO ☠"
-      sub={`Score até aqui: ⭐ ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)`}>
+    {event?.type==='boss'&&<Overlay title="CHEFE DERROTADO ☠"
+      sub={`Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)`}>
       <button onClick={()=>{setEvent(null);R.bossEnd();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100%</h3>
         <p className="text-sm text-muted mt-1">Leva o XP inteiro, escolhe 1 gema ativa e volta seguro.</p></button>
@@ -126,15 +126,15 @@ export default function Run({tier,onExit}){
         <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% do score e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
     </Overlay>}
     {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
-      sub={`Sobreviveu ${fmtT(event.time)} · tier ${event.runTier} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ⭐ ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}`}>
+      sub={`Sobreviveu ${fmtT(event.time)} · tier ${event.runTier} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}`}>
       <div className="w-full text-center">
-        <h3 className="text-gold-300">💎 Leve 1 gema ativa que você pegou nesta run</h3>
+        <h3 className="text-gold-300">Leve 1 gema ativa que você pegou nesta run</h3>
         <p className="text-muted text-sm">Ela vai pra bolsa — arraste pro soquete no inventário. Soquetadas ({event.loadout.length}/3): {event.loadout.join(', ')}</p>
       </div>
       {event.candidates.map(c=>(
         <button key={c.name} onClick={()=>{const m=R.doCarry(c.name);onExit(m);}}
           className="poe-panel w-[240px] p-5 text-center hover:!border-gold-400">
-          <div className="text-4xl">💎</div><div className="text-muted text-xs">{c.tags.join(', ')}</div>
+          <img src="/sprites/orb-chromatic.webp" alt="" className="h-12 mx-auto"/><div className="text-muted text-xs">{c.tags.join(', ')}</div>
           <h3 className="text-gold-300">{c.name}</h3>
           <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada; sobe nível/quality.':' — vai pra bolsa.'}</p>
         </button>))}
