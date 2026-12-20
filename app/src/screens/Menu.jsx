@@ -105,7 +105,6 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,o
       <PoeButton onClick={onOptions}><img src="/sprites/orb-fusing.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Opções</PoeButton>
       <PoeButton onClick={onLogout}><img src="/sprites/item-boots.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Sair da conta</PoeButton>
     </div>
-    <p className="text-muted text-xs mt-5">{PATCH_INFO}<br/>
-      {ACTIVES.length} gemas ativas · {SUPPORTS.length} suportes · {CURRENCIES.length} currencies · {NOTABLES.length} notables · {KEYSTONES.length} keystones</p>
+    <p className="text-muted text-xs mt-5 tracking-[.25em]">WRAECLAST ESPERA</p>
   </div>;
 }
