@@ -115,6 +115,7 @@ export function Loadout({ch,onBack,refresh}){
           {g?<>
             <img src={`/sprites/gem-${/Fireball|Cobra|Glacial|Spectral/.test(g.active)?'blue':/Lightning/.test(g.active)?'green':'red'}.webp`} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
             <p className="text-muted text-sm">nível {g.level} · qualidade {g.quality}% · em {E.SLOT_LABEL[g.piece]}</p>
+            <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVES.find(a=>a.name===g.active)?.tags||[]).join(' · ')}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g}/>}</div>
             <p className="text-sm">Suportes: {g.supports?.length?g.supports.join(', '):'nenhum ainda — caem durante a run'}</p>
             <PoeButton className="mt-3" onClick={()=>{ch.gemBag.push({name:g.active,level:g.level,quality:g.quality});
