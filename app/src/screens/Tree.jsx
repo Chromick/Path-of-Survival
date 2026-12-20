@@ -7,7 +7,7 @@ export function Ascendancy({ch,onBack,refresh}){
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg.webp)] bg-cover text-center py-8 px-4">
     <Plaque>ASCENDÊNCIA</Plaque>
     <p className="text-muted mt-3">{locked
-      ?`No Path of Exile, a ascendência é escolhida ao completar o Labirinto. Aqui: nível ${E.ASC_LEVELS[0]} (você está no ${ch.level}). Pontos: 2 em cada labirinto — níveis ${E.ASC_LEVELS.join(', ')}.`
+      ?`Complete os Labirintos para ascender. Primeiro labirinto: nível ${E.ASC_LEVELS[0]} (você está no ${ch.level}). Pontos: 2 em cada — níveis ${E.ASC_LEVELS.join(', ')}.`
       :`Escolha sua especialização. Pontos de ascendência: ${ch.ascPoints}/8 (2 por labirinto: níveis ${E.ASC_LEVELS.join(', ')}).`}</p>
     <div className="flex gap-4 justify-center flex-wrap mt-6">
       {cls.ascendancies.map(a=>(
@@ -46,7 +46,7 @@ export function Tree({ch,onBack,refresh}){
         const alloc=ch.passives.includes(id),isStart=n.kind==='start';
         const r=(n.kind==='keystone'?13:n.kind==='notable'?9:n.kind==='jewel'?8:5)*Math.max(.7,Math.min(1.6,v.scale*1.6));
         ctx.beginPath();ctx.arc(x,y,r,0,7);
-        ctx.fillStyle=isStart?'#c9a227':alloc?'#f3d27a':n.kind==='keystone'?'#7a2a1c':n.kind==='notable'?'#4a3418':'#241c30';
+        ctx.fillStyle=isStart?'#c9a227':alloc?'#f3d27a':n.kind==='keystone'?'#7a2a1c':n.kind==='notable'?'#4a3418':(n.x<-2500?'#4a2323':n.x>2500?'#234a2a':'#232a4a');
         ctx.fill();ctx.strokeStyle=alloc||isStart?'#ffe9bb':'#8a743f';ctx.lineWidth=1.6;ctx.stroke();
         if(isStart||n.kind==='keystone'&&v.scale>0.42||n.kind==='notable'&&v.scale>0.85){
           ctx.fillStyle='#e8dfc9';ctx.font='11px Georgia';ctx.textAlign='center';
@@ -79,10 +79,10 @@ export function Tree({ch,onBack,refresh}){
   },[ch,ch.passives.length]);
   return <div className="fixed inset-0 overflow-y-auto bg-ink-950 text-center py-4 px-4">
     <Plaque>ÁRVORE DE PASSIVAS</Plaque>
-    <p className="text-muted mt-2">Patch 3.30 exata · pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
+    <p className="text-muted mt-2">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
     <canvas ref={ref} width={1100} height={720}
       className="mx-auto mt-2 border border-gold-800 bg-[#0a0812] cursor-grab touch-none"
-      style={{width:'min(1100px,96vw,104vh)',height:'auto',aspectRatio:'1100/720'}}/>
+      style={{width:'min(1500px,98vw,128vh)',height:'auto',aspectRatio:'1100/720'}}/>
     <p className="text-gold-300 mt-2 min-h-[24px]">{info}</p>
     {tip&&<div className="fixed z-50 pointer-events-none max-w-[280px] border border-gold-700 bg-black/92 px-3 py-2 text-left"
       style={{left:Math.min(tip.x+14,innerWidth-300),top:tip.y+14}}>

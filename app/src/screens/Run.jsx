@@ -55,7 +55,7 @@ export default function Run({tier,onExit}){
     <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
       <span><b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
       <span><b>{hud?.kills||0}</b></span><span>Tier <b>{hud?.runTier||tier}{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</b></span>
-      <span>Score/XP <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
+      <span>Experiência <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
       WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar</div>
