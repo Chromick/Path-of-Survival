@@ -89,13 +89,13 @@ input:focus,select:focus{outline:1px solid #c9a227}
                      "weapon ring1 armor ring2 . offhand"
                      "gloves gloves armor boots boots boots"
                      "gloves gloves belt belt boots boots"}
-.slot{position:relative;background:linear-gradient(180deg,#171c3d,#0d1026);border:1px solid #4a3d22;border-radius:4px;
+.slot{position:relative;background:linear-gradient(180deg,#232a52,#141836);border:1px solid #8a743f;border-radius:4px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:4px;text-align:center;overflow:hidden}
 .slot:hover{border-color:#c9a227}.slot.sel{border-color:#f3d27a;box-shadow:0 0 10px rgba(243,210,122,.45)}
 .slot.r-magic{border-color:#3a5a9e}.slot.r-rare{border-color:#a8842a}.slot.r-unique{border-color:#b8641e}
 .slot .big{font-size:clamp(30px,7vw,52px);line-height:1.15;filter:drop-shadow(0 3px 4px rgba(0,0,0,.8))}
-.slot .ghost{opacity:.28}
-.slot small{position:absolute;top:3px;left:0;right:0;font-size:9px;color:#8f7ab8;letter-spacing:.12em;text-transform:uppercase}
+.slot .ghost{opacity:.6}
+.slot small{position:absolute;top:3px;left:0;right:0;font-size:9.5px;color:#cbbd97;letter-spacing:.12em;text-transform:uppercase}
 .slot .nm{position:absolute;bottom:3px;left:2px;right:2px;font-size:10px;line-height:1.15;text-shadow:0 1px 2px #000}
 .slot .socketsline{position:absolute;bottom:16px;justify-content:center;margin:0}
 .slot.swap{background:rgba(0,0,0,.45);cursor:default;color:#8f7ab8;font-size:13px}
@@ -156,7 +156,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .classzone.sel{box-shadow:inset 0 0 0 2px rgba(255,240,200,.0),0 0 34px rgba(243,210,122,.0)}
 .classzone.sel::after{content:'';position:absolute;inset:6% 4% 0;border:2px solid rgba(255,244,214,.92);border-radius:46% 46% 8px 8px/30% 30% 8px 8px;
  filter:drop-shadow(0 0 9px rgba(255,230,170,.95));pointer-events:none}
-.lore{position:absolute;right:1.2vw;top:16vh;width:min(292px,16.5vw);max-height:74vh;overflow-y:auto;z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000;background:linear-gradient(180deg,rgba(8,10,16,.88),rgba(5,6,10,.94));border:1px solid #6b5320;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.8)}
+.lore{position:absolute;right:1.2vw;top:13vh;width:min(292px,16.5vw);max-height:74vh;overflow-y:auto;z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000;background:linear-gradient(180deg,rgba(8,10,16,.88),rgba(5,6,10,.94));border:1px solid #6b5320;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.8)}
 .lore h3{font-size:clamp(17px,1.9vw,24px);letter-spacing:.14em;white-space:nowrap;color:#f3d9a4;margin-bottom:14px;text-transform:uppercase}
 .lore p{font-size:clamp(12.5px,1.35vw,15px);line-height:1.55;margin-bottom:11px}
 .creation-bottom{position:absolute;left:50%;bottom:3.2vh;transform:translateX(-50%);z-index:4;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;width:96vw}
@@ -693,7 +693,7 @@ const CLASS_LORE={
   'A espada que um dia ergueu multidões agora só precisa mantê-lo vivo.',
   'Sem plateia, sem prêmio. Só você, sua lâmina e a próxima onda.'],
  Marauder:['Nascido nas montanhas, forjado pela guerra. Seu povo caiu, sua força ficou.',
-  'Cada golpe que você desfere carrega o peso de todos que não sobreviveram.',
+  'Cada golpe carrega o peso dos que não sobreviveram.',
   'A horda que se cuide: o bárbaro não recua.'],
  Scion:['Nobreza, berço de ouro e um crime que ninguém perdoou. Você perdeu tudo — menos a vontade.',
   'Força, destreza e inteligência em equilíbrio: nenhum caminho lhe é fechado.',
@@ -716,10 +716,6 @@ function renderMenu(){
   if(!save.characters.length){
     h+='<button class="btn" data-act="creation">✦ Criar personagem</button>';
   }else{
-    h+='<div class="row" style="margin-top:14px">';
-    for(const c of save.characters)
-      h+='<button class="charcard'+(ch&&c.id===ch.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span class="icon">'+CLASS_ICON[c.cls]+'</span><b>'+esc(c.name)+'</b><br>'+c.cls+' · '+esc(c.asc||'')+'<br><span class="small">nível '+c.level+' · recorde '+fmtT(c.best)+'</span></button>';
-    h+='<button class="charcard" data-act="creation"><span class="icon">＋</span><b>Novo personagem</b><br><span class="small">7 classes · 21 ascendências</span></button></div>';
     if(ch){
       h+='<p class="sub">'+charSummary(ch)+'</p>';
       h+='<div class="row"><span class="small">Tier da run:</span>';
@@ -731,6 +727,10 @@ function renderMenu(){
          '<button class="btn smallbtn" data-act="ascension">🏛️ '+(ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':ch.level>=ASC_LEVELS[0]?'Escolher ascendência!':'Ascendência (nível '+ASC_LEVELS[0]+')')+'</button>'+
          '<button class="btn smallbtn" data-act="tree">🌳 Árvore de passivas ('+(ch.points-ch.passives.length)+' pts)</button></div>';
     }
+    h+='<div class="row" style="margin-top:14px">';
+    for(const c of save.characters)
+      h+='<button class="charcard'+(ch&&c.id===ch.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span class="icon">'+CLASS_ICON[c.cls]+'</span><b>'+esc(c.name)+'</b><br>'+c.cls+(c.asc?' · '+esc(c.asc):'')+'<br><span class="small">nível '+c.level+' · recorde '+fmtT(c.best)+'</span></button>';
+    h+='<button class="charcard" data-act="creation"><span class="icon">＋</span><b>Novo personagem</b><br><span class="small">7 classes · 21 ascendências</span></button></div>';
   }
   h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
   if(ui.msg)h+='<p class="sub" style="color:#f3d27a">'+esc(ui.msg)+'</p>';

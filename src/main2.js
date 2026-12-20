@@ -126,7 +126,7 @@ const CLASS_LORE={
   'A espada que um dia ergueu multidões agora só precisa mantê-lo vivo.',
   'Sem plateia, sem prêmio. Só você, sua lâmina e a próxima onda.'],
  Marauder:['Nascido nas montanhas, forjado pela guerra. Seu povo caiu, sua força ficou.',
-  'Cada golpe que você desfere carrega o peso de todos que não sobreviveram.',
+  'Cada golpe carrega o peso dos que não sobreviveram.',
   'A horda que se cuide: o bárbaro não recua.'],
  Scion:['Nobreza, berço de ouro e um crime que ninguém perdoou. Você perdeu tudo — menos a vontade.',
   'Força, destreza e inteligência em equilíbrio: nenhum caminho lhe é fechado.',
@@ -149,10 +149,6 @@ function renderMenu(){
   if(!save.characters.length){
     h+='<button class="btn" data-act="creation">✦ Criar personagem</button>';
   }else{
-    h+='<div class="row" style="margin-top:14px">';
-    for(const c of save.characters)
-      h+='<button class="charcard'+(ch&&c.id===ch.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span class="icon">'+CLASS_ICON[c.cls]+'</span><b>'+esc(c.name)+'</b><br>'+c.cls+' · '+esc(c.asc||'')+'<br><span class="small">nível '+c.level+' · recorde '+fmtT(c.best)+'</span></button>';
-    h+='<button class="charcard" data-act="creation"><span class="icon">＋</span><b>Novo personagem</b><br><span class="small">7 classes · 21 ascendências</span></button></div>';
     if(ch){
       h+='<p class="sub">'+charSummary(ch)+'</p>';
       h+='<div class="row"><span class="small">Tier da run:</span>';
@@ -164,6 +160,10 @@ function renderMenu(){
          '<button class="btn smallbtn" data-act="ascension">🏛️ '+(ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':ch.level>=ASC_LEVELS[0]?'Escolher ascendência!':'Ascendência (nível '+ASC_LEVELS[0]+')')+'</button>'+
          '<button class="btn smallbtn" data-act="tree">🌳 Árvore de passivas ('+(ch.points-ch.passives.length)+' pts)</button></div>';
     }
+    h+='<div class="row" style="margin-top:14px">';
+    for(const c of save.characters)
+      h+='<button class="charcard'+(ch&&c.id===ch.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span class="icon">'+CLASS_ICON[c.cls]+'</span><b>'+esc(c.name)+'</b><br>'+c.cls+(c.asc?' · '+esc(c.asc):'')+'<br><span class="small">nível '+c.level+' · recorde '+fmtT(c.best)+'</span></button>';
+    h+='<button class="charcard" data-act="creation"><span class="icon">＋</span><b>Novo personagem</b><br><span class="small">7 classes · 21 ascendências</span></button></div>';
   }
   h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
   if(ui.msg)h+='<p class="sub" style="color:#f3d27a">'+esc(ui.msg)+'</p>';
