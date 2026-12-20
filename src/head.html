@@ -89,13 +89,13 @@ input:focus,select:focus{outline:1px solid #c9a227}
                      "weapon ring1 armor ring2 . offhand"
                      "gloves gloves armor boots boots boots"
                      "gloves gloves belt belt boots boots"}
-.slot{position:relative;background:linear-gradient(180deg,#232a52,#141836);border:1px solid #8a743f;border-radius:4px;
+.slot{position:relative;min-height:62px;background:linear-gradient(180deg,#2e3560,#1a1f42);border:2px solid #a8842a;border-radius:4px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:4px;text-align:center;overflow:hidden}
 .slot:hover{border-color:#c9a227}.slot.sel{border-color:#f3d27a;box-shadow:0 0 10px rgba(243,210,122,.45)}
 .slot.r-magic{border-color:#3a5a9e}.slot.r-rare{border-color:#a8842a}.slot.r-unique{border-color:#b8641e}
-.slot .big{font-size:clamp(30px,7vw,52px);line-height:1.15;filter:drop-shadow(0 3px 4px rgba(0,0,0,.8))}
+.slot .big{font-size:clamp(28px,5vw,42px);margin-top:12px;line-height:1.15;filter:drop-shadow(0 3px 4px rgba(0,0,0,.8))}
 .slot .ghost{opacity:.6}
-.slot small{position:absolute;top:3px;left:0;right:0;font-size:9.5px;color:#cbbd97;letter-spacing:.12em;text-transform:uppercase}
+.slot small{position:absolute;top:2px;left:2px;right:2px;font-size:10px;color:#f3d9a4;letter-spacing:.1em;text-transform:uppercase;background:rgba(0,0,0,.55);border-radius:3px;padding:1px 0}
 .slot .nm{position:absolute;bottom:3px;left:2px;right:2px;font-size:10px;line-height:1.15;text-shadow:0 1px 2px #000}
 .slot .socketsline{position:absolute;bottom:16px;justify-content:center;margin:0}
 .slot.swap{background:rgba(0,0,0,.45);cursor:default;color:#8f7ab8;font-size:13px}
