@@ -1,5 +1,5 @@
 # ESTADO — Path of Survival
-Atualizado: 2026-12-20 (v0.3 entregue, aguardando playtest)
+Atualizado: 2026-12-20 (v0.4 entregue, aguardando playtest)
 
 ## O que é
 Jogo do Bruno: Path of Exile + Vampire Survivors no navegador (HTML5 Canvas + JS puro,
@@ -51,6 +51,17 @@ gemas ganhas na run, árvore de passivas e atributos estilo PoE.
   (posições, conexões, ascendências). É a melhor fonte pra árvore exata e stats
   reais das gemas na sincronização por patch, junto do export oficial da GGG.
   Cuidado: estrutura/dados sim, arte/ícones da GGG não copiar se um dia publicar.
+
+## Animações + soquetes fiéis (Bruno, 20/12/2026 — v0.4)
+- Bruno pediu estudo dos primeiros ~20 min do PoE: login, escolha de personagem,
+  inventário e sistema de encaixe/links/cores. Implementado: animações de entrada
+  (logo caindo com blur, painel subindo, flicker de tocha, banner/lore entrando,
+  destaque pulsante no exilado selecionado).
+- Soquetes como no PoE: cor por atributo (vermelho Força, verde Destreza, azul
+  Inteligência, branco qualquer); gema só encaixa na cor dela dentro do grupo
+  ligado; suporte na run só em soquete ligado da cor dele; cores pesadas pelos
+  requisitos da base (fórmula Vorici atributo+20); Chromatic/Fusing ponderados;
+  item mostra requisitos e cores. Starter: arma com soquete da cor da gema + branco.
 
 ## Visual PoE + login (Bruno, 20/12/2026 — v0.3)
 - Declaração de amor de fã: tela de **login** réplica próxima da do PoE (catedral,

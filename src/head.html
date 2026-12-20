@@ -169,6 +169,28 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .menu-bg{background-image:linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.88)),url(assets/login-bg.webp);background-size:cover;background-position:center}
 .menu-logo{width:min(430px,84vw);mix-blend-mode:screen;margin-top:1vh}
 @media(max-width:760px){.lore{display:none}.loginpanel{bottom:3vh}.sidebtns{width:104px}.poe-logo{top:1vh}}
+
+/* ===== Animações estilo PoE: login/criação ===== */
+@keyframes poeFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes logoDrop{0%{opacity:0;transform:translateX(-50%) translateY(-34px) scale(1.06);filter:blur(6px) drop-shadow(0 6px 18px rgba(0,0,0,.8))}
+ 60%{opacity:1;filter:blur(0) drop-shadow(0 6px 18px rgba(0,0,0,.8))}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes panelRise{from{opacity:0;transform:translateX(-50%) translateY(46px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes torchFlicker{0%,100%{filter:brightness(1)}42%{filter:brightness(1.07)}58%{filter:brightness(.97)}74%{filter:brightness(1.05)}}
+@keyframes bannerIn{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes loreIn{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:translateX(0)}}
+@keyframes selPulse{0%,100%{filter:drop-shadow(0 0 7px rgba(255,230,170,.75))}50%{filter:drop-shadow(0 0 17px rgba(255,230,170,1))}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}
+.poe{animation:poeFadeIn .9s ease both,tourchFlicker 7s ease-in-out infinite}
+.poe{animation:poeFadeIn .9s ease both,torchFlicker 7s ease-in-out infinite}
+.poe-logo{animation:logoDrop 1.5s cubic-bezier(.2,.8,.25,1) both}
+.loginpanel,.selectpanel{animation:panelRise 1.1s .45s cubic-bezier(.2,.8,.25,1) both}
+.creation-top{animation:bannerIn 1s .2s ease both}
+.lore{animation:loreIn .7s ease both}
+.classzone.sel::after{animation:selPulse 1.8s ease-in-out infinite}
+.charrow{animation:rowIn .6s ease both}
+.sockdrop{width:34px;height:34px;border-radius:50%;border:3px solid #8a743f;display:inline-flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 35%,#2a2438,#0d0b14 75%);font-size:16px;flex:none}
+.sockrow{display:flex;align-items:center;gap:7px;margin:7px 0;flex-wrap:wrap}
+.link{width:14px;height:5px;background:linear-gradient(180deg,#f3d27a,#8a6a2f);border-radius:2px;box-shadow:0 0 5px rgba(243,210,122,.55)}
 </style>
 </head>
 <body>

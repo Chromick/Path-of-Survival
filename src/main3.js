@@ -293,9 +293,16 @@ function addActiveToRun(name){
 }
 function socketSupport(name){
   save.shared.gemsSeen[name]=1;
-  const g=groups.find(g=>supportCompatible(name,g)&&g.supports.length<groupCapacityRun(g)-1);
+  const ch=cur();
+  const g=groups.find(g=>{
+    if(!supportCompatible(name,g)||g.supports.length>=groupCapacityRun(g)-1)return false;
+    if(!g.piece)return true; // ativa achada na run: grupo temporário
+    const it=ch.gear[g.piece];if(!it)return true;
+    const free=linkedSockets(it).slice(1+g.supports.length);
+    return free.some(c=>socketFits(c,name));
+  });
   if(g){g.supports.push(name);toast('◆ '+name+' → '+g.active);}
-  else toast('◆ '+name+' guardado (sem ligação livre compatível agora)');
+  else toast('◆ '+name+' ('+COLOR_PT[gemColor(name)]+') sem soquete ligado da cor livre agora');
   updateBuild();
 }
 function updateBuild(){

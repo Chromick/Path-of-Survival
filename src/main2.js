@@ -69,7 +69,7 @@ function renderLogin(msg){
   +'<button class="poebtn" data-act="credits">Credits</button>'
   +'<button class="poebtn" data-act="exitgame">Exit</button>'
   +'</div></div><div class="loginmsg">'+esc(msg||'')+'</div></div>'
-  +'<div class="poe-version">Path of Survivor · v0.3 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
+  +'<div class="poe-version">Path of Survivor · v0.4 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
   const pass=$('lpass');if(pass)pass.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin(loginMode==='create');});
 }
 function doLogin(create){
@@ -295,7 +295,7 @@ function gemPanelHTML(ch){
   ch.gemBag=ch.gemBag||[];
   let h='<h3 style="margin-top:12px">💎 Gemas — arraste pro soquete do item</h3>'+
     '<p class="small">Arraste uma gema da bolsa pro soquete de uma peça (ou clique na gema e depois no soquete). '+
-    'Máximo 3 ativas soquetadas; as ligações da peça = suportes que ela aceita na run. Quality vai até '+GEM_QUALITY_MAX+'%.</p>';
+    'Como no PoE: gema só encaixa em <b>soquete da mesma cor</b> (vermelho=Força, verde=Destreza, azul=Inteligência, branco=qualquer). '+'Suporte só funciona <b>ligado</b> à ativa e na cor dele. Máximo 3 ativas; quality até '+GEM_QUALITY_MAX+'%.</p>';
   for(const piece of GROUP_PIECES){
     const it=ch.gear[piece];const lo=ch.loadout.find(g=>g.piece===piece);
     const links=it?Math.max(1,it.links||1):1;
@@ -308,7 +308,8 @@ function gemPanelHTML(ch){
     else h+='<span class="sockdrop" data-kind="socket" data-piece="'+piece+'" ondragover="event.preventDefault()" '+
        'ondrop="gemDrop(event,this)" data-act="gemsocket" data-id="'+piece+'" title="soquete livre">·</span>'+
        '<span class="small">soquete livre</span>';
-    for(let i=1;i<links;i++)h+='<span class="link"></span><span class="sockdrop" title="soquete de suporte (preenche na run)">◆</span>';
+    for(let i=1;i<links;i++){const c=it&&it.sockets?it.sockets[i]:'white';
+      h+='<span class="link"></span><span class="sockdrop" style="border-color:'+({red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c]||'#8a743f')+'" title="soquete '+c+' de suporte (preenche na run, só gema da mesma cor)">◆</span>';}
     h+='<span class="small">ativa + '+(links-1)+' suporte(s)</span></div>';
   }
   h+='<div class="panel" style="background:rgba(0,0,0,.3);margin-top:8px" data-kind="bag" ondragover="event.preventDefault()" ondrop="gemDrop(event,this)">'+
@@ -328,6 +329,12 @@ function assignGemToPiece(name,piece){
   if(curLo&&curLo.active===name)return;
   if(bagIdx<0&&!ch.loadout.some(g=>g.active===name)){ui.msg='Gema não encontrada na bolsa.';return;}
   if(!curLo&&ch.loadout.length>=3&&bagIdx>=0){ui.msg='Já são 3 ativas soquetadas — tire uma antes.';return;}
+  const pieceItem=ch.gear[piece];
+  if(!pieceItem){ui.msg='Não há item equipado em '+SLOT_LABEL[piece]+' pra soquetar.';return;}
+  if(!pieceAcceptsGem(pieceItem,name)){
+    ui.msg=name+' é gema '+COLOR_PT[gemColor(name)]+' e '+itemTitle(pieceItem)+' não tem soquete dessa cor no grupo ligado ('+
+      linkedSockets(pieceItem).join(', ')+'). Use um Chromatic Orb pra refazer as cores ou escolha outra peça.';
+    return;}
   let gem;
   if(bagIdx>=0)gem=ch.gemBag.splice(bagIdx,1)[0];
   else{const i=ch.loadout.findIndex(g=>g.active===name);gem=ch.loadout.splice(i,1)[0];}

@@ -28,9 +28,50 @@ const MAX_SOCKETS={weapon:6,armor:6,offhand:3,helmet:4,gloves:4,boots:4,amulet:0
 const BASES={weapon:['Varinha do Vazio','Cajado Ossudo','Lâmina Espectral','Arco de Cinzas','Maça de Guerra'],offhand:['Escudo de Tábuas','Foco de Ametista','Broquel de Ferro'],helmet:['Capuz do Exílio','Elmo de Cinzas','Tiara de Ossos'],armor:['Manto Rasgado','Cota de Ossos','Armadura de Couro Negro','Veste do Ocultista'],gloves:['Luvas de Couro Negro','Manoplas de Ferro'],boots:['Botas do Andarilho','Grevas de Ferro'],amulet:['Amuleto de Ametista','Olho do Abismo','Colar de Presas'],ring1:['Anel de Ferro Frio','Anel Sussurrante','Anel de Topázio'],ring2:['Anel de Ferro Frio','Anel Sussurrante','Anel de Rubi'],belt:['Cinto de Correntes','Cinto de Couro Grosso']};
 const AFFIX=[['dmg','% de dano',4,14],['life','de vida',10,45],['speed','% de velocidade',3,9],['armor','de armadura',2,7],['crit','% de crítico',3,9],['cast','% de conjuração',4,12],['minion','% de dano de minion',8,25],['str','de Força',5,20],['dex','de Destreza',5,20],['int','de Inteligência',5,20],['res','% de resistências',4,15],['leech','% de roubo de vida',1,4]];
 const AFFIX_MAP={};for(const a of AFFIX)AFFIX_MAP[a[0]]=a;
-function socketColors(slot,n){
-  const bias={weapon:['blue','blue','green','red'],armor:['red','blue','green'],helmet:['red','blue'],gloves:['green','red'],boots:['green','green','red'],offhand:['red','blue','green']}[slot]||['red','green','blue'];
-  const out=[];for(let i=0;i<n;i++)out.push(Math.random()<0.08?'white':pick(bias));return out;
+function itemReq(it){
+  // Requisito de atributo da base — é ele que pesa a cor dos soquetes, como no PoE.
+  if(it&&it.req)return it.req;
+  const name=(it&&it.name)||'',slot=it&&it.slot,ilvl=(it&&it.ilvl)||1;
+  let base={str:0,dex:0,int:0};
+  if(/Varinha|Cajado|Tiara|Capuz|Veste|Ocultista|Foco|Ametista/.test(name))base.int=1;
+  else if(/Arco|Couro|Andarilho|Broquel/.test(name))base.dex=1;
+  else if(/Maça|Manoplas|Elmo de Cinzas|Ossos|Tábuas/.test(name))base.str=1;
+  else if(slot==='weapon')base={str:.4,dex:.3,int:.3};
+  else if(slot==='armor')base={str:.5,dex:.2,int:.3};
+  else if(slot==='boots'||slot==='gloves')base={str:.3,dex:.6,int:.1};
+  else base={str:.34,dex:.33,int:.33};
+  const total=14+ilvl*7;
+  return{str:Math.round(base.str*total),dex:Math.round(base.dex*total),int:Math.round(base.int*total)};
+}
+function rollSocketColor(req){
+  // Fórmula da comunidade (Vorici): peso = atributo + 20.
+  const w={red:req.str+20,green:req.dex+20,blue:req.int+20};
+  let r=Math.random()*(w.red+w.green+w.blue);
+  for(const c of['red','green','blue']){r-=w[c];if(r<=0)return c;}
+  return 'blue';
+}
+function socketColors(slot,n,it){
+  const req=itemReq(it||{slot,ilvl:5,name:''});
+  const out=[];for(let i=0;i<n;i++)out.push(rollSocketColor(req));return out;
+}
+function gemColor(name){
+  const sp=SUPPORT_MAP[name];if(sp)return sp.color;
+  const a=ACTIVE_MAP[name];const tags=a?a.tags:[];
+  if(tags.some(t=>['Warcry','Slam','Strike','Melee'].includes(t)))return 'red';
+  if(tags.some(t=>['Bow','Trap','Mine'].includes(t)))return tags.includes('Mine')?'blue':'green';
+  if(tags.includes('Attack'))return tags.includes('Projectile')?'green':'red';
+  if(tags.some(t=>['Aura','Herald'].includes(t)))return tags.includes('Fire')||tags.includes('Physical')?'red':'blue';
+  return 'blue'; // Spell/Minion/Curse e afins
+}
+const COLOR_PT={red:'vermelho (Força)',green:'verde (Destreza)',blue:'azul (Inteligência)',white:'branco (qualquer gema)',colorless:'incolor'};
+function socketFits(socketColor,gemName){
+  const gc=gemColor(gemName);
+  return socketColor==='white'||gc==='colorless'||socketColor===gc;
+}
+function linkedSockets(it){return it&&it.sockets?it.sockets.slice(0,Math.max(1,it.links||1)):[];}
+function pieceAcceptsGem(it,gemName){
+  // A ativa precisa de um soquete da cor dela dentro do grupo ligado.
+  return linkedSockets(it).some(c=>socketFits(c,gemName));
 }
 function rollAffixes(n,ilvl,only){
   const aff={};const pool=AFFIX.filter(a=>!only||only.includes(a[0]));
@@ -48,8 +89,8 @@ function rollItem(ilvl,forceSlot,forceRarity){
   const sockets=maxS?clamp(irnd(1,Math.min(maxS,2+Math.floor(ilvl/2))),1,maxS):0;
   const links=sockets?clamp(irnd(1,sockets),1,sockets):0;
   const it={id:uid(),slot,name:pick(BASES[slot]),rarity,ilvl,affixes:rollAffixes(nAff,ilvl),
-    sockets:socketColors(slot,sockets),links,quality:0,corrupted:false,identified:rarity==='normal'||rarity==='magic'};
-  it.power=itemPower(it);return it;
+    req:null,sockets:[],links,quality:0,corrupted:false,identified:rarity==='normal'||rarity==='magic'};
+  it.req=itemReq(it);it.sockets=socketColors(slot,sockets,it);it.power=itemPower(it);return it;
 }
 function affixText(k,v){const a=AFFIX_MAP[k];if(!a)return '+'+v+' '+k;
   return '+'+v+(a[1].startsWith('%')?'% ':' ')+a[1].replace('% ','');}
@@ -59,7 +100,9 @@ function itemDesc(it){
   const parts=Object.entries(it.affixes).map(([k,v])=>affixText(k,v));
   let s='<span class="'+it.rarity+'">'+esc(it.name)+'</span> · '+it.rarity+' · ilvl '+it.ilvl;
   if(it.quality)s+=' · qualidade '+it.quality+'%';
-  if(it.sockets&&it.sockets.length)s+='<br>Soquetes: '+it.sockets.length+' ('+it.links+' ligados)';
+  if(it.sockets&&it.sockets.length){const req=itemReq(it);
+    s+='<br>Requer For '+req.str+' · Des '+req.dex+' · Int '+req.int;
+    s+='<br>Soquetes: '+it.sockets.map(c=>'<span style="color:'+({red:'#e06a5a',green:'#5ae08a',blue:'#5aaae0',white:'#eee'}[c])+'">●</span>').join(' ')+' ('+it.links+' ligados)';}
   if(parts.length)s+='<br>'+parts.join('<br>');
   if(it.corrupted)s+='<br><span style="color:#d63a3a">Corrompido</span>';
   return s;
@@ -83,8 +126,8 @@ let SAVE_KEY='path-of-survival-v1';
 function starterGear(cls){
   // Todo personagem começa com 2 itens, cada um com 2 ligações = 1 ativa + 1 suporte.
   const g={};
-  const w=rollItem(1,'weapon','magic');w.sockets=socketColors('weapon',2);w.links=2;w.identified=true;g.weapon=w;
-  const a=rollItem(1,'armor','magic');a.sockets=socketColors('armor',2);a.links=2;a.identified=true;g.armor=a;
+  const w=rollItem(1,'weapon','magic');w.sockets=[gemColor(STARTER_GEM[cls]),'white'];w.links=2;w.identified=true;g.weapon=w;
+  const a=rollItem(1,'armor','magic');a.sockets=['white','white'];a.links=2;a.identified=true;g.armor=a;
   return g;
 }
 const GEM_QUALITY_MAX=20; // limite de quality das gemas, como no PoE
@@ -246,12 +289,12 @@ function applyCurrency(name,it){
     case 'Sacred Orb': it.affixes.armor=Math.round(rnd(2,9)*(1+it.ilvl*0.1));return done('Defesa base refeita.');
     case "Jeweller's Orb": {const maxS=MAX_SOCKETS[it.slot];if(!maxS)return{ok:false,msg:'Esse item não tem soquetes.'};
       const n=clamp(irnd(1,maxS)+(Math.random()<0.25?1:0),1,maxS);
-      it.sockets=socketColors(it.slot,n);it.links=clamp(it.links,1,n);return done('Agora tem '+n+' soquetes.');}
+      it.sockets=socketColors(it.slot,n,it);it.links=clamp(it.links,1,n);return done('Agora tem '+n+' soquetes.');}
     case 'Orb of Fusing': if(!it.sockets||it.sockets.length<2)return{ok:false,msg:'Precisa de 2+ soquetes.'};
-      it.links=Math.random()<0.12?it.sockets.length:clamp(irnd(1,it.sockets.length),1,it.sockets.length);
+      {const n=it.sockets.length;const w=[];for(let i=1;i<=n;i++)w.push(Math.pow(0.42,n-i));let r=Math.random()*w.reduce((a,b)=>a+b,0);it.links=1;for(let i=0;i<n;i++){r-=w[i];if(r<=0){it.links=i+1;break;}}}
       return done(it.links+' soquetes ligados!');
     case 'Chromatic Orb': if(!it.sockets||!it.sockets.length)return{ok:false,msg:'Sem soquetes.'};
-      it.sockets=socketColors(it.slot,it.sockets.length);return done('Cores dos soquetes refeitas.');
+      it.sockets=socketColors(it.slot,it.sockets.length,it);return done('Cores refeitas: '+it.sockets.join(', ')+'. (peso pelos requisitos do item)');
     case 'Vaal Orb': {it.corrupted=true;const r=Math.random();
       if(r<0.3&&it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]){it.sockets.push('white');return done('Corrompido: ganhou soquete branco!');}
       if(r<0.6){Object.assign(it.affixes,rollAffixes(1,it.ilvl));return done('Corrompido: novo afixo!');}
