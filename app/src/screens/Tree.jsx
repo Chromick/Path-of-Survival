@@ -78,7 +78,7 @@ export function Tree({ch,onBack,refresh}){
       else setInfo(`${best.name} — ${best.effect}${ch.passives.includes(best.id)?' (alocado)':''}`);
       draw();};
     cv.onwheel=e=>{e.preventDefault();const v=view.current;
-      v.scale=Math.max(.16,Math.min(1.8,v.scale*(e.deltaY<0?1.12:0.89)));draw();};
+      v.scale=Math.max(.35,Math.min(4,v.scale*(e.deltaY<0?1.12:0.89)));draw();};
   },[ch,ch.passives.length]);
   return <div className="fixed inset-0 overflow-y-auto bg-ink-950 text-center py-4 px-4">
     <Plaque>ÁRVORE DE PASSIVAS</Plaque>
