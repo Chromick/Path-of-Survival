@@ -199,7 +199,7 @@ function randomSupportName(){
   return pick(pool.length?pool:SUPPORTS.filter(s=>s[3]==='normal'))[0];
 }
 function spawnEnemy(kind){
-  const a=rnd(0,6.28),d=Math.max(W,H)*0.62+rnd(0,120);
+  const a=rnd(0,6.28),d=Math.hypot(W,H)*0.52+rnd(0,120);
   const scale=(1+time/95)*(1+(runTier-1)*0.85)*(1+runDepth*0.6);
   const base={x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,flash:0,dead:false,boss:false,elite:false,dot:0,slow:0};
   if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,color:'#ff5a3c',boss:true});
