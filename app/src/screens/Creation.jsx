@@ -17,7 +17,7 @@ export default function Creation({onCreate,onBack}){
     <div className="absolute right-[1.2vw] top-[6vh] w-[min(300px,17vw)] max-h-[76vh] overflow-y-auto pr-1">
       <ClassIcon cls={cls} size={54}/>
       <h3 className="text-gold-400 tracking-[.28em] text-xl mt-2 mb-3">{cls}</h3>
-      {CLASS_LORE[cls].map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}
+      {CLASS_LORE[cls].slice(0,2).map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}
       <p className="text-muted text-sm">For {c.startStats.str} · Des {c.startStats.dex} · Int {c.startStats.int}<br/>
         Gema inicial: {STARTER_GEM[cls]}<br/>Ascendência no nível 33</p>
     </div>

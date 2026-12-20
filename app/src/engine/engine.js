@@ -359,7 +359,7 @@ const CLASS_LORE={
  Witch:['Eles temiam seu dom e chamaram de bruxaria. Você chamou de poder.',
   'Os mortos ouvem seu chamado — e eles não cansam, não temem, não param.',
   'Que a horda venha. Seu exército está esperando.']};
-const CLASS_ZONES=[['Templar',7,10],['Duelist',20,10],['Marauder',31.5,11],['Scion',46,11],['Ranger',58.5,10],['Shadow',71.5,10],['Witch',83.5,11]];
+const CLASS_ZONES=[['Templar',1,10],['Duelist',14,10],['Marauder',25.5,11],['Scion',40,11],['Ranger',52.5,10],['Shadow',65,10],['Witch',77.5,11]];
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
