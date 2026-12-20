@@ -14,7 +14,7 @@ export default function Creation({onCreate,onBack}){
         {cls===n&&<span className="absolute left-1/2 bottom-2 -translate-x-1/2 text-gold-300 tracking-[.24em] text-sm bg-black/60 border border-gold-700 px-3 py-0.5">{n.toUpperCase()}</span>}
       </button>))}
     </div>
-    <div className="absolute left-3 right-3 top-[46%] lg:left-auto lg:right-[1.2vw] lg:top-[6vh] lg:w-[min(300px,17vw)] max-h-[27%] lg:max-h-[76vh] overflow-y-auto pr-1 z-[3] bg-[#0d0a16] lg:bg-transparent p-3 lg:p-0 border border-gold-800 lg:border-0">
+    <div className="absolute left-3 right-3 top-[46%] lg:left-auto lg:right-[1.2vw] lg:top-[6vh] lg:w-[min(300px,17vw)] max-h-[27%] lg:max-h-[76vh] overflow-y-auto pr-1 z-[3] bg-[#0d0a16] lg:bg-black/55 lg:backdrop-blur-[2px] lg:border lg:border-gold-900 lg:p-4 p-3 lg:p-0 border border-gold-800 lg:border-0">
       <ClassIcon cls={cls} size={54}/>
       <h3 className="text-gold-400 tracking-[.28em] text-xl mt-2 mb-3">{cls}</h3>
       {CLASS_LORE[cls].slice(0,2).map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}
