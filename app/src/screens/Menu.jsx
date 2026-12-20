@@ -57,7 +57,7 @@ export function Options({onClose}){
     </div>
   </div>;
 }
-export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onAscendancy,onLogout}){
+export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,onNav,msg}){
   const [tier,setTier]=useState(1);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover bg-center text-center py-4">
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
@@ -92,7 +92,6 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onAscendan
         <span className="text-muted text-sm">7 classes · 21 ascendências</span></button>
     </div>
     <div className="flex gap-2 justify-center flex-wrap mt-5 px-4">
-      {ch&&<PoeButton onClick={onAscendancy}>🏛️ {ch.asc?`${ch.asc} (${ascPointsForLevel(ch.level)}/8)`:ch.level>=ASC_LEVELS[0]?'Escolher ascendência!':`Ascendência (nível ${ASC_LEVELS[0]})`}</PoeButton>}
       <PoeButton onClick={onOptions}>⚙️ Opções</PoeButton>
       <PoeButton onClick={onLogout}>🚪 Sair da conta</PoeButton>
     </div>
