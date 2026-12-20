@@ -1,0 +1,112 @@
+import React,{useRef,useEffect,useState} from 'react';
+import {Plaque,PoeButton} from '../components/ui.jsx';
+import * as E from '../engine/engine.js';
+export function Ascendancy({ch,onBack,refresh}){
+  const cls=E.CLASSES.find(c=>c.name===ch.cls);
+  const locked=ch.level<E.ASC_LEVELS[0];
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(login-bg.webp)] bg-cover text-center py-8 px-4">
+    <Plaque>ASCENDÊNCIA</Plaque>
+    <p className="text-muted mt-3">{locked
+      ?`No Path of Exile, a ascendência é escolhida ao completar o Labirinto. Aqui: nível ${E.ASC_LEVELS[0]} (você está no ${ch.level}). Pontos: 2 em cada labirinto — níveis ${E.ASC_LEVELS.join(', ')}.`
+      :`Escolha sua especialização. Pontos de ascendência: ${ch.ascPoints}/8 (2 por labirinto: níveis ${E.ASC_LEVELS.join(', ')}).`}</p>
+    <div className="flex gap-4 justify-center flex-wrap mt-6">
+      {cls.ascendancies.map(a=>(
+        <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} ${locked?'opacity-60':''}`}>
+          <h3 className="text-gold-300 tracking-[.18em] text-lg">{a.name}</h3>
+          <p className="text-muted text-sm mt-2 min-h-[60px]">{a.theme||a.description||''}</p>
+          <PoeButton big disabled={locked} onClick={()=>{ch.asc=a.name;E.persist();refresh();}}>
+            {ch.asc===a.name?'★ Escolhida':locked?'🔒 Nível '+E.ASC_LEVELS[0]:'Escolher'}</PoeButton>
+        </div>))}
+    </div>
+    <div className="mt-7"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
+  </div>;
+}
+export function Tree({ch,onBack,refresh}){
+  const ref=useRef(null);
+  const view=useRef(null);
+  const [info,setInfo]=useState('Arraste pra navegar, roda do mouse pra zoom. Clique num nó conectado pra alocar.');
+  useEffect(()=>{
+    const cv=ref.current,ctx=cv.getContext('2d');
+    const start=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
+    if(!view.current)view.current={x:start.x,y:start.y,scale:0.55};
+    const draw=()=>{
+      const v=view.current,W=cv.width,H=cv.height;
+      ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
+      const px=n=>[W/2+(n.x-v.x)*v.scale,H/2+(n.y-v.y)*v.scale];
+      ctx.lineWidth=1.4;
+      for(const[a,b]of E.TREE_EDGES){const na=E.TREE_NODES[a],nb=E.TREE_NODES[b];if(!na||!nb)continue;
+        const[x1,y1]=px(na),[x2,y2]=px(nb);
+        if(x1<-40&&x2<-40||x1>W+40&&x2>W+40||y1<-40&&y2<-40||y1>H+40&&y2>H+40)continue;
+        const on=ch.passives.includes(a)&&ch.passives.includes(b);
+        ctx.strokeStyle=on?'#f3d27a':'rgba(150,130,90,.35)';
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+      for(const id in E.TREE_NODES){const n=E.TREE_NODES[id];const[x,y]=px(n);
+        if(x<-30||x>W+30||y<-30||y>H+30)continue;
+        const alloc=ch.passives.includes(id),isStart=n.kind==='start';
+        const r=(n.kind==='keystone'?13:n.kind==='notable'?9:n.kind==='jewel'?8:5)*Math.max(.7,Math.min(1.6,v.scale*1.6));
+        ctx.beginPath();ctx.arc(x,y,r,0,7);
+        ctx.fillStyle=isStart?'#c9a227':alloc?'#f3d27a':n.kind==='keystone'?'#7a2a1c':n.kind==='notable'?'#4a3418':'#241c30';
+        ctx.fill();ctx.strokeStyle=alloc||isStart?'#ffe9bb':'#8a743f';ctx.lineWidth=1.6;ctx.stroke();
+        if((n.kind==='notable'||n.kind==='keystone'||isStart)&&v.scale>0.42){
+          ctx.fillStyle='#e8dfc9';ctx.font='11px Georgia';ctx.textAlign='center';
+          ctx.fillText(n.name,x,y-r-4);}}
+    };
+    draw();
+    let drag=null,moved=false;
+    const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];};
+    cv.onpointerdown=e=>{drag=pos(e);moved=false;};
+    cv.onpointermove=e=>{if(!drag)return;const[x,y]=pos(e);const v=view.current;
+      if(Math.abs(x-drag[0])+Math.abs(y-drag[1])>3)moved=true;
+      v.x-=(x-drag[0])/v.scale;v.y-=(y-drag[1])/v.scale;drag=[x,y];draw();};
+    cv.onpointerup=e=>{const wasDrag=moved;drag=null;if(wasDrag)return;
+      const[x,y]=pos(e),v=view.current;
+      const wx=v.x+(x-cv.width/2)/v.scale,wy=v.y+(y-cv.height/2)/v.scale;
+      let best=null,bd=1e9;
+      for(const id in E.TREE_NODES){const n=E.TREE_NODES[id];const d=(n.x-wx)**2+(n.y-wy)**2;if(d<bd){bd=d;best=n;}}
+      if(!best||bd>(26/v.scale)**2)return;
+      if(E.canAllocate(ch,best.id)){ch.passives.push(best.id);E.persist();refresh();
+        setInfo(`Alocado: ${best.name} — ${best.effect}`);}
+      else setInfo(`${best.name} — ${best.effect}${ch.passives.includes(best.id)?' (alocado)':''}`);
+      draw();};
+    cv.onwheel=e=>{e.preventDefault();const v=view.current;
+      v.scale=Math.max(.16,Math.min(1.8,v.scale*(e.deltaY<0?1.12:0.89)));draw();};
+  },[ch,ch.passives.length]);
+  return <div className="fixed inset-0 overflow-y-auto bg-ink-950 text-center py-4 px-4">
+    <Plaque>ÁRVORE DE PASSIVAS</Plaque>
+    <p className="text-muted mt-2">Patch 3.30 exata · pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
+    <canvas ref={ref} width={1100} height={720}
+      className="mx-auto mt-2 border border-gold-800 bg-[#0a0812] cursor-grab touch-none"
+      style={{width:'min(1100px,96vw,104vh)',height:'auto',aspectRatio:'1100/720'}}/>
+    <p className="text-gold-300 mt-2 min-h-[24px]">{info}</p>
+    <div className="flex gap-2.5 justify-center mt-1">
+      <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
+      <PoeButton big onClick={onBack}>← Voltar</PoeButton>
+    </div>
+  </div>;
+}
+export function Loadout({ch,onBack,refresh}){
+  const [msg,setMsg]=useState('');
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(login-bg.webp)] bg-cover text-center py-6 px-4">
+    <Plaque>GEMAS INICIAIS</Plaque>
+    <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
+      Os links da peça dizem quantos suportes cada uma aceita; a cor do soquete precisa combinar com a gema
+      (vermelho=Força, verde=Destreza, azul=Inteligência, branco=qualquer).</p>
+    <div className="flex gap-4 justify-center flex-wrap mt-6">
+      {[0,1,2].map(i=>{const g=ch.loadout[i];const piece=g&&ch.gear[g.piece];return (
+        <div key={i} className="poe-panel w-[300px] p-5">
+          {g?<>
+            <h3 className="text-gold-300">{g.active}</h3>
+            <p className="text-muted text-sm">nível {g.level} · qualidade {g.quality}% · em {E.SLOT_LABEL[g.piece]}</p>
+            <div className="my-3">{piece&&<SocketGridBig item={piece} group={g}/>}</div>
+            <p className="text-sm">Suportes: {g.supports?.length?g.supports.join(', '):'nenhum ainda — caem durante a run'}</p>
+            <PoeButton className="mt-3" onClick={()=>{ch.gemBag.push({name:g.active,level:g.level,quality:g.quality});
+              ch.loadout.splice(i,1);E.persist();refresh();setMsg(g.active+' voltou pra bolsa de gemas.');}}>Remover pra bolsa</PoeButton>
+          </>:<p className="text-muted">Slot vazio.<br/>No fim de uma run, leve 1 gema ativa encontrada e soquete aqui.</p>}
+        </div>);})}
+    </div>
+    <p className="mt-5 text-sm">Bolsa de gemas: {ch.gemBag.length?ch.gemBag.map(g=>`${g.name} (nv.${g.level}, q${g.quality}%)`).join(' · '):'vazia'}</p>
+    {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
+    <div className="mt-6"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
+  </div>;
+}
+import {SocketGrid as SocketGridBig} from '../components/ui.jsx';

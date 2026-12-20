@@ -2,7 +2,8 @@ import React,{useState,useEffect} from 'react';
 import Login from './screens/Login.jsx';
 import Creation from './screens/Creation.jsx';
 import {Select,Menu,Options} from './screens/Menu.jsx';
-import Ascendancy from './screens/Ascendancy.jsx';
+import Hideout from './screens/Hideout.jsx';
+import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
 import * as E from './engine/engine.js';
 export default function App(){
   const [screen,setScreen]=useState('login');
@@ -35,11 +36,15 @@ export default function App(){
   if(screen==='creation')return <Creation onBack={()=>setScreen('select')}
     onCreate={(name,cls)=>{const c=E.newCharacter(name,cls);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/>;
   if(screen==='options')return <Options onClose={()=>setScreen('menu')}/>;
+  if(screen==='hideout')return <Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
+  if(screen==='ascension')return <Ascendancy ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
+  if(screen==='tree')return <Tree ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
+  if(screen==='loadout')return <Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
   if(screen==='ascendancy')return <Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/>;
   if(screen==='menu')return <Menu save={save} ch={E.cur()}
     onStart={()=>alert('A run entra na próxima fase da migração React — o jogo completo segue na versão atual.')}
     onCreate={()=>setScreen('creation')} onOptions={()=>setScreen('options')} onAscendancy={()=>setScreen('ascendancy')}
-    onSelectChar={id=>{save.currentId=id;E.persist();refresh();}}
+    onSelectChar={id=>{save.currentId=id;E.persist();refresh();}} onNav={setScreen}
     onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
   return <Select save={save} account={account}
     onPlay={id=>{save.currentId=id;E.persist();setScreen('menu');refresh();}}

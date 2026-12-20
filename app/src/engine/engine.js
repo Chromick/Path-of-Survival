@@ -368,3 +368,33 @@ export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}
 export function setSaveKey(k){SAVE_KEY=k;}
+/* ---------- Árvore de passivas EXATA do patch 3.30 (Path of Building) ---------- */
+const TREE_NODES={},TREE_EDGES=TREE_DATA.edges,TREE_STARTS=TREE_DATA.starts;
+for(const id in TREE_DATA.nodes){
+  const[x,y,kind,name,effect]=TREE_DATA.nodes[id];
+  const attr=/Strength/.test(effect)?'str':/Dexterity/.test(effect)?'dex':/Intelligence/.test(effect)?'int':null;
+  const region=x<-260&&y>80?'str':x>260?'dex':y<-200?'int':'center';
+  TREE_NODES[id]={id,x,y,kind,name:kind==='start'?name+' (início)':name,effect,attr,region,adj:[]};
+}
+for(const[a,b]of TREE_EDGES){if(TREE_NODES[a]&&TREE_NODES[b]){TREE_NODES[a].adj.push(b);TREE_NODES[b].adj.push(a);}}
+function canAllocate(ch,id){
+  const n=TREE_NODES[id];if(!n||n.kind==='start')return false;
+  if(ch.passives.includes(id))return false;
+  if(ch.passives.length>=ch.points)return false;
+  const start=TREE_STARTS[ch.cls];
+  return n.adj.includes(start)||n.adj.some(a=>ch.passives.includes(a));
+}
+
+/* ---------- UI ---------- */
+let mode='menu'; // menu|creation|hideout|loadout|tree|playing|levelup|dead|carry|paused
+let ui={tab:'Currency',selItem:null,selWhere:null,selCurrency:null,search:'',gemSearch:'',
+  createCls:'Witch',createAsc:'Necromancer',createName:'',tier:1,msg:'',treeSel:null,showAllCurr:false,selGem:null,dragGem:null};
+let treeView={x:0,y:0,scale:0.8,drag:null,centeredFor:null};
+function showScreen(html){const s=$('screen');if(!s.classList.contains('menu-bg'))s.className='screen';s.innerHTML=html;s.classList.remove('hidden');s.scrollTop=0;
+  $('hud').style.display='none';$('dashbtn').style.display='none';}
+function hideScreen(){$('screen').classList.add('hidden');}
+function backBtn(){return '<button class="btn smallbtn" data-act="menu">← Voltar</button>';}
+
+const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
+export {TREE_NODES,TREE_EDGES,TREE_STARTS,canAllocate,GROUP_PIECES,
+ applyCurrency,itemTitle,itemDesc,bonuses,esc};

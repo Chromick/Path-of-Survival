@@ -71,6 +71,12 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onAscendan
           <PoeButton key={t} onClick={()=>setTier(t)} className={tier===t?'!border-white':'opacity-65'}>Tier {t}</PoeButton>))}
       </div>
       <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(tier)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
+      <div className="flex gap-2 justify-center flex-wrap mt-3">
+        <PoeButton onClick={()=>onNav('hideout')}>🧰 Baú e inventário</PoeButton>
+        <PoeButton onClick={()=>onNav('loadout')}>💎 Gemas iniciais ({ch.loadout.length}/3)</PoeButton>
+        <PoeButton onClick={()=>onNav('ascension')}>🏛️ {ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':ch.level>=33?'Escolher ascendência!':'Ascendência (nível 33)'}</PoeButton>
+        <PoeButton onClick={()=>onNav('tree')}>🌳 Árvore de passivas ({ch.points-ch.passives.length} pts)</PoeButton>
+      </div>
     </>}
     <div className="flex gap-3 justify-center flex-wrap mt-5 px-4">
       {save.characters.map(c=>(
