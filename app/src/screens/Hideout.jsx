@@ -97,6 +97,6 @@ export default function Hideout({save,ch,onBack,refresh}){
         </div>
       </div>
     </div>
-    <div className="text-center mt-4"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
+    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
   </div>;
 }

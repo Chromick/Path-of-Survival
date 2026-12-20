@@ -30,7 +30,7 @@ export default function Login({onLogin}){
           <button className="lg:ml-[86px] w-full lg:w-[calc(100%-86px)] border border-gold-800 bg-gradient-to-b from-[#2c2418] to-[#171208] text-parchment py-1.5 hover:border-gold-500">
             <b className="text-gold-400">G</b>&nbsp; Entrar com Google</button>
         </div>
-        <div className="flex flex-row flex-wrap lg:flex-col gap-2 lg:w-[132px]">
+        <div className="flex flex-row flex-wrap lg:flex-col gap-2 lg:w-[168px]">
           <PoeButton big onClick={submit}>{mode==='login'?'Entrar':'Criar conta'}</PoeButton>
           <PoeButton onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Criar conta':'Entrar'}</PoeButton>
           <PoeButton onClick={()=>onLogin({guest:true})}>Convidado</PoeButton>
