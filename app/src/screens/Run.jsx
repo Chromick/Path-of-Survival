@@ -99,7 +99,7 @@ export default function Run({tier,onExit}){
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.portal();}}
       className="lg:hidden absolute right-4 top-[52px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>}
     {/* barra de XP */}
-    <div className="absolute left-0 right-0 bottom-0 h-[7px] bg-black/70">
+    <div className="absolute left-0 right-0 bottom-0 h-[12px] bg-black/70">
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
         style={{width:`${P?Math.min(100,P.xp/P.xpNext*100):0}%`}}/>
     </div>
