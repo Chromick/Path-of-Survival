@@ -4,7 +4,7 @@ export const Plaque=({children,className=''})=>(
 export const PoeButton=({big,children,className='',...p})=>(
   <button {...p} className={`border border-gold-700 text-gold-200 tracking-wide2 shadow-btn [text-shadow:0_2px_3px_#000] hover:border-gold-400 hover:brightness-125 transition px-5 ${big?'py-2.5 text-[17px] bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900':'py-1.5 bg-gradient-to-b from-[#4d3a1c] via-bronze-900 to-[#1a1206]'} ${className}`}>{children}</button>);
 export const Toggle=({on,onClick})=>(
-  <button onClick={onClick} className={`w-[34px] h-[34px] rounded-full border-2 border-gold-700 text-white shrink-0 ${on?'bg-[radial-gradient(circle_at_38%_32%,#ffb27a,#8e3a12_72%)]':'bg-[radial-gradient(circle_at_38%_32%,#9a9aa2,#33333c_72%)] text-transparent'}`}>✓</button>);
+  <button onClick={onClick} className={`w-[34px] h-[34px] rounded-full border-2 border-gold-700 text-white shrink-0 ${on?'bg-[radial-gradient(circle_at_38%_32%,#ffb27a,#8e3a12_72%)]':'bg-[radial-gradient(circle_at_38%_32%,#9a9aa2,#33333c_72%)] text-[#888]'}`}>{on?'✓':'✕'}</button>);
 export const ClassIcon=({cls,asc,size=54})=>(
   <span className="relative inline-block">
     <img src={`icon-${cls.toLowerCase()}.webp`} alt={cls} style={{width:size,height:size}}
