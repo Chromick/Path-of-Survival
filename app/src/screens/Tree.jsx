@@ -11,8 +11,8 @@ export function Ascendancy({ch,onBack,refresh}){
       :`Escolha sua especialização. Pontos de ascendência: ${ch.ascPoints}/8 (2 por labirinto: níveis ${E.ASC_LEVELS.join(', ')}).`}</p>
     <div className="flex gap-4 justify-center flex-wrap mt-6">
       {cls.ascendancies.map(a=>(
-        <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} ${locked?'opacity-60':''}`}>
-          <h3 className="text-gold-300 tracking-[.18em] text-lg">{a.name}</h3>
+        <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} `}>
+          <img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt="" className="h-44 mx-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]"/><h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}</h3>
           <p className="text-muted text-sm mt-2 min-h-[60px]">{a.theme||a.description||''}</p>
           <PoeButton big disabled={locked} onClick={()=>{ch.asc=a.name;E.persist();refresh();}}>
             {ch.asc===a.name?'★ Escolhida':locked?'Nível '+E.ASC_LEVELS[0]:'Escolher'}</PoeButton>
