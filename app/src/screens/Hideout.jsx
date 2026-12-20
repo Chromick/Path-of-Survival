@@ -38,11 +38,11 @@ export default function Hideout({save,ch,onBack,refresh}){
               className={`px-2.5 py-1 text-[12.5px] border ${tab===name?'border-gold-400 bg-bronze-700 text-gold-100':'border-gold-800 bg-black/50 text-[#cbbd97]'}`}>{name}</button>))}
         </div>
         {currencies.length>0
-          ?<div className="grid grid-cols-2 gap-1 max-h-[52vh] overflow-y-auto pr-1">
+          ?<div className="grid grid-cols-6 gap-1 max-h-[52vh] overflow-y-auto pr-1">
             {currencies.map(([name,,effect])=>{const n=E.curCount(name);return (
               <button key={name} title={effect} onClick={()=>setCurrency(name)}
-                className={`text-left px-2 py-1.5 border text-[13px] ${currency===name?'border-gold-400 bg-bronze-900/70':'border-white/10 bg-black/40'} ${n?'':'opacity-80'}`}>
-                <img src={`/sprites/orb-${/Chaos/.test(name)?'chaos':/Exalt/.test(name)?'exalted':/Fusing/.test(name)?'fusing':/Chromatic/.test(name)?'chromatic':/Alchemy/.test(name)?'alchemy':/Vaal/.test(name)?'vaal':/Divine/.test(name)?'divine':/Mirror/.test(name)?'mirror':'chaos'}.webp`} alt="" className="inline h-9 align-[-11px] mr-1"/><span className="text-[#e8c987]">{name}</span> <span className="text-muted">×{n}</span>
+                className={`relative aspect-square border ${currency===name?'border-gold-400 bg-bronze-900/70':'border-white/10 bg-black/40'} ${n?'':'opacity-45'}`}>
+                <img src={`/sprites/orb-${/Chaos/.test(name)?'chaos':/Exalt/.test(name)?'exalted':/Fusing/.test(name)?'fusing':/Chromatic/.test(name)?'chromatic':/Alchemy/.test(name)?'alchemy':/Vaal/.test(name)?'vaal':/Divine/.test(name)?'divine':/Mirror/.test(name)?'mirror':'chaos'}.webp`} alt="" className="h-full w-full object-contain p-1"/><span className="absolute bottom-0 right-1 text-[11px] text-gold-100 drop-shadow">{n}</span>
               </button>);})}
           </div>
           :<p className="text-muted text-sm">{tab==='Map'?`Mapas guardados: ${save.shared.maps.map(m=>'Tier '+m.tier).join(', ')||'nenhum'}`
