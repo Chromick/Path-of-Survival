@@ -285,7 +285,7 @@ function levelUp(){
     desc:(ACTIVE_MAP[newActive].tags.join(', '))+' — entra na run agora; no fim você pode levá-la pra próxima.',
     apply:()=>addActiveToRun(newActive)});
   const supName=randomSupportName();const sp=SUPPORT_MAP[supName];
-  choices.push({icon:'◆',tag:'Suporte '+(sp?sp.color:''),name:supName,
+  choices.push({icon:'◆',tag:'Suporte '+({red:'vermelho',green:'verde',blue:'azul'}[sp?.color]||''),name:supName,
     desc:'Soqueta na primeira ativa compatível com ligação livre.',
     apply:()=>socketSupport(supName)});
   const g=pick(groups);
