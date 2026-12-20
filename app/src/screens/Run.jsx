@@ -108,7 +108,7 @@ export default function Run({tier,onExit}){
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
         style={{width:`${P?Math.min(100,P.xp/P.xpNext*100):0}%`}}/>
     </div>
-    {paused&&!event&&<Overlay title="PAUSADO">
+    {paused&&!event&&<Overlay title="PAUSADO" sub={hud?`Tempo ${fmtT(hud.time)} · ${hud.kills} abates · Experiência ${hud.runScore}`:''}>
       <PoeButton big onClick={()=>{pausedRef.current=false;setPaused(false);}}>Continuar</PoeButton>
       <PoeButton onClick={()=>R.portal()}>Portal (banca 75%)</PoeButton>
     </Overlay>}
