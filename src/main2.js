@@ -69,7 +69,7 @@ function renderLogin(msg){
   +'<button class="poebtn" data-act="credits">Credits</button>'
   +'<button class="poebtn" data-act="exitgame">Exit</button>'
   +'</div></div><div class="loginmsg">'+esc(msg||'')+'</div></div>'
-  +'<div class="poe-version">Path of Survivor · v0.5 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
+  +'<div class="poe-version">Path of Survivor · v0.7 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
   const pass=$('lpass');if(pass)pass.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin(loginMode==='create');});
 }
 function doLogin(create){
