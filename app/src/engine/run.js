@@ -91,7 +91,7 @@ function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
 const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Image();i.src='/sprites/enemy-'+n+'.webp';SPR[n]=i;}
 const GROUND=new Image();GROUND.src='/arena-ground.webp';
-const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/icon-'+c+'.webp';PORTRAIT[c]=i;}
+const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'.webp';PORTRAIT[c]=i;}
 function makeGroup(active,level,quality,piece,supports){
   const meta=ACTIVE_MAP[active]||{name:active,tags:[],req:1};
   return{active,level:level||1,quality:quality||0,piece:piece||null,supports:supports||[],
@@ -559,10 +559,12 @@ function draw(){
   const pp=S(P);
   ctx.fillStyle='rgba(150,90,255,.25)';ctx.beginPath();ctx.arc(pp.x,pp.y,30,0,6.29);ctx.fill();
   const port=PORTRAIT[(cur().cls||'witch').toLowerCase()];
-  ctx.save();ctx.beginPath();ctx.arc(pp.x,pp.y,22,0,6.29);ctx.clip();
-  if(port&&port.complete&&port.naturalWidth)ctx.drawImage(port,pp.x-22,pp.y-22,44,44);
-  ctx.restore();
-  ctx.strokeStyle='#c9a45c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(pp.x,pp.y,22,0,6.29);ctx.stroke();
+  const bobY=Math.sin(performance.now()/180)*2;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,20,7,0,0,6.29);ctx.fill();
+  if(port&&port.complete&&port.naturalWidth){ctx.filter='brightness(1.35)';
+    ctx.drawImage(port,pp.x-34,pp.y-58+bobY,68,78);ctx.filter='none';}
+  ctx.strokeStyle='rgba(243,210,122,.85)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,22,8,0,0,6.29);ctx.stroke();
   if(P.dashCd<=0){ctx.strokeStyle='rgba(243,210,122,.8)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(pp.x,pp.y,24,0,6.29);ctx.stroke();}
   for(const p of parts){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;
