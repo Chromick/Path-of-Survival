@@ -498,6 +498,11 @@ function draw(){
   ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
   if(!P||mode==='menu'||mode==='creation')return;
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
+  // chão de pedra: manchas determinísticas + vinheta
+  for(let i=0;i<70;i++){const sx=((i*733)%2400)-1200-Math.floor(camX/2400)*0,sy=((i*389)%1600)-800;
+    const wx=Math.floor((camX+sx)/2400)*2400+sx,wy=Math.floor((camY+sy)/1600)*1600+sy;
+    ctx.fillStyle=i%3?'rgba(255,255,255,.025)':'rgba(0,0,0,.22)';
+    ctx.beginPath();ctx.ellipse(wx-camX,wy-camY,60+(i%5)*26,26+(i%4)*14,i,0,6.29);ctx.fill();}
   ctx.strokeStyle='rgba(120,95,180,.13)';ctx.lineWidth=1;
   const gs=72,ox=-((camX%gs)+gs)%gs,oy=-((camY%gs)+gs)%gs;
   ctx.beginPath();
@@ -552,6 +557,9 @@ function draw(){
   for(const f of floaters){ctx.globalAlpha=clamp(f.life*1.6,0,1);ctx.fillStyle=f.color;
     ctx.fillText(f.text,f.x-camX,f.y-camY);}
   ctx.globalAlpha=1;
+  const vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.62)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   if(joy){ctx.strokeStyle='rgba(243,210,122,.6)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(joy.sx,joy.sy,44,0,6.29);ctx.stroke();
     ctx.fillStyle='rgba(243,210,122,.7)';ctx.beginPath();ctx.arc(joy.x,joy.y,18,0,6.29);ctx.fill();}
