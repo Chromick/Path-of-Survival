@@ -412,7 +412,7 @@ function renderHideout(){
   for(const slot of ['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots']){
     const it=ch.gear[slot];const lo=ch.loadout.find(g=>g.piece===slot);
     const drop=GROUP_PIECES.includes(slot)?' data-kind="socket" data-piece="'+slot+'" ondragover="event.preventDefault()" ondrop="gemDrop(event,this)"':'';
-    h+='<div class="slot'+(it?' r-'+it.rarity:'')+(it&&ui.selItem===it.id?' sel':'')+'" style="grid-area:'+DOLL_POS[slot]+'"'+drop+
+    h+='<div data-slot="'+slot+'" class="slot'+(it?' r-'+it.rarity:'')+(it&&ui.selItem===it.id?' sel':'')+'" style="grid-area:'+DOLL_POS[slot]+'"'+drop+
        (it?' data-act="selitem" data-id="'+it.id+'"':'')+' title="'+SLOT_LABEL[slot]+(it?' — '+esc(itemTitle(it)):' (vazio)')+(lo?' · 💎 '+esc(lo.active):'')+'">'+
        '<small>'+SLOT_LABEL[slot]+'</small>'+
        '<span class="big'+(it?'':' ghost')+'">'+SLOT_ICON[slot]+'</span>'+
