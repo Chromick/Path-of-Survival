@@ -178,7 +178,7 @@ function renderCreation(){
   let h='<div class="creation-top"><div class="creation-title">CREATION</div>'
     +'<div class="creation-banner">Escolha sua classe selecionando um exilado abaixo.</div></div>';
   for(const[name,left,width]of CLASS_ZONES)
-    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
+    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+(left*0.82)+'%;width:'+(width*0.82)+'%"></button>';
   h+='<div class="lore"><h3>'+ui.createCls+'</h3>'
     +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
     +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
