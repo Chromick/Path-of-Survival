@@ -8,7 +8,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   const [tab,setTab]=useState('Currency');
   const [sel,setSel]=useState(null);       // {item,where}
   const [currency,setCurrency]=useState(null);
-  const [msg,setMsg]=useState('');
+  const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);
   const act=(fn)=>{fn();E.persist();refresh();};
   const equip=()=>act(()=>{const it=sel.item;const old=ch.gear[it.slot];
     ch.inventory=ch.inventory.filter(i=>i!==it);if(old)ch.inventory.push(old);ch.gear[it.slot]=it;setSel(null);});
@@ -16,7 +16,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   const apply=()=>act(()=>{const r=E.applyCurrency(currency,sel.item);setMsg(r);});
   const dollSlot=(slot)=>{
     const it=ch.gear[slot];const group=ch.loadout.find(g=>g.piece===slot);
-    return <div key={slot} onClick={()=>it&&setSel({item:it,where:'gear'})}
+    return <div key={slot} onClick={()=>it&&setSel({item:it,where:'gear'})} onMouseMove={e=>it&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       className={`relative flex flex-col items-center justify-center overflow-hidden cursor-pointer border-2 bg-gradient-to-b from-[#33240f] to-[#171008] ${it?RARITY_BORDER[it.rarity]:'border-gold-600'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it):' (vazio)')}>
       <small className="absolute top-0.5 left-0.5 right-0.5 text-[8px] tracking-wide text-gold-300 bg-black/55 text-center uppercase">{E.SLOT_LABEL[slot]}</small>
@@ -97,6 +97,9 @@ export default function Hideout({save,ch,onBack,refresh}){
         </div>
       </div>
     </div>
+    {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
+      style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
+      dangerouslySetInnerHTML={{__html:`<b class="text-gold-200">${E.itemTitle(tip.item)}</b><br/>${E.itemDesc(tip.item)}`}}/>}
     <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
   </div>;
 }
