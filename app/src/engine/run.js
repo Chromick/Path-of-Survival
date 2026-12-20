@@ -528,7 +528,7 @@ function draw(){
     else if(l.kind==='currency'){ctx.font='19px serif';ctx.fillStyle='#e8c987';ctx.fillText('◆',p.x,p.y+bob);
       ctx.font='11px Georgia';ctx.fillStyle='#d8b98a';ctx.fillText(l.name,p.x,p.y+15+bob);}
     else{ctx.font='19px serif';ctx.fillStyle='#7fe0c8';ctx.fillText('◆',p.x,p.y+bob);
-      ctx.font='11px Georgia';ctx.fillStyle='#7fe0c8';ctx.fillText(l.name,p.x,p.y+15+bob);}}
+      ctx.font='11px Georgia';ctx.fillStyle='#7fe0c8';ctx.fillText(l.name||('Qualidade +'+l.amount+'%'),p.x,p.y+15+bob);}}
   for(const gm of gems){const p=S(gm);ctx.fillStyle='#b78bff';
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
   for(const tr of traps){const p=S(tr);ctx.font='19px serif';ctx.textAlign='center';ctx.fillText('🪤',p.x,p.y+6);}
