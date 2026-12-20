@@ -503,7 +503,8 @@ function draw(){
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
   if(GROUND.complete&&GROUND.naturalWidth){const ts=512;
     const gx=-(((camX%ts)+ts)%ts),gy=-(((camY%ts)+ts)%ts);
-    for(let x=gx-ts;x<W+ts;x+=ts)for(let y=gy-ts;y<H+ts;y+=ts)ctx.drawImage(GROUND,x,y,ts,ts);
+    for(let x=gx-ts;x<W+ts;x+=ts)for(let y=gy-ts;y<H+ts;y+=ts){const h=Math.abs(Math.sin((x-cam.x)*12.9898+(y-cam.y)*78.233)*43758.5453)%1;
+      ctx.save();ctx.globalAlpha=.82+h*.18;if(h>.5){ctx.translate(x+ts/2,y+ts/2);ctx.scale(-1,1);ctx.drawImage(GROUND,-ts/2,-ts/2,ts,ts);}else ctx.drawImage(GROUND,x,y,ts,ts);ctx.restore();}
     ctx.fillStyle='rgba(5,4,10,.45)';ctx.fillRect(0,0,W,H);}
   // chão de pedra: manchas determinísticas + vinheta
   for(let i=0;i<70;i++){const sx=((i*733)%2400)-1200-Math.floor(camX/2400)*0,sy=((i*389)%1600)-800;
