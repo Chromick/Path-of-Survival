@@ -78,7 +78,7 @@ export default function Hideout({save,ch,onBack,refresh}){
         <div className="grid grid-cols-12 gap-[3px]">
           {Array.from({length:60},(_,i)=>{const it=ch.inventory[i];return (
             <div key={i} onClick={()=>it&&setSel({item:it,where:'inventory'})} title={it?E.itemTitle(it):''}
-              className={`relative aspect-square flex items-center justify-center border bg-ink-800/80 text-lg ${it?'cursor-pointer border-gold-800':'border-white/5'}`}>
+              className={`relative aspect-square flex items-center justify-center border bg-[#171008]/90 text-lg ${it?'cursor-pointer border-gold-800':'border-white/5'}`}>
               {it&&<><img src={`/sprites/item-${it.slot}.webp`} alt="" className="h-8 mx-auto object-contain"/>
                 {it.sockets?.length>0&&<span className="absolute left-0.5 bottom-0.5 flex gap-0.5">
                   {it.sockets.map((c,j)=><i key={j} className="block w-2 h-2 rounded-full border-2 bg-black/70"

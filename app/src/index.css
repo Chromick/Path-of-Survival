@@ -13,3 +13,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   button{min-height:44px;}
   input,select{font-size:16px;min-height:44px;} /* evita zoom do iOS */
 }
+*{scrollbar-width:thin;scrollbar-color:#8a743f #14100a;}
+::-webkit-scrollbar{width:10px;height:10px;}::-webkit-scrollbar-track{background:#14100a;}
+::-webkit-scrollbar-thumb{background:#6b5626;border:2px solid #14100a;border-radius:6px;}
