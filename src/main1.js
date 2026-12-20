@@ -79,7 +79,7 @@ function socketsHTML(it,group){
 }
 
 /* ---------- Save (personagens + baú compartilhado) ---------- */
-const SAVE_KEY='path-of-survival-v1';
+let SAVE_KEY='path-of-survival-v1';
 function starterGear(cls){
   // Todo personagem começa com 2 itens, cada um com 2 ligações = 1 ativa + 1 suporte.
   const g={};
@@ -131,6 +131,31 @@ function loadSave(){
   save=defaultSave();
 }
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+/* ---------- Exportar / importar save (arquivo Downloads x link x celular) ---------- */
+function exportSaveCode(){
+  return btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+}
+function importSaveCode(code){
+  try{
+    code=(code||'').trim(); if(!code)return{ok:false,msg:'Cole o código do save primeiro.'};
+    let raw=code;
+    if(code[0]!=='{')raw=decodeURIComponent(escape(atob(code.replace(/\s+/g,''))));
+    const s=JSON.parse(raw);
+    if(s&&s.v===2&&Array.isArray(s.characters)&&s.shared){
+      save=s;
+      save.characters.forEach(c=>{c.gemBag=c.gemBag||[];c.level=charLevelOf(c);
+        if(c.level<ASC_LEVELS[0]){c.asc=null;c.ascPoints=0;}else c.ascPoints=ascPointsForLevel(c.level);});
+      if(!save.characters.find(c=>c.id===save.currentId))save.currentId=save.characters[0]?save.characters[0].id:null;
+      persist();
+      return{ok:true,msg:'Save importado: '+save.characters.length+' personagem(ns). Bom jogo!'};
+    }
+    if(s&&s.gear){ // save antigo da v0.1
+      localStorage.setItem(SAVE_KEY,JSON.stringify(s));loadSave();persist();
+      return{ok:true,msg:'Save antigo (v0.1) importado e migrado.'};
+    }
+    return{ok:false,msg:'Esse código não é um save do Path of Survival.'};
+  }catch(e){return{ok:false,msg:'Não consegui ler esse código — confere se copiou ele inteiro.'};}
+}
 const MAX_LEVEL=100;
 function xpForLevel(l){if(l<=1)return 0;const n=Math.min(l,MAX_LEVEL)-1;return Math.round(90*Math.pow(n,1.9)+2.2*Math.pow(n,2.7));}
 function levelFromXP(xp){let l=1;while(l<MAX_LEVEL&&xp>=xpForLevel(l+1))l++;return l;}

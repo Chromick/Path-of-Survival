@@ -1,5 +1,5 @@
 # ESTADO — Path of Survival
-Atualizado: 2026-12-20 (v0.2.5 entregue, aguardando playtest)
+Atualizado: 2026-12-20 (v0.3 entregue, aguardando playtest)
 
 ## O que é
 Jogo do Bruno: Path of Exile + Vampire Survivors no navegador (HTML5 Canvas + JS puro,
@@ -51,6 +51,17 @@ gemas ganhas na run, árvore de passivas e atributos estilo PoE.
   (posições, conexões, ascendências). É a melhor fonte pra árvore exata e stats
   reais das gemas na sincronização por patch, junto do export oficial da GGG.
   Cuidado: estrutura/dados sim, arte/ícones da GGG não copiar se um dia publicar.
+
+## Visual PoE + login (Bruno, 20/12/2026 — v0.3)
+- Declaração de amor de fã: tela de **login** réplica próxima da do PoE (catedral,
+  estátua, painel Email/Senha/Gateway, botões Log In/Create/Credits/Exit, bandeiras),
+  logo própria **PATH OF SURVIVOR** (asas, medalhões, gema vermelha) e tela de
+  **criação** com os 7 exilados em fila diante da estátua, lore à direita e destaque
+  no selecionado. Arte original gerada (assets/*.webp), sem assets da GGG.
+- Login básico local (email/senha, conta por navegador, save por conta, migração do
+  save antigo) + convidado. **Google**: código pronto (Google Identity Services),
+  falta o Client ID gratuito do Google Cloud do Bruno em `GOOGLE_CLIENT_ID`.
+- Seleção de personagem estilo PoE entre login e menu.
 
 ## Árvore exata + repo/Vercel (Bruno, 20/12/2026 — v0.2.5)
 - **Árvore de passivas exata do patch 3.30 integrada**: convertida do Path of

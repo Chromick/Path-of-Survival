@@ -20,7 +20,7 @@ let mode='menu'; // menu|creation|hideout|loadout|tree|playing|levelup|dead|carr
 let ui={tab:'Currency',selItem:null,selWhere:null,selCurrency:null,search:'',gemSearch:'',
   createCls:'Witch',createAsc:'Necromancer',createName:'',tier:1,msg:'',treeSel:null,showAllCurr:false,selGem:null,dragGem:null};
 let treeView={x:0,y:0,scale:0.8,drag:null,centeredFor:null};
-function showScreen(html){const s=$('screen');s.innerHTML=html;s.classList.remove('hidden');
+function showScreen(html){const s=$('screen');if(!s.classList.contains('menu-bg'))s.className='screen';s.innerHTML=html;s.classList.remove('hidden');
   $('hud').style.display='none';$('dashbtn').style.display='none';}
 function hideScreen(){$('screen').classList.add('hidden');}
 function backBtn(){return '<button class="btn smallbtn" data-act="menu">← Voltar</button>';}
@@ -30,9 +30,121 @@ function charSummary(ch){const b=bonuses(ch);const xp=xpProgress(ch);ch.level=xp
   '<br><span class="small">For '+Math.round(b.str)+' · Des '+Math.round(b.dex)+' · Int '+Math.round(b.int)+
   ' · recorde '+fmtT(ch.best)+' · '+ch.runs+' runs · tier desbloqueado '+ch.tierUnlocked+'</span>';}
 
+
+/* ---------- Conta / login (local + Google opcional) ---------- */
+const GOOGLE_CLIENT_ID=''; // cole aqui o Client ID do Google Cloud pra ativar o login com Google
+let session=null;try{session=JSON.parse(localStorage.getItem('pos-session'));}catch(e){}
+function hashPass(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return 'h'+h.toString(36);}
+function accounts(){try{return JSON.parse(localStorage.getItem('pos-accounts'))||{};}catch(e){return{};}}
+function saveAccounts(a){localStorage.setItem('pos-accounts',JSON.stringify(a));}
+function setSession(sess,remember){
+  session=sess;
+  if(remember)localStorage.setItem('pos-session',JSON.stringify(sess));
+  else localStorage.removeItem('pos-session');
+  SAVE_KEY=sess&&sess.email?'pos-save-'+sess.email:'path-of-survival-v1';
+  if(sess&&sess.email&&!localStorage.getItem(SAVE_KEY)&&localStorage.getItem('path-of-survival-v1'))
+    localStorage.setItem(SAVE_KEY,localStorage.getItem('path-of-survival-v1')); // migra o save antigo pra conta
+  loadSave();
+}
+let loginMode='login';
+function renderLogin(msg){
+  mode='login';
+  const s=$('screen');s.className='poe poe-login';
+  $('hud').style.display='none';$('dashbtn').style.display='none';
+  const saved=session&&session.email?session.email:'';
+  s.innerHTML=
+   '<div class="poe-flags">🇬🇧 🇧🇷 🇪🇸 🇩🇪</div>'
+  +'<img class="poe-logo" src="assets/logo.webp" alt="Path of Survivor">'
+  +'<div class="loginpanel"><div class="cols"><div class="fields">'
+  +'<div class="lrow"><label>Email</label><input id="lemail" type="text" autocomplete="username" value="'+esc(saved)+'" placeholder="seu@email.com"></div>'
+  +'<div class="lrow"><label>Senha</label><input id="lpass" type="password" autocomplete="current-password" placeholder="'+(loginMode==='create'?'crie uma senha':'sua senha')+'"></div>'
+  +'<div class="lrow"><label>Gateway</label><select id="lgateway"><option>São Paulo (BR)</option><option>Frankfurt (EU)</option><option>Washington (US)</option></select></div>'
+  +'<label class="savecheck"><input type="checkbox" id="lsave" checked> Salvar login neste navegador</label>'
+  +'<button class="googlebtn" data-act="googlelogin"><b>G</b>&nbsp; Entrar com Google</button>'
+  +'</div><div class="sidebtns">'
+  +(loginMode==='login'
+    ?'<button class="poebtn big" data-act="dologin">Log In</button><button class="poebtn" data-act="logincreate">Create</button>'
+    :'<button class="poebtn big" data-act="docreateaccount">Create</button><button class="poebtn" data-act="loginback">Log In</button>')
+  +'<button class="poebtn" data-act="guestlogin">Convidado</button>'
+  +'<button class="poebtn" data-act="credits">Credits</button>'
+  +'<button class="poebtn" data-act="exitgame">Exit</button>'
+  +'</div></div><div class="loginmsg">'+esc(msg||'')+'</div></div>'
+  +'<div class="poe-version">Path of Survivor · v0.3 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
+  const pass=$('lpass');if(pass)pass.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin(loginMode==='create');});
+}
+function doLogin(create){
+  const email=($('lemail').value||'').trim().toLowerCase(),pass=$('lpass').value||'';
+  const remember=$('lsave').checked;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return renderLogin('Digite um email válido, exilado.');
+  if(pass.length<4)return renderLogin('A senha precisa de pelo menos 4 caracteres.');
+  const accs=accounts();
+  if(create){
+    if(accs[email])return renderLogin('Essa conta já existe. Use Log In.');
+    accs[email]={pass:hashPass(pass),created:Date.now()};saveAccounts(accs);
+    setSession({email,provider:'local'},remember);renderSelect();
+  }else{
+    if(!accs[email])return renderLogin('Conta não encontrada. Clique em Create pra criar a sua.');
+    if(accs[email].pass!==hashPass(pass))return renderLogin('Senha incorreta.');
+    setSession({email,provider:'local'},remember);renderSelect();
+  }
+}
+function googleLogin(){
+  if(!GOOGLE_CLIENT_ID)return renderLogin('Login com Google quase pronto: falta o Client ID do Google Cloud (grátis). Por enquanto use email/senha ou Convidado.');
+  const go=()=>{
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>{
+      try{const payload=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+        setSession({email:payload.email,name:payload.name,provider:'google'},true);renderSelect();
+      }catch(e){renderLogin('Não consegui validar o login do Google.');}}});
+    google.accounts.id.prompt();
+  };
+  if(window.google&&google.accounts)return go();
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=go;
+  sc.onerror=()=>renderLogin('Não carregou o login do Google.');document.head.appendChild(sc);
+}
+function renderSelect(){
+  mode='select';
+  const s=$('screen');s.className='poe poe-login';
+  $('hud').style.display='none';$('dashbtn').style.display='none';
+  let h='<img class="poe-logo" src="assets/logo.webp" alt="Path of Survivor" style="width:min(430px,84vw)">'
+    +'<div class="selectpanel"><h3 style="letter-spacing:.24em;text-align:center;margin-bottom:13px">SELECIONE SEU EXILADO</h3>';
+  if(session)h+='<p class="small" style="text-align:center;margin-bottom:11px">'+esc(session.name||session.email||'Convidado')+'</p>';
+  if(!save.characters.length)h+='<p class="sub" style="text-align:center">Nenhum personagem ainda. Crie seu primeiro exilado.</p>';
+  for(const c of save.characters)
+    h+='<button class="charrow'+(save.currentId===c.id?' sel':'')+'" data-act="selchar" data-id="'+c.id+'"><span>'+CLASS_ICON[c.cls]+' <b>'+esc(c.name)+'</b></span><span class="small">'+c.cls+(c.asc?' · '+esc(c.asc):'')+' · nível '+c.level+'</span></button>';
+  h+='<div class="row" style="margin-top:13px"><button class="poebtn big" data-act="playchar">Play</button>'
+    +'<button class="poebtn" data-act="creation">Create</button>'
+    +'<button class="poebtn" data-act="logout">Log Out</button></div>'
+    +(ui.msg?'<div class="loginmsg">'+esc(ui.msg)+'</div>':'')+'</div>'
+    +'<div class="poe-version">Path of Survivor · v0.3</div>';
+  s.innerHTML=h;
+}
+const CLASS_LORE={
+ Templar:['Você jurou, corpo e alma, servir à Ordem. Por anos construiu sua vida sobre a fé — até parti-la com um único golpe.',
+  'E existe perda maior que essa? Perder a fé quando ela é tudo o que resta?',
+  'Você já foi o escolhido de Deus. Agora é o escolhido da horda. Um sobrevivente.'],
+ Duelist:['Você lutou por ouro, por glória e pelo rugido da arena. Um duelo de honra custou tudo.',
+  'A espada que um dia ergueu multidões agora só precisa mantê-lo vivo.',
+  'Sem plateia, sem prêmio. Só você, sua lâmina e a próxima onda.'],
+ Marauder:['Nascido nas montanhas, forjado pela guerra. Seu povo caiu, sua força ficou.',
+  'Cada golpe que você desfere carrega o peso de todos que não sobreviveram.',
+  'A horda que se cuide: o bárbaro não recua.'],
+ Scion:['Nobreza, berço de ouro e um crime que ninguém perdoou. Você perdeu tudo — menos a vontade.',
+  'Força, destreza e inteligência em equilíbrio: nenhum caminho lhe é fechado.',
+  'A herdeira caída vai escrever o próprio destino, onda após onda.'],
+ Ranger:['Você caçava nas florestas livres, até a lei dos homens lhe tirar a liberdade.',
+  'Olhos de falcão, pés leves e uma flecha pra cada problema.',
+  'A horda é grande. Suas flechas são mais rápidas.'],
+ Shadow:['Assassino contratado, sombra entre sombras. Um contrato errado e o exílio foi o menor dos preços.',
+  'Você não enfrenta a horda de frente. Você a desmonta, um corte de cada vez.',
+  'Quando perceberem, já será tarde.'],
+ Witch:['Eles temiam seu dom e chamaram de bruxaria. Você chamou de poder.',
+  'Os mortos ouvem seu chamado — e eles não cansam, não temem, não param.',
+  'Que a horda venha. Seu exército está esperando.']};
+const CLASS_ZONES=[['Templar',7,13],['Duelist',20,10],['Marauder',31,12],['Scion',43,13],['Ranger',57,10],['Shadow',68,11],['Witch',79,13]];
+
 function renderMenu(){
-  mode='menu';const ch=cur();
-  let h='<h1>PATH OF<br>SURVIVAL</h1>';
+  mode='menu';const ch=cur();$('screen').className='screen menu-bg';
+  let h='<img class="menu-logo" src="assets/logo.webp" alt="Path of Survivor">';
   h+='<p class="sub">Sobreviva à horda. Equipamento e baú são permanentes —<br>no fim da run, leve <b style="color:#f3d27a">1 gema ativa</b> pra próxima. Comece com no máximo <b style="color:#f3d27a">3 ativas</b> já soquetadas no equipamento.</p>';
   if(!save.characters.length){
     h+='<button class="btn" data-act="creation">✦ Criar personagem</button>';
@@ -53,23 +165,28 @@ function renderMenu(){
          '<button class="btn smallbtn" data-act="tree">🌳 Árvore de passivas ('+(ch.points-ch.passives.length)+' pts)</button></div>';
     }
   }
+  h+='<div class="row" style="margin-top:16px"><button class="btn smallbtn" data-act="select">👥 Trocar personagem</button><button class="btn smallbtn" data-act="savetransfer">💾 Exportar / importar save</button><button class="btn smallbtn" data-act="logout">🚪 Sair da conta</button></div>';
+  if(ui.msg)h+='<p class="sub" style="color:#f3d27a">'+esc(ui.msg)+'</p>';
   h+='<p class="small" style="margin-top:20px">'+PATCH_INFO+'<br>'+ACTIVES.length+' gemas ativas · '+SUPPORTS.length+' suportes · '+CURRENCIES.length+' currencies · '+NOTABLES.length+' notables · '+KEYSTONES.length+' keystones</p>';
   showScreen(h);
 }
 function renderCreation(){
   mode='creation';
-  let h='<h2>CRIAÇÃO DE PERSONAGEM</h2><p class="sub">Escolha só a classe. A <b style="color:#f3d27a">ascendência</b> é escolhida no <b style="color:#f3d27a">nível 33</b>, como no PoE — depois você libera +2 pontos nos níveis 55, 68 e 75 (8 no total).</p>';
-  h+='<input type="text" id="charname" placeholder="Nome do personagem" maxlength="24" value="'+esc(ui.createName)+'" style="width:min(340px,90vw);text-align:center">';
-  h+='<div class="classgrid">';
-  for(const c of CLASSES){
-    h+='<button class="charcard'+(ui.createCls===c.name?' sel':'')+'" data-act="createcls" data-id="'+c.name+'"><span class="icon">'+CLASS_ICON[c.name]+'</span><b>'+c.name+'</b><br><span class="small">'+ATTR_PT[c.attr]+'</span><br>For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br><span class="small">Gema inicial: '+STARTER_GEM[c.name]+'</span></button>';
-  }
-  h+='</div><h3 style="margin-top:16px">🔒 Ascendências do '+ui.createCls+' <span class="small">(escolha no nível 33)</span></h3><div class="row" style="margin-top:8px">';
-  for(const a of CLASS_MAP[ui.createCls].ascendancies)
-    h+='<span class="gemchip" style="opacity:.75" title="'+esc(a.theme)+'">🔒 '+esc(a.name)+'</span>';
-  h+='</div><p class="sub">'+CLASS_MAP[ui.createCls].ascendancies.map(a=>'<b>'+esc(a.name)+'</b>: '+esc(a.theme)).join('<br>')+'</p>';
-  h+='<button class="btn" data-act="docreate">✦ Criar e entrar</button><div>'+backBtn()+'</div>';
-  showScreen(h);
+  const s=$('screen');s.className='poe poe-creation';
+  $('hud').style.display='none';$('dashbtn').style.display='none';
+  const c=CLASS_MAP[ui.createCls];
+  let h='<div class="creation-top"><div class="creation-title">CREATION</div>'
+    +'<div class="creation-banner">Escolha sua classe selecionando um exilado abaixo.</div></div>';
+  for(const[name,left,width]of CLASS_ZONES)
+    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
+  h+='<div class="lore"><h3>'+ui.createCls+'</h3>'
+    +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
+    +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
+    +'<br>Ascendências no nível 33: '+c.ascendancies.map(a=>esc(a.name)).join(' · ')+'</p></div>';
+  h+='<div class="creation-bottom"><input type="text" id="charname" placeholder="Nome do personagem" maxlength="24" value="'+esc(ui.createName)+'">'
+    +'<button class="poebtn big" data-act="docreate">Create</button>'
+    +'<button class="poebtn" data-act="select">Cancel</button></div>';
+  s.innerHTML=h;
   const inp=$('charname');if(inp)inp.addEventListener('input',e=>ui.createName=e.target.value);
 }
 
@@ -390,3 +507,18 @@ function bindTree(){
 }
 function renderTreeKeep(){const msg=ui.msg;renderTree();ui.msg=msg;
   const el=document.querySelector('.screen .sub[style]');}
+
+function renderSaveTransfer(){
+  mode='savetransfer';
+  let h='<h2>SAVE — EXPORTAR / IMPORTAR</h2>';
+  h+='<p class="sub">Seu progresso fica salvo <b style="color:#f3d27a">no navegador e no endereço onde você jogou</b> — o arquivo dos Downloads, o link do jogo e o celular são saves separados. Use o código abaixo pra levar seu progresso de um pro outro (e como backup).</p>';
+  if(ui.msg)h+='<p class="sub" style="color:#f3d27a">'+esc(ui.msg)+'</p>';
+  h+='<p class="sub"><b>Exportar</b> — copie este código:</p>';
+  h+='<textarea id="saveexport" readonly>'+esc(exportSaveCode())+'</textarea>';
+  h+='<div class="row"><button class="btn smallbtn" data-act="copysave">📋 Copiar código</button></div>';
+  h+='<p class="sub" style="margin-top:18px"><b>Importar</b> — cole aqui o código exportado do outro lugar.<br><span class="small">⚠️ Importar substitui o save deste navegador/endereço.</span></p>';
+  h+='<textarea id="saveimport" placeholder="Cole o código do save aqui"></textarea>';
+  h+='<div class="row"><button class="btn smallbtn" data-act="importsave">📥 Importar save</button></div>';
+  h+='<div>'+backBtn()+'</div>';
+  showScreen(h);
+}

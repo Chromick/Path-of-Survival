@@ -63,6 +63,7 @@ h3{color:#f3d27a;font-weight:normal;letter-spacing:.06em}
 .panel{background:rgba(16,12,26,.94);border:1px solid #6b5320;border-radius:10px;padding:15px 17px;text-align:left;font-size:14.5px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 .panel b{color:#f3d27a;font-weight:normal}
 .rare{color:#f3d27a}.magic{color:#7fb2ff}.normal{color:#ddd}.unique{color:#ff9a3c}.currencyc{color:#d8b98a}.gemc{color:#7fe0c8}
+textarea{background:#0d0a18;border:1px solid #6b5320;color:#e8dfc9;border-radius:6px;padding:9px 12px;font-family:monospace;font-size:12px;width:min(560px,92vw);height:84px;resize:vertical}
 input[type=text],input[type=search],select{background:#0d0a18;border:1px solid #6b5320;color:#e8dfc9;border-radius:6px;padding:9px 12px;font-family:inherit;font-size:15px}
 input:focus,select:focus{outline:1px solid #c9a227}
 .charcard{cursor:pointer;width:250px;background:linear-gradient(180deg,#1c1430,#100b1e);border:1px solid #463a24;border-radius:10px;padding:15px;color:#e8dfc9;font-family:inherit;text-align:center}
@@ -121,6 +122,53 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .sockdrop{width:34px;height:34px;border-radius:50%;border:2px dashed #8f7ab8;display:inline-flex;align-items:center;justify-content:center;font-size:16px;background:rgba(0,0,0,.35);cursor:pointer}
 .sockdrop.filled{border-style:solid;border-color:#f3d27a;background:rgba(120,85,20,.35);cursor:grab}
 .q-common{color:#d8d8d8}.q-magic{color:#7fb2ff}.q-rare{color:#f3d27a}.q-epic{color:#c792ff}.q-legendary{color:#ff9a3c}
+
+/* ===== Visual PoE: login, seleção e criação (arte original de fã) ===== */
+.poe{position:fixed;inset:0;z-index:6;overflow:hidden;background:#0a0e14 center/cover no-repeat;font-family:Georgia,serif}
+.poe-login{background-image:url(assets/login-bg.webp)}
+.poe-creation{background-image:url(assets/creation-bg.webp)}
+.poe::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.poe-logo{position:absolute;top:2.5vh;left:50%;transform:translateX(-50%);width:min(560px,86vw);mix-blend-mode:screen;filter:drop-shadow(0 6px 18px rgba(0,0,0,.8));z-index:2}
+.poe-flags{position:absolute;top:10px;left:12px;z-index:3;font-size:15px;letter-spacing:3px;text-shadow:0 2px 4px #000}
+.poe-version{position:absolute;right:14px;bottom:10px;z-index:3;color:#cbbd97;font-size:12.5px;text-shadow:0 1px 3px #000}
+.loginpanel{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:3;width:min(620px,94vw);
+ background:linear-gradient(180deg,rgba(10,12,18,.88),rgba(5,6,10,.94));border:1px solid #6b5320;
+ box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.8),inset 0 0 40px rgba(0,0,0,.7);padding:16px 18px}
+.loginpanel .cols{display:flex;gap:14px}.loginpanel .fields{flex:1}
+.lrow{display:flex;align-items:center;border:1px solid #3d3a2c;margin-bottom:8px;background:rgba(0,0,0,.55)}
+.lrow label{width:104px;flex:none;padding:9px 10px;color:#c9a86a;letter-spacing:.14em;font-size:12px;text-transform:uppercase;border-right:1px solid #3d3a2c}
+.lrow input,.lrow select{flex:1;background:transparent;border:0;color:#f0e6cf;padding:9px 10px;font-family:inherit;font-size:15px;outline:none;min-width:0}
+.lrow select option{background:#10131c}
+.sidebtns{display:flex;flex-direction:column;gap:8px;width:128px;flex:none}
+.poebtn{cursor:pointer;background:linear-gradient(180deg,#4a2c14,#2a1808);color:#f3d9a4;border:1px solid #8a6a2f;
+ padding:9px 10px;font-family:inherit;letter-spacing:.16em;font-size:13px;text-transform:uppercase;text-shadow:0 1px 2px #000}
+.poebtn:hover{background:linear-gradient(180deg,#6b3f1c,#3a220c);color:#ffe9bb}
+.poebtn.big{font-size:15px;padding:12px 22px}
+.loginmsg{min-height:20px;color:#f3d27a;font-size:13.5px;text-align:center;margin-top:8px}
+.savecheck{color:#cbbd97;font-size:13px;display:flex;gap:7px;align-items:center;margin-top:4px;cursor:pointer}
+.googlebtn{width:100%;margin-top:10px;background:#f5f2ea;color:#222;border:1px solid #999;padding:10px;font-family:inherit;font-size:15px;cursor:pointer;border-radius:3px}
+.googlebtn:hover{background:#fff}
+.creation-top{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;text-align:center;width:min(760px,96vw)}
+.creation-title{display:inline-block;margin-top:14px;padding:8px 54px;color:#f3d9a4;letter-spacing:.34em;font-size:clamp(17px,3vw,24px);
+ background:linear-gradient(180deg,#3d2c12,#1c1206);border:1px solid #8a6a2f;box-shadow:0 6px 24px rgba(0,0,0,.75)}
+.creation-banner{margin-top:12px;padding:9px 18px;background:rgba(5,6,10,.82);border:1px solid #6b5320;color:#e8dfc9;font-size:clamp(14px,2.4vw,19px)}
+.classzone{position:absolute;bottom:9vh;height:56vh;z-index:2;cursor:pointer;background:transparent;border:0}
+.classzone.sel{box-shadow:inset 0 0 0 2px rgba(255,240,200,.0),0 0 34px rgba(243,210,122,.0)}
+.classzone.sel::after{content:'';position:absolute;inset:6% 4% 0;border:2px solid rgba(255,244,214,.92);border-radius:46% 46% 8px 8px/30% 30% 8px 8px;
+ filter:drop-shadow(0 0 9px rgba(255,230,170,.95));pointer-events:none}
+.lore{position:absolute;right:2.2vw;top:24vh;width:min(330px,34vw);z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000,0 0 18px rgba(0,0,0,.8)}
+.lore h3{font-size:clamp(20px,3vw,30px);letter-spacing:.22em;color:#f3d9a4;margin-bottom:14px;text-transform:uppercase}
+.lore p{font-size:clamp(13px,1.55vw,16.5px);line-height:1.65;margin-bottom:13px}
+.creation-bottom{position:absolute;left:50%;bottom:3.2vh;transform:translateX(-50%);z-index:4;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;width:96vw}
+.creation-bottom input{background:rgba(0,0,0,.72);border:1px solid #8a6a2f;color:#f0e6cf;padding:12px 16px;font-family:inherit;font-size:16px;text-align:center;width:min(300px,80vw)}
+.selectpanel{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);z-index:3;width:min(680px,94vw);
+ background:linear-gradient(180deg,rgba(10,12,18,.9),rgba(5,6,10,.95));border:1px solid #6b5320;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.85)}
+.charrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+ background:rgba(255,255,255,.04);border:1px solid #3d3a2c;color:#e8dfc9;padding:12px 15px;margin-bottom:8px;font-family:inherit;font-size:16px}
+.charrow:hover,.charrow.sel{border-color:#c9a227;background:rgba(201,162,39,.13)}
+.menu-bg{background-image:linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.88)),url(assets/login-bg.webp);background-size:cover;background-position:center}
+.menu-logo{width:min(430px,84vw);mix-blend-mode:screen;margin-top:1vh}
+@media(max-width:760px){.lore{display:none}.loginpanel{bottom:3vh}.sidebtns{width:104px}.poe-logo{top:1vh}}
 </style>
 </head>
 <body>

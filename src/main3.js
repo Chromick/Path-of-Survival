@@ -622,6 +622,25 @@ document.addEventListener('click',e=>{
   ui.msg='';
   switch(act){
     case 'menu': renderMenu();break;
+    case 'select': renderSelect();break;
+    case 'playchar': if(save.characters.length)renderMenu();else renderCreation();break;
+    case 'dologin': doLogin(false);break;
+    case 'docreateaccount': doLogin(true);break;
+    case 'logincreate': loginMode='create';renderLogin();break;
+    case 'loginback': loginMode='login';renderLogin();break;
+    case 'guestlogin': setSession({email:'',name:'Convidado',provider:'guest'},true);renderSelect();break;
+    case 'googlelogin': googleLogin();break;
+    case 'credits': renderLogin('Path of Survivor — declaração de amor de um fã ao Path of Exile. Feito por Bruno (Chromick) + Muse. Sem afiliação com a Grinding Gear Games.');break;
+    case 'exitgame': renderLogin('Não há saída, exilado. Só a horda. (feche a aba se precisar)');break;
+    case 'logout': setSession(null,false);loginMode='login';renderLogin();break;
+    case 'savetransfer': renderSaveTransfer();break;
+    case 'copysave': {const t=$('saveexport');t.select();
+      const done=()=>{ui.msg='Código copiado! Cola ele na tela de importar do outro lugar.';renderSaveTransfer();};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(done).catch(()=>{try{document.execCommand('copy');}catch(e){}done();});
+      else{try{document.execCommand('copy');}catch(e){}done();}
+      break;}
+    case 'importsave': {const r=importSaveCode($('saveimport').value);ui.msg=r.msg;
+      if(r.ok)renderMenu();else renderSaveTransfer();break;}
     case 'creation': renderCreation();break;
     case 'createcls': ui.createCls=id;renderCreation();break;
     case 'createasc': ui.createAsc=id;renderCreation();break;
@@ -721,4 +740,4 @@ document.addEventListener('click',e=>{
       break;
   }
 });
-renderMenu();
+if(session){setSession(session,true);renderSelect();}else renderLogin();
