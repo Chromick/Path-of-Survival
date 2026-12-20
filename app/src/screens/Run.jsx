@@ -40,7 +40,7 @@ export default function Run({tier,onExit}){
   },[tier]);
   const P=hud?.P;
   return <div className="fixed inset-0 bg-ink-950 overflow-hidden select-none">
-    <canvas ref={canvasRef} width={1280} height={720} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full aspect-video max-h-full touch-none"
+    <canvas ref={canvasRef} width={1280} height={720} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 touch-none" style={{width:"min(100vw,177.78vh)",aspectRatio:"16/9"}}
       onPointerDown={e=>{if(e.pointerType==='mouse')return;const r=e.currentTarget.getBoundingClientRect();
         const x=(e.clientX-r.left)*1280/r.width,y=(e.clientY-r.top)*720/r.height;
         if(x<640){joyOrigin.current=[x,y];R.setJoy({sx:x,sy:y,x,y});}}}
@@ -49,7 +49,7 @@ export default function Run({tier,onExit}){
         if(e.buttons&&joyOrigin.current)R.setJoy({sx:joyOrigin.current[0],sy:joyOrigin.current[1],x,y});}}
       onPointerUp={()=>R.setJoy(null)} onPointerCancel={()=>R.setJoy(null)}/>
     {/* topo */}
-    <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] whitespace-nowrap max-w-[96vw] overflow-hidden">
+    <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
       <span>⏱ <b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
       <span>☠ <b>{hud?.kills||0}</b></span><span>Tier <b>{hud?.runTier||tier}{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</b></span>
       <span>⭐ Score/XP <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
@@ -72,7 +72,7 @@ export default function Run({tier,onExit}){
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
       {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}</div>
     <div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
-    <div className="absolute left-[112px] lg:left-[156px] bottom-[18px] flex gap-1">
+    <div className="absolute left-3 lg:left-[156px] bottom-[118px] lg:bottom-[18px] flex gap-1">
       {hud?.flasks.map((f,i)=>(
         <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1}`}
           className="relative w-11 h-[66px] border-2 border-gold-700 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden">
@@ -85,7 +85,7 @@ export default function Run({tier,onExit}){
     <div className="absolute right-4 bottom-[118px] lg:bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
       Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}</div>
     <div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
-    <div className="absolute right-[112px] lg:right-[156px] bottom-[18px] grid grid-cols-3 gap-1">
+    <div className="absolute right-3 lg:right-[156px] bottom-[118px] lg:bottom-[18px] grid grid-cols-3 gap-1">
       {hud?.groups.slice(0,6).map(g=>(
         <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
           <span>💎</span><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
