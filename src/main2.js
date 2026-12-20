@@ -373,12 +373,14 @@ function renderHideout(){
   // inventário + boneco
   h+='<div class="panel invbox"><h3 style="text-align:center;letter-spacing:.14em">⚜ INVENTÁRIO ⚜</h3>'+
      '<p class="small" style="text-align:center">'+CLASS_ICON[ch.cls]+' '+esc(ch.name)+' · '+ch.cls+' nível '+ch.level+'</p><div class="doll">';
-  h+='<div class="slot swap" style="grid-area:swapL" title="Armas secundárias I/II">I</div>'+
-     '<div class="slot swap" style="grid-area:swapR" title="Armas secundárias I/II">II</div>';
+  const DOLL_POS={weapon:'1/1/3/2',swapL:'1/2/2/3',helmet:'1/3/2/4',amulet:'1/4/2/5',swapR:'1/5/2/6',offhand:'1/6/3/7',
+    ring1:'2/2/3/3',armor:'2/3/4/4',ring2:'2/4/3/5',gloves:'3/1/5/3',belt:'4/3/5/5',boots:'3/5/5/7'};
+  h+='<div class="slot swap" style="grid-area:'+DOLL_POS.swapL+'" title="Armas secundárias I/II">I</div>'+
+     '<div class="slot swap" style="grid-area:'+DOLL_POS.swapR+'" title="Armas secundárias I/II">II</div>';
   for(const slot of ['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots']){
     const it=ch.gear[slot];const lo=ch.loadout.find(g=>g.piece===slot);
     const drop=GROUP_PIECES.includes(slot)?' data-kind="socket" data-piece="'+slot+'" ondragover="event.preventDefault()" ondrop="gemDrop(event,this)"':'';
-    h+='<div class="slot'+(it?' r-'+it.rarity:'')+(it&&ui.selItem===it.id?' sel':'')+'" style="grid-area:'+slot+'"'+drop+
+    h+='<div class="slot'+(it?' r-'+it.rarity:'')+(it&&ui.selItem===it.id?' sel':'')+'" style="grid-area:'+DOLL_POS[slot]+'"'+drop+
        (it?' data-act="selitem" data-id="'+it.id+'"':'')+' title="'+SLOT_LABEL[slot]+(it?' — '+esc(itemTitle(it)):' (vazio)')+(lo?' · 💎 '+esc(lo.active):'')+'">'+
        '<small>'+SLOT_LABEL[slot]+'</small>'+
        '<span class="big'+(it?'':' ghost')+'">'+SLOT_ICON[slot]+'</span>'+
