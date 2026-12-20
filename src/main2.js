@@ -175,17 +175,18 @@ function renderCreation(){
   const s=$('screen');s.className='poe poe-creation';
   $('hud').style.display='none';$('dashbtn').style.display='none';
   const c=CLASS_MAP[ui.createCls];
-  let h='<div class="creation-top"><div class="creation-title">CREATION</div>'
-    +'<div class="creation-banner">Escolha sua classe selecionando um exilado abaixo.</div></div>';
+  let h='<div class="creation-top"><div class="creation-title"><span class="plaque">CRIAÇÃO</span></div></div>';
   for(const[name,left,width]of CLASS_ZONES)
     h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" data-name="'+name.toUpperCase()+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
   h+='<div class="lore">'+classIconHTML(ui.createCls,null,72)+'<h3>'+ui.createCls+'</h3>'
     +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
     +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
     +'<br>Ascendência no nível 33</p></div>';
-  h+='<div class="creation-bottom"><input type="text" id="charname" placeholder="Nome do personagem" maxlength="24" value="'+esc(ui.createName)+'">'
-    +'<button class="poebtn big" data-act="docreate">Create</button>'
-    +'<button class="poebtn" data-act="select">Cancel</button></div>';
+  h+='<div class="creation-bottom"><div class="ask">'+ui.createCls+', insira seu nome. Mude sua classe clicando em outro exilado.</div>'
+    +'<span class="liga">LIGA&nbsp;&nbsp;STANDARD</span><span class="liga">NOME</span>'
+    +'<input type="text" id="charname" placeholder="Nome do personagem" maxlength="24" value="'+esc(ui.createName)+'">'
+    +'<button class="poebtn big" data-act="select">VOLTAR</button>'
+    +'<button class="poebtn big" data-act="docreate">OK</button></div>';
   s.innerHTML=h;
   const inp=$('charname');if(inp)inp.addEventListener('input',e=>ui.createName=e.target.value);
 }
@@ -403,7 +404,7 @@ function renderHideout(){
   for(const t of STASH_TABS)h+='<button class="tab'+(ui.tab===t[0]?' sel':'')+'" data-act="tab" data-id="'+esc(t[0])+'" title="'+esc(t[1])+'">'+esc(t[0])+'</button>';
   h+='</div>'+tabContentHTML()+'</div>';
   // inventário + boneco
-  h+='<div class="panel invbox"><h3 style="text-align:center;letter-spacing:.14em">⚜ INVENTÁRIO ⚜</h3>'+
+  h+='<div class="panel invbox"><div class="invhead"><span class="invtab">INVENTÁRIO</span><span class="plaque" style="font-size:15px">INVENTÁRIO</span><span class="invtab">COSMÉTICOS</span></div>'+
      '<p class="small" style="text-align:center">'+classIconHTML(ch.cls,ch.asc,40)+' '+esc(ch.name)+' · '+ch.cls+' nível '+ch.level+'</p><div class="doll">';
   const DOLL_POS={weapon:'1/1/3/2',swapL:'1/2/2/3',helmet:'1/3/2/4',amulet:'1/4/2/5',swapR:'1/5/2/6',offhand:'1/6/3/7',
     ring1:'2/2/3/3',armor:'2/3/4/4',ring2:'2/4/3/5',gloves:'3/1/5/3',belt:'4/3/5/5',boots:'3/5/5/7'};
@@ -420,7 +421,7 @@ function renderHideout(){
        '</div>';}
   h+='</div><div class="flaskrow">';
   ch.flasks.forEach((f,i)=>{h+='<div class="flaskslot" title="'+esc(f.name)+' — tecla '+(i+1)+'">'+f.icon+'<small>'+(i+1)+' · '+f.charges+'/'+f.max+'</small></div>';});
-  h+='</div>'+gemPanelHTML(ch)+'<h3>🎒 Inventário</h3><div class="grid" style="margin-top:7px">';
+  h+='</div><div class="goldline">🪙 '+(curCount('Chaos Orb')*10+curCount('Orb of Alchemy')*3)+' &nbsp;<span class="small">ouro do esconderijo</span></div>'+gemPanelHTML(ch)+'<h3>🎒 Inventário</h3><div class="grid" style="margin-top:7px">';
   for(let i=0;i<60;i++){const it=ch.inventory[i];
     h+=it?'<div class="cell'+(ui.selItem===it.id?' sel':'')+'" data-act="selitem" data-id="'+it.id+'" title="'+esc(itemTitle(it))+'">'+SLOT_ICON[it.slot]+(it.sockets&&it.sockets.length?'<span class="minisock">'+it.sockets.map(c=>'<i style="border-color:'+({red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#eee'}[c])+'"></i>').join('')+'</span>':'')+'</div>':'<div class="cell"></div>';}
   h+='</div><div class="tooltip panel" style="background:rgba(0,0,0,.35)">';

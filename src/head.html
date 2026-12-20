@@ -237,6 +237,25 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .opttoggle.off{background:radial-gradient(circle at 38% 32%,#9a9aa2,#33333c 72%);color:transparent}
 .optfoot{display:flex;gap:12px;justify-content:center;padding:14px;border-top:1px solid #6b5320}
 .slot[data-slot=belt] .big{font-size:26px;margin-top:16px}
+
+/* v0.6 proximidade das referências */
+.plaque{display:inline-block;padding:7px 34px;color:#ffe9bb;letter-spacing:.3em;font-size:19px;
+ background:linear-gradient(180deg,#7a5a24,#4a3418 55%,#2c1e0c);border:1px solid #c9a227;
+ clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%);text-shadow:0 2px 4px #000}
+.creation-title{font-size:0}.creation-title .plaque{font-size:20px}
+.lore{background:transparent;border:0;box-shadow:none}
+.lore p{color:#d8b978;text-transform:uppercase;font-size:12.5px;letter-spacing:.06em;line-height:1.65}
+.lore h3{color:#e8c987;letter-spacing:.28em}
+.creation-bottom{left:2vw;right:2vw;transform:none;width:auto;background:rgba(8,6,5,.92);border:1px solid #6b5320;
+ padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-start}
+.creation-bottom .ask{flex:1 1 100%;color:#e8e2d4;font-size:16px}
+.creation-bottom .liga{color:#c9a227;letter-spacing:.14em;border:1px solid #6b5320;padding:7px 14px;background:#241a0e}
+.creation-bottom input{flex:1;min-width:160px}
+.invhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.invtab{color:#cbbd97;letter-spacing:.18em;font-size:13px;border:1px solid #6b5320;padding:5px 12px;background:#1c1206}
+.goldline{color:#e8c987;font-size:15px;letter-spacing:.08em;margin-top:6px}
+#lifenum{position:absolute;left:16px;bottom:152px;color:#e8e2d4;font-size:15px;text-shadow:0 2px 4px #000;line-height:1.5;z-index:3}
+#mananum{position:absolute;right:16px;bottom:152px;color:#cfe0ff;font-size:15px;text-shadow:0 2px 4px #000;text-align:right;z-index:3}
 </style>
 </head>
 <body>
@@ -247,10 +266,10 @@ input:focus,select:focus{outline:1px solid #c9a227}
   <div id="toast"></div>
   <div id="build"></div>
   <div id="hint"><span class="kbd">WASD</span> mover · <span class="kbd">Espaço</span> dash<br><span class="kbd">1–5</span> frascos · <span class="kbd">I</span> inventário · <span class="kbd">P</span> pausar</div>
-  <div class="orb" id="lifeorb"><div class="orbfill" id="lifefill"></div><div class="orbtext" id="lifetext"></div></div>
+  <div id="lifenum"></div><div class="orb" id="lifeorb"><div class="orbfill" id="lifefill"></div><div class="orbtext" id="lifetext"></div></div>
   <div id="flasks"></div>
   <div id="skillsbar"></div>
-  <div class="orb" id="manaorb"><div class="orbfill" id="manafill"></div><div class="orbtext" id="manatext"></div></div>
+  <div id="mananum"></div><div class="orb" id="manaorb"><div class="orbfill" id="manafill"></div><div class="orbtext" id="manatext"></div></div>
   <div id="xpwrap"><div id="xpbar"></div></div>
 </div>
 <button id="dashbtn">DASH</button>
