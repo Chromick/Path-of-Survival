@@ -20,7 +20,7 @@ let mode='menu'; // menu|creation|hideout|loadout|tree|playing|levelup|dead|carr
 let ui={tab:'Currency',selItem:null,selWhere:null,selCurrency:null,search:'',gemSearch:'',
   createCls:'Witch',createAsc:'Necromancer',createName:'',tier:1,msg:'',treeSel:null,showAllCurr:false,selGem:null,dragGem:null};
 let treeView={x:0,y:0,scale:0.8,drag:null,centeredFor:null};
-function showScreen(html){const s=$('screen');if(!s.classList.contains('menu-bg'))s.className='screen';s.innerHTML=html;s.classList.remove('hidden');
+function showScreen(html){const s=$('screen');if(!s.classList.contains('menu-bg'))s.className='screen';s.innerHTML=html;s.classList.remove('hidden');s.scrollTop=0;
   $('hud').style.display='none';$('dashbtn').style.display='none';}
 function hideScreen(){$('screen').classList.add('hidden');}
 function backBtn(){return '<button class="btn smallbtn" data-act="menu">← Voltar</button>';}
@@ -140,7 +140,7 @@ const CLASS_LORE={
  Witch:['Eles temiam seu dom e chamaram de bruxaria. Você chamou de poder.',
   'Os mortos ouvem seu chamado — e eles não cansam, não temem, não param.',
   'Que a horda venha. Seu exército está esperando.']};
-const CLASS_ZONES=[['Templar',3.5,10],['Duelist',12.5,9],['Marauder',22.5,10],['Scion',33,10.5],['Ranger',44.5,9],['Shadow',54,9.5],['Witch',63.5,9.5]];
+const CLASS_ZONES=[['Templar',8.5,10],['Duelist',17.5,9],['Marauder',27,10],['Scion',36.5,10.5],['Ranger',47,9],['Shadow',55.5,9.5],['Witch',63.5,9.5]];
 
 function renderMenu(){
   mode='menu';const ch=cur();$('screen').className='screen menu-bg';
@@ -384,7 +384,7 @@ function renderHideout(){
        '<span class="big'+(it?'':' ghost')+'">'+SLOT_ICON[slot]+'</span>'+
        (it?socketsHTML(it,lo?{supports:[]}:null)+'<span class="nm '+it.rarity+'">'+esc(itemTitle(it))+'</span>':'')+
        '</div>';}
-  h+='</div><div class="flaskrow"><div class="flaskslot" style="opacity:.45">◇</div>';
+  h+='</div><div class="flaskrow">';
   ch.flasks.forEach((f,i)=>{h+='<div class="flaskslot" title="'+esc(f.name)+' — tecla '+(i+1)+'">'+f.icon+'<small>'+(i+1)+' · '+f.charges+'/'+f.max+'</small></div>';});
   h+='</div>'+gemPanelHTML(ch)+'<h3>🎒 Inventário</h3><div class="grid" style="margin-top:7px">';
   for(let i=0;i<60;i++){const it=ch.inventory[i];

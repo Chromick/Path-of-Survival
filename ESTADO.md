@@ -52,6 +52,11 @@ gemas ganhas na run, árvore de passivas e atributos estilo PoE.
   reais das gemas na sincronização por patch, junto do export oficial da GGG.
   Cuidado: estrutura/dados sim, arte/ícones da GGG não copiar se um dia publicar.
 
+## REGRA VISUAL (Bruno, 20/12/2026)
+Todo efeito/tela visual deve ser **avaliado em todas as telas antes de finalizar**:
+logo sem corte, arco contornando o personagem, textos enquadrados. Print do Bruno
+é o juiz final; testes de código não provam visual.
+
 ## Animações + soquetes fiéis (Bruno, 20/12/2026 — v0.4)
 - Bruno pediu estudo dos primeiros ~20 min do PoE: login, escolha de personagem,
   inventário e sistema de encaixe/links/cores. Implementado: animações de entrada
