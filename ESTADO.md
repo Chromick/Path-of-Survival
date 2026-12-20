@@ -59,8 +59,8 @@ gemas ganhas na run, árvore de passivas e atributos estilo PoE.
   Conversor em `tools/convert-pob-tree.py`; a cada patch, baixar o novo tree.lua
   e regenerar `src/tree-data.js`. Nós de ascendência ficam na tela de Ascendência.
 - **Versionamento**: repo `github.com/Chromick/Path-of-Survival` (Bruno criou);
-  commit local v0.2.5 pronto, push aguardando autorização do GitHub dele.
-  Hospedagem na Vercel ligada ao repo depois do push (deploy a cada versão).
+  v0.2.5 publicada: push feito e Vercel ligada ao repo.
+  **Jogo no ar: https://path-of-survival.vercel.app** (deploy a cada push na main).
 
 ## Dados sincronizados com o PoE de verdade
 - Patch atual dos dados: **3.30.0 Covens of Umbra** (hotfix 3.30.0f), extraído da

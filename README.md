@@ -4,7 +4,7 @@ Jogo de navegador que mistura **Path of Exile + Vampire Survivors**: equipamento
 permanentes entre runs, gemas de habilidade/suporte ganhas durante a run, árvore de
 passivas e atributos no estilo PoE.
 
-**Jogar:** abra o `index.html` no navegador (sem instalar nada) ou acesse o deploy na Vercel.
+**Jogar:** abra o `index.html` no navegador (sem instalar nada) ou jogue online: https://path-of-survival.vercel.app
 
 ## Regras do jogo
 - Equipamento é contínuo pra todas as runs; gemas são ganhas na run.
