@@ -4,7 +4,7 @@ import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,asc
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onLogout}){
   const [sel,setSel]=useState(save.currentId);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.9)),url(login-bg.webp)] bg-cover bg-center text-center py-6">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.9)),url(/login-bg.webp)] bg-cover bg-center text-center py-6">
     <img src="logo.webp" alt="" className="mx-auto w-[min(340px,80vw)] mix-blend-screen"/>
     <h2 className="tracking-[.3em] text-gold-300 mt-2">SELECIONE SEU EXILADO</h2>
     <p className="text-muted text-sm mb-4">{account||'Convidado'}</p>
@@ -32,7 +32,7 @@ export function Options({onClose}){
     'Jogo':[['hints','Dicas de controle na tela']],
     'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
     'Som':[],'Atalhos':[],'Notificações':[['hints','Avisos de gema e saque']]};
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover py-[3vh]">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover py-[3vh]">
     <div className="poe-panel mx-auto w-[min(680px,96vw)]">
       <div className="text-center py-3 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]"><Plaque>OPÇÕES</Plaque></div>
       <div className="flex gap-1 px-3.5 pt-2.5 flex-wrap">
@@ -59,7 +59,7 @@ export function Options({onClose}){
 }
 export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,onNav,msg}){
   const [tier,setTier]=useState(1);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover bg-center text-center py-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4">
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
     <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Equipamento e baú são permanentes — no fim da run, leve

@@ -4,7 +4,7 @@ import * as E from '../engine/engine.js';
 export function Ascendancy({ch,onBack,refresh}){
   const cls=E.CLASSES.find(c=>c.name===ch.cls);
   const locked=ch.level<E.ASC_LEVELS[0];
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(login-bg.webp)] bg-cover text-center py-8 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg.webp)] bg-cover text-center py-8 px-4">
     <Plaque>ASCENDÊNCIA</Plaque>
     <p className="text-muted mt-3">{locked
       ?`No Path of Exile, a ascendência é escolhida ao completar o Labirinto. Aqui: nível ${E.ASC_LEVELS[0]} (você está no ${ch.level}). Pontos: 2 em cada labirinto — níveis ${E.ASC_LEVELS.join(', ')}.`
@@ -86,7 +86,7 @@ export function Tree({ch,onBack,refresh}){
 }
 export function Loadout({ch,onBack,refresh}){
   const [msg,setMsg]=useState('');
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(login-bg.webp)] bg-cover text-center py-6 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg.webp)] bg-cover text-center py-6 px-4">
     <Plaque>GEMAS INICIAIS</Plaque>
     <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
       Os links da peça dizem quantos suportes cada uma aceita; a cor do soquete precisa combinar com a gema

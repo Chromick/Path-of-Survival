@@ -10,7 +10,7 @@ export default function Login({onLogin}){
     const err=onLogin({email:email.trim().toLowerCase(),pass,create:mode==='create',remember:saveLogin});
     if(err)setMsg(err);
   };
-  return <div className="fixed inset-0 overflow-hidden bg-[linear-gradient(180deg,rgba(6,8,14,.25),rgba(4,5,9,.55)_62%,rgba(2,3,5,.92)),url(login-bg.webp)] bg-cover bg-center">
+  return <div className="fixed inset-0 overflow-hidden bg-[linear-gradient(180deg,rgba(6,8,14,.25),rgba(4,5,9,.55)_62%,rgba(2,3,5,.92)),url(/login-bg.webp)] bg-cover bg-center">
     <div className="absolute top-3.5 left-4 flex gap-1.5">
       {['GB','BR','ES','DE'].map(f=><span key={f} className={`border px-2 py-0.5 text-xs tracking-wide2 ${f==='BR'?'border-gold-400 text-gold-200 bg-bronze-900/80':'border-gold-800 text-gold-400 bg-black/60'}`}>{f}</span>)}
     </div>

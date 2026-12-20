@@ -27,7 +27,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   const currencies=E.CURRENCIES.filter(c=>tab==='Currency'?['basic','shard','harbinger'].includes(c[1])
     :tab==='Essence'?c[1]==='essence':tab==='Delve'?c[1]==='delve':tab==='Blight'?c[1]==='blight'
     :tab==='Ultimatum'?c[1]==='ultimatum':tab==='Delirium'?c[1]==='delirium':tab==='Fragment'?['breach','legion','incursion','ritual','expedition','endgame'].includes(c[1]):false);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(login-bg.webp)] bg-cover p-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg.webp)] bg-cover p-4">
     <h2 className="text-center tracking-[.25em] text-gold-300 text-xl mb-3">ESCONDERIJO — BAÚ E INVENTÁRIO</h2>
     <div className="flex gap-4 items-start max-w-[1280px] mx-auto flex-wrap">
       {/* BAÚ */}
