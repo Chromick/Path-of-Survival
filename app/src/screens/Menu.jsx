@@ -8,7 +8,13 @@ export function Select({save,account,onPlay,onCreate,onLogout}){
     <img src="logo.webp" alt="" className="mx-auto w-[min(340px,80vw)] mix-blend-screen"/>
     <h2 className="tracking-[.3em] text-gold-300 mt-2">SELECIONE SEU EXILADO</h2>
     <p className="text-muted text-sm mb-4">{account||'Convidado'}</p>
-    <div className="poe-panel mx-auto w-[min(560px,94vw)] p-4 space-y-2">
+    <div className="flex flex-wrap justify-center items-start gap-5 px-4">
+    {(()=>{const c=save.characters.find(x=>x.id===sel)||save.characters[0];return c?
+      <div className="text-center"><img src={`/sprites/player-${c.cls.toLowerCase()}.webp`} alt=""
+        className="h-[46vh] object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,.9)]"/>
+        <div className="text-gold-200 text-xl tracking-widest">{c.name}</div>
+        <div className="text-muted">{c.cls}{c.asc?' · '+c.asc:''} · nível {c.level}</div></div>:null;})()}
+    <div className="poe-panel w-[min(560px,94vw)] p-4 space-y-2">
       {save.characters.map(c=>(
         <button key={c.id} onClick={()=>setSel(c.id)}
           className={`w-full flex items-center gap-4 px-4 py-2.5 border text-left ${sel===c.id?'border-gold-400 bg-bronze-900/60':'border-gold-800 bg-black/40'}`}>
@@ -22,6 +28,7 @@ export function Select({save,account,onPlay,onCreate,onLogout}){
         <PoeButton onClick={onCreate}>Criar</PoeButton>
         <PoeButton onClick={onLogout}>Sair</PoeButton>
       </div>
+    </div>
     </div>
   </div>;
 }
