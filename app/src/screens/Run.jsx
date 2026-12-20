@@ -73,20 +73,20 @@ export default function Run({tier,onExit}){
     <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
       {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}</div>
-    <div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
+    <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
     <div className="absolute left-3 lg:left-[156px] bottom-[118px] lg:bottom-[18px] flex gap-1">
       {hud?.flasks.map((f,i)=>(
         <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1}`}
           className="relative w-11 h-[66px] border-2 border-gold-700 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden">
           <span className="absolute bottom-0 left-0 right-0 opacity-70" style={{height:`${f.charges/f.max*100}%`,background:f.color}}/>
-          <span className="relative text-lg">{f.icon}</span>
+          <img src={`/sprites/flask-${["life","mana","quicksilver","granite","jade"][i]}.webp`} alt="" className="relative h-9 mx-auto object-contain"/>
           <span className="relative block text-[11px] text-parchment">{i+1} · {f.charges}</span>
         </button>))}
     </div>
     {/* mana + habilidades */}
     <div className="absolute right-4 bottom-[268px] lg:bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
       Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}</div>
-    <div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
+    <img src="/sprites/statue-mana.webp" alt="" className="absolute right-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
     <div className="absolute right-3 lg:right-[156px] bottom-[196px] lg:bottom-[18px] grid grid-cols-3 gap-1">
       {hud?.groups.slice(0,6).map(g=>(
         <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
