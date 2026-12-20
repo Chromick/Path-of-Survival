@@ -128,7 +128,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .poe-login{background-image:url(assets/login-bg.webp)}
 .poe-creation{background-image:url(assets/creation-bg.webp);background-size:82% 100%;background-position:left center;background-repeat:no-repeat}
 .poe::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(0,0,0,.55) 100%);pointer-events:none}
-.poe-logo{position:absolute;top:2.5vh;left:50%;transform:translateX(-50%);width:min(560px,86vw);mix-blend-mode:screen;filter:drop-shadow(0 6px 18px rgba(0,0,0,.8));z-index:2}
+.poe-logo{position:absolute;top:1.2vh;left:50%;transform:translateX(-50%);width:min(500px,84vw);mix-blend-mode:screen;filter:drop-shadow(0 6px 18px rgba(0,0,0,.8));z-index:2}
 .poe-flags{position:absolute;top:10px;left:12px;z-index:3;font-size:15px;letter-spacing:3px;text-shadow:0 2px 4px #000}
 .poe-version{position:absolute;right:14px;bottom:10px;z-index:3;color:#cbbd97;font-size:12.5px;text-shadow:0 1px 3px #000}
 .loginpanel{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:3;width:min(620px,94vw);
@@ -151,14 +151,14 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .creation-top{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;text-align:center;width:min(760px,96vw)}
 .creation-title{display:inline-block;margin-top:14px;padding:8px 54px;color:#f3d9a4;letter-spacing:.34em;font-size:clamp(17px,3vw,24px);
  background:linear-gradient(180deg,#3d2c12,#1c1206);border:1px solid #8a6a2f;box-shadow:0 6px 24px rgba(0,0,0,.75)}
-.creation-banner{margin-top:12px;padding:9px 18px;background:rgba(5,6,10,.82);border:1px solid #6b5320;color:#e8dfc9;font-size:clamp(14px,2.4vw,19px)}
-.classzone{position:absolute;bottom:9vh;height:56vh;z-index:2;cursor:pointer;background:transparent;border:0}
+.creation-banner{text-align:center;margin-top:12px;padding:9px 18px;background:rgba(5,6,10,.82);border:1px solid #6b5320;color:#e8dfc9;font-size:clamp(14px,2.4vw,19px)}
+.classzone{position:absolute;bottom:8vh;height:58vh;z-index:2;cursor:pointer;background:transparent;border:0}
 .classzone.sel{box-shadow:inset 0 0 0 2px rgba(255,240,200,.0),0 0 34px rgba(243,210,122,.0)}
 .classzone.sel::after{content:'';position:absolute;inset:6% 4% 0;border:2px solid rgba(255,244,214,.92);border-radius:46% 46% 8px 8px/30% 30% 8px 8px;
  filter:drop-shadow(0 0 9px rgba(255,230,170,.95));pointer-events:none}
-.lore{position:absolute;right:1.4vw;top:21vh;width:min(300px,17vw);z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000;background:linear-gradient(180deg,rgba(8,10,16,.88),rgba(5,6,10,.94));border:1px solid #6b5320;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.8)}
+.lore{position:absolute;right:1.2vw;top:19vh;width:min(292px,16.5vw);max-height:74vh;overflow-y:auto;z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000;background:linear-gradient(180deg,rgba(8,10,16,.88),rgba(5,6,10,.94));border:1px solid #6b5320;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.8)}
 .lore h3{font-size:clamp(20px,3vw,30px);letter-spacing:.22em;color:#f3d9a4;margin-bottom:14px;text-transform:uppercase}
-.lore p{font-size:clamp(13px,1.55vw,16.5px);line-height:1.65;margin-bottom:13px}
+.lore p{font-size:clamp(12.5px,1.35vw,15px);line-height:1.55;margin-bottom:11px}
 .creation-bottom{position:absolute;left:50%;bottom:3.2vh;transform:translateX(-50%);z-index:4;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;width:96vw}
 .creation-bottom input{background:rgba(0,0,0,.72);border:1px solid #8a6a2f;color:#f0e6cf;padding:12px 16px;font-family:inherit;font-size:16px;text-align:center;width:min(300px,80vw)}
 .selectpanel{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);z-index:3;width:min(680px,94vw);
@@ -176,7 +176,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
  60%{opacity:1;filter:blur(0) drop-shadow(0 6px 18px rgba(0,0,0,.8))}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 @keyframes panelRise{from{opacity:0;transform:translateX(-50%) translateY(46px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 @keyframes torchFlicker{0%,100%{filter:brightness(1)}42%{filter:brightness(1.07)}58%{filter:brightness(.97)}74%{filter:brightness(1.05)}}
-@keyframes bannerIn{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bannerIn{from{opacity:0;transform:translateX(-50%) translateY(-26px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 @keyframes loreIn{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:translateX(0)}}
 @keyframes selPulse{0%,100%{filter:drop-shadow(0 0 7px rgba(255,230,170,.75))}50%{filter:drop-shadow(0 0 17px rgba(255,230,170,1))}}
 @keyframes rowIn{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}

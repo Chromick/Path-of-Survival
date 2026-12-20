@@ -105,7 +105,7 @@ function renderSelect(){
   mode='select';
   const s=$('screen');s.className='poe poe-login';
   $('hud').style.display='none';$('dashbtn').style.display='none';
-  let h='<img class="poe-logo" src="assets/logo.webp" alt="Path of Survivor" style="width:min(430px,84vw)">'
+  let h='<img class="poe-logo" src="assets/logo.webp" alt="Path of Survivor" style="width:min(340px,80vw)">'
     +'<div class="selectpanel"><h3 style="letter-spacing:.24em;text-align:center;margin-bottom:13px">SELECIONE SEU EXILADO</h3>';
   if(session)h+='<p class="small" style="text-align:center;margin-bottom:11px">'+esc(session.name||session.email||'Convidado')+'</p>';
   if(!save.characters.length)h+='<p class="sub" style="text-align:center">Nenhum personagem ainda. Crie seu primeiro exilado.</p>';
@@ -140,7 +140,7 @@ const CLASS_LORE={
  Witch:['Eles temiam seu dom e chamaram de bruxaria. Você chamou de poder.',
   'Os mortos ouvem seu chamado — e eles não cansam, não temem, não param.',
   'Que a horda venha. Seu exército está esperando.']};
-const CLASS_ZONES=[['Templar',7,13],['Duelist',20,10],['Marauder',31,12],['Scion',43,13],['Ranger',57,10],['Shadow',68,11],['Witch',79,13]];
+const CLASS_ZONES=[['Templar',3.5,10],['Duelist',12.5,9],['Marauder',22.5,10],['Scion',33,10.5],['Ranger',44.5,9],['Shadow',54,9.5],['Witch',63.5,9.5]];
 
 function renderMenu(){
   mode='menu';const ch=cur();$('screen').className='screen menu-bg';
@@ -178,7 +178,7 @@ function renderCreation(){
   let h='<div class="creation-top"><div class="creation-title">CREATION</div>'
     +'<div class="creation-banner">Escolha sua classe selecionando um exilado abaixo.</div></div>';
   for(const[name,left,width]of CLASS_ZONES)
-    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+(left*0.82)+'%;width:'+(width*0.82)+'%"></button>';
+    h+='<button class="classzone'+(ui.createCls===name?' sel':'')+'" data-act="createcls" data-id="'+name+'" title="'+name+'" style="left:'+left+'%;width:'+width+'%"></button>';
   h+='<div class="lore"><h3>'+ui.createCls+'</h3>'
     +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
     +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
