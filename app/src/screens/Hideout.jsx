@@ -56,7 +56,6 @@ export default function Hideout({save,ch,onBack,refresh}){
       {/* INVENTÁRIO / BONeco */}
       <div className="poe-panel flex-1 min-w-[380px] p-3">
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-[#cbbd97] tracking-wide2 text-[13px] border border-gold-800 bg-[#1c1206] px-3 py-1">INVENTÁRIO</span>
           <Plaque className="!text-[15px]">INVENTÁRIO</Plaque>
           <span className="text-[#cbbd97] tracking-wide2 text-[13px] border border-gold-800 bg-[#1c1206] px-3 py-1">COSMÉTICOS</span>
         </div>
