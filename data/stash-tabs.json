@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Premium Stash Tab",
+    "holds": "Aba comum personalizável, pública para comércio"
+  },
+  {
+    "name": "Premium Quad Stash Tab",
+    "holds": "Aba premium gigante 24×24"
+  },
+  {
+    "name": "Currency Stash Tab",
+    "holds": "Currencies empilhadas, slots avulsos e item"
+  },
+  {
+    "name": "Essence Stash Tab",
+    "holds": "Essências empilhadas, com upgrade"
+  },
+  {
+    "name": "Divination Stash Tab",
+    "holds": "Cartas de divinação empilhadas"
+  },
+  {
+    "name": "Map Stash Tab",
+    "holds": "Mapas organizados por tipo"
+  },
+  {
+    "name": "Fragment Stash Tab",
+    "holds": "Fragmentos, splinters, scarabs, emblemas, convites"
+  },
+  {
+    "name": "Unique Stash Tab",
+    "holds": "Coleção: um de cada único"
+  },
+  {
+    "name": "Delve Stash Tab",
+    "holds": "Fósseis e ressonadores empilhados"
+  },
+  {
+    "name": "Blight Stash Tab",
+    "holds": "Óleos, mapas blighted, slot anoint"
+  },
+  {
+    "name": "Ultimatum Stash Tab",
+    "holds": "Catalisadores e Inscribed Ultimatums"
+  },
+  {
+    "name": "Delirium Stash Tab",
+    "holds": "Splinters, Simulacrum, orbs, mapas delirious"
+  },
+  {
+    "name": "Gem Stash Tab",
+    "holds": "Até 500 gemas, ordenação e filtro"
+  },
+  {
+    "name": "Flask Stash Tab",
+    "holds": "Até 500 frascos, ordenação e filtro"
+  },
+  {
+    "name": "Merchant's Tab",
+    "holds": "Itens à venda, comércio assíncrono"
+  }
+]

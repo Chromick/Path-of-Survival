@@ -1,0 +1,37 @@
+[
+  {"name": "Marauder", "attr": "str", "startStats": {"str": 32, "dex": 14, "int": 14}, "ascendancies": [
+    {"name": "Juggernaut", "theme": "tanque imparável, armadura e endurance"},
+    {"name": "Berserker", "theme": "fúria, dano e velocidade arriscada"},
+    {"name": "Chieftain", "theme": "fogo, totems e dano convertido"}
+  ]},
+  {"name": "Ranger", "attr": "dex", "startStats": {"str": 14, "dex": 32, "int": 14}, "ascendancies": [
+    {"name": "Deadeye", "theme": "projéteis, alcance e precisão"},
+    {"name": "Warden", "theme": "tinturas e dano elemental selvagem"},
+    {"name": "Pathfinder", "theme": "frascos, veneno e mobilidade"}
+  ]},
+  {"name": "Witch", "attr": "int", "startStats": {"str": 14, "dex": 14, "int": 32}, "ascendancies": [
+    {"name": "Necromancer", "theme": "minions: esqueletos, zumbis e espectros"},
+    {"name": "Elementalist", "theme": "golems e convergência elemental"},
+    {"name": "Occultist", "theme": "caos, maldições e escudo de energia"}
+  ]},
+  {"name": "Duelist", "attr": "str-dex", "startStats": {"str": 23, "dex": 23, "int": 14}, "ascendancies": [
+    {"name": "Slayer", "theme": "dano em área e leech contínuo"},
+    {"name": "Gladiator", "theme": "bloqueio, sangramento e explosões"},
+    {"name": "Champion", "theme": "fortify, impale e defesa sólida"}
+  ]},
+  {"name": "Templar", "attr": "str-int", "startStats": {"str": 23, "dex": 14, "int": 23}, "ascendancies": [
+    {"name": "Inquisitor", "theme": "críticos elementais e chão consagrado"},
+    {"name": "Hierophant", "theme": "totems, mana e poder arcano"},
+    {"name": "Guardian", "theme": "auras, minions e defesa aliada"}
+  ]},
+  {"name": "Shadow", "attr": "dex-int", "startStats": {"str": 14, "dex": 23, "int": 23}, "ascendancies": [
+    {"name": "Assassin", "theme": "críticos, veneno e power charges"},
+    {"name": "Saboteur", "theme": "armadilhas, minas e cooldowns"},
+    {"name": "Trickster", "theme": "evasão, escudo de energia, mobilidade"}
+  ]},
+  {"name": "Scion", "attr": "str-dex-int", "startStats": {"str": 20, "dex": 20, "int": 20}, "ascendancies": [
+    {"name": "Ascendant", "theme": "mistura de classes, segundo início"},
+    {"name": "Reliquarian", "theme": "poderes de itens únicos equipados"},
+    {"name": "Luminary", "theme": "mercenários aliados permanentes"}
+  ]}
+]

@@ -1,0 +1,1815 @@
+[
+  {
+    "name": "Added Chaos Damage Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Added Cold Damage Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Added Fire Damage Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Added Lightning Damage Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Additional Accuracy Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Advanced Traps Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Ancestral Call Support",
+    "color": "red",
+    "reqLevel": 4,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Annihilation Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Arcane Surge Support",
+    "color": "blue",
+    "reqLevel": 1,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Archmage Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Arrogance Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "220%-201%",
+    "kind": "normal"
+  },
+  {
+    "name": "Arrow Nova Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "150%",
+    "kind": "normal"
+  },
+  {
+    "name": "Awakened Added Chaos Damage Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Added Cold Damage Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Added Fire Damage Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Added Lightning Damage Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Ancestral Call Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Arrow Nova Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Blasphemy Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Brutality Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Burning Damage Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Cast On Critical Strike Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Cast While Channelling Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Chain Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Cold Penetration Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Controlled Destruction Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Deadly Ailments Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Elemental Damage with Attacks Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Elemental Focus Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Empower Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Enhance Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Enlighten Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "100%-88%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Fire Penetration Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Fork Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Generosity Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Greater Multiple Projectiles Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Hextouch Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Increased Area of Effect Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Lightning Penetration Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Melee Physical Damage Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Melee Splash Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Minion Damage Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Multistrike Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Spell Cascade Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Spell Echo Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Swift Affliction Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Unbound Ailments Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Unleash Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Vicious Projectiles Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Awakened Void Manipulation Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "awakened"
+  },
+  {
+    "name": "Ballista Totem Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Barrage Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Behead Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Blasphemy Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Blastchain Mine Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "65%",
+    "kind": "normal"
+  },
+  {
+    "name": "Blessed Call Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "115%",
+    "kind": "normal"
+  },
+  {
+    "name": "Blind Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Block Chance Reduction Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Bloodlust Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Bloodsoaked Banner Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "1000%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Bloodthirst Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Bonechill Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Bonespire Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Brutality Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Burning Damage Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cast On Critical Strike Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cast on Death Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "0%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cast on Melee Kill Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cast on Ward Break Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "200%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Cast when Damage Taken Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "250%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cast when Stunned Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cast while Channelling Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Chain Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Chance to Bleed Support",
+    "color": "red",
+    "reqLevel": 1,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Chance to Flee Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Chance to Poison Support",
+    "color": "green",
+    "reqLevel": 1,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Charged Mines Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Charged Traps Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Close Combat Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cluster Traps Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cold Penetration Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cold to Fire Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Combustion Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Companionship Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Concentrated Effect Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Congregation Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Controlled Blaze Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Controlled Destruction Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cooldown Recovery Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Corrupting Cry Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "1000%",
+    "kind": "normal"
+  },
+  {
+    "name": "Critical Strike Affliction Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cruelty Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cull the Weak Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Culling Strike Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Cursed Ground Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Damage on Full Life Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Deadly Ailments Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Decay Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Devour Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Divine Sentinel Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "200%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Eclipse Support",
+    "color": "colorless",
+    "reqLevel": 72,
+    "multiplier": "98%-94%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Efficacy Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Eldritch Blasphemy Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Elemental Army Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Elemental Damage with Attacks Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Elemental Focus Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Elemental Penetration Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Elemental Proliferation Support",
+    "color": "blue",
+    "reqLevel": 1,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Empower Support",
+    "color": "red",
+    "reqLevel": 1,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Endurance Charge on Melee Stun Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Energy Leech Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Enhance Support",
+    "color": "green",
+    "reqLevel": 1,
+    "multiplier": "120%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Enlighten Support",
+    "color": "blue",
+    "reqLevel": 1,
+    "multiplier": "100%-92%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Eternal Blessing Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Excommunicate Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Exemplar Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Expert Retaliation Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Faster Attacks Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Faster Casting Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Faster Projectiles Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Feeding Frenzy Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Fire Penetration Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Fissure Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Fist of War Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Flamewood Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Focused Ballista Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Focused Channelling Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Fork Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Fortify Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Foulgrasp Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Fresh Meat Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Frigid Bond Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Frostmage Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Generosity Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Gluttony Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Ancestral Call Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Chain Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Devour Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Fork Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Kinetic Instability Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Multiple Projectiles Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "150%",
+    "kind": "normal"
+  },
+  {
+    "name": "Greater Multistrike Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "160%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Spell Cascade Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Spell Echo Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "160%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Unleash Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Greater Volley Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "150%",
+    "kind": "normal"
+  },
+  {
+    "name": "Guardian's Blessing Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Hallow Support",
+    "color": "red",
+    "reqLevel": 1,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Hex Bloom Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Hexpass Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Hextoad Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "160%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Hextouch Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "High-Impact Mine Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "65%",
+    "kind": "normal"
+  },
+  {
+    "name": "Hiveborn Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Hypothermia Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Ice Bite Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Ignite Proliferation Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Immolate Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Impale Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Impending Doom Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Increased Area of Effect Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Increased Critical Damage Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Increased Critical Strikes Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Infernal Legion Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Infused Channelling Support",
+    "color": "blue",
+    "reqLevel": 4,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Innervate Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Inspiration Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Intensify Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Invention Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Invert the Rules Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Iron Grip Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Iron Will Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Item Quantity Support",
+    "color": "green",
+    "reqLevel": 24,
+    "multiplier": "100%",
+    "kind": "drop-disabled"
+  },
+  {
+    "name": "Item Rarity Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Kinetic Instability Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Knockback Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Less Duration Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Lethal Dose Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Life Gain on Hit Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Life Leech Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Lifetap Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "300%",
+    "kind": "normal"
+  },
+  {
+    "name": "Lightning Penetration Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Living Lightning Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Locus Mine Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "50%",
+    "kind": "normal"
+  },
+  {
+    "name": "Machinations Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Maim Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Mana Leech Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Manaforged Arrows Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Mark On Hit Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Meat Shield Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Melee Physical Damage Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Melee Splash Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Minefield Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Minion Damage Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Minion Life Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Minion Pact Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Minion Speed Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Mirage Archer Support",
+    "color": "green",
+    "reqLevel": 4,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Momentum Support",
+    "color": "green",
+    "reqLevel": 1,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "More Duration Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Multiple Projectiles Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Multiple Totems Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Multiple Traps Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Multistrike Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "150%",
+    "kind": "normal"
+  },
+  {
+    "name": "Nightblade Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Overcharge Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Overexertion Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Overheat Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "120%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Overloaded Intensity Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Pacifism Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Physical to Lightning Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Pierce Support",
+    "color": "green",
+    "reqLevel": 4,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Pinpoint Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Point Blank Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Power Charge On Critical Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Predator Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Prismatic Burst Support",
+    "color": "blue",
+    "reqLevel": 1,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Pulverise Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Pyre Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Rage Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Returning Projectiles Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "150%",
+    "kind": "normal"
+  },
+  {
+    "name": "Rupture Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Ruthless Support",
+    "color": "red",
+    "reqLevel": 1,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Sacred Wisps Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Sacrifice Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Sadism Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Scornful Herald Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "130%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Second Wind Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Shockwave Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Slower Projectiles Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Spell Cascade Support",
+    "color": "blue",
+    "reqLevel": 4,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Spell Echo Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Spell Totem Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Spellblade Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Stun Support",
+    "color": "red",
+    "reqLevel": 8,
+    "multiplier": "100%",
+    "kind": "normal"
+  },
+  {
+    "name": "Summon Phantasm Support",
+    "color": "blue",
+    "reqLevel": 4,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Swift Affliction Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Swift Assembly Support",
+    "color": "green",
+    "reqLevel": 4,
+    "multiplier": "110%",
+    "kind": "normal"
+  },
+  {
+    "name": "Swiftbrand Support",
+    "color": "blue",
+    "reqLevel": 31,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Transfusion Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "150%-190%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Trap and Mine Damage Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Trap Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Trauma Support",
+    "color": "red",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Trinity Support",
+    "color": "blue",
+    "reqLevel": 18,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Unbound Ailments Support",
+    "color": "blue",
+    "reqLevel": 8,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Unholy Trinity Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Unleash Support",
+    "color": "blue",
+    "reqLevel": 38,
+    "multiplier": "140%",
+    "kind": "normal"
+  },
+  {
+    "name": "Urgent Orders Support",
+    "color": "red",
+    "reqLevel": 31,
+    "multiplier": "200%",
+    "kind": "normal"
+  },
+  {
+    "name": "Vaal Sacrifice Support",
+    "color": "blue",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Vaal Temptation Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "100%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Vicious Projectiles Support",
+    "color": "green",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Vile Toxins Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Void Manipulation Support",
+    "color": "green",
+    "reqLevel": 8,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Void Shockwave Support",
+    "color": "red",
+    "reqLevel": 72,
+    "multiplier": "150%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Voidstorm Support",
+    "color": "green",
+    "reqLevel": 72,
+    "multiplier": "140%",
+    "kind": "exceptional"
+  },
+  {
+    "name": "Volatility Support",
+    "color": "red",
+    "reqLevel": 18,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Volley Support",
+    "color": "green",
+    "reqLevel": 4,
+    "multiplier": "130%",
+    "kind": "normal"
+  },
+  {
+    "name": "Windburst Support",
+    "color": "green",
+    "reqLevel": 31,
+    "multiplier": "120%",
+    "kind": "normal"
+  },
+  {
+    "name": "Withering Touch Support",
+    "color": "green",
+    "reqLevel": 38,
+    "multiplier": "130%",
+    "kind": "normal"
+  }
+]

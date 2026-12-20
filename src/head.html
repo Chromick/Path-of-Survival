@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Path of Survival</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#07060a;color:#e8dfc9;font-family:Georgia,'Times New Roman',serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;display:block;touch-action:none}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72) 100%);z-index:2}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;display:none}
+#xpwrap{position:absolute;bottom:0;left:0;right:0;height:9px;background:rgba(255,255,255,.08);border-top:1px solid #3a2f1d}
+#xpbar{height:100%;width:0%;background:linear-gradient(90deg,#7b4dff,#c9a6ff)}
+#topbar{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;gap:16px;font-size:15px;text-shadow:0 2px 4px #000;letter-spacing:.05em;flex-wrap:wrap;padding:0 8px}
+#topbar b{color:#f3d27a;font-weight:normal}
+.orb{position:absolute;bottom:26px;width:104px;height:104px;border-radius:50%;border:3px solid #6b5320;overflow:hidden;background:rgba(0,0,0,.7);box-shadow:0 0 22px rgba(0,0,0,.8),inset 0 0 18px #000}
+#lifeorb{left:18px}#manaorb{right:18px}
+.orbfill{position:absolute;left:0;right:0;bottom:0;transition:height .15s}
+#lifefill{background:radial-gradient(circle at 50% 20%,#ff6a5a,#8e1620 75%)}
+#manafill{background:radial-gradient(circle at 50% 20%,#6ab8ff,#123a8e 75%)}
+.orbtext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 3px #000;font-size:15px;z-index:2}
+.orbtext small{font-size:10px;letter-spacing:.15em;color:#e8dfc9}
+#flasks{position:absolute;left:134px;bottom:30px;display:flex;gap:5px}
+.flask{width:38px;height:52px;border:2px solid #6b5320;border-radius:8px 8px 12px 12px;background:rgba(10,8,16,.8);position:relative;overflow:hidden;text-align:center;font-size:17px;padding-top:5px}
+.flask .fill{position:absolute;left:0;right:0;bottom:0;opacity:.75}
+.flask .key{position:absolute;bottom:1px;left:0;right:0;font-size:10px;color:#fff;text-shadow:0 1px 2px #000;z-index:2}
+#skillsbar{position:absolute;right:134px;bottom:30px;display:flex;gap:6px}
+.skillslot{width:52px;height:52px;border:2px solid #6b5320;border-radius:8px;background:rgba(12,9,22,.85);text-align:center;padding-top:4px;font-size:20px;position:relative}
+.skillslot small{display:block;font-size:8.5px;color:#cbbd97;line-height:1.1;padding:0 2px;overflow:hidden;height:20px}
+#build{position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;max-width:46vw}
+.gemrow{display:flex;align-items:center;gap:4px;background:rgba(10,8,16,.74);border:1px solid #463a24;border-radius:6px;padding:4px 7px}
+.socket{width:17px;height:17px;border-radius:50%;border:2px solid #8a743f;display:inline-flex;align-items:center;justify-content:center;font-size:9px;background:#171226;flex:none;color:#fff}
+.socket.skill{background:radial-gradient(circle at 35% 35%,#d9c2ff,#6a2fd6 70%)}
+.socket.sup-red{background:radial-gradient(circle at 35% 35%,#ffb0a0,#b81d1d 70%)}
+.socket.sup-green{background:radial-gradient(circle at 35% 35%,#c8ffb0,#1d8e3a 70%)}
+.socket.sup-blue{background:radial-gradient(circle at 35% 35%,#bfe9ff,#1d6fb8 70%)}
+.socket.sup-colorless{background:radial-gradient(circle at 35% 35%,#fff,#999 70%);color:#222}
+.socket.empty{background:#0d0b14;color:#554a33}
+.link{width:9px;height:3px;background:#8a743f;flex:none}
+#hint{position:absolute;right:12px;top:52px;font-size:12px;color:#b8a888;text-align:right;text-shadow:0 1px 3px #000;line-height:1.55}
+#toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(12,9,20,.92);border:1px solid #c9a227;color:#f3d27a;padding:9px 16px;border-radius:6px;font-size:15px;opacity:0;transition:opacity .25s;text-align:center;max-width:92vw;z-index:4}
+#dashbtn{position:fixed;right:22px;bottom:150px;width:72px;height:72px;border-radius:50%;border:2px solid #8a743f;background:rgba(20,14,34,.75);color:#f3d27a;font-family:inherit;font-size:14px;z-index:4;display:none}
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:radial-gradient(ellipse at 50% 30%,rgba(58,32,92,.5),rgba(4,3,8,.96) 72%);text-align:center;padding:18px 14px 30px;overflow-y:auto}
+.hidden{display:none!important}
+h1{font-size:clamp(36px,8vw,68px);letter-spacing:.12em;color:#f3d27a;text-shadow:0 0 26px rgba(150,90,255,.55),0 3px 0 #3a2a08;font-weight:normal;margin-top:4vh}
+h2{font-size:clamp(22px,4.5vw,34px);letter-spacing:.1em;color:#f3d27a;font-weight:normal;margin:6px 0 8px}
+h3{color:#f3d27a;font-weight:normal;letter-spacing:.06em}
+.sub{color:#cbbd97;font-size:clamp(13.5px,2.4vw,17px);margin:8px 0 4px;max-width:680px;line-height:1.55}
+.small{font-size:12.5px;color:#a98fd6}
+.btn{cursor:pointer;margin-top:14px;background:linear-gradient(180deg,#3a2560,#221440);color:#f3d27a;border:1px solid #c9a227;border-radius:6px;padding:12px 30px;font-family:inherit;font-size:17px;letter-spacing:.07em}
+.btn:hover{background:linear-gradient(180deg,#4d3280,#2c1a54)}
+.btn.smallbtn{font-size:14px;padding:8px 16px;margin-top:8px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+#cards{display:flex;gap:13px;flex-wrap:wrap;justify-content:center;margin-top:18px;max-width:900px}
+.card{cursor:pointer;width:238px;min-height:176px;background:linear-gradient(180deg,#1c1430,#100b1e);border:1px solid #6b5320;border-radius:10px;padding:17px 14px;text-align:center;color:#e8dfc9;font-family:inherit}
+.card:hover{border-color:#f3d27a;transform:translateY(-3px)}
+.card .icon{font-size:36px;display:block;margin-bottom:7px}
+.card .tag{font-size:11px;letter-spacing:.16em;color:#a98fd6;text-transform:uppercase}
+.card h3{font-size:19px;margin:6px 0}
+.card p{font-size:13.5px;color:#cbbd97;line-height:1.5}
+.panel{background:rgba(16,12,26,.94);border:1px solid #6b5320;border-radius:10px;padding:15px 17px;text-align:left;font-size:14.5px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.panel b{color:#f3d27a;font-weight:normal}
+.rare{color:#f3d27a}.magic{color:#7fb2ff}.normal{color:#ddd}.unique{color:#ff9a3c}.currencyc{color:#d8b98a}.gemc{color:#7fe0c8}
+input[type=text],input[type=search],select{background:#0d0a18;border:1px solid #6b5320;color:#e8dfc9;border-radius:6px;padding:9px 12px;font-family:inherit;font-size:15px}
+input:focus,select:focus{outline:1px solid #c9a227}
+.charcard{cursor:pointer;width:250px;background:linear-gradient(180deg,#1c1430,#100b1e);border:1px solid #463a24;border-radius:10px;padding:15px;color:#e8dfc9;font-family:inherit;text-align:center}
+.charcard:hover,.charcard.sel{border-color:#f3d27a}
+.charcard .icon{font-size:42px;display:block}
+.classgrid{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;max-width:980px;margin-top:14px}
+.hideout{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%;max-width:1240px;flex-wrap:wrap}
+.stashbox{flex:1 1 560px;min-width:min(560px,96vw)}
+.invbox{flex:0 1 470px;min-width:min(470px,96vw)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.tab{cursor:pointer;background:#171126;border:1px solid #463a24;color:#cbbd97;border-radius:6px 6px 0 0;padding:6px 10px;font-family:inherit;font-size:12.5px}
+.tab.sel{background:#3a2560;color:#f3d27a;border-color:#c9a227}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.cell{aspect-ratio:1;background:rgba(255,255,255,.045);border:1px solid #332a1c;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;position:relative;min-height:34px}
+.cell:hover{border-color:#8a743f}.cell.sel{border-color:#f3d27a;background:rgba(201,162,39,.16)}
+.cell .cnt{position:absolute;right:2px;bottom:0;font-size:10px;color:#f3d27a;text-shadow:0 1px 2px #000}
+/* Inventário no layout do PoE: arma/offhand altos, elmo/armadura no centro, anéis nas laterais, frascos embaixo */
+.doll{display:grid;gap:5px;margin:9px 0 6px;padding:12px;border:2px solid #6b5320;border-radius:10px;
+ background:radial-gradient(ellipse at 50% 30%,#2a2438,#14101e 75%);box-shadow:inset 0 0 34px rgba(0,0,0,.75);
+ grid-template-columns:1.25fr .58fr 1.25fr .58fr .58fr 1.25fr;
+ grid-template-rows:118px 62px 118px 52px;
+ grid-template-areas:"weapon swapL helmet amulet swapR offhand"
+                     "weapon ring1 armor ring2 . offhand"
+                     "gloves gloves armor boots boots boots"
+                     "gloves gloves belt belt boots boots"}
+.slot{position:relative;background:linear-gradient(180deg,#171c3d,#0d1026);border:1px solid #4a3d22;border-radius:4px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:4px;text-align:center;overflow:hidden}
+.slot:hover{border-color:#c9a227}.slot.sel{border-color:#f3d27a;box-shadow:0 0 10px rgba(243,210,122,.45)}
+.slot.r-magic{border-color:#3a5a9e}.slot.r-rare{border-color:#a8842a}.slot.r-unique{border-color:#b8641e}
+.slot .big{font-size:clamp(30px,7vw,52px);line-height:1.15;filter:drop-shadow(0 3px 4px rgba(0,0,0,.8))}
+.slot .ghost{opacity:.28}
+.slot small{position:absolute;top:3px;left:0;right:0;font-size:9px;color:#8f7ab8;letter-spacing:.12em;text-transform:uppercase}
+.slot .nm{position:absolute;bottom:3px;left:2px;right:2px;font-size:10px;line-height:1.15;text-shadow:0 1px 2px #000}
+.slot .socketsline{position:absolute;bottom:16px;justify-content:center;margin:0}
+.slot.swap{background:rgba(0,0,0,.45);cursor:default;color:#8f7ab8;font-size:13px}
+.flaskrow{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:12px}
+.flaskslot{background:linear-gradient(180deg,#171c3d,#0d1026);border:1px solid #4a3d22;border-radius:4px;min-height:58px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;position:relative}
+.flaskslot small{font-size:9.5px;color:#cbbd97}
+.listbox{max-height:46vh;overflow-y:auto;text-align:left}
+.listrow{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:13.5px;align-items:center}
+.listrow:hover{background:rgba(255,255,255,.05)}.listrow.sel{background:rgba(201,162,39,.16)}
+.listrow .q{color:#f3d27a;flex:none}
+.tooltip{margin-top:11px;min-height:74px}
+.socketsline{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:5px 0}
+#treecv{width:min(1100px,96vw);height:min(68vh,720px);background:#0a0814;border:1px solid #6b5320;border-radius:10px;touch-action:none;cursor:grab}
+.loadout{display:flex;gap:13px;flex-wrap:wrap;justify-content:center;max-width:1040px;margin-top:12px}
+.group{width:310px;text-align:left}
+.group select{width:100%;margin:7px 0}
+.kbd{background:#221a38;border:1px solid #463a24;border-bottom-width:3px;border-radius:4px;padding:0 6px;font-size:12px}
+@media(max-width:760px){.orb{width:76px;height:76px;bottom:20px}#flasks{left:100px;bottom:22px}.flask{width:30px;height:44px}#skillsbar{right:100px;bottom:22px}.skillslot{width:42px;height:42px;font-size:16px}#hint{display:none}#build{top:76px}}
+.gemchip{display:inline-flex;align-items:center;gap:6px;margin:3px;padding:6px 10px;border:1px solid #6b5a8f;border-radius:20px;background:rgba(80,55,130,.35);cursor:grab;font-size:13px}
+.gemchip.sel{border-color:#f3d27a;box-shadow:0 0 8px rgba(243,210,122,.6)}
+.gemchip:active{cursor:grabbing}
+.sockrow{display:flex;align-items:center;gap:7px;margin:5px 0;flex-wrap:wrap}
+.sockdrop{width:34px;height:34px;border-radius:50%;border:2px dashed #8f7ab8;display:inline-flex;align-items:center;justify-content:center;font-size:16px;background:rgba(0,0,0,.35);cursor:pointer}
+.sockdrop.filled{border-style:solid;border-color:#f3d27a;background:rgba(120,85,20,.35);cursor:grab}
+.q-common{color:#d8d8d8}.q-magic{color:#7fb2ff}.q-rare{color:#f3d27a}.q-epic{color:#c792ff}.q-legendary{color:#ff9a3c}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="vignette"></div>
+<div id="hud">
+  <div id="topbar"></div>
+  <div id="toast"></div>
+  <div id="build"></div>
+  <div id="hint"><span class="kbd">WASD</span> mover · <span class="kbd">Espaço</span> dash<br><span class="kbd">1–5</span> frascos · <span class="kbd">I</span> inventário · <span class="kbd">P</span> pausar</div>
+  <div class="orb" id="lifeorb"><div class="orbfill" id="lifefill"></div><div class="orbtext" id="lifetext"></div></div>
+  <div id="flasks"></div>
+  <div id="skillsbar"></div>
+  <div class="orb" id="manaorb"><div class="orbfill" id="manafill"></div><div class="orbtext" id="manatext"></div></div>
+  <div id="xpwrap"><div id="xpbar"></div></div>
+</div>
+<button id="dashbtn">DASH</button>
+<div id="screen" class="screen"></div>
+<script>
+'use strict';

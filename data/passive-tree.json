@@ -1,0 +1,2786 @@
+{
+ "patch": "3.30.0 Covens of Umbra (hotfix 3.30.0f, 2026-12-11)",
+ "totalNodes": null,
+ "keystones": [
+  {
+   "name": "Acrobatics",
+   "effect": "Supressão vira esquiva de magias, teto 75%"
+  },
+  {
+   "name": "Ancestral Bond",
+   "effect": "Sem dano próprio; +1 totem máximo"
+  },
+  {
+   "name": "Arrow Dancing",
+   "effect": "Evasão dobrada contra projéteis, menor contra melee"
+  },
+  {
+   "name": "Arsenal of Vengeance",
+   "effect": "Retaliação libera a cada sexto golpe recebido"
+  },
+  {
+   "name": "Avatar of Fire",
+   "effect": "Converte metade em fogo; só dano de fogo"
+  },
+  {
+   "name": "Black Scythe Training",
+   "effect": "Sem ES; Ward define evasão e redução física"
+  },
+  {
+   "name": "Blood Magic",
+   "effect": "Sem mana; skills custam e reservam vida"
+  },
+  {
+   "name": "Bloodsoaked Blade",
+   "effect": "Tinturas causam feridas em vez de mana burn"
+  },
+  {
+   "name": "Call to Arms",
+   "effect": "Warcries sem buff/cargas; duração dobrada"
+  },
+  {
+   "name": "Celestial Mathematics",
+   "effect": "Ataque quebra Ward por dano de gelo extra"
+  },
+  {
+   "name": "Chaos Inoculation",
+   "effect": "Vida máxima 1; imune a caos"
+  },
+  {
+   "name": "Conduit",
+   "effect": "Compartilha cargas com aliados próximos"
+  },
+  {
+   "name": "Crimson Dance",
+   "effect": "Até 8 sangramentos; dano de sangramento menor"
+  },
+  {
+   "name": "Divine Shield",
+   "effect": "Regenera ES conforme físico prevenido recentemente"
+  },
+  {
+   "name": "Eldritch Battery",
+   "effect": "ES paga custo de mana antes da mana"
+  },
+  {
+   "name": "Elemental Equilibrium",
+   "effect": "Acertos elementais expõem outros elementos"
+  },
+  {
+   "name": "Elemental Overload",
+   "effect": "Crítico recente aumenta dano elemental; sem multi"
+  },
+  {
+   "name": "Eternal Youth",
+   "effect": "Recarga de ES aplica na vida; regeneração menor"
+  },
+  {
+   "name": "Ghost Dance",
+   "effect": "Ghost Shrouds recuperam ES ao ser atingido"
+  },
+  {
+   "name": "Ghost Reaver",
+   "effect": "Leech recupera ES em vez de vida"
+  },
+  {
+   "name": "Glancing Blows",
+   "effect": "Bloqueio dobrado; bloqueados ainda causam dano"
+  },
+  {
+   "name": "Hex Master",
+   "effect": "Hexes infinitas; maldições menos eficazes"
+  },
+  {
+   "name": "Imbalanced Guard",
+   "effect": "Armadura dobrada; redução máxima limitada"
+  },
+  {
+   "name": "Iron Grip",
+   "effect": "Força também aumenta dano de projétil"
+  },
+  {
+   "name": "Iron Reflexes",
+   "effect": "Evasão convertida em armadura"
+  },
+  {
+   "name": "Iron Will",
+   "effect": "Força também aumenta dano de magia"
+  },
+  {
+   "name": "Lethe Shade",
+   "effect": "Menos dano contínuo inicial; ailments duram mais"
+  },
+  {
+   "name": "Magebane",
+   "effect": "Destreza vira supressão de magia, não evasão"
+  },
+  {
+   "name": "Mind Over Matter",
+   "effect": "Parte do dano sai da mana"
+  },
+  {
+   "name": "Minion Instability",
+   "effect": "Minions explodem com vida baixa"
+  },
+  {
+   "name": "Necromantic Aegis",
+   "effect": "Bônus do escudo vão para minions"
+  },
+  {
+   "name": "Pain Attunement",
+   "effect": "Mais dano de magia com vida baixa"
+  },
+  {
+   "name": "Perfect Agony",
+   "effect": "Multi de crítico vira multiplicador de ailment"
+  },
+  {
+   "name": "Point Blank",
+   "effect": "Projéteis fortes de perto, fracos longe"
+  },
+  {
+   "name": "Precise Technique",
+   "effect": "Precisão alta aumenta ataque; sem críticos"
+  },
+  {
+   "name": "Resolute Technique",
+   "effect": "Acertos inevitáveis; nunca crita"
+  },
+  {
+   "name": "Runebinder",
+   "effect": "Menos um totem; uma brand extra"
+  },
+  {
+   "name": "Solipsism",
+   "effect": "Inteligência reduz ailments, não dá ES"
+  },
+  {
+   "name": "Supreme Ego",
+   "effect": "Auras só em você, mais fortes e caras"
+  },
+  {
+   "name": "The Agnostic",
+   "effect": "Sacrifica mana para recuperar vida; sem ES"
+  },
+  {
+   "name": "The Impaler",
+   "effect": "Impales extras espalham para vizinhos"
+  },
+  {
+   "name": "The Unbreaking Circle",
+   "effect": "Ward menor, mas pode não quebrar"
+  },
+  {
+   "name": "Unwavering Stance",
+   "effect": "Não evade ataques; nunca atordoado"
+  },
+  {
+   "name": "Vaal Pact",
+   "effect": "Leech melee instantâneo; só leech cura"
+  },
+  {
+   "name": "Versatile Combatant",
+   "effect": "Bloqueio de ataque excedente vira bloqueio mágico"
+  },
+  {
+   "name": "Wicked Ward",
+   "effect": "Recarga de ES não interrompe por dano"
+  },
+  {
+   "name": "Wind Dancer",
+   "effect": "Evasão/defesa variam após ser atingido"
+  },
+  {
+   "name": "Worship the Blightheart",
+   "effect": "Ground sagrado vira ground fúngico"
+  },
+  {
+   "name": "Zealot's Oath",
+   "effect": "Regeneração de vida aplica no ES"
+  }
+ ],
+ "notables": [
+  {
+   "name": "Acrimony",
+   "effect": "Aumenta multiplicador de dano contínuo",
+   "region": "int"
+  },
+  {
+   "name": "Acuity",
+   "effect": "Mais precisão e velocidade de ataque",
+   "region": "dex"
+  },
+  {
+   "name": "Adamant",
+   "effect": "Armadura; guard remove sangramento",
+   "region": "str"
+  },
+  {
+   "name": "Adder's Touch",
+   "effect": "Críticos de adaga envenenam forte",
+   "region": "dex"
+  },
+  {
+   "name": "Adjacent Animosity",
+   "effect": "Projéteis fortes de perto, fracos longe",
+   "region": "dex"
+  },
+  {
+   "name": "Admonisher",
+   "effect": "Gritos de guerra rápidos e fortalecedores",
+   "region": "str"
+  },
+  {
+   "name": "Afarud Ritual",
+   "effect": "Lacaios envelhecem: mais dano, mais frágeis",
+   "region": "int"
+  },
+  {
+   "name": "Aggressive Bastion",
+   "effect": "Escudo: dano físico, bloqueio, carga",
+   "region": "str"
+  },
+  {
+   "name": "Agility",
+   "effect": "Bônus grande de Destreza",
+   "region": "center"
+  },
+  {
+   "name": "Alacrity",
+   "effect": "Bônus grande de Destreza",
+   "region": "center"
+  },
+  {
+   "name": "Ambidexterity",
+   "effect": "Empunhadura dupla: mão principal forte, secundária rápida",
+   "region": "dex"
+  },
+  {
+   "name": "Amplify",
+   "effect": "Mais área e dano de área",
+   "region": "int"
+  },
+  {
+   "name": "Ancestral Knowledge",
+   "effect": "Bônus grande de Inteligência",
+   "region": "center"
+  },
+  {
+   "name": "Annihilation",
+   "effect": "Crítico de magia mais forte",
+   "region": "int"
+  },
+  {
+   "name": "Anointed Flesh",
+   "effect": "Resistências elementais máximas e menos ailments",
+   "region": "center"
+  },
+  {
+   "name": "Arcane Capacitor",
+   "effect": "Mana e Surge Arcano ao matar",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Chemistry",
+   "effect": "Mana; frascos de mana regeneram cargas",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Conservation",
+   "effect": "Magias rápidas, baratas, mais Inteligência",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Expanse",
+   "effect": "Magias com área bem maior",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Focus",
+   "effect": "Escudo de energia maior, recarga rápida",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Guarding",
+   "effect": "Escudo concede energia e bloqueio mágico",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Potency",
+   "effect": "Crítico mágico bem mais potente",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Retaliation",
+   "effect": "Magia forte após ser atordoado conjurando",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Sanctuary",
+   "effect": "Com escudo: magia forte, bloqueio mágico",
+   "region": "int"
+  },
+  {
+   "name": "Arcane Will",
+   "effect": "Muita mana e regeneração constante",
+   "region": "int"
+  },
+  {
+   "name": "Arcanist's Dominion",
+   "effect": "Inteligência, conjuração e dano mágico",
+   "region": "int"
+  },
+  {
+   "name": "Arcing Blows",
+   "effect": "Ataques de raio penetram resistência",
+   "region": "dex"
+  },
+  {
+   "name": "Arsonist",
+   "effect": "Regeneração de vida e fogo contínuo",
+   "region": "int"
+  },
+  {
+   "name": "Art of the Gladiator",
+   "effect": "Ataque rápido, sem penalidade de armadura",
+   "region": "dex"
+  },
+  {
+   "name": "Arterial Mesh",
+   "effect": "Armadura gerada rola soquetes melhores",
+   "region": "str"
+  },
+  {
+   "name": "Artificial Selection",
+   "effect": "Itens gerados raros surgem mais",
+   "region": "center"
+  },
+  {
+   "name": "As The Mountain",
+   "effect": "Bloqueio maior, inclusive teto máximo",
+   "region": "str"
+  },
+  {
+   "name": "As The Thunder",
+   "effect": "Gritos de guerra duradouros e potentes",
+   "region": "str"
+  },
+  {
+   "name": "Ash, Frost and Storm",
+   "effect": "Dano elemental e ailments variados",
+   "region": "int"
+  },
+  {
+   "name": "Aspect of the Eagle",
+   "effect": "Arco: dano, velocidade e precisão",
+   "region": "dex"
+  },
+  {
+   "name": "Aspect of the Lynx",
+   "effect": "Dano, movimento e crítico de ataque",
+   "region": "dex"
+  },
+  {
+   "name": "Assassination",
+   "effect": "Crítico mais frequente e potente",
+   "region": "dex"
+  },
+  {
+   "name": "Assured Strike",
+   "effect": "Corpo a corpo forte, alcance cercado",
+   "region": "str"
+  },
+  {
+   "name": "Asylum",
+   "effect": "Resistência ao caos, maldições fracas",
+   "region": "center"
+  },
+  {
+   "name": "Atrophy",
+   "effect": "Caos forte e duração maior",
+   "region": "int"
+  },
+  {
+   "name": "Avatar of the Hunt",
+   "effect": "Arco forte, evasão e movimento",
+   "region": "dex"
+  },
+  {
+   "name": "Awe and Terror",
+   "effect": "Mortos perto do estandarte explodem",
+   "region": "str"
+  },
+  {
+   "name": "Backstabbing",
+   "effect": "Adagas críticas, alvo cheio sofre",
+   "region": "dex"
+  },
+  {
+   "name": "Ballistics",
+   "effect": "Projéteis rápidos, fortes, mais Destreza",
+   "region": "dex"
+  },
+  {
+   "name": "Bannerman",
+   "effect": "Estandarte duradouro, bônus persiste saindo",
+   "region": "str"
+  },
+  {
+   "name": "Barbarism",
+   "effect": "Vida e resistência ao fogo",
+   "region": "center"
+  },
+  {
+   "name": "Basic Nurturing",
+   "effect": "Armadura gerada ganha qualidade aleatória",
+   "region": "center"
+  },
+  {
+   "name": "Bastion Breaker",
+   "effect": "Ataques físicos ignoram redução inimiga",
+   "region": "str"
+  },
+  {
+   "name": "Battle Rouse",
+   "effect": "Dano recebido vira mana",
+   "region": "int"
+  },
+  {
+   "name": "Battle Trance",
+   "effect": "Fúria máxima aumentada",
+   "region": "str"
+  },
+  {
+   "name": "Beef",
+   "effect": "Bônus grande de Força",
+   "region": "center"
+  },
+  {
+   "name": "Berserking",
+   "effect": "Ataque rápido e mais fúria",
+   "region": "str"
+  },
+  {
+   "name": "Bitter Heresy",
+   "effect": "Solo profano amaldiçoa e fortalece",
+   "region": "int"
+  },
+  {
+   "name": "Bitter Lash",
+   "effect": "Arma principal apoiada por Crueldade",
+   "region": "dex"
+  },
+  {
+   "name": "Blacksmith's Clout",
+   "effect": "Maças e cetros críticos devastadores",
+   "region": "str"
+  },
+  {
+   "name": "Blade Barrier",
+   "effect": "Empunhadura dupla bloqueia e ataca",
+   "region": "dex"
+  },
+  {
+   "name": "Blade Master",
+   "effect": "Espadas rápidas, precisas e fortes",
+   "region": "dex"
+  },
+  {
+   "name": "Blade of Cunning",
+   "effect": "Espadas críticas e precisas",
+   "region": "dex"
+  },
+  {
+   "name": "Bladedancer",
+   "effect": "Espadas fortes com alcance extra",
+   "region": "dex"
+  },
+  {
+   "name": "Blast Radius",
+   "effect": "Mais área e dano de área",
+   "region": "int"
+  },
+  {
+   "name": "Blast Waves",
+   "effect": "Minas detonadas ganham área forte",
+   "region": "dex"
+  },
+  {
+   "name": "Blood Drinker",
+   "effect": "Vida máxima e recuperação ao matar",
+   "region": "center"
+  },
+  {
+   "name": "Blood Siphon",
+   "effect": "Vida, Força e ganho ao matar",
+   "region": "center"
+  },
+  {
+   "name": "Bloodless",
+   "effect": "Vida; inimigos não drenam você",
+   "region": "center"
+  },
+  {
+   "name": "Bloodletting",
+   "effect": "Sangramento agravado e mais potente",
+   "region": "str"
+  },
+  {
+   "name": "Blunt Trauma",
+   "effect": "Cajado crítico empurra inimigos",
+   "region": "str"
+  },
+  {
+   "name": "Bone Breaker",
+   "effect": "Maças fortes com área maior",
+   "region": "str"
+  },
+  {
+   "name": "Bone Feeders",
+   "effect": "Invoca lacaios ósseos ao alocar",
+   "region": "int"
+  },
+  {
+   "name": "Born to Fight",
+   "effect": "Força, dano físico, ataque rápido",
+   "region": "str"
+  },
+  {
+   "name": "Bound Flesh",
+   "effect": "Tensão salva vida em golpes pesados",
+   "region": "int"
+  },
+  {
+   "name": "Brand Equity",
+   "effect": "Mais marcas, duração e recarga",
+   "region": "int"
+  },
+  {
+   "name": "Bravery",
+   "effect": "Evasão, armadura e vida",
+   "region": "center"
+  },
+  {
+   "name": "Breath of Flames",
+   "effect": "Fogo forte, contínuo mais potente",
+   "region": "int"
+  },
+  {
+   "name": "Breath of Lightning",
+   "effect": "Raio forte, ailments intensos",
+   "region": "int"
+  },
+  {
+   "name": "Breath of Rime",
+   "effect": "Gelo forte, ailments duradouros",
+   "region": "int"
+  },
+  {
+   "name": "Brine Rot",
+   "effect": "Ativa domínio afogante ao alocar",
+   "region": "int"
+  },
+  {
+   "name": "Brink of Death",
+   "effect": "Regenera vida com vida baixa",
+   "region": "center"
+  },
+  {
+   "name": "Brinkmanship",
+   "effect": "Habilidades corpo a corpo mais amplas",
+   "region": "str"
+  },
+  {
+   "name": "Brutal Blade",
+   "effect": "Espadas fortes; bloqueio gera frenesi",
+   "region": "dex"
+  },
+  {
+   "name": "Brutal Skewering",
+   "effect": "Empalamentos duram golpe extra",
+   "region": "str"
+  },
+  {
+   "name": "Burning Brutality",
+   "effect": "Ataques de fogo contínuo rápidos",
+   "region": "str"
+  },
+  {
+   "name": "Burst of Energy",
+   "effect": "Tintura restaura bastante mana",
+   "region": "center"
+  },
+  {
+   "name": "Butchery",
+   "effect": "Armas pesadas de duas mãos fortes",
+   "region": "str"
+  },
+  {
+   "name": "Cannibalistic Rite",
+   "effect": "Ataques baratos pagos com vida",
+   "region": "str"
+  },
+  {
+   "name": "Careful Conservationist",
+   "effect": "Frascos eficientes, cargas ao critar",
+   "region": "center"
+  },
+  {
+   "name": "Careful Counterattack",
+   "effect": "bloqueio após retaliação recente",
+   "region": "str"
+  },
+  {
+   "name": "Cauterisation",
+   "effect": "imunidade a ignição e sangramento",
+   "region": "str"
+  },
+  {
+   "name": "Champion of the Cause",
+   "effect": "auras mais fortes e baratas",
+   "region": "center"
+  },
+  {
+   "name": "Charisma",
+   "effect": "reserva de mana mais eficiente",
+   "region": "center"
+  },
+  {
+   "name": "Circle of Life",
+   "effect": "recupera vida ao sofrer dano",
+   "region": "str"
+  },
+  {
+   "name": "Claws of the Falcon",
+   "effect": "crítico maior com garras",
+   "region": "dex"
+  },
+  {
+   "name": "Claws of the Hawk",
+   "effect": "chance crítica com garras",
+   "region": "dex"
+  },
+  {
+   "name": "Claws of the Magpie",
+   "effect": "garras roubam cargas ao acertar",
+   "region": "dex"
+  },
+  {
+   "name": "Cleansed of Impurity",
+   "effect": "menos itens únicos Foulborn gerados",
+   "region": "center"
+  },
+  {
+   "name": "Cleaving",
+   "effect": "dano físico maior com machados",
+   "region": "str"
+  },
+  {
+   "name": "Clever Construction",
+   "effect": "armadilhas podem disparar duas vezes",
+   "region": "dex"
+  },
+  {
+   "name": "Clever Thief",
+   "effect": "ataques drenam vida e mana",
+   "region": "dex"
+  },
+  {
+   "name": "Cloth and Chain",
+   "effect": "evasão, armadura e resistências elementais",
+   "region": "center"
+  },
+  {
+   "name": "Coldhearted Calculation",
+   "effect": "mana, inteligência e dano aumentados",
+   "region": "int"
+  },
+  {
+   "name": "Colloidal Mixture",
+   "effect": "tinturas com efeito aumentado",
+   "region": "dex"
+  },
+  {
+   "name": "Combat Stamina",
+   "effect": "regeneração de vida e armadura",
+   "region": "str"
+  },
+  {
+   "name": "Command of Steel",
+   "effect": "bloqueio e defesas do escudo",
+   "region": "str"
+  },
+  {
+   "name": "Concussive Force",
+   "effect": "ignições de atordoamento corpo a corpo",
+   "region": "str"
+  },
+  {
+   "name": "Conjoined Spire",
+   "effect": "totem único muito mais poderoso",
+   "region": "int"
+  },
+  {
+   "name": "Conjured Barrier",
+   "effect": "conjuração protegida e mana regenerada",
+   "region": "int"
+  },
+  {
+   "name": "Constitution",
+   "effect": "vida máxima aumentada",
+   "region": "str"
+  },
+  {
+   "name": "Contemplative Meditation",
+   "effect": "custos e reserva mais eficientes",
+   "region": "int"
+  },
+  {
+   "name": "Coordination",
+   "effect": "velocidade de ataque e conjuração",
+   "region": "center"
+  },
+  {
+   "name": "Cornered Prey",
+   "effect": "crítico contra inimigos sangrando",
+   "region": "dex"
+  },
+  {
+   "name": "Corrupted Flesh",
+   "effect": "mais únicos Foulborn, demais corrompidos",
+   "region": "center"
+  },
+  {
+   "name": "Corruption",
+   "effect": "efeito Withered aumentado",
+   "region": "int"
+  },
+  {
+   "name": "Corruption's Embrace",
+   "effect": "bônus por itens corrompidos equipados",
+   "region": "center"
+  },
+  {
+   "name": "Counterweight",
+   "effect": "crítico maior usando cajado",
+   "region": "int"
+  },
+  {
+   "name": "Courage",
+   "effect": "defesas reativas e supressão mágica",
+   "region": "center"
+  },
+  {
+   "name": "Crackling Speed",
+   "effect": "dano elétrico e conjuração rápida",
+   "region": "int"
+  },
+  {
+   "name": "Cruel Preparation",
+   "effect": "vida e resistências elementais",
+   "region": "str"
+  },
+  {
+   "name": "Cruel Retort",
+   "effect": "retaliação crítica periódica garantida",
+   "region": "str"
+  },
+  {
+   "name": "Crushing Reply",
+   "effect": "retaliação atordoa e fortifica",
+   "region": "str"
+  },
+  {
+   "name": "Cryogenesis",
+   "effect": "dano adicional conforme maior atributo",
+   "region": "center"
+  },
+  {
+   "name": "Crystal Skin",
+   "effect": "evita males elementais, resistência máxima",
+   "region": "center"
+  },
+  {
+   "name": "Dance of Blades",
+   "effect": "Onslaught ao trocar de postura",
+   "region": "dex"
+  },
+  {
+   "name": "Dark Arts",
+   "effect": "duas armas: bloqueio e velocidade",
+   "region": "dex"
+  },
+  {
+   "name": "Dazzling Strikes",
+   "effect": "cega inimigos e critica cegos",
+   "region": "dex"
+  },
+  {
+   "name": "Deadly Draw",
+   "effect": "arco: dano contínuo mais rápido",
+   "region": "dex"
+  },
+  {
+   "name": "Death Attunement",
+   "effect": "mais espectros, zumbis e esqueletos",
+   "region": "int"
+  },
+  {
+   "name": "Death Offering",
+   "effect": "oferendas mais fortes e letais",
+   "region": "int"
+  },
+  {
+   "name": "Decay Ward",
+   "effect": "lacaios bloqueiam e recuperam vida",
+   "region": "int"
+  },
+  {
+   "name": "Deep Breaths",
+   "effect": "gritos de guerra maiores, recarga rápida",
+   "region": "str"
+  },
+  {
+   "name": "Deep Thoughts",
+   "effect": "mana máxima, regeneração e inteligência",
+   "region": "int"
+  },
+  {
+   "name": "Deep Wisdom",
+   "effect": "inteligência, mana e escudo energético",
+   "region": "int"
+  },
+  {
+   "name": "Defiance",
+   "effect": "ataque e bloqueio com escudo",
+   "region": "str"
+  },
+  {
+   "name": "Defiant Stand",
+   "effect": "cargas ao plantar estandarte",
+   "region": "str"
+  },
+  {
+   "name": "Defiled Forces",
+   "effect": "maldições limpam males elementais",
+   "region": "int"
+  },
+  {
+   "name": "Deflection",
+   "effect": "bloqueio com escudo gera endurance",
+   "region": "str"
+  },
+  {
+   "name": "Depth Perception",
+   "effect": "precisão e chance crítica",
+   "region": "dex"
+  },
+  {
+   "name": "Dervish",
+   "effect": "duas armas: dano, bloqueio, velocidade",
+   "region": "dex"
+  },
+  {
+   "name": "Destroyer",
+   "effect": "armas corpo a corpo de duas mãos",
+   "region": "str"
+  },
+  {
+   "name": "Destructive Apparatus",
+   "effect": "minas mais rápidas e duradouras",
+   "region": "dex"
+  },
+  {
+   "name": "Devastating Devices",
+   "effect": "minas críticas geram cargas de poder",
+   "region": "dex"
+  },
+  {
+   "name": "Devotion",
+   "effect": "vida e solo consagrado fortalecido",
+   "region": "str"
+  },
+  {
+   "name": "Diamond Skin",
+   "effect": "resistências elementais aumentadas",
+   "region": "center"
+  },
+  {
+   "name": "Dire Torment",
+   "effect": "crítico fortalece males contínuos",
+   "region": "dex"
+  },
+  {
+   "name": "Dirty Techniques",
+   "effect": "males danosos agem mais rápido",
+   "region": "dex"
+  },
+  {
+   "name": "Disciple of the Forbidden",
+   "effect": "cargas de poder mínimas e dano",
+   "region": "int"
+  },
+  {
+   "name": "Disciple of the Slaughter",
+   "effect": "cargas frenéticas mínimas e dano",
+   "region": "dex"
+  },
+  {
+   "name": "Disciple of the Unyielding",
+   "effect": "cargas de endurance mínimas e dano",
+   "region": "str"
+  },
+  {
+   "name": "Discipline and Training",
+   "effect": "vida máxima bem aumentada",
+   "region": "str"
+  },
+  {
+   "name": "Discord Artisan",
+   "effect": "arautos fortalecem dano e efeito",
+   "region": "center"
+  },
+  {
+   "name": "Disemboweling",
+   "effect": "crítico corpo a corpo aumentado",
+   "region": "str"
+  },
+  {
+   "name": "Disintegration",
+   "effect": "crítico com varinhas e inteligência",
+   "region": "int"
+  },
+  {
+   "name": "Dismembering",
+   "effect": "crítico corpo a corpo mutila",
+   "region": "str"
+  },
+  {
+   "name": "Divine Fervour",
+   "effect": "crítico corpo a corpo e atributos",
+   "region": "str"
+  },
+  {
+   "name": "Divine Fury",
+   "effect": "físico vira fogo, penetra resistência",
+   "region": "str"
+  },
+  {
+   "name": "Divine Judgement",
+   "effect": "dano elemental aumentado",
+   "region": "center"
+  },
+  {
+   "name": "Divine Wrath",
+   "effect": "físico vira raio, penetra resistência",
+   "region": "str"
+  },
+  {
+   "name": "Doom Cast",
+   "effect": "crítico de magias aumentado",
+   "region": "int"
+  },
+  {
+   "name": "Dreamer",
+   "effect": "regeneração de mana, custo eficiente",
+   "region": "int"
+  },
+  {
+   "name": "Druidic Rite",
+   "effect": "mana máxima e frascos duradouros",
+   "region": "int"
+  },
+  {
+   "name": "Dynamo",
+   "effect": "mana máxima e guardas duradouros",
+   "region": "int"
+  },
+  {
+   "name": "Eagle Eye",
+   "effect": "precisão e chance crítica",
+   "region": "dex"
+  },
+  {
+   "name": "Efficient Explosives",
+   "effect": "minas baratas, detonação extra possível",
+   "region": "dex"
+  },
+  {
+   "name": "Elder Power",
+   "effect": "varinhas escalam com cargas poder",
+   "region": "int"
+  },
+  {
+   "name": "Elemental Focus",
+   "effect": "dano e males elementais fortalecidos",
+   "region": "int"
+  },
+  {
+   "name": "Empowered Bond",
+   "effect": "gemas de vínculo mais fortes",
+   "region": "center"
+  },
+  {
+   "name": "Encrusted Fruit",
+   "effect": "moeda gerada pode virar ouro",
+   "region": "center"
+  },
+  {
+   "name": "Endurance",
+   "effect": "carga de endurance máxima extra",
+   "region": "str"
+  },
+  {
+   "name": "Enduring Bond",
+   "effect": "lacaios duradouros e danosos",
+   "region": "int"
+  },
+  {
+   "name": "Enhanced Starlight",
+   "effect": "ward de armaduras muito aumentado",
+   "region": "int"
+  },
+  {
+   "name": "Enigmatic Defence",
+   "effect": "cajado: dano mágico e bloqueio",
+   "region": "int"
+  },
+  {
+   "name": "Enigmatic Reach",
+   "effect": "cajado bloqueia e gera poder",
+   "region": "int"
+  },
+  {
+   "name": "Entrench",
+   "effect": "suprime magias, recarrega frasco vida",
+   "region": "dex"
+  },
+  {
+   "effect": "Dano contínuo maior e efeitos mais longos",
+   "name": "Entropy",
+   "region": "center"
+  },
+  {
+   "effect": "Melee fortalece enquanto warcry estiver ativo",
+   "name": "Escalation",
+   "region": "str"
+  },
+  {
+   "effect": "Enxertos nascidos tendem a ser de Esh",
+   "name": "Esh Curation",
+   "region": "center"
+  },
+  {
+   "effect": "Raio ignora resistência e fortalece gemas",
+   "name": "Esh of the Storm",
+   "region": "int"
+  },
+  {
+   "effect": "Mana e cargas de frasco recuperam melhor",
+   "name": "Essence Extraction",
+   "region": "int"
+  },
+  {
+   "effect": "Escudo de energia recarrega mais rápido",
+   "name": "Essence Infusion",
+   "region": "int"
+  },
+  {
+   "effect": "Ataques drenam mana com recuperação ampliada",
+   "name": "Essence Sap",
+   "region": "int"
+  },
+  {
+   "effect": "Mais escudo de energia e recarga rápida",
+   "name": "Essence Surge",
+   "region": "int"
+  },
+  {
+   "effect": "Magias drenam escudo de energia",
+   "name": "Ethereal Feast",
+   "region": "int"
+  },
+  {
+   "effect": "Efeitos de habilidades duram mais",
+   "name": "Exceptional Performance",
+   "region": "center"
+  },
+  {
+   "effect": "Chance de recuperar vida ao acertar",
+   "name": "Excess Sustenance",
+   "region": "str"
+  },
+  {
+   "effect": "Mais dano contra inimigos quase mortos",
+   "name": "Executioner",
+   "region": "center"
+  },
+  {
+   "effect": "Armadilhas rápidas com área de disparo maior",
+   "name": "Expeditious Munitions",
+   "region": "dex"
+  },
+  {
+   "effect": "Marcas aplicadas ficam mais fortes",
+   "name": "Expert Hunter",
+   "region": "dex"
+  },
+  {
+   "effect": "Grande bônus de destreza",
+   "name": "Expertise",
+   "region": "dex"
+  },
+  {
+   "effect": "Minas penetram resistências elementais",
+   "name": "Explosive Elements",
+   "region": "dex"
+  },
+  {
+   "effect": "Fogo mais forte e área maior",
+   "name": "Explosive Impact",
+   "region": "int"
+  },
+  {
+   "effect": "Brands alcançam longe e critam forte",
+   "name": "Explosive Runes",
+   "region": "int"
+  },
+  {
+   "effect": "Únicos Foulborn podem ter modificadores extras",
+   "name": "Extremely Foul",
+   "region": "center"
+  },
+  {
+   "effect": "Armadura, escudo de energia e resistências",
+   "name": "Faith and Steel",
+   "region": "str"
+  },
+  {
+   "effect": "Ataques de gelo penetram resistência ao frio",
+   "name": "Fangs of Frost",
+   "region": "dex"
+  },
+  {
+   "effect": "Destreza, velocidade, dano físico e caos",
+   "name": "Fangs of the Viper",
+   "region": "dex"
+  },
+  {
+   "effect": "Arautos ganham força reservando vida e mana",
+   "name": "Farewell to Flesh",
+   "region": "int"
+  },
+  {
+   "effect": "Arcos mais precisos, rápidos e danosos",
+   "name": "Farsight",
+   "region": "dex"
+  },
+  {
+   "effect": "Espadas critam mais e mais forte",
+   "name": "Fatal Blade",
+   "region": "str"
+  },
+  {
+   "effect": "Veneno mais forte e resistência ao caos",
+   "name": "Fatal Toxins",
+   "region": "dex"
+  },
+  {
+   "effect": "Lacaios critam mais e mais forte",
+   "name": "Fearsome Force",
+   "region": "int"
+  },
+  {
+   "effect": "Bloqueio e velocidade empunhando duas armas",
+   "name": "Feline Swiftness",
+   "region": "dex"
+  },
+  {
+   "effect": "Machados precisos com críticos devastadores",
+   "name": "Feller of Foes",
+   "region": "str"
+  },
+  {
+   "effect": "Acertos empurram inimigos para longe",
+   "name": "Fending",
+   "region": "str"
+  },
+  {
+   "effect": "Moedas nascidas ficam com melhor resultado",
+   "name": "Fertile Genesis",
+   "region": "center"
+  },
+  {
+   "effect": "Uma carga de frenesi máxima adicional",
+   "name": "Fervour",
+   "region": "dex"
+  },
+  {
+   "effect": "Frascos de vida recuperam e recarregam melhor",
+   "name": "Field Medicine",
+   "region": "center"
+  },
+  {
+   "effect": "Destreza, velocidade de ataque e precisão",
+   "name": "Finesse",
+   "region": "dex"
+  },
+  {
+   "effect": "Inimigos resfriados congelam e desaceleram",
+   "name": "Fingers of Frost",
+   "region": "int"
+  },
+  {
+   "effect": "Fogo mais forte, resistência e conjuração",
+   "name": "Fire Walker",
+   "region": "int"
+  },
+  {
+   "effect": "Frio mais forte com chance de congelar",
+   "name": "Flash Freeze",
+   "region": "int"
+  },
+  {
+   "effect": "Adagas rápidas, precisas e danosas",
+   "name": "Flaying",
+   "region": "dex"
+  },
+  {
+   "effect": "Evasão, velocidade e movimento recarrega rápido",
+   "name": "Fleetfoot",
+   "region": "dex"
+  },
+  {
+   "effect": "Retaliação gera fúria e causa mais dano",
+   "name": "Flow of Battle",
+   "region": "str"
+  },
+  {
+   "effect": "Dano físico vira caos; ações aceleram",
+   "name": "Force Shaper",
+   "region": "int"
+  },
+  {
+   "effect": "Ataques empalam com efeito ampliado",
+   "name": "Forceful Skewering",
+   "region": "str"
+  },
+  {
+   "effect": "Ataques penetram resistências elementais",
+   "name": "Forces of Nature",
+   "region": "center"
+  },
+  {
+   "effect": "Escudo de energia maior e recarga rápida",
+   "name": "Foresight",
+   "region": "int"
+  },
+  {
+   "effect": "Muito mais mana, custando mais caro",
+   "name": "Forethought",
+   "region": "int"
+  },
+  {
+   "effect": "Únicos nascidos tendem a ser Foulborn",
+   "name": "Foulborn Ancestry",
+   "region": "center"
+  },
+  {
+   "effect": "Chance de nascer item adicional Foulborn",
+   "name": "Foulborn Gluttony",
+   "region": "center"
+  },
+  {
+   "effect": "Phasing concede evasão, velocidade e destreza",
+   "name": "Freedom of Movement",
+   "region": "dex"
+  },
+  {
+   "effect": "Uma carga de frenesi máxima adicional",
+   "name": "Frenetic",
+   "region": "dex"
+  },
+  {
+   "effect": "Adagas rápidas e elusive mais forte",
+   "name": "From the Shadows",
+   "region": "dex"
+  },
+  {
+   "effect": "Frio mais forte, resistência e conjuração",
+   "name": "Frost Walker",
+   "region": "int"
+  },
+  {
+   "effect": "Projéteis fortes, rápidos e mais força",
+   "name": "Fury Bolts",
+   "region": "dex"
+  },
+  {
+   "effect": "Varinhas rápidas e muito precisas",
+   "name": "Fusillade",
+   "region": "int"
+  },
+  {
+   "effect": "Maças elementais penetram resistências",
+   "name": "Galvanic Hammer",
+   "region": "str"
+  },
+  {
+   "effect": "Resfriar inimigos aumenta dano recebido",
+   "name": "Glacial Cage",
+   "region": "int"
+  },
+  {
+   "effect": "Drenar vida fortalece ataques",
+   "name": "Gladiator's Perseverance",
+   "region": "str"
+  },
+  {
+   "effect": "Equipamentos nascidos tendem a ser joias",
+   "name": "Glittering Flesh",
+   "region": "center"
+  },
+  {
+   "effect": "Únicos nascidos tendem a ser joias",
+   "name": "Glittering Lineage",
+   "region": "center"
+  },
+  {
+   "effect": "Aliados próximos ampliam área e precisão",
+   "name": "Glory of Command",
+   "region": "str"
+  },
+  {
+   "effect": "Um golem extra com buffs fortes",
+   "name": "Golem Commander",
+   "region": "int"
+  },
+  {
+   "effect": "Mais vida com regeneração constante",
+   "name": "Golem's Blood",
+   "region": "str"
+  },
+  {
+   "effect": "Atordoamentos podem durar o dobro",
+   "name": "Goliath",
+   "region": "str"
+  },
+  {
+   "effect": "Onslaught mais forte, defensivo e frequente",
+   "name": "Graceful Assault",
+   "region": "dex"
+  },
+  {
+   "effect": "Lacaios resistentes ao caos ganham escudo",
+   "name": "Grave Intentions",
+   "region": "int"
+  },
+  {
+   "effect": "Lacaios podem causar dano dobrado",
+   "name": "Gravepact",
+   "region": "int"
+  },
+  {
+   "effect": "Regeneração de vida e dano contínuo",
+   "name": "Growth and Decay",
+   "region": "center"
+  },
+  {
+   "effect": "Equipamentos nascidos tendem a ser armaduras",
+   "name": "Guardian Flesh",
+   "region": "center"
+  },
+  {
+   "effect": "Únicos nascidos tendem a ser armaduras",
+   "name": "Guardian Lineage",
+   "region": "center"
+  },
+  {
+   "effect": "Grande bônus de inteligência",
+   "name": "Hard Knocks",
+   "region": "int"
+  },
+  {
+   "effect": "Armas de duas mãos empalam fortemente",
+   "name": "Harpooner",
+   "region": "str"
+  },
+  {
+   "effect": "Velocidade de movimento, ataque e conjuração",
+   "name": "Harrier",
+   "region": "center"
+  },
+  {
+   "effect": "Magias contínuas fortes; aflições duram menos",
+   "name": "Harsh Lessons",
+   "region": "int"
+  },
+  {
+   "effect": "Machados físicos empalam com mais efeito",
+   "name": "Harvester of Foes",
+   "region": "str"
+  },
+  {
+   "effect": "Magias contínuas rápidas, porém mais curtas",
+   "name": "Hasty Demise",
+   "region": "int"
+  },
+  {
+   "effect": "Machados rápidos concedem onslaught ao matar",
+   "name": "Hatchet Master",
+   "region": "str"
+  },
+  {
+   "effect": "Mais vida e mana máximas",
+   "name": "Heart and Soul",
+   "region": "center"
+  },
+  {
+   "effect": "Caos mais forte penetra resistência",
+   "name": "Heart of Darkness",
+   "region": "int"
+  },
+  {
+   "effect": "Fogo mais forte penetra resistência",
+   "name": "Heart of Flame",
+   "region": "int"
+  },
+  {
+   "effect": "Frio mais forte penetra resistência",
+   "name": "Heart of Ice",
+   "region": "int"
+  },
+  {
+   "effect": "Vida, regeneração e evitar atordoamento",
+   "name": "Heart of Oak",
+   "region": "str"
+  },
+  {
+   "effect": "Força e muita vida adicional",
+   "name": "Heart of the Warrior",
+   "region": "str"
+  },
+  {
+   "effect": "Raio mais forte penetra resistência",
+   "name": "Heart of Thunder",
+   "region": "int"
+  },
+  {
+   "effect": "Críticos causam muito mais dano",
+   "name": "Heartseeker",
+   "region": "dex"
+  },
+  {
+   "effect": "Regeneração de vida bem mais forte",
+   "name": "Hearty",
+   "region": "str"
+  },
+  {
+   "effect": "Arcos físicos atordoam por mais tempo",
+   "name": "Heavy Draw",
+   "region": "dex"
+  },
+  {
+   "effect": "Drenagem de vida recupera muito mais",
+   "name": "Hematophagy",
+   "region": "str"
+  },
+  {
+   "effect": "Mais vida e frascos recuperam rápido",
+   "name": "Herbalism",
+   "region": "str"
+  },
+  {
+   "effect": "Armadilhas critam e geram cargas de poder",
+   "name": "High Explosives",
+   "region": "dex"
+  },
+  {
+   "effect": "Críticos frequentes contra inimigos chocados",
+   "name": "High Voltage",
+   "region": "int"
+  },
+  {
+   "effect": "Mais vida e recuperação ao matar",
+   "name": "Hired Killer",
+   "region": "str"
+  },
+  {
+   "effect": "Dano elemental, resistências e aflições",
+   "name": "Holy Dominion",
+   "region": "int"
+  },
+  {
+   "effect": "Queimadura forte e resistência ao fogo",
+   "name": "Holy Fire",
+   "region": "int"
+  },
+  {
+   "effect": "Arcos contínuos de caos duram mais",
+   "name": "Hunter's Gambit",
+   "region": "dex"
+  },
+  {
+   "effect": "Críticos invocam um tigre espectral",
+   "name": "Huntleader",
+   "region": "dex"
+  },
+  {
+   "effect": "Retaliação atinge área maior",
+   "name": "Indiscriminate Revenge",
+   "region": "str"
+  },
+  {
+   "effect": "Lacaios resistentes a elementos e físico",
+   "name": "Indomitable Army",
+   "region": "int"
+  },
+  {
+   "name": "Inexorable",
+   "effect": "Carga de resistência ao apanhar, armadura parado",
+   "region": "str"
+  },
+  {
+   "name": "Influence",
+   "effect": "Auras não-maldição mais fortes",
+   "region": "center"
+  },
+  {
+   "name": "Infused",
+   "effect": "Mais uma carga de poder máxima",
+   "region": "int"
+  },
+  {
+   "name": "Infused Flesh",
+   "effect": "Recupera parte do dano sofrido",
+   "region": "str"
+  },
+  {
+   "name": "Insightfulness",
+   "effect": "Mais escudo de energia e mana",
+   "region": "int"
+  },
+  {
+   "name": "Inspiring Bond",
+   "effect": "Vínculos mais fortes, recarga de escudo",
+   "region": "int"
+  },
+  {
+   "name": "Instability",
+   "effect": "Mais uma carga de poder máxima",
+   "region": "int"
+  },
+  {
+   "name": "Instinct",
+   "effect": "Suprime feitiços e recupera escudo",
+   "region": "dex"
+  },
+  {
+   "name": "Intuition",
+   "effect": "Vida, evasão e supressão de feitiços",
+   "region": "dex"
+  },
+  {
+   "name": "Inveterate",
+   "effect": "Supressão de feitiços mais forte",
+   "region": "dex"
+  },
+  {
+   "name": "Invigorating Blaze",
+   "effect": "Queimadura de ataques, vida ao incendiar",
+   "region": "str"
+  },
+  {
+   "name": "Ironwood",
+   "effect": "Totens mais resistentes e com vida",
+   "region": "str"
+  },
+  {
+   "name": "Juggernaut",
+   "effect": "Mais vida e armadura",
+   "region": "str"
+  },
+  {
+   "name": "Kinetic Impacts",
+   "effect": "Armas de duas mãos, dano dobrado",
+   "region": "str"
+  },
+  {
+   "name": "King of the Hill",
+   "effect": "Críticos com arcos muito maiores",
+   "region": "dex"
+  },
+  {
+   "name": "Last Rites",
+   "effect": "Amaldiçoados regeneram menos e explodem",
+   "region": "int"
+  },
+  {
+   "name": "Lava Lash",
+   "effect": "Ataques de fogo penetram resistência",
+   "region": "str"
+  },
+  {
+   "name": "Leader of the Pack",
+   "effect": "Auras maiores e reserva eficiente",
+   "region": "center"
+  },
+  {
+   "name": "Leadership",
+   "effect": "Auras maiores e mais fortes",
+   "region": "center"
+  },
+  {
+   "name": "Lethality",
+   "effect": "Projéteis com críticos muito maiores",
+   "region": "dex"
+  },
+  {
+   "name": "Life Raker",
+   "effect": "Garras rápidas, vida por acerto",
+   "region": "dex"
+  },
+  {
+   "name": "Light Eater",
+   "effect": "Feitiços drenam para escudo de energia",
+   "region": "int"
+  },
+  {
+   "name": "Light of Divinity",
+   "effect": "Dano e crítico de feitiços",
+   "region": "int"
+  },
+  {
+   "name": "Lightning Walker",
+   "effect": "Dano de raio, resistência e conjuração",
+   "region": "int"
+  },
+  {
+   "name": "Longshot",
+   "effect": "Projéteis ganham dano com distância",
+   "region": "dex"
+  },
+  {
+   "name": "Lord of the Dead",
+   "effect": "Mais esqueletos, zumbis e lacaios fortes",
+   "region": "int"
+  },
+  {
+   "name": "Lord's Descent",
+   "effect": "Únicos gerados mais ligados à Brecha",
+   "region": "center"
+  },
+  {
+   "name": "Lust for Carnage",
+   "effect": "Drenagem física e velocidade de ataque",
+   "region": "str"
+  },
+  {
+   "name": "Magmatic Strikes",
+   "effect": "Dano físico vira fogo extra periodicamente",
+   "region": "str"
+  },
+  {
+   "name": "Malicious Intent",
+   "effect": "Gemas de maldição com nível maior",
+   "region": "int"
+  },
+  {
+   "name": "Mana Flows",
+   "effect": "Mais mana, regeneração e inteligência",
+   "region": "int"
+  },
+  {
+   "name": "Mark the Prey",
+   "effect": "Alvo marcado sofre mais dano",
+   "region": "dex"
+  },
+  {
+   "name": "Marked for Death",
+   "effect": "Executa o inimigo marcado",
+   "region": "dex"
+  },
+  {
+   "name": "Martial Experience",
+   "effect": "Duas mãos, drenagem e ignorar armadura",
+   "region": "str"
+  },
+  {
+   "name": "Martial Lineage",
+   "effect": "Únicos gerados tendem a armas",
+   "region": "center"
+  },
+  {
+   "name": "Master Fletcher",
+   "effect": "Arcos disparam flecha adicional",
+   "region": "dex"
+  },
+  {
+   "name": "Master of Blades",
+   "effect": "Dano físico ignora redução inimiga",
+   "region": "str"
+  },
+  {
+   "name": "Master of the Arena",
+   "effect": "Alcance corpo a corpo e regeneração",
+   "region": "str"
+  },
+  {
+   "name": "Master of Wounds",
+   "effect": "Sangramento mais forte, dura menos em ti",
+   "region": "str"
+  },
+  {
+   "name": "Master Sapper",
+   "effect": "Armadilhas mais fortes e numerosas",
+   "region": "dex"
+  },
+  {
+   "name": "Measured Fury",
+   "effect": "Gritos de guerra exercem ataque extra",
+   "region": "str"
+  },
+  {
+   "name": "Melding",
+   "effect": "Vida convertida em escudo extra",
+   "region": "int"
+  },
+  {
+   "name": "Mental Rapidity",
+   "effect": "Conjuração rápida e regeneração de mana",
+   "region": "int"
+  },
+  {
+   "name": "Merciless Skewering",
+   "effect": "Empalar inimigos com efeito maior",
+   "region": "center"
+  },
+  {
+   "name": "Might",
+   "effect": "Muita força adicional",
+   "region": "str"
+  },
+  {
+   "name": "Mind Drinker",
+   "effect": "Mana máxima e ao matar",
+   "region": "int"
+  },
+  {
+   "name": "Multishot",
+   "effect": "Ataques disparam projétil adicional",
+   "region": "dex"
+  },
+  {
+   "name": "Mutation Cultivation",
+   "effect": "Chance de gerar moeda Foulborn extra",
+   "region": "center"
+  },
+  {
+   "name": "Mystic Bulwark",
+   "effect": "Bloqueio de feitiços regenera mana",
+   "region": "int"
+  },
+  {
+   "name": "Mysticism",
+   "effect": "Empunhadura dupla melhora feitiços e mana",
+   "region": "int"
+  },
+  {
+   "name": "Natural Authority",
+   "effect": "Gritos provocam e enfraquecem inimigos",
+   "region": "str"
+  },
+  {
+   "name": "Natural Remedies",
+   "effect": "Frascos mais fortes e duradouros",
+   "region": "center"
+  },
+  {
+   "name": "Natural Selection",
+   "effect": "Dádivas geram itens adicionais",
+   "region": "center"
+  },
+  {
+   "name": "Nature's Concoction",
+   "effect": "Acertos corpo a corpo carregam frascos",
+   "region": "dex"
+  },
+  {
+   "name": "Nightstalker",
+   "effect": "Adagas críticas drenam vida e mana",
+   "region": "dex"
+  },
+  {
+   "name": "Nimbleness",
+   "effect": "Conjuração rápida e crítico de feitiços",
+   "region": "int"
+  },
+  {
+   "name": "Nomadic Teachings",
+   "effect": "Resistências elementais máximas maiores",
+   "region": "center"
+  },
+  {
+   "name": "One With Nature",
+   "effect": "Ataques elementais críticos e resistências",
+   "region": "dex"
+  },
+  {
+   "name": "One with the River",
+   "effect": "Cajados elementais penetram resistências",
+   "region": "int"
+  },
+  {
+   "name": "Overcharge",
+   "effect": "Mais uma carga de poder máxima",
+   "region": "int"
+  },
+  {
+   "name": "Overcharged",
+   "effect": "Cargas aleatórias ao matar",
+   "region": "center"
+  },
+  {
+   "name": "Overprepared",
+   "effect": "Armadilhas com uso de recarga extra",
+   "region": "dex"
+  },
+  {
+   "name": "Pain Forger",
+   "effect": "Maças atordoam e geram cargas",
+   "region": "str"
+  },
+  {
+   "name": "Parthenogenesis",
+   "effect": "Dádivas podem gerar outras dádivas",
+   "region": "center"
+  },
+  {
+   "name": "Path of the Hunter",
+   "effect": "Destreza, projéteis e precisão",
+   "region": "dex"
+  },
+  {
+   "name": "Path of the Savant",
+   "effect": "Inteligência, mana e dano de feitiços",
+   "region": "int"
+  },
+  {
+   "name": "Path of the Warrior",
+   "effect": "Força, dano físico e armadura",
+   "region": "str"
+  },
+  {
+   "name": "Perfected Formula",
+   "effect": "Tinturas queimam menos mana",
+   "region": "dex"
+  },
+  {
+   "name": "Perfectionist",
+   "effect": "Evita atordoamento, move-se mais rápido",
+   "region": "dex"
+  },
+  {
+   "name": "Physique",
+   "effect": "Muita força adicional",
+   "region": "str"
+  },
+  {
+   "name": "Piercing Shots",
+   "effect": "Projéteis perfuram alvos adicionais",
+   "region": "dex"
+  },
+  {
+   "name": "Poisonous Fangs",
+   "effect": "Veneno e garras mais fortes",
+   "region": "dex"
+  },
+  {
+   "name": "Potency of Will",
+   "effect": "Efeitos de habilidades duram mais",
+   "region": "center"
+  },
+  {
+   "name": "Potent Connections",
+   "effect": "Vínculos dão velocidade e defesas",
+   "region": "int"
+  },
+  {
+   "name": "Powerful Bond",
+   "effect": "Maldições dos vinculados vêm para ti",
+   "region": "int"
+  },
+  {
+   "name": "Practical Application",
+   "effect": "Ignora atordoamento ao conjurar",
+   "region": "center"
+  },
+  {
+   "name": "Practised Reapplication",
+   "effect": "Tinturas recarregam mais rápido",
+   "region": "dex"
+  },
+  {
+   "name": "Precision",
+   "effect": "Destreza, precisão e velocidade geral",
+   "region": "dex"
+  },
+  {
+   "name": "Precursor's Release",
+   "effect": "Equipamento sem gemas dá defesas",
+   "region": "center"
+  },
+  {
+   "name": "Prepared Response",
+   "effect": "Retaliações ficam utilizáveis mais tempo",
+   "region": "str"
+  },
+  {
+   "name": "Presage",
+   "effect": "Arautos maiores e reserva eficiente",
+   "region": "center"
+  },
+  {
+   "name": "Primal Manifestation",
+   "effect": "Totens fortes, vivos e duradouros",
+   "region": "str"
+  },
+  {
+   "name": "Primal Roar",
+   "effect": "Grito fortalece lacaios e ataques",
+   "region": "str"
+  },
+  {
+   "name": "Primal Spirit",
+   "effect": "Força, inteligência e mana máxima",
+   "region": "center"
+  },
+  {
+   "name": "Primeval Force",
+   "effect": "Ataques elementais, melhor com frascos",
+   "region": "center"
+  },
+  {
+   "name": "Prism Weave",
+   "effect": "Varinhas elementais penetram resistências",
+   "region": "int"
+  },
+  {
+   "name": "Prismatic Skin",
+   "effect": "Resistências elementais máximas maiores",
+   "region": "center"
+  },
+  {
+   "name": "Prodigal Offspring",
+   "effect": "Dádivas geram moedas adicionais",
+   "region": "center"
+  },
+  {
+   "name": "Prodigal Perfection",
+   "effect": "Mana máxima aumenta dano de feitiços",
+   "region": "int"
+  },
+  {
+   "name": "Profane Chemistry",
+   "effect": "Vida e recuperação por frascos",
+   "region": "str"
+  },
+  {
+   "name": "Proficiency",
+   "effect": "Muita destreza adicional",
+   "region": "dex"
+  },
+  {
+   "name": "Prolonged Servitude",
+   "effect": "Lacaios moribundos causam mais dano",
+   "region": "int"
+  },
+  {
+   "name": "Prowess",
+   "effect": "Muita força adicional",
+   "region": "str"
+  },
+  {
+   "name": "Purity of Flesh",
+   "effect": "Vida, resistência ao caos e escudo",
+   "region": "int"
+  },
+  {
+   "effect": "Vida e regeneração de vida e mana",
+   "name": "Quick Recovery",
+   "region": "center"
+  },
+  {
+   "effect": "Velocidade de movimento e supressão de magias",
+   "name": "Quickstep",
+   "region": "dex"
+  },
+  {
+   "effect": "Bandeiras fortalecem aura e resistências elementais",
+   "name": "Rallying Icon",
+   "region": "str"
+  },
+  {
+   "effect": "Armadura e evasão enquanto fortificado",
+   "name": "Rampart",
+   "region": "str"
+  },
+  {
+   "effect": "Lacaios rápidos ganham Onslaught ao matar",
+   "name": "Ravenous Horde",
+   "region": "int"
+  },
+  {
+   "effect": "Espadas ignoram redução física inimiga",
+   "name": "Razor's Edge",
+   "region": "dex"
+  },
+  {
+   "effect": "Únicos gerados rolam novamente pelo mais raro",
+   "name": "Recessive Genes",
+   "region": "center"
+  },
+  {
+   "effect": "Lacaios com mais dano e velocidade",
+   "name": "Redemption",
+   "region": "int"
+  },
+  {
+   "effect": "Evasão e chance de suprimir magias",
+   "name": "Reflexes",
+   "region": "dex"
+  },
+  {
+   "effect": "Dano físico e regeneração ao atordoar",
+   "name": "Relentless",
+   "region": "str"
+  },
+  {
+   "effect": "Velocidade após conjurar magia de marca",
+   "name": "Relentless Pursuit",
+   "region": "dex"
+  },
+  {
+   "effect": "Únicos gerados tendem a itens Breach",
+   "name": "Remembered Origins",
+   "region": "center"
+  },
+  {
+   "effect": "Aumenta o Valour máximo",
+   "name": "Renowned Deeds",
+   "region": "str"
+  },
+  {
+   "effect": "Frascos ganham cargas periodicamente",
+   "name": "Replenishing Remedies",
+   "region": "center"
+  },
+  {
+   "effect": "Vida, escudo de energia e supressão",
+   "name": "Resourcefulness",
+   "region": "center"
+  },
+  {
+   "effect": "Escudo aumenta dano, defesas e velocidade",
+   "name": "Retaliation",
+   "region": "str"
+  },
+  {
+   "effect": "Dano geral, velocidade e lacaios fortalecidos",
+   "name": "Retribution",
+   "region": "center"
+  },
+  {
+   "effect": "Auras em inimigos e mana máxima",
+   "name": "Revelry",
+   "region": "int"
+  },
+  {
+   "effect": "Evasão, vida e supressão em vida cheia",
+   "name": "Revenge of the Hunted",
+   "region": "dex"
+  },
+  {
+   "effect": "Maças e cetros atordoam com área maior",
+   "name": "Ribcage Crusher",
+   "region": "str"
+  },
+  {
+   "effect": "Lacaios causam dano e regeneram vida",
+   "name": "Righteous Army",
+   "region": "int"
+  },
+  {
+   "effect": "Mana máxima e custos mais eficientes",
+   "name": "Righteous Decree",
+   "region": "int"
+  },
+  {
+   "effect": "Melee próximo cria chão consagrado",
+   "name": "Righteous Fury",
+   "region": "str"
+  },
+  {
+   "effect": "Gritos de guerra contam mais poder",
+   "name": "Roaring Challenge",
+   "region": "str"
+  },
+  {
+   "effect": "Forte regeneração de vida",
+   "name": "Robust",
+   "region": "str"
+  },
+  {
+   "effect": "Marcas conjuram rápido e amplificam dano",
+   "name": "Runesmith",
+   "region": "int"
+  },
+  {
+   "effect": "Armadilhas e minas mais fortes e numerosas",
+   "name": "Saboteur",
+   "region": "dex"
+  },
+  {
+   "effect": "Lacaios com vida e regeneração maiores",
+   "name": "Sacrifice",
+   "region": "int"
+  },
+  {
+   "effect": "Bloqueio de magias restaura escudo de energia",
+   "name": "Safeguard",
+   "region": "int"
+  },
+  {
+   "effect": "Infesta inimigos próximos com cracas",
+   "name": "Salt and Scale",
+   "region": "center"
+  },
+  {
+   "effect": "Armadura, escudo de energia e regeneração",
+   "name": "Sanctity",
+   "region": "center"
+  },
+  {
+   "effect": "Escudo bloqueia mais e eleva resistências máximas",
+   "name": "Sanctuary",
+   "region": "str"
+  },
+  {
+   "effect": "Armadura, escudo e críticos menos perigosos",
+   "name": "Sanctum of Thought",
+   "region": "center"
+  },
+  {
+   "effect": "Ataques eficientes e fúria decai devagar",
+   "name": "Savage Intensity",
+   "region": "str"
+  },
+  {
+   "effect": "Efeito de empalamento aumentado",
+   "name": "Savage Skewering",
+   "region": "str"
+  },
+  {
+   "effect": "Sangramento causa dano mais rápido",
+   "name": "Savage Wounds",
+   "region": "dex"
+  },
+  {
+   "effect": "Uma carga de frenesi adicional",
+   "name": "Savagery",
+   "region": "dex"
+  },
+  {
+   "effect": "Ignições causam dano mais rápido",
+   "name": "Searing Heat",
+   "region": "int"
+  },
+  {
+   "effect": "Frio contínuo e resfriamento fortalecidos",
+   "name": "Season of Ice",
+   "region": "int"
+  },
+  {
+   "effect": "Posturas reservam menos mana",
+   "name": "Seasoned Swordplay",
+   "region": "dex"
+  },
+  {
+   "effect": "Evasão, armadura e resistências elementais",
+   "name": "Sentinel",
+   "region": "dex"
+  },
+  {
+   "effect": "Cajado crítico concede bloqueio",
+   "name": "Serpent Stance",
+   "region": "int"
+  },
+  {
+   "effect": "Magias envenenam e reduzem resistência ao caos",
+   "name": "Serpentine Spellslinger",
+   "region": "int"
+  },
+  {
+   "effect": "Parado cobre inimigos próximos em cinzas",
+   "name": "Settling Ash",
+   "region": "int"
+  },
+  {
+   "effect": "Equipamento gerado perde modificador mais fraco",
+   "name": "Severing",
+   "region": "center"
+  },
+  {
+   "effect": "Totens com críticos muito mais fortes",
+   "name": "Shaman's Dominion",
+   "region": "str"
+  },
+  {
+   "effect": "Totens causam dano e posicionam rápido",
+   "name": "Shamanistic Fury",
+   "region": "str"
+  },
+  {
+   "effect": "Regeneração de mana e vida",
+   "name": "Shaper",
+   "region": "int"
+  },
+  {
+   "effect": "Chão consagrado concede precisão e efeito maior",
+   "name": "Shining Justice",
+   "region": "str"
+  },
+  {
+   "effect": "Evasão e cegueira mais eficaz",
+   "name": "Silent Steps",
+   "region": "dex"
+  },
+  {
+   "effect": "Converte dano elemental em caos",
+   "name": "Sinner Saint",
+   "region": "int"
+  },
+  {
+   "effect": "Maldições amplas, eficientes e econômicas",
+   "name": "Skittering Runes",
+   "region": "int"
+  },
+  {
+   "effect": "Maças e cetros atordoam facilmente",
+   "name": "Skull Cracking",
+   "region": "str"
+  },
+  {
+   "effect": "Machados rápidos geram fúria ao acertar",
+   "name": "Slaughter",
+   "region": "str"
+  },
+  {
+   "effect": "Armas de uma mão rápidas e fortes",
+   "name": "Sleight of Hand",
+   "region": "dex"
+  },
+  {
+   "effect": "Cajado melee gera cargas de resistência",
+   "name": "Smashing Strikes",
+   "region": "str"
+  },
+  {
+   "effect": "Fogo e frio reduzem resistências inimigas",
+   "name": "Snowforged",
+   "region": "int"
+  },
+  {
+   "effect": "Armadura e resistências elementais máximas",
+   "name": "Soul of Steel",
+   "region": "str"
+  },
+  {
+   "effect": "Mana máxima e ganho ao matar",
+   "name": "Soul Siphon",
+   "region": "int"
+  },
+  {
+   "effect": "Evasão, escudo e recuperação ao matar",
+   "name": "Soul Thief",
+   "region": "dex"
+  },
+  {
+   "effect": "Reserva eficiente e auras mais fortes",
+   "name": "Sovereignty",
+   "region": "int"
+  },
+  {
+   "effect": "Armadura reflete dano a atacantes melee",
+   "name": "Spiked Bulwark",
+   "region": "str"
+  },
+  {
+   "effect": "Maças e cetros atordoam inimigos intactos",
+   "name": "Spinecruncher",
+   "region": "str"
+  },
+  {
+   "effect": "Ataques eficientes drenam mana física",
+   "name": "Spirit of War",
+   "region": "str"
+  },
+  {
+   "effect": "Ataques drenam mana com recuperação maior",
+   "name": "Spirit Void",
+   "region": "dex"
+  },
+  {
+   "effect": "Bônus de dano de lacaios afetam você",
+   "name": "Spiritual Aid",
+   "region": "int"
+  },
+  {
+   "effect": "Velocidade de lacaios também afeta você",
+   "name": "Spiritual Command",
+   "region": "int"
+  },
+  {
+   "effect": "Projéteis bifurcados podem gerar outro projétil",
+   "name": "Split Shot",
+   "region": "dex"
+  },
+  {
+   "effect": "Uma carga de resistência adicional",
+   "name": "Stamina",
+   "region": "str"
+  },
+  {
+   "effect": "Choques duram e fortalecem dano",
+   "name": "Static Blows",
+   "region": "int"
+  },
+  {
+   "effect": "Mais fortificação e regeneração por pilha",
+   "name": "Steadfast",
+   "region": "str"
+  },
+  {
+   "effect": "Cajado concede armadura e bloqueio",
+   "name": "Steelwood Stance",
+   "region": "str"
+  },
+  {
+   "effect": "Maldições fortes e menos efeito recebido",
+   "name": "Steeped in the Profane",
+   "region": "int"
+  },
+  {
+   "effect": "Frio e raio amplificam dano elemental",
+   "name": "Storm Weaver",
+   "region": "int"
+  },
+  {
+   "effect": "Força e melee de uma mão",
+   "name": "Strong Arm",
+   "region": "str"
+  },
+  {
+   "effect": "Minas detonadas aumentam críticos acumulados",
+   "name": "Successive Detonations",
+   "region": "dex"
+  },
+  {
+   "effect": "Regenera muita vida periodicamente",
+   "name": "Surge of Vigour",
+   "region": "str"
+  },
+  {
+   "effect": "Balistas adicionais enfraquecem inimigos próximos",
+   "name": "Surveillance",
+   "region": "dex"
+  },
+  {
+   "effect": "Evasão, resistências e frio máximo",
+   "name": "Survivalist",
+   "region": "dex"
+  },
+  {
+   "effect": "Empunhadura dupla bloqueia e gera frenesi",
+   "name": "Swagger",
+   "region": "dex"
+  },
+  {
+   "effect": "Ataques rápidos e veneno contínuo forte",
+   "name": "Swift Venoms",
+   "region": "dex"
+  },
+  {
+   "effect": "Ataques drenam vida com recuperação maior",
+   "name": "Taste for Blood",
+   "region": "dex"
+  },
+  {
+   "effect": "Varinha ganha dano extra de raio",
+   "name": "Tempest Blast",
+   "region": "int"
+  },
+  {
+   "effect": "Escudo bloqueia e recupera vida",
+   "name": "Testudo",
+   "region": "str"
+  },
+  {
+   "name": "That didn't happen!",
+   "effect": "Dano de golpes reduzido, parte adiada",
+   "region": "center"
+  },
+  {
+   "name": "The Primal Owl",
+   "effect": "Unleash com mais selos e dano recorrente",
+   "region": "int"
+  },
+  {
+   "name": "The Unseen Hand",
+   "effect": "Um espaço extra para anel",
+   "region": "center"
+  },
+  {
+   "name": "The Vivid Cat",
+   "effect": "Marcas mais fortes enquanto Elusive",
+   "region": "dex"
+  },
+  {
+   "name": "The Wild Bear",
+   "effect": "Mais Fúria máxima, explosão ao encher",
+   "region": "str"
+  },
+  {
+   "name": "Thick Skin",
+   "effect": "Mais vida, evita doenças elementais",
+   "region": "str"
+  },
+  {
+   "name": "Thief's Craft",
+   "effect": "Bônus grande de Inteligência",
+   "region": "int"
+  },
+  {
+   "name": "Thrill Killer",
+   "effect": "Mais mana, recupera mana ao matar",
+   "region": "int"
+  },
+  {
+   "name": "Thrill of Battle",
+   "effect": "Ataques mais baratos, mana ao acertar",
+   "region": "center"
+  },
+  {
+   "name": "Throatseeker",
+   "effect": "Multiplicador de crítico bem maior",
+   "region": "dex"
+  },
+  {
+   "name": "Throbbing Veins",
+   "effect": "Armas geradas rolam sockets muitas vezes",
+   "region": "center"
+  },
+  {
+   "name": "Tide Caller",
+   "effect": "Magia elemental dispara onda surgente",
+   "region": "int"
+  },
+  {
+   "name": "Tireless",
+   "effect": "Mais vida, custos mais eficientes",
+   "region": "str"
+  },
+  {
+   "name": "Titanic Impacts",
+   "effect": "Crítico forte com melee de duas mãos",
+   "region": "str"
+  },
+  {
+   "name": "Tolerance",
+   "effect": "Evita veneno e sangramento, resistência caos",
+   "region": "center"
+  },
+  {
+   "name": "Totemic Zeal",
+   "effect": "Totens colocados e atacando mais rápido",
+   "region": "str"
+  },
+  {
+   "name": "Toxic Strikes",
+   "effect": "Chance de envenenar, veneno mais forte",
+   "region": "dex"
+  },
+  {
+   "name": "Trial of the Faith",
+   "effect": "Ao atordoar, regenera vida e escudo",
+   "region": "str"
+  },
+  {
+   "name": "Tribal Fury",
+   "effect": "Golpes melee respingam em volta",
+   "region": "str"
+  },
+  {
+   "name": "Trick Shot",
+   "effect": "Projéteis encadeiam de mais longe",
+   "region": "dex"
+  },
+  {
+   "name": "Trickery",
+   "effect": "Mais crítico, dano, Destreza e Inteligência",
+   "region": "dex"
+  },
+  {
+   "name": "True Strike",
+   "effect": "Crítico mais frequente e mais forte",
+   "region": "dex"
+  },
+  {
+   "name": "Tul Curation",
+   "effect": "Enxertos gerados tendem a Tul",
+   "region": "center"
+  },
+  {
+   "name": "Tul of the Blizzard",
+   "effect": "Frio ignora resistência, congela mais",
+   "region": "int"
+  },
+  {
+   "name": "Twin Terrors",
+   "effect": "Crítico de ataque ao empunhar duas armas",
+   "region": "dex"
+  },
+  {
+   "name": "Umbral Army",
+   "effect": "Cada tipo de minion concede bônus",
+   "region": "int"
+  },
+  {
+   "name": "Undertaker",
+   "effect": "Consumir cadáveres dá dano e regeneração",
+   "region": "int"
+  },
+  {
+   "name": "Unfaltering",
+   "effect": "Resiste atordoamento, recupera vida dele",
+   "region": "str"
+  },
+  {
+   "name": "Unguided Maturation",
+   "effect": "Enxertos gerados ganham qualidade aleatória",
+   "region": "center"
+  },
+  {
+   "name": "Unlight Silhouette",
+   "effect": "Paga vida, ganha dano de caos",
+   "region": "int"
+  },
+  {
+   "name": "Unnatural Calm",
+   "effect": "Mais escudo de energia, recarga rápida",
+   "region": "int"
+  },
+  {
+   "name": "Unstable Growth",
+   "effect": "Equipamentos gerados ganham qualidade aleatória",
+   "region": "center"
+  },
+  {
+   "name": "Unstable Munitions",
+   "effect": "Armadilhas mais fortes, área e gatilho",
+   "region": "dex"
+  },
+  {
+   "name": "Utmost Intellect",
+   "effect": "Inteligência fixa e percentual maior",
+   "region": "int"
+  },
+  {
+   "name": "Utmost Might",
+   "effect": "Força fixa e percentual maior",
+   "region": "str"
+  },
+  {
+   "name": "Utmost Swiftness",
+   "effect": "Destreza fixa e percentual maior",
+   "region": "dex"
+  },
+  {
+   "name": "Uul-Netol Curation",
+   "effect": "Enxertos gerados tendem a Uul",
+   "region": "center"
+  },
+  {
+   "name": "Vampirism",
+   "effect": "Recupera vida ao matar e apanhar",
+   "region": "str"
+  },
+  {
+   "name": "Vanquisher",
+   "effect": "Dano físico, esmaga inimigos cheios",
+   "region": "str"
+  },
+  {
+   "name": "Vengeance",
+   "effect": "Apanhar gera Fúria e armadura",
+   "region": "str"
+  },
+  {
+   "name": "Versatility",
+   "effect": "Precisão, atributos e velocidade de movimento",
+   "region": "dex"
+  },
+  {
+   "name": "Veteran Soldier",
+   "effect": "Dano físico contínuo e vida extra",
+   "region": "str"
+  },
+  {
+   "name": "Veteran's Wrath",
+   "effect": "Fúria dura mais, ganha ao bater",
+   "region": "str"
+  },
+  {
+   "name": "Vigour",
+   "effect": "Uma carga de Resistência extra",
+   "region": "str"
+  },
+  {
+   "name": "Vitality Void",
+   "effect": "Roubo de vida de ataque ampliado",
+   "region": "dex"
+  },
+  {
+   "name": "Void Barrier",
+   "effect": "Escudo, evasão e supressão de magia",
+   "region": "dex"
+  },
+  {
+   "name": "Volatile Mines",
+   "effect": "Minas detonam rápido, cabem mais",
+   "region": "dex"
+  },
+  {
+   "name": "Volatile Runes",
+   "effect": "Ward quebrada dispara explosão rúnica",
+   "region": "int"
+  },
+  {
+   "name": "Wall of Steel",
+   "effect": "Bloquear dá armadura e mais bloqueio",
+   "region": "str"
+  },
+  {
+   "name": "Wandslinger",
+   "effect": "Varinhas causam mais dano, mais rápido",
+   "region": "int"
+  },
+  {
+   "name": "Warrior Training",
+   "effect": "Melee alcança mais longe, área maior",
+   "region": "str"
+  },
+  {
+   "name": "Warrior's Blood",
+   "effect": "Regenera vida, Força, resiste atordoamento",
+   "region": "str"
+  },
+  {
+   "name": "Wasting",
+   "effect": "Caos contínuo forte, resistência ao caos",
+   "region": "int"
+  },
+  {
+   "name": "Watchtowers",
+   "effect": "Totens balista extras, mais dano",
+   "region": "dex"
+  },
+  {
+   "name": "Weapon Artistry",
+   "effect": "Bloqueio, velocidade de ataque, alcance melee",
+   "region": "dex"
+  },
+  {
+   "name": "Weathered Hunter",
+   "effect": "Precisão e resistências elementais maiores",
+   "region": "dex"
+  },
+  {
+   "name": "Whirling Barrier",
+   "effect": "Cajado bloqueia, bloqueio gera carga poder",
+   "region": "int"
+  },
+  {
+   "name": "Whispers of Doom",
+   "effect": "Pode aplicar uma maldição adicional",
+   "region": "int"
+  },
+  {
+   "name": "Wicked Blade",
+   "effect": "Sangramento mais forte e duradouro",
+   "region": "dex"
+  },
+  {
+   "name": "Wild Growth",
+   "effect": "Moeda gerada pode vir pilha cheia",
+   "region": "center"
+  },
+  {
+   "name": "Wild Hunger",
+   "effect": "Roubo de vida de ataque ampliado",
+   "region": "dex"
+  },
+  {
+   "name": "Will of Blades",
+   "effect": "Dano físico e chance de crítico",
+   "region": "dex"
+  },
+  {
+   "name": "Window of Opportunity",
+   "effect": "Efeitos curtos, debuffs expiram rápido",
+   "region": "center"
+  },
+  {
+   "name": "Winter Spirit",
+   "effect": "Parte do físico vira frio extra",
+   "region": "dex"
+  },
+  {
+   "name": "Winter's Embrace",
+   "effect": "Congela mais, dano após estilhaçar",
+   "region": "int"
+  },
+  {
+   "name": "Wisdom of the Glade",
+   "effect": "Bônus grande de Inteligência",
+   "region": "int"
+  },
+  {
+   "name": "Wrecking Ball",
+   "effect": "Duas mãos: dano, velocidade, atordoamento",
+   "region": "str"
+  },
+  {
+   "name": "Written in Blood",
+   "effect": "Mais vida e escudo de energia",
+   "region": "int"
+  },
+  {
+   "name": "Xoph Curation",
+   "effect": "Enxertos gerados tendem a Xoph",
+   "region": "center"
+  },
+  {
+   "name": "You're the crazy one!",
+   "effect": "Loucura Gloriosa espalha Mania próxima",
+   "region": "int"
+  }
+ ],
+ "sources": [
+  "https://www.poewiki.net/index.php?title=Keystone&direction=prev&oldid=1631694",
+  "https://www.poewiki.net/index.php?title=List_of_notable_passive_skills&diff=cur&oldid=190076",
+  "https://www.poewiki.net/wiki/passive_skill",
+  "https://github.com/grindinggear/skilltree-export/releases"
+ ],
+ "notes": "Wiki lista 526 notables na árvore base; 515 confirmados nesta extração (11 não capturados na transcrição). Região dos notables é aproximação temática, não posição exata. Keystones: lista principal da wiki (49), sem timeless/cluster exclusivos; página de keystones com crawl de mar/2026, e as notas do 3.30 não trazem seção de árvore de personagem. totalNodes null: a wiki não informa o total atual de nós."
+}

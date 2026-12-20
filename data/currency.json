@@ -1,0 +1,2720 @@
+[
+  {
+    "name": "Ancient Orb",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Troca único por outro da mesma classe"
+  },
+  {
+    "name": "Armourer's Scrap",
+    "category": "basic",
+    "dropLevel": 1,
+    "effect": "Aumenta qualidade de armadura"
+  },
+  {
+    "name": "Blacksmith's Whetstone",
+    "category": "basic",
+    "dropLevel": 1,
+    "effect": "Aumenta qualidade de arma"
+  },
+  {
+    "name": "Blessed Orb",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Rerrola valores dos modificadores implícitos"
+  },
+  {
+    "name": "Chaos Orb",
+    "category": "basic",
+    "dropLevel": 12,
+    "effect": "Reforja raro com modificadores novos"
+  },
+  {
+    "name": "Chromatic Orb",
+    "category": "basic",
+    "dropLevel": 20,
+    "effect": "Rerrola cores dos soquetes"
+  },
+  {
+    "name": "Divine Orb",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Rerrola valores dos modificadores"
+  },
+  {
+    "name": "Divine Vessel",
+    "category": "basic",
+    "dropLevel": 68,
+    "effect": "Encanta mapa tornando-o divinizado"
+  },
+  {
+    "name": "Enkindling Orb",
+    "category": "basic",
+    "dropLevel": 40,
+    "effect": "Encanta frasco utilitário, sem cargas durante efeito"
+  },
+  {
+    "name": "Exalted Orb",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Adiciona modificador aleatório a raro"
+  },
+  {
+    "name": "Foulborn Exalted Orb",
+    "category": "basic",
+    "dropLevel": 80,
+    "effect": "Exalta raro favorecendo modificadores altos"
+  },
+  {
+    "name": "Foulborn Orb of Augmentation",
+    "category": "basic",
+    "dropLevel": 75,
+    "effect": "Adiciona modificador alto a mágico"
+  },
+  {
+    "name": "Foulborn Regal Orb",
+    "category": "basic",
+    "dropLevel": 75,
+    "effect": "Mágico vira raro favorecendo modificadores altos"
+  },
+  {
+    "name": "Fracturing Orb",
+    "category": "basic",
+    "dropLevel": 68,
+    "effect": "Trava um modificador de raro"
+  },
+  {
+    "name": "Gemcutter's Prism",
+    "category": "basic",
+    "dropLevel": 12,
+    "effect": "Aumenta qualidade de gema"
+  },
+  {
+    "name": "Glassblower's Bauble",
+    "category": "basic",
+    "dropLevel": 2,
+    "effect": "Aumenta qualidade de frasco ou tintura"
+  },
+  {
+    "name": "Hinekora's Lock",
+    "category": "basic",
+    "dropLevel": 40,
+    "effect": "Prevê resultado da próxima currency"
+  },
+  {
+    "name": "Instilling Orb",
+    "category": "basic",
+    "dropLevel": 40,
+    "effect": "Frasco dispara automaticamente por condição"
+  },
+  {
+    "name": "Jeweller's Orb",
+    "category": "basic",
+    "dropLevel": 8,
+    "effect": "Rerrola quantidade de soquetes"
+  },
+  {
+    "name": "Lesser Eldritch Ember",
+    "category": "basic",
+    "dropLevel": 68,
+    "effect": "Implícito menor do Searing Exarch"
+  },
+  {
+    "name": "Lesser Eldritch Ichor",
+    "category": "basic",
+    "dropLevel": 68,
+    "effect": "Implícito menor do Eater of Worlds"
+  },
+  {
+    "name": "Mirror of Kalandra",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Cria cópia espelhada do item"
+  },
+  {
+    "name": "Orb of Alchemy",
+    "category": "basic",
+    "dropLevel": 2,
+    "effect": "Transforma normal em raro"
+  },
+  {
+    "name": "Orb of Alteration",
+    "category": "basic",
+    "dropLevel": 2,
+    "effect": "Reforja mágico com modificadores novos"
+  },
+  {
+    "name": "Orb of Annulment",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Remove modificador aleatório"
+  },
+  {
+    "name": "Orb of Augmentation",
+    "category": "basic",
+    "dropLevel": 1,
+    "effect": "Adiciona modificador a mágico"
+  },
+  {
+    "name": "Orb of Chance",
+    "category": "basic",
+    "dropLevel": 24,
+    "effect": "Transforma normal em raridade aleatória"
+  },
+  {
+    "name": "Orb of Fusing",
+    "category": "basic",
+    "dropLevel": 8,
+    "effect": "Rerrola ligações entre soquetes"
+  },
+  {
+    "name": "Orb of Regret",
+    "category": "basic",
+    "dropLevel": 2,
+    "effect": "Concede ponto de refund passivo"
+  },
+  {
+    "name": "Orb of Scouring",
+    "category": "basic",
+    "dropLevel": 12,
+    "effect": "Remove todos os modificadores"
+  },
+  {
+    "name": "Orb of Transmutation",
+    "category": "basic",
+    "dropLevel": 1,
+    "effect": "Transforma normal em mágico"
+  },
+  {
+    "name": "Orb of Unmaking",
+    "category": "basic",
+    "dropLevel": 70,
+    "effect": "Refund de passiva do Atlas"
+  },
+  {
+    "name": "Originator's Exalted Orb",
+    "category": "basic",
+    "dropLevel": 78,
+    "effect": "Troca sufixo de mapa raro"
+  },
+  {
+    "name": "Portal Scroll",
+    "category": "basic",
+    "dropLevel": 2,
+    "effect": "Abre portal para cidade"
+  },
+  {
+    "name": "Primordial Exalted Orb",
+    "category": "basic",
+    "dropLevel": 81,
+    "effect": "Coleção de exalts exóticos desconhecidos"
+  },
+  {
+    "name": "Regal Orb",
+    "category": "basic",
+    "dropLevel": 12,
+    "effect": "Transforma mágico em raro"
+  },
+  {
+    "name": "Sacred Orb",
+    "category": "basic",
+    "dropLevel": 35,
+    "effect": "Rerrola defesas base da armadura"
+  },
+  {
+    "name": "Scroll of Wisdom",
+    "category": "basic",
+    "dropLevel": 1,
+    "effect": "Identifica item desconhecido"
+  },
+  {
+    "name": "Stacked Deck",
+    "category": "basic",
+    "dropLevel": 50,
+    "effect": "Entrega cartas de divinação desconhecidas"
+  },
+  {
+    "name": "Vaal Orb",
+    "category": "basic",
+    "dropLevel": 12,
+    "effect": "Corrompe item de forma imprevisível"
+  },
+  {
+    "name": "Alchemy Shard",
+    "category": "shard",
+    "dropLevel": 1,
+    "effect": "Vinte fragmentos formam Orb of Alchemy"
+  },
+  {
+    "name": "Alteration Shard",
+    "category": "shard",
+    "dropLevel": 1,
+    "effect": "Vinte fragmentos formam Orb of Alteration"
+  },
+  {
+    "name": "Ancient Shard",
+    "category": "shard",
+    "dropLevel": 35,
+    "effect": "Vinte fragmentos formam Ancient Orb"
+  },
+  {
+    "name": "Annulment Shard",
+    "category": "shard",
+    "dropLevel": 35,
+    "effect": "Vinte fragmentos formam Orb of Annulment"
+  },
+  {
+    "name": "Binding Shard",
+    "category": "shard",
+    "dropLevel": 25,
+    "effect": "Vinte fragmentos formam Orb of Binding"
+  },
+  {
+    "name": "Chaos Shard",
+    "category": "shard",
+    "dropLevel": 8,
+    "effect": "Vinte fragmentos formam Chaos Orb"
+  },
+  {
+    "name": "Engineer's Shard",
+    "category": "shard",
+    "dropLevel": 8,
+    "effect": "Vinte fragmentos formam Engineer's Orb"
+  },
+  {
+    "name": "Exalted Shard",
+    "category": "shard",
+    "dropLevel": 35,
+    "effect": "Vinte fragmentos formam Exalted Orb"
+  },
+  {
+    "name": "Fracturing Shard",
+    "category": "shard",
+    "dropLevel": 35,
+    "effect": "Vinte fragmentos formam Fracturing Orb"
+  },
+  {
+    "name": "Harbinger's Shard",
+    "category": "shard",
+    "dropLevel": 52,
+    "effect": "Vinte fragmentos formam Harbinger's Orb"
+  },
+  {
+    "name": "Horizon Shard",
+    "category": "shard",
+    "dropLevel": 52,
+    "effect": "Vinte fragmentos formam Orb of Horizons"
+  },
+  {
+    "name": "Mirror Shard",
+    "category": "shard",
+    "dropLevel": 35,
+    "effect": "Vinte fragmentos formam Mirror of Kalandra"
+  },
+  {
+    "name": "Transmutation Shard",
+    "category": "shard",
+    "dropLevel": 1,
+    "effect": "Vinte fragmentos formam Orb of Transmutation"
+  },
+  {
+    "name": "Scroll Fragment",
+    "category": "shard",
+    "dropLevel": 1,
+    "effect": "Cinco fragmentos formam Scroll of Wisdom"
+  },
+  {
+    "name": "Awakener's Orb",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Transfere influência combinando dois itens"
+  },
+  {
+    "name": "Crescent Splinter",
+    "category": "endgame",
+    "dropLevel": 83,
+    "effect": "Dez formam convite da Maven"
+  },
+  {
+    "name": "Crusader's Exalted Orb",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Adiciona modificador Crusader a raro"
+  },
+  {
+    "name": "Eldritch Chaos Orb",
+    "category": "endgame",
+    "dropLevel": 78,
+    "effect": "Reforja raro preservando implícito dominante"
+  },
+  {
+    "name": "Eldritch Exalted Orb",
+    "category": "endgame",
+    "dropLevel": 78,
+    "effect": "Adiciona modificador conforme implícito dominante"
+  },
+  {
+    "name": "Eldritch Orb of Annulment",
+    "category": "endgame",
+    "dropLevel": 78,
+    "effect": "Remove modificador conforme implícito dominante"
+  },
+  {
+    "name": "Exceptional Eldritch Ember",
+    "category": "endgame",
+    "dropLevel": 81,
+    "effect": "Implícito excepcional do Searing Exarch"
+  },
+  {
+    "name": "Exceptional Eldritch Ichor",
+    "category": "endgame",
+    "dropLevel": 81,
+    "effect": "Implícito excepcional do Eater"
+  },
+  {
+    "name": "Grand Eldritch Ember",
+    "category": "endgame",
+    "dropLevel": 78,
+    "effect": "Implícito grandioso do Searing Exarch"
+  },
+  {
+    "name": "Grand Eldritch Ichor",
+    "category": "endgame",
+    "dropLevel": 78,
+    "effect": "Implícito grandioso do Eater"
+  },
+  {
+    "name": "Greater Eldritch Ember",
+    "category": "endgame",
+    "dropLevel": 73,
+    "effect": "Implícito maior do Searing Exarch"
+  },
+  {
+    "name": "Greater Eldritch Ichor",
+    "category": "endgame",
+    "dropLevel": 73,
+    "effect": "Implícito maior do Eater"
+  },
+  {
+    "name": "Hunter's Exalted Orb",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Adiciona modificador Hunter a raro"
+  },
+  {
+    "name": "Maven's Chisel of Avarice",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Mapa ganha qualidade de currency"
+  },
+  {
+    "name": "Maven's Chisel of Divination",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Mapa ganha qualidade de cartas"
+  },
+  {
+    "name": "Maven's Chisel of Procurement",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Mapa ganha qualidade de itens"
+  },
+  {
+    "name": "Maven's Chisel of Proliferation",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Mapa ganha qualidade de pack size"
+  },
+  {
+    "name": "Maven's Chisel of Threads",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Mapa ganha qualidade de scarabs"
+  },
+  {
+    "name": "Orb of Conflict",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Eleva um implícito Eldritch, rebaixa outro"
+  },
+  {
+    "name": "Orb of Dominance",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Eleva modificador influenciado, remove outro"
+  },
+  {
+    "name": "Redeemer's Exalted Orb",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Adiciona modificador Redeemer a raro"
+  },
+  {
+    "name": "Warlord's Exalted Orb",
+    "category": "endgame",
+    "dropLevel": 1,
+    "effect": "Adiciona modificador Warlord a raro"
+  },
+  {
+    "name": "Whispering Essence of Greed",
+    "category": "essence",
+    "dropLevel": 1,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Greed",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Greed",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Greed",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Greed",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Greed",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Greed",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Whispering Essence of Contempt",
+    "category": "essence",
+    "dropLevel": 1,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Contempt",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Contempt",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Contempt",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Contempt",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Contempt",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Contempt",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Whispering Essence of Hatred",
+    "category": "essence",
+    "dropLevel": 1,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Hatred",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Hatred",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Hatred",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Hatred",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Hatred",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Hatred",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Whispering Essence of Woe",
+    "category": "essence",
+    "dropLevel": 1,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Woe",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Woe",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Woe",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Woe",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Woe",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Woe",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Fear",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Fear",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Fear",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Fear",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Fear",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Fear",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Anger",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Anger",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Anger",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Anger",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Anger",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Anger",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Torment",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Torment",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Torment",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Torment",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Torment",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Torment",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Muttering Essence of Sorrow",
+    "category": "essence",
+    "dropLevel": 12,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Sorrow",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Sorrow",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Sorrow",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Sorrow",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Sorrow",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Rage",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Rage",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Rage",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Rage",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Rage",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Suffering",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Suffering",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Suffering",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Suffering",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Suffering",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Wrath",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Wrath",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Wrath",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Wrath",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Wrath",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Weeping Essence of Doubt",
+    "category": "essence",
+    "dropLevel": 30,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Doubt",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Doubt",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Doubt",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Doubt",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Loathing",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Loathing",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Loathing",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Loathing",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Zeal",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Zeal",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Zeal",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Zeal",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Anguish",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Anguish",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Anguish",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Anguish",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Wailing Essence of Spite",
+    "category": "essence",
+    "dropLevel": 48,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Spite",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Spite",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Spite",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Scorn",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Scorn",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Scorn",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Envy",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Envy",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Envy",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Misery",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Misery",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Misery",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Screaming Essence of Dread",
+    "category": "essence",
+    "dropLevel": 68,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Shrieking Essence of Dread",
+    "category": "essence",
+    "dropLevel": 74,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Deafening Essence of Dread",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador temático da essência"
+  },
+  {
+    "name": "Essence of Insanity",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador corrompido especial"
+  },
+  {
+    "name": "Essence of Horror",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador corrompido especial"
+  },
+  {
+    "name": "Essence of Delirium",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador corrompido especial"
+  },
+  {
+    "name": "Essence of Hysteria",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Reforja garantindo modificador corrompido especial"
+  },
+  {
+    "name": "Remnant of Corruption",
+    "category": "essence",
+    "dropLevel": null,
+    "effect": "Corrompe essência, podendo transformá-la"
+  },
+  {
+    "name": "Splinter of Xoph",
+    "category": "breach",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam uma breachstone"
+  },
+  {
+    "name": "Blessing of Xoph",
+    "category": "breach",
+    "dropLevel": 1,
+    "effect": "Melhora breachstone ou único Breach"
+  },
+  {
+    "name": "Splinter of Tul",
+    "category": "breach",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam uma breachstone"
+  },
+  {
+    "name": "Blessing of Tul",
+    "category": "breach",
+    "dropLevel": 1,
+    "effect": "Melhora breachstone ou único Breach"
+  },
+  {
+    "name": "Splinter of Esh",
+    "category": "breach",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam uma breachstone"
+  },
+  {
+    "name": "Blessing of Esh",
+    "category": "breach",
+    "dropLevel": 1,
+    "effect": "Melhora breachstone ou único Breach"
+  },
+  {
+    "name": "Splinter of Uul-Netol",
+    "category": "breach",
+    "dropLevel": 40,
+    "effect": "Cem fragmentos formam uma breachstone"
+  },
+  {
+    "name": "Blessing of Uul-Netol",
+    "category": "breach",
+    "dropLevel": 40,
+    "effect": "Melhora breachstone ou único Breach"
+  },
+  {
+    "name": "Splinter of Chayula",
+    "category": "breach",
+    "dropLevel": 68,
+    "effect": "Cem fragmentos formam uma breachstone"
+  },
+  {
+    "name": "Blessing of Chayula",
+    "category": "breach",
+    "dropLevel": 68,
+    "effect": "Melhora breachstone ou único Breach"
+  },
+  {
+    "name": "Orb of Binding",
+    "category": "harbinger",
+    "dropLevel": 25,
+    "effect": "Normal vira raro com ligações"
+  },
+  {
+    "name": "Engineer's Orb",
+    "category": "harbinger",
+    "dropLevel": 8,
+    "effect": "Aumenta qualidade de strongbox"
+  },
+  {
+    "name": "Harbinger's Orb",
+    "category": "harbinger",
+    "dropLevel": 52,
+    "effect": "Transforma mapa em mapa Harbinger"
+  },
+  {
+    "name": "Orb of Horizons",
+    "category": "harbinger",
+    "dropLevel": 52,
+    "effect": "Troca mapa por outro mesmo tier"
+  },
+  {
+    "name": "Bestiary Orb",
+    "category": "bestiary",
+    "dropLevel": null,
+    "effect": "Guarda fera capturada para troca"
+  },
+  {
+    "name": "Vial of Awakening",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of Consequence",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of Dominance",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of Fate",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of Summoning",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of the Ritual",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of Transcendence",
+    "category": "incursion",
+    "dropLevel": 50,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of Sacrifice",
+    "category": "incursion",
+    "dropLevel": 68,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Vial of the Ghost",
+    "category": "incursion",
+    "dropLevel": 68,
+    "effect": "Sacrificado com único específico, transforma-o"
+  },
+  {
+    "name": "Aberrant Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Aetheric Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Bloodstained Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Bound Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Corroded Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Deft Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Dense Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Faceted Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Fractured Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Frigid Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Fundamental Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Gilded Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Glyphic Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Hollow Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Jagged Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Lucent Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Metallic Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Opulent Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Prismatic Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Pristine Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Sanctified Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Scorched Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Serrated Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Shuddering Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Tangled Fossil",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Enviesa modificadores no craft com ressonador"
+  },
+  {
+    "name": "Primitive Chaotic Resonator",
+    "category": "delve",
+    "dropLevel": 34,
+    "effect": "Reforja raro usando um fóssil"
+  },
+  {
+    "name": "Potent Chaotic Resonator",
+    "category": "delve",
+    "dropLevel": 34,
+    "effect": "Reforja raro usando dois fósseis"
+  },
+  {
+    "name": "Powerful Chaotic Resonator",
+    "category": "delve",
+    "dropLevel": 34,
+    "effect": "Reforja raro usando três fósseis"
+  },
+  {
+    "name": "Prime Chaotic Resonator",
+    "category": "delve",
+    "dropLevel": 68,
+    "effect": "Reforja raro usando quatro fósseis"
+  },
+  {
+    "name": "Primitive Alchemical Resonator",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Normal vira raro usando um fóssil"
+  },
+  {
+    "name": "Potent Alchemical Resonator",
+    "category": "delve",
+    "dropLevel": 1,
+    "effect": "Normal vira raro usando dois fósseis"
+  },
+  {
+    "name": "Powerful Alchemical Resonator",
+    "category": "delve",
+    "dropLevel": 34,
+    "effect": "Normal vira raro usando três fósseis"
+  },
+  {
+    "name": "Prime Alchemical Resonator",
+    "category": "delve",
+    "dropLevel": 68,
+    "effect": "Normal vira raro usando quatro fósseis"
+  },
+  {
+    "name": "Timeless Eternal Empire Splinter",
+    "category": "legion",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam um emblema"
+  },
+  {
+    "name": "Timeless Karui Splinter",
+    "category": "legion",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam um emblema"
+  },
+  {
+    "name": "Timeless Maraketh Splinter",
+    "category": "legion",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam um emblema"
+  },
+  {
+    "name": "Timeless Templar Splinter",
+    "category": "legion",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam um emblema"
+  },
+  {
+    "name": "Timeless Vaal Splinter",
+    "category": "legion",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam um emblema"
+  },
+  {
+    "name": "Timeless Eternal Emblem",
+    "category": "legion",
+    "dropLevel": 75,
+    "effect": "Abre Domain of Timeless Conflict"
+  },
+  {
+    "name": "Timeless Karui Emblem",
+    "category": "legion",
+    "dropLevel": 75,
+    "effect": "Abre Domain of Timeless Conflict"
+  },
+  {
+    "name": "Timeless Maraketh Emblem",
+    "category": "legion",
+    "dropLevel": 75,
+    "effect": "Abre Domain of Timeless Conflict"
+  },
+  {
+    "name": "Timeless Templar Emblem",
+    "category": "legion",
+    "dropLevel": 75,
+    "effect": "Abre Domain of Timeless Conflict"
+  },
+  {
+    "name": "Timeless Vaal Emblem",
+    "category": "legion",
+    "dropLevel": 75,
+    "effect": "Abre Domain of Timeless Conflict"
+  },
+  {
+    "name": "Abyssal Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa item Abyss raro"
+  },
+  {
+    "name": "Blighted Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa item Blight"
+  },
+  {
+    "name": "Cartographer's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa mapa"
+  },
+  {
+    "name": "Celestial Armoursmith's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa armadura Shaper ou Elder"
+  },
+  {
+    "name": "Celestial Blacksmith's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa arma Shaper ou Elder"
+  },
+  {
+    "name": "Celestial Jeweller's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa joia Shaper ou Elder"
+  },
+  {
+    "name": "Diviner's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa Stacked Decks"
+  },
+  {
+    "name": "Fine Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa currency"
+  },
+  {
+    "name": "Foreboding Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa shards ou item Harbinger"
+  },
+  {
+    "name": "Fossilised Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa fóssil"
+  },
+  {
+    "name": "Fragmented Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa fragmento"
+  },
+  {
+    "name": "Gemcutter's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa gema com qualidade"
+  },
+  {
+    "name": "Geomancer's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa armadura seis links"
+  },
+  {
+    "name": "Infused Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa essência"
+  },
+  {
+    "name": "Kalguuran Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa item Expedition"
+  },
+  {
+    "name": "Maddening Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa item Delirium"
+  },
+  {
+    "name": "Mysterious Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa item surpresa"
+  },
+  {
+    "name": "Ornate Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa currency valiosa"
+  },
+  {
+    "name": "Otherworldly Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa mapa único"
+  },
+  {
+    "name": "Primal Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa talismã"
+  },
+  {
+    "name": "Singular Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa item único"
+  },
+  {
+    "name": "Skittering Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa scarab"
+  },
+  {
+    "name": "Thaumaturge's Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa gema valiosa ou corrompida"
+  },
+  {
+    "name": "Whispering Incubator",
+    "category": "legion",
+    "dropLevel": null,
+    "effect": "Após abates, dropa essência"
+  },
+  {
+    "name": "Clear Oil",
+    "category": "blight",
+    "dropLevel": 1,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Sepia Oil",
+    "category": "blight",
+    "dropLevel": 10,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Amber Oil",
+    "category": "blight",
+    "dropLevel": 19,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Verdant Oil",
+    "category": "blight",
+    "dropLevel": 27,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Teal Oil",
+    "category": "blight",
+    "dropLevel": 36,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Azure Oil",
+    "category": "blight",
+    "dropLevel": 44,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Indigo Oil",
+    "category": "blight",
+    "dropLevel": 48,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Violet Oil",
+    "category": "blight",
+    "dropLevel": 52,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Crimson Oil",
+    "category": "blight",
+    "dropLevel": 60,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Black Oil",
+    "category": "blight",
+    "dropLevel": 68,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Opalescent Oil",
+    "category": "blight",
+    "dropLevel": 73,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Silver Oil",
+    "category": "blight",
+    "dropLevel": 78,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Golden Oil",
+    "category": "blight",
+    "dropLevel": 80,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Prismatic Oil",
+    "category": "blight",
+    "dropLevel": 80,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Reflective Oil",
+    "category": "blight",
+    "dropLevel": 1,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Tainted Oil",
+    "category": "blight",
+    "dropLevel": 1,
+    "effect": "Ingrediente de anointment com Cassia"
+  },
+  {
+    "name": "Abyssal Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa Abyss"
+  },
+  {
+    "name": "Armoursmith's Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa armaduras"
+  },
+  {
+    "name": "Blacksmith's Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa armas"
+  },
+  {
+    "name": "Blighted Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa Blight"
+  },
+  {
+    "name": "Cartographer's Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa mapas"
+  },
+  {
+    "name": "Diviner's Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa cartas"
+  },
+  {
+    "name": "Fine Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa currency"
+  },
+  {
+    "name": "Foreboding Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa Harbinger"
+  },
+  {
+    "name": "Fossilised Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa fósseis"
+  },
+  {
+    "name": "Fragmented Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa fragmentos"
+  },
+  {
+    "name": "Jeweller's Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa joias"
+  },
+  {
+    "name": "Singular Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa únicos"
+  },
+  {
+    "name": "Skittering Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa scarabs"
+  },
+  {
+    "name": "Thaumaturge's Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa gemas"
+  },
+  {
+    "name": "Timeless Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa Legion"
+  },
+  {
+    "name": "Whispering Delirium Orb",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Adiciona camada Delirium, recompensa essências"
+  },
+  {
+    "name": "Simulacrum Splinter",
+    "category": "delirium",
+    "dropLevel": null,
+    "effect": "Trezentos fragmentos formam o Simulacrum"
+  },
+  {
+    "name": "Rogue's Marker",
+    "category": "heist",
+    "dropLevel": 48,
+    "effect": "Moeda de heists, blueprints e harbour"
+  },
+  {
+    "name": "Tempering Orb",
+    "category": "heist",
+    "dropLevel": null,
+    "effect": "Encantamento Heist em arma"
+  },
+  {
+    "name": "Tailoring Orb",
+    "category": "heist",
+    "dropLevel": null,
+    "effect": "Encantamento Heist em armadura corporal"
+  },
+  {
+    "name": "Omen of Adrenaline",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Amelioration",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Brilliance",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Connections",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Death's Door",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Death-dancing",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Fortune",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Refreshment",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Return",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of the Jeweller",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of the Soul Devourer",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Omen of Trichromatism",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Ativa sozinho ao cumprir sua condição"
+  },
+  {
+    "name": "Ritual Splinter",
+    "category": "ritual",
+    "dropLevel": 1,
+    "effect": "Cem fragmentos formam Ritual Vessel"
+  },
+  {
+    "name": "Ritual Vessel",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Captura monstros de altar Ritual"
+  },
+  {
+    "name": "Blood-filled Vessel",
+    "category": "ritual",
+    "dropLevel": null,
+    "effect": "Reabre altar Ritual com monstros capturados"
+  },
+  {
+    "name": "Abrasive Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de ataque em joalheria"
+  },
+  {
+    "name": "Accelerating Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de velocidade em joalheria"
+  },
+  {
+    "name": "Fertile Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de vida e mana em joalheria"
+  },
+  {
+    "name": "Imbued Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de caster em joalheria"
+  },
+  {
+    "name": "Intrinsic Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de atributos em joalheria"
+  },
+  {
+    "name": "Noxious Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de físico e caos em joalheria"
+  },
+  {
+    "name": "Prismatic Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de resistências em joalheria"
+  },
+  {
+    "name": "Tempering Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de defesa em joalheria"
+  },
+  {
+    "name": "Turbulent Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de elemental em joalheria"
+  },
+  {
+    "name": "Unstable Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade de crítico em joalheria"
+  },
+  {
+    "name": "Tainted Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade aleatória em joalheria corrompida"
+  },
+  {
+    "name": "Sinistral Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade que reforça prefixos da joalheria"
+  },
+  {
+    "name": "Dextral Catalyst",
+    "category": "ultimatum",
+    "dropLevel": 1,
+    "effect": "Qualidade que reforça sufixos da joalheria"
+  },
+  {
+    "name": "Lesser Broken Circle Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Gwennen"
+  },
+  {
+    "name": "Lesser Black Scythe Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Tujen"
+  },
+  {
+    "name": "Lesser Order Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Rog"
+  },
+  {
+    "name": "Lesser Sun Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Dannig"
+  },
+  {
+    "name": "Greater Broken Circle Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Gwennen"
+  },
+  {
+    "name": "Greater Black Scythe Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Tujen"
+  },
+  {
+    "name": "Greater Order Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Rog"
+  },
+  {
+    "name": "Greater Sun Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Dannig"
+  },
+  {
+    "name": "Grand Broken Circle Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Gwennen"
+  },
+  {
+    "name": "Grand Black Scythe Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Tujen"
+  },
+  {
+    "name": "Grand Order Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Rog"
+  },
+  {
+    "name": "Grand Sun Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Dannig"
+  },
+  {
+    "name": "Exceptional Broken Circle Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Gwennen"
+  },
+  {
+    "name": "Exceptional Black Scythe Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Tujen"
+  },
+  {
+    "name": "Exceptional Order Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Rog"
+  },
+  {
+    "name": "Exceptional Sun Artifact",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Moeda de troca com Dannig"
+  },
+  {
+    "name": "Astragali",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Renova inventário de Gwennen"
+  },
+  {
+    "name": "Exotic Coinage",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Renova inventário de Tujen"
+  },
+  {
+    "name": "Scrap Metal",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Renova inventário de Rog"
+  },
+  {
+    "name": "Burial Medallion",
+    "category": "expedition",
+    "dropLevel": null,
+    "effect": "Renova inventário de Dannig"
+  },
+  {
+    "name": "Tainted Armourer's Scrap",
+    "category": "tainted",
+    "dropLevel": 1,
+    "effect": "Qualidade imprevisível em armadura corrompida"
+  },
+  {
+    "name": "Tainted Blacksmith's Whetstone",
+    "category": "tainted",
+    "dropLevel": 1,
+    "effect": "Qualidade imprevisível em arma corrompida"
+  },
+  {
+    "name": "Tainted Chaos Orb",
+    "category": "tainted",
+    "dropLevel": 12,
+    "effect": "Reforja raro corrompido imprevisivelmente"
+  },
+  {
+    "name": "Tainted Chromatic Orb",
+    "category": "tainted",
+    "dropLevel": 2,
+    "effect": "Rerrola cores em item corrompido"
+  },
+  {
+    "name": "Tainted Divine Teardrop",
+    "category": "tainted",
+    "dropLevel": 68,
+    "effect": "Rerrola valores em item corrompido"
+  },
+  {
+    "name": "Tainted Exalted Orb",
+    "category": "tainted",
+    "dropLevel": 35,
+    "effect": "Adiciona e remove modificador corrompido"
+  },
+  {
+    "name": "Tainted Jeweller's Orb",
+    "category": "tainted",
+    "dropLevel": 8,
+    "effect": "Rerrola soquetes em item corrompido"
+  },
+  {
+    "name": "Tainted Mythic Orb",
+    "category": "tainted",
+    "dropLevel": 2,
+    "effect": "Corrompido vira único ou some"
+  },
+  {
+    "name": "Tainted Orb of Fusing",
+    "category": "tainted",
+    "dropLevel": 50,
+    "effect": "Rerrola ligações em item corrompido"
+  },
+  {
+    "name": "Armour Recombinator",
+    "category": "sentinel",
+    "dropLevel": null,
+    "effect": "Funde dois itens combinando modificadores"
+  },
+  {
+    "name": "Weapon Recombinator",
+    "category": "sentinel",
+    "dropLevel": null,
+    "effect": "Funde dois itens combinando modificadores"
+  },
+  {
+    "name": "Jewellery Recombinator",
+    "category": "sentinel",
+    "dropLevel": null,
+    "effect": "Funde dois itens combinando modificadores"
+  },
+  {
+    "name": "Reflecting Mist",
+    "category": "kalandra",
+    "dropLevel": 40,
+    "effect": "Reflete anel ou amuleto raro"
+  },
+  {
+    "name": "Journey Tattoo of the Body",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Journey Tattoo of the Mind",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Journey Tattoo of the Soul",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Arohongui Moonwarden",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Arohongui Scout",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Arohongui Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Arohongui Warmonger",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Arohongui Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Hinekora Deathwarden",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Hinekora Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Hinekora Storyteller",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Hinekora Warmonger",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Hinekora Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Kitava Blood Drinker",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Kitava Heart Eater",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Kitava Rebel",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Kitava Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Kitava Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ngamahu Firewalker",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ngamahu Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ngamahu Warmonger",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ngamahu Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ngamahu Woodcarver",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ramako Archer",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ramako Fleetfoot",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ramako Scout",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ramako Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Ramako Sniper",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Rongokurai Brute",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Rongokurai Goliath",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Rongokurai Guard",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Rongokurai Turtle",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Rongokurai Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tasalio Bladedancer",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tasalio Scout",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tasalio Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tasalio Tideshifter",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tasalio Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tawhoa Herbalist",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tawhoa Naturalist",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tawhoa Scout",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tawhoa Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tawhoa Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tukohama Brawler",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tukohama Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tukohama Warcaller",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tukohama Warmonger",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Tukohama Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Valako Scout",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Valako Shaman",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Valako Shieldbearer",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Valako Stormrider",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Tattoo of the Valako Warrior",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma passiva de atributo em bônus tribal"
+  },
+  {
+    "name": "Runegraft of Bellows",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Blasphemy",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Connection",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Consecration",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Fury",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Gemcraft",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Loyalty",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Quaffing",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Rallying",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Refraction",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Restitching",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Resurgence",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Rotblood",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Stability",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Suffering",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Agile",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Angler",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Bound",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Combatant",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Fortress",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Imbued",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Jeweller",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Novamark",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the River",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Sinistral",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Soulwick",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Spellbound",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Warp",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of the Witchmark",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Time",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  },
+  {
+    "name": "Runegraft of Treachery",
+    "category": "settlers",
+    "dropLevel": null,
+    "effect": "Transforma mastery alocada em efeito rúnico"
+  }
+]

@@ -1,0 +1,5689 @@
+[
+  {
+    "name": "Absolution",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration",
+      "Physical",
+      "Lightning",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Absolution of Inspiring",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration",
+      "Physical",
+      "Lightning",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Alchemist's Mark",
+    "tags": [
+      "Spell",
+      "Curse",
+      "Mark",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Chaos"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Ambush",
+    "tags": [
+      "Critical",
+      "Spell",
+      "Movement",
+      "Duration",
+      "Travel"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Ancestral Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Anger",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Animate Guardian",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Animate Guardian of Smiting",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Animate Weapon",
+    "tags": [
+      "Duration",
+      "Minion",
+      "Spell",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Animate Weapon of Ranged Arms",
+    "tags": [
+      "Duration",
+      "Minion",
+      "Spell",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Animate Weapon of Self Reflection",
+    "tags": [
+      "Duration",
+      "Minion",
+      "Spell",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Arc",
+    "tags": [
+      "Spell",
+      "Chaining",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Arc of Oscillating",
+    "tags": [
+      "Spell",
+      "Chaining",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Arc of Surging",
+    "tags": [
+      "Spell",
+      "Chaining",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Arcane Cloak",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Guard",
+      "Lightning",
+      "Arcane"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Arcanist Brand",
+    "tags": [
+      "Trigger",
+      "Spell",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 38
+  },
+  {
+    "name": "Arctic Armour",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Cold"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Armageddon Brand",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Armageddon Brand of Recall",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Armageddon Brand of Volatility",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Artillery Ballista",
+    "tags": [
+      "Attack",
+      "Totem",
+      "AoE",
+      "Fire",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Artillery Ballista of Cross Strafe",
+    "tags": [
+      "Attack",
+      "Totem",
+      "AoE",
+      "Fire",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Artillery Ballista of Focus Fire",
+    "tags": [
+      "Attack",
+      "Totem",
+      "AoE",
+      "Fire",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Assassin's Mark",
+    "tags": [
+      "Critical",
+      "Spell",
+      "Curse",
+      "Mark"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Autoexertion",
+    "tags": [
+      "Warcry",
+      "Trigger",
+      "Spell"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Automation",
+    "tags": [
+      "Trigger",
+      "Spell"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Ball Lightning",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Ball Lightning of Orbiting",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Ball Lightning of Static",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Bane",
+    "tags": [
+      "Chaos",
+      "Trigger",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Bane of Condemnation",
+    "tags": [
+      "Chaos",
+      "Trigger",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Barrage",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Barrage of Volley Fire",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Battlemage's Cry",
+    "tags": [
+      "Warcry",
+      "Critical",
+      "Trigger",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Bear Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Bear Trap of Skewers",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Berserk",
+    "tags": [
+      "Spell"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Blade Blast",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Blade Blast of Dagger Detonation",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Blade Blast of Unloading",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Blade Flurry",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Channelling",
+      "Melee"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Blade Flurry of Incision",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Channelling",
+      "Melee"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Blade Trap",
+    "tags": [
+      "Trap",
+      "Attack",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Blade Trap of Greatswords",
+    "tags": [
+      "Trap",
+      "Attack",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Blade Trap of Laceration",
+    "tags": [
+      "Trap",
+      "Attack",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Blade Vortex",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Blade Vortex of the Scythe",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Bladefall",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Bladefall of Impaling",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Bladefall of Volleys",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Bladestorm",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Bladestorm of Uncertainty",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Blast Rain",
+    "tags": [
+      "Fire",
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Blazing Salvo",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Projectile"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Blight",
+    "tags": [
+      "Spell",
+      "Chaos",
+      "AoE",
+      "Channelling",
+      "Duration"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Blight of Atrophy",
+    "tags": [
+      "Spell",
+      "Chaos",
+      "AoE",
+      "Channelling",
+      "Duration"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Blight of Contagion",
+    "tags": [
+      "Spell",
+      "Chaos",
+      "AoE",
+      "Channelling",
+      "Duration"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Blink Arrow",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Bow"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Blink Arrow of Bombarding Clones",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Bow"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Blink Arrow of Prismatic Clones",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Bow"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Blood and Sand",
+    "tags": [
+      "Spell",
+      "Stance"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Blood Rage",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Bodyswap",
+    "tags": [
+      "Movement",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Travel"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Bodyswap of Sacrifice",
+    "tags": [
+      "Movement",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Travel"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Bone Offering",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Boneshatter",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Boneshatter of Carnage",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Boneshatter of Complex Trauma",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Brand Recall",
+    "tags": [
+      "Brand",
+      "Spell"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Burning Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Fire",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Burning Arrow of Vigour",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Fire",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Caustic Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Duration",
+      "Chaos",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Caustic Arrow of Poison",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Duration",
+      "Chaos",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Chain Hook",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Movement",
+      "Melee"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Charged Dash",
+    "tags": [
+      "Movement",
+      "AoE",
+      "Channelling",
+      "Attack",
+      "Melee",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Charged Dash of Projection",
+    "tags": [
+      "Movement",
+      "AoE",
+      "Channelling",
+      "Attack",
+      "Melee",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Clarity",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Cleave",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Cleave of Rage",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Cobra Lash",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Chaos"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Cold Snap",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Cold Snap of Power",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Conductivity",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Conflagration",
+    "tags": [
+      "Attack",
+      "Fire",
+      "AoE",
+      "Projectile",
+      "Duration",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Consecrated Path",
+    "tags": [
+      "Fire",
+      "Melee",
+      "Attack",
+      "AoE",
+      "Movement",
+      "Duration",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Consecrated Path of Endurance",
+    "tags": [
+      "Fire",
+      "Melee",
+      "Attack",
+      "AoE",
+      "Movement",
+      "Duration",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Contagion",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Chaos"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Contagion of Subsiding",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Chaos"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Contagion of Transference",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Chaos"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Conversion Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Convocation",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Corrupting Fever",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Crackling Lance",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Crackling Lance of Branching",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Crackling Lance of Disintegration",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Creeping Frost",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Creeping Frost of Floes",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Cremation",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Projectile",
+      "Orb"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Cremation of Exhuming",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Projectile",
+      "Orb"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Cremation of the Volcano",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Projectile",
+      "Orb"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Crushing Fist",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Slam",
+      "AoE",
+      "Retaliation"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Cyclone",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Movement",
+      "Channelling"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Cyclone of Tumult",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Movement",
+      "Channelling"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Dark Pact",
+    "tags": [
+      "Minion",
+      "Spell",
+      "AoE",
+      "Chaining",
+      "Chaos",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Dash",
+    "tags": [
+      "Spell",
+      "Movement",
+      "Travel",
+      "Blink"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Decoy Totem",
+    "tags": [
+      "Totem",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Defiance Banner",
+    "tags": [
+      "AoE",
+      "Spell",
+      "Duration",
+      "Aura"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Desecrate",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Chaos"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Despair",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Chaos",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Destructive Link",
+    "tags": [
+      "Critical",
+      "Spell",
+      "Duration",
+      "Link"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Determination",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Detonate Dead",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Detonate Dead of Chain Reaction",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Detonate Dead of Scavenging",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Detonate Mines",
+    "tags": [
+      "Mine",
+      "Spell"
+    ],
+    "reqLevel": 8
+  },
+  {
+    "name": "Devouring Totem",
+    "tags": [
+      "Totem",
+      "Spell"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Discharge",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Cold",
+      "Lightning",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Discharge of Misery",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Cold",
+      "Lightning",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Discipline",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Divine Blast",
+    "tags": [
+      "AoE",
+      "Attack",
+      "Physical",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Divine Blast of Radiance",
+    "tags": [
+      "AoE",
+      "Attack",
+      "Physical",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Divine Ire",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Channelling",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Divine Ire of Disintegration",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Channelling",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Divine Ire of Holy Lightning",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Channelling",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Divine Retribution",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Physical",
+      "Retaliation"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Dominating Blow",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Melee",
+      "Strike"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Dominating Blow of Inspiring",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Melee",
+      "Strike"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Double Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Double Strike of Impaling",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Double Strike of Momentum",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Dread Banner",
+    "tags": [
+      "AoE",
+      "Spell",
+      "Duration",
+      "Aura"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Dual Strike",
+    "tags": [
+      "Critical",
+      "Attack",
+      "Melee",
+      "Strike"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Dual Strike of Ambidexterity",
+    "tags": [
+      "Critical",
+      "Attack",
+      "Melee",
+      "Strike"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Earthquake",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Duration",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Earthquake of Amplification",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Duration",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Earthshatter",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Earthshatter of Fragility",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Earthshatter of Prominence",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Elemental Hit",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Fire",
+      "Cold",
+      "Lightning",
+      "AoE",
+      "Prismatic"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Elemental Hit of the Spectrum",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Fire",
+      "Cold",
+      "Lightning",
+      "AoE",
+      "Prismatic"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Elemental Weakness",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Enduring Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Energy Blade",
+    "tags": [
+      "Spell",
+      "Lightning"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Enfeeble",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Ensnaring Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Bow"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Essence Drain",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Chaos",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Essence Drain of Desperation",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Chaos",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Essence Drain of Wickedness",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Chaos",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Ethereal Knives",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Ethereal Knives of Lingering Blades",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Ethereal Knives of the Massacre",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Eviscerate",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Retaliation",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Explosive Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Explosive Concoction",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Fire",
+      "Cold",
+      "Lightning",
+      "Projectile"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Explosive Concoction of Destruction",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Fire",
+      "Cold",
+      "Lightning",
+      "Projectile"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Explosive Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Explosive Trap of Magnitude",
+    "tags": [
+      "Trap",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Explosive Trap of Shrapnel",
+    "tags": [
+      "Trap",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Exsanguinate",
+    "tags": [
+      "Spell",
+      "Chaining",
+      "Physical",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Exsanguinate of Transmission",
+    "tags": [
+      "Spell",
+      "Chaining",
+      "Physical",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Eye of Winter",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Eye of Winter of Finality",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Eye of Winter of Transience",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Fire Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Fire Trap of Blasting",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Fireball",
+    "tags": [
+      "Projectile",
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Fireball of Radiation",
+    "tags": [
+      "Projectile",
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Firestorm",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Firestorm of Meteors",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Firestorm of Pelting",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Flame Dash",
+    "tags": [
+      "Spell",
+      "Movement",
+      "Duration",
+      "Fire",
+      "Travel",
+      "Blink"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Flame Dash of Return",
+    "tags": [
+      "Spell",
+      "Movement",
+      "Duration",
+      "Fire",
+      "Travel",
+      "Blink"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Flame Link",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Link",
+      "Fire"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Flame Surge",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Flame Surge of Combusting",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Flame Wall",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Flameblast",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Channelling"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Flameblast of Celerity",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Channelling"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Flameblast of Contraction",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Channelling"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Flamethrower Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Flamethrower Trap of Stability",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Flammability",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Flesh and Stone",
+    "tags": [
+      "Spell",
+      "Aura",
+      "AoE",
+      "Stance",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Flesh Offering",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Flicker Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Movement",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Flicker Strike of Power",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Movement",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Forbidden Rite",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Chaos",
+      "Projectile"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Forbidden Rite of Soul Sacrifice",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Chaos",
+      "Projectile"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Freezing Pulse",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Frenzy",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Frenzy of Onslaught",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Frost Blades",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Melee",
+      "Strike",
+      "Cold"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Frost Blades of Katabasis",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Melee",
+      "Strike",
+      "Cold"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Frost Bomb",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Cold",
+      "Orb"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Frost Bomb of Forthcoming",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Cold",
+      "Orb"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Frost Bomb of Instability",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Cold",
+      "Orb"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Frost Shield",
+    "tags": [
+      "Critical",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Cold"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Frost Wall",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Cold"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Frostbite",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Cold",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Frostblink",
+    "tags": [
+      "Spell",
+      "Movement",
+      "Duration",
+      "Cold",
+      "Travel",
+      "Blink",
+      "AoE"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Frostblink of Wintry Blast",
+    "tags": [
+      "Spell",
+      "Movement",
+      "Duration",
+      "Cold",
+      "Travel",
+      "Blink",
+      "AoE"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Frostbolt",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Frozen Legion",
+    "tags": [
+      "Spell",
+      "Cold",
+      "Attack",
+      "Melee",
+      "AoE"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Frozen Legion of Rallying",
+    "tags": [
+      "Spell",
+      "Cold",
+      "Attack",
+      "Melee",
+      "AoE"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Galvanic Arrow",
+    "tags": [
+      "Lightning",
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Galvanic Arrow of Energy",
+    "tags": [
+      "Lightning",
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Galvanic Arrow of Surging",
+    "tags": [
+      "Lightning",
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Galvanic Field",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Chaining",
+      "Orb"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Galvanic Field of Intensity",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Chaining",
+      "Orb"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "General's Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Glacial Cascade",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Glacial Cascade of the Fissure",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Glacial Hammer",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Cold"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Glacial Hammer of Shattering",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Cold"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Glacial Shield Swipe",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Cold",
+      "Physical",
+      "Retaliation"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Grace",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Ground Slam",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Ground Slam of Earthshaking",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Haste",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Hatred",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Heavy Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Herald of Agony",
+    "tags": [
+      "Spell",
+      "Herald",
+      "Minion",
+      "Chaos",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Herald of Ash",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Herald",
+      "Duration"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Herald of Ice",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Herald"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Herald of Purity",
+    "tags": [
+      "Spell",
+      "Herald",
+      "Minion",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Herald of Thunder",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Herald"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Hexblast",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Chaos",
+      "Hex"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Hexblast of Contradiction",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Chaos",
+      "Hex"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Hexblast of Havoc",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Chaos",
+      "Hex"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Holy Flame Totem",
+    "tags": [
+      "Totem",
+      "Spell",
+      "Projectile",
+      "Fire",
+      "Channelling",
+      "Physical",
+      "AoE"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Holy Flame Totem of Ire",
+    "tags": [
+      "Totem",
+      "Spell",
+      "Projectile",
+      "Fire",
+      "Channelling",
+      "Physical",
+      "AoE"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Holy Hammers",
+    "tags": [
+      "Attack",
+      "Slam",
+      "Melee",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Holy Hammers of Spirals",
+    "tags": [
+      "Attack",
+      "Slam",
+      "Melee",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Holy Strike",
+    "tags": [
+      "Minion",
+      "Attack",
+      "Melee",
+      "Strike",
+      "Lightning",
+      "Duration"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Holy Sweep",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Holy Sweep of Hammerfalls",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Hydrosphere",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Cold",
+      "Orb",
+      "Lightning",
+      "Physical"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Ice Crash",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Cold",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Ice Crash of Cadence",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Cold",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Ice Nova",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Nova"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Ice Nova of Deep Freeze",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Nova"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Ice Nova of Frostbolts",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Nova"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Ice Shot",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Cold",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Ice Shot of Penetration",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Cold",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Ice Spear",
+    "tags": [
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Ice Spear of Splitting",
+    "tags": [
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Cold"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Ice Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Ice Trap of Hollowness",
+    "tags": [
+      "Trap",
+      "Spell",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Icicle Mine",
+    "tags": [
+      "Mine",
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Cold",
+      "Aura",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Icicle Mine of Fanning",
+    "tags": [
+      "Mine",
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Cold",
+      "Aura",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Icicle Mine of Sabotage",
+    "tags": [
+      "Mine",
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Cold",
+      "Aura",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Immortal Call",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Guard"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Incinerate",
+    "tags": [
+      "Spell",
+      "Fire",
+      "Channelling",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Incinerate of Expanse",
+    "tags": [
+      "Spell",
+      "Fire",
+      "Channelling",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Incinerate of Venting",
+    "tags": [
+      "Spell",
+      "Fire",
+      "Channelling",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Infernal Blow",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Strike",
+      "Fire",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Infernal Blow of Immolation",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Strike",
+      "Fire",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Infernal Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Attack",
+      "Melee",
+      "Trigger"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Intimidating Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Intuitive Link",
+    "tags": [
+      "Trigger",
+      "Spell",
+      "Duration",
+      "Link"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Kinetic Blast",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Kinetic Blast of Clustering",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Kinetic Bolt",
+    "tags": [
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Kinetic Bolt of Fragmentation",
+    "tags": [
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Kinetic Fusillade",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Duration",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Kinetic Fusillade of Detonation",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Duration",
+      "AoE"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Kinetic Rain",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Duration",
+      "Trigger"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Kinetic Rain of Impact",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Duration",
+      "Trigger"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lacerate",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lacerate of Butchering",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lacerate of Haemorrhage",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lancing Steel",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lancing Steel of Spraying",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Leap Slam",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Movement",
+      "Travel",
+      "Slam"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Leap Slam of Groundbreaking",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Movement",
+      "Travel",
+      "Slam"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Lightning Arrow",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Lightning",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lightning Arrow of Electrocution",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Lightning",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lightning Conduit",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lightning Conduit of the Heavens",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lightning Spire Trap",
+    "tags": [
+      "Trap",
+      "Critical",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lightning Spire Trap of Overloading",
+    "tags": [
+      "Trap",
+      "Critical",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lightning Spire Trap of Zapping",
+    "tags": [
+      "Trap",
+      "Critical",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Lightning Strike",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Melee",
+      "Strike",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lightning Strike of Arcing",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Melee",
+      "Strike",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lightning Tendrils",
+    "tags": [
+      "Critical",
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Channelling"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Lightning Tendrils of Eccentricity",
+    "tags": [
+      "Critical",
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Channelling"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Lightning Tendrils of Escalation",
+    "tags": [
+      "Critical",
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Channelling"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Lightning Trap",
+    "tags": [
+      "Trap",
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lightning Trap of Sparking",
+    "tags": [
+      "Trap",
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Lightning Warp",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Movement",
+      "Lightning",
+      "Travel"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Malevolence",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Manabond",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Arcane"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Mirror Arrow",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Bow"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Mirror Arrow of Bombarding Clones",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Bow"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Mirror Arrow of Prismatic Clones",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Bow"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Molten Shell",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Physical",
+      "Guard"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Molten Strike",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Melee",
+      "Strike",
+      "Fire"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Molten Strike of the Zenith",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Melee",
+      "Strike",
+      "Fire"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Orb of Storms",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Chaining",
+      "Orb"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Orb of Storms of Squalls",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Chaining",
+      "Orb"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Penance Brand",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical",
+      "Lightning",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Penance Brand of Conduction",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical",
+      "Lightning",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Penance Brand of Dissipation",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Physical",
+      "Lightning",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Perforate",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Perforate of Bloodshed",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Perforate of Duality",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Pestilent Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "AoE",
+      "Duration",
+      "Chaos"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Petrified Blood",
+    "tags": [
+      "Spell"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Phase Run",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Movement",
+      "Physical",
+      "Travel"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Plague Bearer",
+    "tags": [
+      "Chaos",
+      "AoE"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Poacher's Mark",
+    "tags": [
+      "Physical",
+      "Spell",
+      "Curse",
+      "Mark"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Poisonous Concoction",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Chaos",
+      "Projectile"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Poisonous Concoction of Bouncing",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Chaos",
+      "Projectile"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Portal",
+    "tags": [
+      "Spell"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Power Siphon",
+    "tags": [
+      "Critical",
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Power Siphon of the Archmage",
+    "tags": [
+      "Critical",
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Precision",
+    "tags": [
+      "Aura",
+      "Critical",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Pride",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Aura",
+      "Physical"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Protective Link",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Link"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Puncture",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Duration",
+      "Physical",
+      "Bow"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Puncture of Shanking",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Duration",
+      "Physical",
+      "Bow"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Punishment",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Purifying Flame",
+    "tags": [
+      "Fire",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Purifying Flame of Revelations",
+    "tags": [
+      "Fire",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Purity of Elements",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Purity of Fire",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Purity of Ice",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Purity of Lightning",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Pyroclast Mine",
+    "tags": [
+      "Mine",
+      "Spell",
+      "Projectile",
+      "Fire",
+      "AoE",
+      "Aura",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Pyroclast Mine of Sabotage",
+    "tags": [
+      "Mine",
+      "Spell",
+      "Projectile",
+      "Fire",
+      "AoE",
+      "Aura",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Quickstep",
+    "tags": [
+      "Spell",
+      "Movement",
+      "Travel",
+      "Blink"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Rage Vortex",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Rage Vortex of Berserking",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Rain of Arrows",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Rain of Arrows of Artillery",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Rain of Arrows of Saturation",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Raise Spectre",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Raise Spectre of Transience",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Raise Zombie",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Raise Zombie of Falling",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Raise Zombie of Slamming",
+    "tags": [
+      "Spell",
+      "Minion"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Rallying Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Reap",
+    "tags": [
+      "Spell",
+      "Physical",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Reap of Butchery",
+    "tags": [
+      "Spell",
+      "Physical",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Reave",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Reave of Refraction",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Rejuvenation Totem",
+    "tags": [
+      "Totem",
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Righteous Fire",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Righteous Fire of Arcane Devotion",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Rolling Magma",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Projectile",
+      "Chaining"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Scorching Ray",
+    "tags": [
+      "Spell",
+      "Fire",
+      "Duration",
+      "Channelling"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Scorching Ray of Immolation",
+    "tags": [
+      "Spell",
+      "Fire",
+      "Duration",
+      "Channelling"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Scourge Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Channelling",
+      "Chaos",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Scourge Arrow of Menace",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Channelling",
+      "Chaos",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Searing Bond",
+    "tags": [
+      "Spell",
+      "Totem",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Searing Bond of Detonation",
+    "tags": [
+      "Spell",
+      "Totem",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Seismic Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Seismic Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Seismic Trap of Swells",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Shattering Steel",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Shattering Steel of Ammunition",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Shield Charge",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Movement",
+      "Travel",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Shield Crush",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Shield Crush of the Chieftain",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Shield of Light",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Lightning",
+      "Physical",
+      "Retaliation"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Shock Nova",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Shock Nova of Procession",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Shockwave Totem",
+    "tags": [
+      "Totem",
+      "Spell",
+      "AoE",
+      "Physical",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Shockwave Totem of Authority",
+    "tags": [
+      "Totem",
+      "Spell",
+      "AoE",
+      "Physical",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Shrapnel Ballista",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Totem",
+      "Bow"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Shrapnel Ballista of Steel",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Totem",
+      "Bow"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Siege Ballista",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Totem",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Siege Ballista of Splintering",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Totem",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Sigil of Power",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Arcane"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Siphoning Trap",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Siphoning Trap of Pain",
+    "tags": [
+      "Trap",
+      "Spell",
+      "Duration",
+      "AoE",
+      "Cold"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Smite",
+    "tags": [
+      "Lightning",
+      "Melee",
+      "Attack",
+      "AoE",
+      "Duration",
+      "Strike",
+      "Aura"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Smite of Divine Judgement",
+    "tags": [
+      "Lightning",
+      "Melee",
+      "Attack",
+      "AoE",
+      "Duration",
+      "Strike",
+      "Aura"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Smoke Mine",
+    "tags": [
+      "Mine",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Movement",
+      "Travel",
+      "Blink"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Snipe",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Channelling",
+      "Physical",
+      "Bow"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Sniper's Mark",
+    "tags": [
+      "Spell",
+      "Curse",
+      "Mark"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Somatic Shell",
+    "tags": [
+      "Duration",
+      "Physical",
+      "Attack",
+      "AoE",
+      "Projectile"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Soul Link",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Link"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Soulrend",
+    "tags": [
+      "Chaos",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Projectile"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Soulrend of Reaping",
+    "tags": [
+      "Chaos",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Projectile"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Soulrend of the Spiral",
+    "tags": [
+      "Chaos",
+      "Spell",
+      "AoE",
+      "Duration",
+      "Projectile"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Spark",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Lightning"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Spark of the Nova",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Lightning"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Spark of Unpredictability",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Lightning"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Spectral Helix",
+    "tags": [
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Spectral Shield Throw",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Spectral Shield Throw of Shattering",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Physical"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Spectral Throw",
+    "tags": [
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Spectral Throw of Materialising",
+    "tags": [
+      "Attack",
+      "Projectile"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Spellslinger",
+    "tags": [
+      "Trigger",
+      "Spell"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Spirit Offering",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Split Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Split Arrow of Splitting",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Splitting Steel",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Splitting Steel of Ammunition",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Static Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Chaining"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Static Strike of Gathering Lightning",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Chaining"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Steelskin",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Guard"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Storm Brand",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Chaining",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Storm Brand of Indecision",
+    "tags": [
+      "Lightning",
+      "Spell",
+      "AoE",
+      "Chaining",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Storm Burst",
+    "tags": [
+      "AoE",
+      "Spell",
+      "Lightning",
+      "Channelling",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Storm Burst of Repulsion",
+    "tags": [
+      "AoE",
+      "Spell",
+      "Lightning",
+      "Channelling",
+      "Duration",
+      "Physical"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Storm Call",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Storm Rain",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Lightning",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Storm Rain of the Conduit",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Lightning",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Storm Rain of the Fence",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Lightning",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Stormbind",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Channelling",
+      "Lightning",
+      "Duration",
+      "Arcane"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Stormbind of Teleportation",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Channelling",
+      "Lightning",
+      "Duration",
+      "Arcane"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Stormblast Mine",
+    "tags": [
+      "Mine",
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Aura",
+      "Nova"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Summon Carrion Golem",
+    "tags": [
+      "Physical",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Carrion Golem of Hordes",
+    "tags": [
+      "Physical",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Carrion Golem of Scavenging",
+    "tags": [
+      "Physical",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Chaos Golem",
+    "tags": [
+      "Chaos",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Chaos Golem of Hordes",
+    "tags": [
+      "Chaos",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Chaos Golem of the Maelström",
+    "tags": [
+      "Chaos",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Flame Golem",
+    "tags": [
+      "Fire",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Flame Golem of Hordes",
+    "tags": [
+      "Fire",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Flame Golem of the Meteor",
+    "tags": [
+      "Fire",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Holy Relic",
+    "tags": [
+      "Minion",
+      "Spell"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Summon Holy Relic of Conviction",
+    "tags": [
+      "Minion",
+      "Spell"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Summon Ice Golem",
+    "tags": [
+      "Critical",
+      "Cold",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Ice Golem of Hordes",
+    "tags": [
+      "Critical",
+      "Cold",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Ice Golem of Shattering",
+    "tags": [
+      "Critical",
+      "Cold",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Lightning Golem",
+    "tags": [
+      "Lightning",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Lightning Golem of Hordes",
+    "tags": [
+      "Lightning",
+      "Minion",
+      "Spell",
+      "Golem"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Raging Spirit",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Summon Raging Spirit of Enormity",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration",
+      "Fire"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Summon Reaper",
+    "tags": [
+      "Physical",
+      "Minion",
+      "Spell"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Summon Reaper of Eviscerating",
+    "tags": [
+      "Physical",
+      "Minion",
+      "Spell"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Summon Reaper of Revenants",
+    "tags": [
+      "Physical",
+      "Minion",
+      "Spell"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Summon Skeletons",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Summon Skeletons of Archers",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Summon Skeletons of Mages",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Summon Skitterbots",
+    "tags": [
+      "Trap",
+      "Mine",
+      "Spell",
+      "Minion",
+      "Cold",
+      "Lightning",
+      "AoE",
+      "Aura"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Summon Stone Golem",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Golem",
+      "Physical"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Stone Golem of Hordes",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Golem",
+      "Physical"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Summon Stone Golem of Safeguarding",
+    "tags": [
+      "Minion",
+      "Spell",
+      "Golem",
+      "Physical"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Sunder",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Sunder of Earthbreaking",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Swordstorm",
+    "tags": [
+      "Attack",
+      "Melee",
+      "AoE",
+      "Retaliation"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Tectonic Slam",
+    "tags": [
+      "Fire",
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Tectonic Slam of Cataclysm",
+    "tags": [
+      "Fire",
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Tempest Shield",
+    "tags": [
+      "Spell",
+      "Lightning",
+      "Chaining"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Temporal Chains",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Curse",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Temporal Rift",
+    "tags": [
+      "Spell"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Thunderstorm",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Bow",
+      "Projectile",
+      "Trigger"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Tornado",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Physical",
+      "AoE",
+      "Orb"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Tornado of Elemental Turbulence",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Physical",
+      "AoE",
+      "Orb"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Tornado Shot",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Tornado Shot of Cloudburst",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Toxic Rain",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Chaos",
+      "Duration",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Toxic Rain of Sporeburst",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Chaos",
+      "Duration",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Toxic Rain of Withering",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Chaos",
+      "Duration",
+      "Projectile",
+      "Bow"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Unearth",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "AoE",
+      "Physical"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Vaal Absolution",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration",
+      "Physical",
+      "Lightning",
+      "AoE",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Animate Weapon",
+    "tags": [
+      "Duration",
+      "Minion",
+      "Spell",
+      "Physical",
+      "Vaal"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Vaal Arc",
+    "tags": [
+      "Spell",
+      "Chaining",
+      "Lightning",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Arctic Armour",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Cold",
+      "Vaal"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Vaal Blade Flurry",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Channelling",
+      "Melee",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Blade Vortex",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Blight",
+    "tags": [
+      "Spell",
+      "Chaos",
+      "AoE",
+      "Channelling",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Breach",
+    "tags": [
+      "Vaal"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Vaal Burning Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Fire",
+      "Bow",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Caustic Arrow",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Duration",
+      "Chaos",
+      "Bow",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Clarity",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Vaal"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Vaal Cleave",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Cold Snap",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Vaal Cyclone",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Movement",
+      "Channelling",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Detonate Dead",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Vaal"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Vaal Discipline",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Vaal"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Vaal Domination",
+    "tags": [
+      "Attack",
+      "Minion",
+      "Duration",
+      "Melee",
+      "Strike",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Double Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Physical",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Earthquake",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Duration",
+      "Slam",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Fireball",
+    "tags": [
+      "Projectile",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Firestorm",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Flameblast",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Channelling",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Flicker Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Movement",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Vaal Glacial Hammer",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Cold",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Grace",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Vaal"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Vaal Ground Slam",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Slam",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Haste",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Vaal"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Vaal Ice Nova",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Nova",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Ice Shot",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Cold",
+      "Bow",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Immortal Call",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Guard",
+      "Vaal"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Vaal Impurity of Fire",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Fire",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Vaal Impurity of Ice",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Vaal Impurity of Lightning",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Lightning",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Vaal Lightning Arrow",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Lightning",
+      "Bow",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Lightning Strike",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Melee",
+      "Strike",
+      "Lightning",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Lightning Trap",
+    "tags": [
+      "Trap",
+      "Critical",
+      "Spell",
+      "Projectile",
+      "Lightning",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Lightning Warp",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Movement",
+      "Lightning",
+      "Travel",
+      "Vaal"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Vaal Molten Shell",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Physical",
+      "Guard",
+      "Vaal"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Vaal Molten Strike",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Melee",
+      "Strike",
+      "Fire",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Power Siphon",
+    "tags": [
+      "Critical",
+      "Attack",
+      "Projectile",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Rain of Arrows",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Projectile",
+      "Bow",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Reap",
+    "tags": [
+      "Spell",
+      "Physical",
+      "AoE",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vaal Reave",
+    "tags": [
+      "Attack",
+      "AoE",
+      "Melee",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Rejuvenation Totem",
+    "tags": [
+      "Totem",
+      "Aura",
+      "Spell",
+      "AoE",
+      "Vaal"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Vaal Righteous Fire",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire",
+      "Vaal"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Vaal Smite",
+    "tags": [
+      "Lightning",
+      "Melee",
+      "Attack",
+      "AoE",
+      "Duration",
+      "Strike",
+      "Aura",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Spark",
+    "tags": [
+      "Spell",
+      "Projectile",
+      "Duration",
+      "Lightning",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Spectral Throw",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Vaal"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vaal Storm Call",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Lightning",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Summon Skeletons",
+    "tags": [
+      "Spell",
+      "Minion",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Vaal Venom Gyre",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Chaos",
+      "Duration",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vaal Volcanic Fissure",
+    "tags": [
+      "Melee",
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Slam",
+      "Fire",
+      "Vaal"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vampiric Link",
+    "tags": [
+      "Spell",
+      "Duration",
+      "Link"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Vengeful Cry",
+    "tags": [
+      "Warcry",
+      "AoE",
+      "Duration",
+      "Retaliation"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Venom Gyre",
+    "tags": [
+      "Attack",
+      "Projectile",
+      "Chaos",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vigilant Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Viper Strike",
+    "tags": [
+      "Attack",
+      "Duration",
+      "Melee",
+      "Strike",
+      "Chaos"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Viper Strike of the Mamba",
+    "tags": [
+      "Attack",
+      "Duration",
+      "Melee",
+      "Strike",
+      "Chaos"
+    ],
+    "reqLevel": 1
+  },
+  {
+    "name": "Vitality",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Void Sphere",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical",
+      "Chaos",
+      "Orb"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Void Sphere of Rending",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Physical",
+      "Chaos",
+      "Orb"
+    ],
+    "reqLevel": 34
+  },
+  {
+    "name": "Volatile Dead",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Volatile Dead of Confinement",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Volatile Dead of Seething",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Volcanic Fissure",
+    "tags": [
+      "Melee",
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Slam",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Volcanic Fissure of Snaking",
+    "tags": [
+      "Melee",
+      "Attack",
+      "Projectile",
+      "AoE",
+      "Slam",
+      "Fire"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Voltaxic Burst",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Chaos",
+      "Lightning",
+      "Nova",
+      "Duration"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Vortex",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vortex of Projection",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration",
+      "Nova"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Vulnerability",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Curse",
+      "Physical",
+      "Hex"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Wall of Force",
+    "tags": [
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "War Banner",
+    "tags": [
+      "AoE",
+      "Spell",
+      "Duration",
+      "Aura",
+      "Physical"
+    ],
+    "reqLevel": 4
+  },
+  {
+    "name": "Warlord's Mark",
+    "tags": [
+      "Spell",
+      "Curse",
+      "Mark"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Wave of Conviction",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Fire",
+      "Lightning",
+      "Physical"
+    ],
+    "reqLevel": 16
+  },
+  {
+    "name": "Whirling Blades",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Movement",
+      "Travel"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Wild Strike",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Lightning",
+      "Cold",
+      "Fire",
+      "Projectile",
+      "AoE",
+      "Chaining",
+      "Prismatic"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Wild Strike of Extremes",
+    "tags": [
+      "Attack",
+      "Melee",
+      "Strike",
+      "Lightning",
+      "Cold",
+      "Fire",
+      "Projectile",
+      "AoE",
+      "Chaining",
+      "Prismatic"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Winter Orb",
+    "tags": [
+      "Cold",
+      "Spell",
+      "Channelling",
+      "AoE",
+      "Duration",
+      "Projectile",
+      "Orb"
+    ],
+    "reqLevel": 28
+  },
+  {
+    "name": "Wintertide Brand",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Cold",
+      "Duration",
+      "Brand"
+    ],
+    "reqLevel": 12
+  },
+  {
+    "name": "Wither",
+    "tags": [
+      "Spell",
+      "AoE",
+      "Duration",
+      "Chaos",
+      "Channelling"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Withering Step",
+    "tags": [
+      "Travel",
+      "AoE",
+      "Chaos",
+      "Movement",
+      "Blink",
+      "Spell",
+      "Duration"
+    ],
+    "reqLevel": 10
+  },
+  {
+    "name": "Wrath",
+    "tags": [
+      "Aura",
+      "Spell",
+      "AoE",
+      "Lightning"
+    ],
+    "reqLevel": 24
+  },
+  {
+    "name": "Zealotry",
+    "tags": [
+      "Aura",
+      "Critical",
+      "Spell",
+      "AoE"
+    ],
+    "reqLevel": 24
+  }
+]
