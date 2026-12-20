@@ -294,7 +294,7 @@ function levelUp(){
     apply:()=>{g.level++;const lo=cur().loadout.find(x=>x.active===g.active);if(lo)lo.level=g.level;}});
   choices.push({icon:'♥',tag:'Atributo',name:'Vitalidade',desc:'+28 de vida máxima e cura 28.',
     apply:()=>{P.maxhp+=28;P.hp=Math.min(P.maxhp,P.hp+28);}});
-  choices.push({icon:'👢',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
+  choices.push({icon:'◆',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
     apply:()=>{P.speed*=1.08;P.magnet+=32;}});
   const picks=[];const copy=[...choices];
   while(picks.length<3&&copy.length)picks.push(copy.splice(irnd(0,copy.length-1),1)[0]);
