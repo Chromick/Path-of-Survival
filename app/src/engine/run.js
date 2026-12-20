@@ -113,7 +113,7 @@ function newRun(tier){
   P={x:0,y:0,r:16,maxhp:Math.round(110+b.life+auraBuff.life),speed:235*(1+(b.speed+auraBuff.speed)/100),
     dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:b.armor+auraBuff.armor,crit:b.crit+b.crit*0,castMul:1+b.cast/100,
     minionMul:1+b.minion/100,res:b.res,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
-    lvl:1,xp:0,xpNext:6,magnet:125,dashCd:0,dashT:0,hurtCd:0,face:1,
+    lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,
     maxmana:Math.round(80+b.mana),reserve};
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
   ch.flasks.forEach(f=>f.charges=f.max);
