@@ -144,9 +144,11 @@ export default function Run({tier,onExit}){
   </div>;
 }
 function Overlay({title,sub,children}){
-  return <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 p-4 overflow-y-auto">
+  return <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 overflow-y-auto z-20">
+    <div className="poe-panel px-8 py-6 flex flex-col items-center gap-4 max-w-[940px]">
     <h2 className="text-gold-300 tracking-[.2em] text-2xl text-center">{title}</h2>
     {sub&&<p className="text-muted text-center max-w-[720px]">{sub}</p>}
-    <div className="flex gap-4 justify-center flex-wrap max-w-[900px]">{children}</div>
+    <div className="flex gap-4 justify-center flex-wrap">{children}</div>
+    </div>
   </div>;
 }
