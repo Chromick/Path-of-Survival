@@ -86,7 +86,7 @@ export function Tree({ch,onBack,refresh}){
       v.scale=Math.max(.35,Math.min(4,v.scale*(e.deltaY<0?1.12:0.89)));draw();};
   },[ch,ch.passives.length]);
   return <div className="fixed inset-0 overflow-hidden bg-ink-950 text-center">
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10"><Plaque>ÁRVORE DE PASSIVAS</Plaque>
+    <div className="absolute top-3 left-3 z-10 scale-90 origin-top-left"><Plaque>ÁRVORE DE PASSIVAS</Plaque>
     <p className="text-muted mt-1 bg-black/60 px-3">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
     </div>
     <canvas ref={ref} width={1600} height={860}
