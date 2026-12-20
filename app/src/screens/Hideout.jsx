@@ -61,7 +61,7 @@ export default function Hideout({save,ch,onBack,refresh}){
           <span className="text-[#cbbd97] tracking-wide2 text-[13px] border border-gold-800 bg-[#1c1206] px-3 py-1">COSMÉTICOS</span>
         </div>
         <p className="text-center text-sm mb-1"><ClassIcon cls={ch.cls} asc={ch.asc} size={36}/> {ch.name} · {ch.cls} nível {ch.level}</p>
-        <div className="grid gap-[5px] p-3 border-2 border-gold-800 rounded-[10px] bg-[radial-gradient(ellipse_at_50%_30%,#2a2438,#14101e_75%)] shadow-[inset_0_0_34px_rgba(0,0,0,.75)]"
+        <div className="grid gap-[5px] p-3 border-2 border-gold-800 rounded-[10px] bg-[radial-gradient(ellipse_at_50%_30%,#33240f,#171008_75%)] shadow-[inset_0_0_34px_rgba(0,0,0,.75)]"
           style={{gridTemplateColumns:'1.15fr .72fr 1.15fr .72fr .72fr 1.15fr',gridTemplateRows:'84px 54px 84px 46px'}}>
           <div className="flex items-center justify-center border border-gold-800 bg-black/50 text-gold-400" style={{gridArea:POS.swapL}}>I</div>
           <div className="flex items-center justify-center border border-gold-800 bg-black/50 text-gold-400" style={{gridArea:POS.swapR}}>II</div>
