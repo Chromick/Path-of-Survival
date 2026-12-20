@@ -98,7 +98,7 @@ export default function Hideout({save,ch,onBack,refresh}){
     </div>
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
       style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
-      dangerouslySetInnerHTML={{__html:`<b class="text-gold-200">${E.itemTitle(tip.item)}</b><br/>${E.itemDesc(tip.item)}`}}/>}
+      dangerouslySetInnerHTML={{__html:`<div style="background:${tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':'#222'};margin:-12px -12px 8px;padding:6px"><b class="text-gold-200">${E.itemTitle(tip.item)}</b></div>${E.itemDesc(tip.item)}`}}/>}
     <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
   </div>;
 }
