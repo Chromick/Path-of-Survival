@@ -398,3 +398,6 @@ function backBtn(){return '<button class="btn smallbtn" data-act="menu">← Volt
 const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
 export {TREE_NODES,TREE_EDGES,TREE_STARTS,canAllocate,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
+
+export {ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem};
+export function groupCapacity(ch,g){const it=ch.gear[g.piece];if(!it||!it.links)return 1;return Math.max(1,it.links);}

@@ -61,6 +61,7 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onAscendan
   const [tier,setTier]=useState(1);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover bg-center text-center py-4">
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
+    {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
     <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Equipamento e baú são permanentes — no fim da run, leve
       <b className="text-gold-300"> 1 gema ativa</b> pra próxima. Comece com no máximo <b className="text-gold-300">3 ativas</b> já soquetadas.</p>
     {ch&&<>

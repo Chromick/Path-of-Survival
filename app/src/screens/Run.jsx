@@ -1,0 +1,136 @@
+import React,{useRef,useEffect,useState,useCallback} from 'react';
+import {PoeButton,Orb} from '../components/ui.jsx';
+import * as R from '../engine/run.js';
+const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+export default function Run({tier,onExit}){
+  const canvasRef=useRef(null);
+  const [hud,setHud]=useState(null);
+  const [toast,setToast]=useState('');
+  const [event,setEvent]=useState(null);
+  const [paused,setPaused]=useState(false);
+  const pausedRef=useRef(false);
+  useEffect(()=>{
+    const cv=canvasRef.current;
+    R.initRun(cv,{
+      onHud:h=>setHud(h),
+      onToast:m=>{setToast(m);setTimeout(()=>setToast(''),3400);},
+      onEvent:e=>setEvent(e),
+    });
+    R.newRun(tier);
+    let raf,last=performance.now();
+    const loop=now=>{
+      const dt=Math.min(.05,(now-last)/1000);last=now;
+      if(R.getMode()==='playing'&&!pausedRef.current)R.update(dt);
+      R.draw();
+      raf=requestAnimationFrame(loop);
+    };
+    raf=requestAnimationFrame(loop);
+    const down=e=>{
+      R.keys[e.key.toLowerCase()]=true;
+      if(e.key===' '){e.preventDefault();R.dash();}
+      if(['1','2','3','4','5'].includes(e.key))R.useFlask(+e.key-1);
+      if(e.key.toLowerCase()==='v')R.portal();
+      if(e.key.toLowerCase()==='p'||e.key==='Escape'){pausedRef.current=!pausedRef.current;setPaused(pausedRef.current);}
+    };
+    const up=e=>{R.keys[e.key.toLowerCase()]=false;};
+    window.addEventListener('keydown',down);window.addEventListener('keyup',up);
+    return ()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);};
+  },[tier]);
+  const P=hud?.P;
+  return <div className="fixed inset-0 bg-ink-950 overflow-hidden select-none">
+    <canvas ref={canvasRef} width={1280} height={720} className="absolute inset-0 w-full h-full"/>
+    {/* topo */}
+    <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-5 bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] whitespace-nowrap">
+      <span>⏱ <b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
+      <span>☠ <b>{hud?.kills||0}</b></span><span>Tier <b>{hud?.runTier||tier}{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</b></span>
+      <span>⭐ Score/XP <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
+    </div>
+    <div className="absolute right-3 top-[52px] text-right text-xs text-muted [text-shadow:0_1px_3px_#000]">
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar</div>
+    {/* build */}
+    <div className="absolute left-3 top-[52px] space-y-1">
+      {hud?.groups.map(g=>(
+        <div key={g.active} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
+          <span className="text-[#a98fd6]">◆</span><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
+          {Array.from({length:g.cap-1},(_,i)=>(
+            <span key={i} className="flex items-center gap-1"><span className="w-3 h-[3px] bg-gold-500 inline-block"/>
+            <span className={g.supports[i]?'text-gold-300':'text-muted'} title={g.supports[i]||'soquete livre'}>{g.supports[i]?'◆':'·'}</span></span>))}
+        </div>))}
+    </div>
+    {toast&&<div className="absolute top-[16%] left-1/2 -translate-x-1/2 bg-black/75 border border-gold-700 text-gold-200 px-5 py-2 text-center max-w-[86vw]">{toast}</div>}
+    {/* vida + frascos */}
+    <div className="absolute left-4 bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
+      Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
+      {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}</div>
+    <div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
+    <div className="absolute left-[156px] bottom-[18px] flex gap-1">
+      {hud?.flasks.map((f,i)=>(
+        <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1}`}
+          className="relative w-11 h-[66px] border-2 border-gold-700 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden">
+          <span className="absolute bottom-0 left-0 right-0 opacity-70" style={{height:`${f.charges/f.max*100}%`,background:f.color}}/>
+          <span className="relative text-lg">{f.icon}</span>
+          <span className="relative block text-[11px] text-parchment">{i+1} · {f.charges}</span>
+        </button>))}
+    </div>
+    {/* mana + habilidades */}
+    <div className="absolute right-4 bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
+      Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}</div>
+    <div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
+    <div className="absolute right-[156px] bottom-[18px] grid grid-cols-3 gap-1">
+      {hud?.groups.slice(0,6).map(g=>(
+        <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
+          <span>💎</span><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+        </div>))}
+    </div>
+    {/* barra de XP */}
+    <div className="absolute left-0 right-0 bottom-0 h-[7px] bg-black/70">
+      <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
+        style={{width:`${P?Math.min(100,P.xp/P.xpNext*100):0}%`}}/>
+    </div>
+    {paused&&!event&&<Overlay title="PAUSADO">
+      <PoeButton big onClick={()=>{pausedRef.current=false;setPaused(false);}}>Continuar</PoeButton>
+      <PoeButton onClick={()=>R.portal()}>Portal (banca 75%)</PoeButton>
+    </Overlay>}
+    {event?.type==='levelup'&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub="Escolha uma pedra">
+      {event.picks.map((c,i)=>(
+        <button key={i} onClick={()=>{R.chooseLevel(c);setEvent(null);}}
+          className="poe-panel w-[240px] p-5 text-center hover:!border-gold-400">
+          <div className="text-4xl">{c.icon}</div>
+          <div className="text-muted text-xs mt-1">{c.tag} · tecla {i+1}</div>
+          <h3 className="text-gold-300 mt-1">{c.name}</h3><p className="text-sm text-muted mt-1">{c.desc}</p>
+        </button>))}
+    </Overlay>}
+    {event?.type==='boss'&&<Overlay title="☠ CHEFE DERROTADO ☠"
+      sub={`Score até aqui: ⭐ ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)`}>
+      <button onClick={()=>{setEvent(null);R.bossEnd();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
+        <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100%</h3>
+        <p className="text-sm text-muted mt-1">Leva o XP inteiro, escolhe 1 gema ativa e volta seguro.</p></button>
+      <button onClick={()=>{setEvent(null);R.bossContinue();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
+        <div className="text-4xl">🔥</div><h3 className="text-gold-300 mt-1">Arriscar por mais</h3>
+        <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% do score e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
+    </Overlay>}
+    {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
+      sub={`Sobreviveu ${fmtT(event.time)} · tier ${event.runTier} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ⭐ ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}`}>
+      <div className="w-full text-center">
+        <h3 className="text-gold-300">💎 Leve 1 gema ativa que você pegou nesta run</h3>
+        <p className="text-muted text-sm">Ela vai pra bolsa — arraste pro soquete no inventário. Soquetadas ({event.loadout.length}/3): {event.loadout.join(', ')}</p>
+      </div>
+      {event.candidates.map(c=>(
+        <button key={c.name} onClick={()=>{const m=R.doCarry(c.name);onExit(m);}}
+          className="poe-panel w-[240px] p-5 text-center hover:!border-gold-400">
+          <div className="text-4xl">💎</div><div className="text-muted text-xs">{c.tags.join(', ')}</div>
+          <h3 className="text-gold-300">{c.name}</h3>
+          <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada; sobe nível/quality.':' — vai pra bolsa.'}</p>
+        </button>))}
+      {!event.candidates.length&&<p className="text-muted w-full text-center">Você não pegou nenhuma ativa nova nesta run.</p>}
+      <div className="w-full text-center"><PoeButton onClick={()=>onExit()}>Não levar nenhuma</PoeButton></div>
+    </Overlay>}
+  </div>;
+}
+function Overlay({title,sub,children}){
+  return <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 p-4 overflow-y-auto">
+    <h2 className="text-gold-300 tracking-[.2em] text-2xl text-center">{title}</h2>
+    {sub&&<p className="text-muted text-center max-w-[720px]">{sub}</p>}
+    <div className="flex gap-4 justify-center flex-wrap max-w-[900px]">{children}</div>
+  </div>;
+}
