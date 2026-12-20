@@ -33,6 +33,9 @@ export function Tree({ch,onBack,refresh}){
     const draw=()=>{
       const v=view.current,W=cv.width,H=cv.height;
       ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
+      const grd=ctx.createRadialGradient(W/2,H/2,80,W/2,H/2,W*0.7);
+      grd.addColorStop(0,'rgba(90,70,140,.20)');grd.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
       const px=n=>[W/2+(n.x-v.x)*v.scale,H/2+(n.y-v.y)*v.scale];
       ctx.lineWidth=1.4;
       for(const[a,b]of E.TREE_EDGES){const na=E.TREE_NODES[a],nb=E.TREE_NODES[b];if(!na||!nb)continue;
@@ -80,9 +83,9 @@ export function Tree({ch,onBack,refresh}){
   return <div className="fixed inset-0 overflow-y-auto bg-ink-950 text-center py-4 px-4">
     <Plaque>ÁRVORE DE PASSIVAS</Plaque>
     <p className="text-muted mt-2">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
-    <canvas ref={ref} width={1100} height={720}
+    <canvas ref={ref} width={1600} height={860}
       className="mx-auto mt-2 border border-gold-800 bg-[#0a0812] cursor-grab touch-none"
-      style={{width:'min(1400px,98vw,112vh)',height:'auto',aspectRatio:'1100/720'}}/>
+      style={{width:'98vw',height:'auto',aspectRatio:'1600/860'}}/>
     <p className="text-gold-300 mt-2 min-h-[24px]">{info}</p>
     {tip&&<div className="fixed z-50 pointer-events-none max-w-[280px] border border-gold-700 bg-black/92 px-3 py-2 text-left"
       style={{left:Math.min(tip.x+14,innerWidth-300),top:tip.y+14}}>
