@@ -98,6 +98,11 @@ export default function Run({tier,onExit}){
       className="lg:hidden absolute right-4 bottom-[210px] w-[72px] h-[72px] rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>}
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.portal();}}
       className="lg:hidden absolute right-4 top-[52px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>}
+    {hud?.mini&&<div className="absolute right-3 top-14 w-[120px] h-[120px] rounded-full border-2 border-gold-700 bg-black/55 overflow-hidden hidden lg:block">
+      <span className="absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full bg-gold-300"/>
+      {hud.mini.map(([x,y,k],i)=><span key={i} className={`absolute w-[5px] h-[5px] rounded-full ${k===2?'bg-purple-400 w-2 h-2':k===1?'bg-orange-400':'bg-red-500'}`}
+        style={{left:60+Math.max(-56,Math.min(56,x)),top:60+Math.max(-56,Math.min(56,y))}}/>)}
+    </div>}
     {/* barra de XP */}
     <div className="absolute left-0 right-0 bottom-0 h-[12px] bg-black/70">
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
