@@ -209,7 +209,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
  background:linear-gradient(180deg,#f3d27a,#8a6a2f);border-radius:3px;box-shadow:0 0 6px rgba(243,210,122,.6);z-index:1}
 .sock.link-d::after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);width:6px;height:10px;
  background:linear-gradient(90deg,#8a6a2f,#f3d27a,#8a6a2f);border-radius:3px;z-index:1}
-.slot .sockgrid{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:2}
+.slot .sockgrid{zoom:.78;position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:2}
 .cell .minisock{position:absolute;left:2px;bottom:2px;display:flex;gap:2px}
 .cell .minisock i{width:8px;height:8px;border-radius:50%;border:2px solid;display:block;background:rgba(0,0,0,.7)}
 /* HUD estilo PoE */
@@ -236,7 +236,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
  background:radial-gradient(circle at 38% 32%,#ffb27a,#8e3a12 72%);color:#fff;text-shadow:0 1px 2px #000}
 .opttoggle.off{background:radial-gradient(circle at 38% 32%,#9a9aa2,#33333c 72%);color:transparent}
 .optfoot{display:flex;gap:12px;justify-content:center;padding:14px;border-top:1px solid #6b5320}
-.slot[data-slot=belt] .big{font-size:20px;margin-top:16px}
+.slot[data-slot=belt] .big{font-size:26px;margin-top:16px}
 </style>
 </head>
 <body>
@@ -692,7 +692,7 @@ function renderLogin(msg){
   +'<button class="poebtn" data-act="credits">Credits</button>'
   +'<button class="poebtn" data-act="exitgame">Exit</button>'
   +'</div></div><div class="loginmsg">'+esc(msg||'')+'</div></div>'
-  +'<div class="poe-version">Path of Survivor · v0.4 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
+  +'<div class="poe-version">Path of Survivor · v0.5 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
   const pass=$('lpass');if(pass)pass.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin(loginMode==='create');});
 }
 function doLogin(create){
@@ -738,7 +738,7 @@ function renderSelect(){
     +'<button class="poebtn" data-act="creation">Create</button>'
     +'<button class="poebtn" data-act="logout">Log Out</button></div>'
     +(ui.msg?'<div class="loginmsg">'+esc(ui.msg)+'</div>':'')+'</div>'
-    +'<div class="poe-version">Path of Survivor · v0.3</div>';
+    +'<div class="poe-version">Path of Survivor · v0.5</div>';
   s.innerHTML=h;
 }
 const CLASS_LORE={
