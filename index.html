@@ -1606,7 +1606,7 @@ function update(dt){
   shake*=0.88;
   // HUD
   $('hint').style.display=settings.hints?'':'none';$('xpwrap').style.display=settings.xpbar?'':'none';
-  $('topbar').innerHTML=(settings.clock?'<span>⏱ <b>'+fmtT(time)+'</b></span>':'')+<span>Nível <b>'+P.lvl+'</b></span><span>☠ <b>'+kills+'</b></span><span>Tier <b>'+runTier+(runDepth?' · prof. '+(runDepth+1):'')+'</b></span><span>⭐ Score/XP <b>'+runScore.toLocaleString('pt-BR')+'</b></span><span>'+esc(cur().name)+'</span>';
+  $('topbar').innerHTML=(settings.clock?'<span>⏱ <b>'+fmtT(time)+'</b></span>':'')+'<span>Nível <b>'+P.lvl+'</b></span><span>☠ <b>'+kills+'</b></span><span>Tier <b>'+runTier+(runDepth?' · prof. '+(runDepth+1):'')+'</b></span><span>⭐ Score/XP <b>'+runScore.toLocaleString('pt-BR')+'</b></span><span>'+esc(cur().name)+'</span>';
   $('xpbar').style.width=clamp(P.xp/P.xpNext*100,0,100)+'%';
   $('lifefill').style.height=clamp(P.hp/P.maxhp*100,0,100)+'%';
   $('lifetext').innerHTML='<small>VIDA</small>'+Math.ceil(Math.max(0,P.hp))+'/'+P.maxhp;
