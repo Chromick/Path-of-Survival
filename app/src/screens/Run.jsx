@@ -93,10 +93,10 @@ export default function Run({tier,onExit}){
           <span>💎</span><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
     </div>
-    <button onPointerDown={e=>{e.preventDefault();R.dash();}}
-      className="lg:hidden absolute right-4 bottom-[210px] w-[72px] h-[72px] rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>
-    <button onPointerDown={e=>{e.preventDefault();R.portal();}}
-      className="lg:hidden absolute right-4 top-[52px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>
+    {!event&&<button onPointerDown={e=>{e.preventDefault();R.dash();}}
+      className="lg:hidden absolute right-4 bottom-[210px] w-[72px] h-[72px] rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>}
+    {!event&&<button onPointerDown={e=>{e.preventDefault();R.portal();}}
+      className="lg:hidden absolute right-4 top-[52px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>}
     {/* barra de XP */}
     <div className="absolute left-0 right-0 bottom-0 h-[7px] bg-black/70">
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
