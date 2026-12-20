@@ -80,18 +80,18 @@ export function Tree({ch,onBack,refresh}){
     cv.onwheel=e=>{e.preventDefault();const v=view.current;
       v.scale=Math.max(.35,Math.min(4,v.scale*(e.deltaY<0?1.12:0.89)));draw();};
   },[ch,ch.passives.length]);
-  return <div className="fixed inset-0 overflow-y-auto bg-ink-950 text-center py-4 px-4">
-    <Plaque>ÁRVORE DE PASSIVAS</Plaque>
-    <p className="text-muted mt-2">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
+  return <div className="fixed inset-0 overflow-hidden bg-ink-950 text-center">
+    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10"><Plaque>ÁRVORE DE PASSIVAS</Plaque>
+    <p className="text-muted mt-1 bg-black/60 px-3">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
+    </div>
     <canvas ref={ref} width={1600} height={860}
-      className="mx-auto mt-2 border border-gold-800 bg-[#0a0812] cursor-grab touch-none"
-      style={{width:'98vw',height:'auto',aspectRatio:'1600/860'}}/>
-    <p className="text-gold-300 mt-2 min-h-[24px]">{info}</p>
+      className="absolute inset-0 w-full h-full bg-[#0a0812] cursor-grab touch-none"/>
+    <p className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 text-gold-300 bg-black/60 px-3">{info}</p>
     {tip&&<div className="fixed z-50 pointer-events-none max-w-[280px] border border-gold-700 bg-black/92 px-3 py-2 text-left"
       style={{left:Math.min(tip.x+14,innerWidth-300),top:tip.y+14}}>
       <div className="text-gold-200 tracking-wide">{tip.name}</div>
       <div className="text-sm text-parchment">{tip.effect}</div></div>}
-    <div className="flex gap-2.5 justify-center mt-1">
+    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-2.5 justify-center">
       <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
       <PoeButton big onClick={onBack}>← Voltar</PoeButton>
     </div>
