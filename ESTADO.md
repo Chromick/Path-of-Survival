@@ -6,6 +6,17 @@ Jogo do Bruno: Path of Exile + Vampire Survivors no navegador (HTML5 Canvas + JS
 um único `index.html` gerado de `src/` + `data/`). Equipamento/baú permanentes,
 gemas ganhas na run, árvore de passivas e atributos estilo PoE.
 
+## Migração React + Tailwind (branch `react-tailwind`, produção segue vanilla)
+- Fase 1 feita (`b9f9dce`): app Vite+React+Tailwind em `app/`, tokens de cor/fonte/
+  sombra padronizados e componentes reutilizáveis (Plaque/PoeButton/Toggle/
+  ClassIcon/SocketGrid/Orb); telas Login, Criação, Seleção, Menu e Opções.
+- Fase 2, fatia Ascendência: tela `app/src/screens/Ascendancy.jsx` igual ao
+  vanilla (travada antes do nível 33 com prévia dos caminhos, escolha/troca
+  grátis a partir do 33, 2 pts em 33/55/68/75, persiste via `persist()`);
+  botão no Menu com ascendência/pontos ou nível de desbloqueio.
+- Restante da fase 2: hideout/baú, gemas/loadout, árvore, run/HUD. Só depois
+  merge na main — até lá a produção (Vercel) continua servindo o vanilla.
+
 ## Regra das gemas (Bruno, 20/12/2026)
 - No fim da run, o jogador leva **1 gema ativa** pra próxima run.
 - Começa com no máximo **3 ativas**, já soquetadas no equipamento; as **ligações**

@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES} from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -57,7 +57,7 @@ export function Options({onClose}){
     </div>
   </div>;
 }
-export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout}){
+export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onAscendancy,onLogout}){
   const [tier,setTier]=useState(1);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover bg-center text-center py-4">
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
@@ -84,7 +84,8 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout})
         <span className="text-4xl text-gold-400">＋</span><br/><b>Novo personagem</b><br/>
         <span className="text-muted text-sm">7 classes · 21 ascendências</span></button>
     </div>
-    <div className="flex gap-2 justify-center mt-5">
+    <div className="flex gap-2 justify-center flex-wrap mt-5 px-4">
+      {ch&&<PoeButton onClick={onAscendancy}>🏛️ {ch.asc?`${ch.asc} (${ascPointsForLevel(ch.level)}/8)`:ch.level>=ASC_LEVELS[0]?'Escolher ascendência!':`Ascendência (nível ${ASC_LEVELS[0]})`}</PoeButton>}
       <PoeButton onClick={onOptions}>⚙️ Opções</PoeButton>
       <PoeButton onClick={onLogout}>🚪 Sair da conta</PoeButton>
     </div>
