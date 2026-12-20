@@ -34,8 +34,8 @@ export default function Login({onLogin}){
           <PoeButton big onClick={submit}>{mode==='login'?'Entrar':'Criar conta'}</PoeButton>
           <PoeButton onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Criar conta':'Entrar'}</PoeButton>
           <PoeButton onClick={()=>onLogin({guest:true})}>Convidado</PoeButton>
-          <PoeButton>Créditos</PoeButton>
-          <PoeButton>Sair</PoeButton>
+          <PoeButton onClick={()=>setMsg('Path of Survivor — jogo de fã de Bruno (Chromick). Arte original gerada; dados da wiki/Path of Building.')}>Créditos</PoeButton>
+          
         </div>
       </div>
       {msg&&<p className="text-center text-gold-300 mt-2">{msg}</p>}
