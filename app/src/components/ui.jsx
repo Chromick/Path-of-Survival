@@ -29,7 +29,7 @@ export const SocketGrid=({item,group,zoom=1})=>{
       </span>;})}
   </span>;};
 export const Orb=({kind,value,max})=>(
-  <div className={`relative w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-gold-700 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>
+  <div className={`relative w-24 h-24 lg:w-32 lg:h-32 rounded-full border-4 border-gold-700 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>
     <div className={`absolute bottom-0 left-0 right-0 transition-all ${kind==='life'?'bg-[radial-gradient(circle_at_50%_0,#ff7a5e,#c22e1e_55%,#6e1408)]':'bg-[radial-gradient(circle_at_50%_0,#9ac4ff,#3a6ad6_55%,#16295e)]'}`}
       style={{height:`${max?Math.max(0,Math.min(100,value/max*100)):0}%`}}/>
     <div className="absolute inset-0 flex items-center justify-center font-bold [text-shadow:0_2px_5px_#000]">{Math.ceil(value)}/{max}</div>

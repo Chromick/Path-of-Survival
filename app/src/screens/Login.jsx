@@ -17,20 +17,20 @@ export default function Login({onLogin}){
     <img src="logo.webp" alt="Path of Survivor"
       className="absolute left-1/2 top-[2vh] -translate-x-1/2 w-[min(370px,74vw,46vh)] mix-blend-screen drop-shadow-[0_10px_26px_rgba(0,0,0,.85)]"/>
     <div className="poe-panel absolute left-1/2 bottom-[4.5vh] -translate-x-1/2 w-[min(640px,94vw)] px-5 py-4 outline outline-[3px] outline-black/60 outline-offset-[3px]">
-      <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-5">
         <div className="flex-1 space-y-2.5">
           {[['Email',<input key="e" className="poe-input flex-1" value={email} onChange={e=>setEmail(e.target.value)} placeholder="seu@email.com"/>],
             ['Senha',<input key="p" type="password" className="poe-input flex-1" value={pass} onChange={e=>setPass(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&submit()} placeholder={mode==='create'?'crie uma senha':'sua senha'}/>],
             ['Gateway',<select key="g" className="poe-input flex-1 appearance-none"><option>São Paulo (BR)</option><option>Frankfurt (EU)</option><option>Washington (US)</option></select>]
-          ].map(([label,field])=><div key={label} className="flex items-center gap-3"><label className="poe-label hidden sm:block">{label}</label>{field}</div>)}
-          <label className="flex items-center gap-2 text-[#cbbd97] sm:pl-[86px]">
+          ].map(([label,field])=><div key={label} className="flex items-center gap-3"><label className="poe-label hidden lg:block">{label}</label>{field}</div>)}
+          <label className="flex items-center gap-2 text-[#cbbd97] lg:pl-[86px]">
             <input type="checkbox" checked={saveLogin} onChange={e=>setSaveLogin(e.target.checked)} className="accent-gold-500 w-4 h-4"/>
             Salvar login neste navegador</label>
-          <button className="sm:ml-[86px] w-full sm:w-[calc(100%-86px)] border border-gold-800 bg-gradient-to-b from-[#2c2418] to-[#171208] text-parchment py-1.5 hover:border-gold-500">
+          <button className="lg:ml-[86px] w-full lg:w-[calc(100%-86px)] border border-gold-800 bg-gradient-to-b from-[#2c2418] to-[#171208] text-parchment py-1.5 hover:border-gold-500">
             <b className="text-gold-400">G</b>&nbsp; Entrar com Google</button>
         </div>
-        <div className="flex flex-row flex-wrap sm:flex-col gap-2 sm:w-[132px]">
+        <div className="flex flex-row flex-wrap lg:flex-col gap-2 lg:w-[132px]">
           <PoeButton big onClick={submit}>{mode==='login'?'Log In':'Create'}</PoeButton>
           <PoeButton onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Create':'Log In'}</PoeButton>
           <PoeButton onClick={()=>onLogin({guest:true})}>Convidado</PoeButton>
