@@ -29,7 +29,7 @@ export function Tree({ch,onBack,refresh}){
   useEffect(()=>{
     const cv=ref.current,ctx=cv.getContext('2d');
     const start=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
-    if(!view.current)view.current={x:start.x,y:start.y,scale:0.55};
+    if(!view.current)view.current={x:start.x,y:start.y,scale:1.05};
     const draw=()=>{
       const v=view.current,W=cv.width,H=cv.height;
       ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
