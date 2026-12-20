@@ -1,0 +1,94 @@
+import React,{useState} from 'react';
+import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES} from '../engine/engine.js';
+const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+export function Select({save,account,onPlay,onCreate,onLogout}){
+  const [sel,setSel]=useState(save.currentId);
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.9)),url(login-bg.webp)] bg-cover bg-center text-center py-6">
+    <img src="logo.webp" alt="" className="mx-auto w-[min(340px,80vw)] mix-blend-screen"/>
+    <h2 className="tracking-[.3em] text-gold-300 mt-2">SELECIONE SEU EXILADO</h2>
+    <p className="text-muted text-sm mb-4">{account||'Convidado'}</p>
+    <div className="poe-panel mx-auto w-[min(560px,94vw)] p-4 space-y-2">
+      {save.characters.map(c=>(
+        <button key={c.id} onClick={()=>setSel(c.id)}
+          className={`w-full flex items-center gap-4 px-4 py-2.5 border text-left ${sel===c.id?'border-gold-400 bg-bronze-900/60':'border-gold-800 bg-black/40'}`}>
+          <ClassIcon cls={c.cls} asc={c.asc} size={48}/>
+          <span><b className="text-gold-200">{c.name}</b><br/>
+          <span className="text-muted text-sm">{c.cls}{c.asc?' · '+c.asc:''} · nível {c.level} · recorde {fmtT(c.best||0)}</span></span>
+        </button>))}
+      {!save.characters.length&&<p className="text-muted">Nenhum exilado ainda. Crie o primeiro.</p>}
+      <div className="flex gap-2.5 justify-center pt-2">
+        <PoeButton big disabled={!sel} onClick={()=>onPlay(sel)}>Play</PoeButton>
+        <PoeButton onClick={onCreate}>Create</PoeButton>
+        <PoeButton onClick={onLogout}>Log Out</PoeButton>
+      </div>
+    </div>
+  </div>;
+}
+export function Options({onClose}){
+  const [tab,setTab]=useState('UI');
+  const [settings,setSettings]=useState(()=>{try{return{clock:true,hints:true,xpbar:true,shake:true,...JSON.parse(localStorage.getItem('pos-settings'))};}catch{return{clock:true,hints:true,xpbar:true,shake:true};}});
+  const rows={'Gráficos':[['shake','Tremor de tela ao tomar dano'],['xpbar','Barra de XP na base da tela']],
+    'Jogo':[['hints','Dicas de controle na tela']],
+    'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
+    'Som':[],'Atalhos':[],'Notificações':[['hints','Avisos de gema e saque']]};
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover py-[3vh]">
+    <div className="poe-panel mx-auto w-[min(680px,96vw)]">
+      <div className="text-center py-3 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]"><Plaque>OPÇÕES</Plaque></div>
+      <div className="flex gap-1 px-3.5 pt-2.5 flex-wrap">
+        {Object.keys(rows).map(t=><button key={t} onClick={()=>setTab(t)}
+          className={`px-4 py-1.5 border border-gold-800 border-b-0 ${tab===t?'bg-[#4a3418] text-gold-100':'bg-[#241a0e] text-[#cbbd97]'}`}>{t}</button>)}
+      </div>
+      <div className="px-6 py-4 min-h-[300px]">
+        <h3 className="tracking-[.2em] text-gold-300 mb-2">{tab.toUpperCase()}</h3>
+        {tab==='Atalhos'?[['Mover','WASD / setas / joystick'],['Dash','Espaço / Shift'],['Frascos','1 a 5'],['Inventário na run','I'],['Pausa','P / Esc'],['Portal (banca 75%)','V']]
+          .map(([a,b])=><div key={a} className="flex justify-between py-2 border-b border-white/5"><span>{a}</span><b className="text-gold-300">{b}</b></div>)
+        :tab==='Som'?<p className="text-muted">O jogo ainda não tem trilha nem efeitos — quando tiver, os volumes moram aqui.</p>
+        :<><div className="flex justify-between py-2 border-b border-white/5"><span>Idioma</span><b className="text-gold-300">Português (Brasil)</b></div>
+          {rows[tab].map(([key,label])=>(
+            <div key={key} className="flex justify-between items-center py-2 border-b border-white/5">
+              <span>{label}</span><Toggle on={settings[key]} onClick={()=>setSettings(s=>({...s,[key]:!s[key]}))}/>
+            </div>))}</>}
+      </div>
+      <div className="flex gap-3 justify-center py-3.5 border-t border-gold-800">
+        <PoeButton big onClick={()=>{localStorage.setItem('pos-settings',JSON.stringify(settings));onClose();}}>Salvar</PoeButton>
+        <PoeButton big onClick={onClose}>Fechar</PoeButton>
+      </div>
+    </div>
+  </div>;
+}
+export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout}){
+  const [tier,setTier]=useState(1);
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(login-bg.webp)] bg-cover bg-center text-center py-4">
+    <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
+    <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Equipamento e baú são permanentes — no fim da run, leve
+      <b className="text-gold-300"> 1 gema ativa</b> pra próxima. Comece com no máximo <b className="text-gold-300">3 ativas</b> já soquetadas.</p>
+    {ch&&<>
+      <p className="mt-3">{ch.name} · {ch.cls}{ch.asc?' · '+ch.asc:''} · nível {ch.level}</p>
+      <div className="flex gap-2 justify-center items-center mt-2">
+        <span className="text-muted text-sm">Tier da run:</span>
+        {Array.from({length:Math.max(1,ch.tierUnlocked||1)},(_,i)=>i+1).map(t=>(
+          <PoeButton key={t} onClick={()=>setTier(t)} className={tier===t?'!border-white':'opacity-65'}>Tier {t}</PoeButton>))}
+      </div>
+      <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(tier)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
+    </>}
+    <div className="flex gap-3 justify-center flex-wrap mt-5 px-4">
+      {save.characters.map(c=>(
+        <button key={c.id} onClick={()=>onSelectChar(c.id)}
+          className={`w-[230px] border rounded-[10px] p-4 bg-gradient-to-b from-ink-700 to-ink-900 ${ch&&c.id===ch.id?'border-gold-400 shadow-glow':'border-[#463a24]'}`}>
+          <ClassIcon cls={c.cls} asc={c.asc} size={64}/><br/><b>{c.name}</b><br/>
+          {c.cls}{c.asc?' · '+c.asc:''}<br/>
+          <span className="text-muted text-sm">nível {c.level} · recorde {fmtT(c.best||0)}</span>
+        </button>))}
+      <button onClick={onCreate} className="w-[230px] border border-[#463a24] rounded-[10px] p-4 bg-gradient-to-b from-ink-700 to-ink-900">
+        <span className="text-4xl text-gold-400">＋</span><br/><b>Novo personagem</b><br/>
+        <span className="text-muted text-sm">7 classes · 21 ascendências</span></button>
+    </div>
+    <div className="flex gap-2 justify-center mt-5">
+      <PoeButton onClick={onOptions}>⚙️ Opções</PoeButton>
+      <PoeButton onClick={onLogout}>🚪 Sair da conta</PoeButton>
+    </div>
+    <p className="text-muted text-xs mt-5">{PATCH_INFO}<br/>
+      {ACTIVES.length} gemas ativas · {SUPPORTS.length} suportes · {CURRENCIES.length} currencies · {NOTABLES.length} notables · {KEYSTONES.length} keystones</p>
+  </div>;
+}

@@ -1,0 +1,46 @@
+import React,{useState,useEffect} from 'react';
+import Login from './screens/Login.jsx';
+import Creation from './screens/Creation.jsx';
+import {Select,Menu,Options} from './screens/Menu.jsx';
+import * as E from './engine/engine.js';
+export default function App(){
+  const [screen,setScreen]=useState('login');
+  const [account,setAccount]=useState(null);
+  const [,force]=useState(0);
+  const refresh=()=>force(x=>x+1);
+  useEffect(()=>{E.loadSave();refresh();},[]);
+  const enter=(email)=>{
+    E.setSaveKey(email?'pos-save-'+email:'path-of-survival-v1');
+    if(email&&!localStorage.getItem('pos-save-'+email)&&localStorage.getItem('path-of-survival-v1'))
+      localStorage.setItem('pos-save-'+email,localStorage.getItem('path-of-survival-v1'));
+    E.loadSave();setAccount(email);setScreen('select');refresh();
+  };
+  const onLogin=({email,pass,create,remember,guest})=>{
+    if(guest)return enter(null);
+    const accs=JSON.parse(localStorage.getItem('pos-accounts')||'{}');
+    if(create){
+      if(accs[email])return 'Essa conta já existe — use Log In.';
+      accs[email]={pass:E.hashPass(pass),created:Date.now()};
+    }else{
+      if(!accs[email])return 'Conta não encontrada — use Create.';
+      if(accs[email].pass!==E.hashPass(pass))return 'Senha incorreta.';
+    }
+    localStorage.setItem('pos-accounts',JSON.stringify(accs));
+    if(remember)localStorage.setItem('pos-session',JSON.stringify({email}));
+    enter(email);
+  };
+  const save=E.getSave();
+  if(screen==='login'||!save)return <Login onLogin={onLogin}/>;
+  if(screen==='creation')return <Creation onBack={()=>setScreen('select')}
+    onCreate={(name,cls)=>{const c=E.newCharacter(name,cls);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/>;
+  if(screen==='options')return <Options onClose={()=>setScreen('menu')}/>;
+  if(screen==='menu')return <Menu save={save} ch={E.cur()}
+    onStart={()=>alert('A run entra na próxima fase da migração React — o jogo completo segue na versão atual.')}
+    onCreate={()=>setScreen('creation')} onOptions={()=>setScreen('options')}
+    onSelectChar={id=>{save.currentId=id;E.persist();refresh();}}
+    onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
+  return <Select save={save} account={account}
+    onPlay={id=>{save.currentId=id;E.persist();setScreen('menu');refresh();}}
+    onCreate={()=>setScreen('creation')}
+    onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
+}
