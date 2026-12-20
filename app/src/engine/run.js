@@ -553,7 +553,7 @@ function draw(){
       ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-e.r-15,e.r*2*clamp(e.hp/e.maxhp,0,1),6);}}
   ctx.font='23px serif';ctx.textAlign='center';
   for(const mn of minions){const p=S(mn);ctx.fillText('💀',p.x,p.y+8);}
-  for(const pr of projs){const p=S(pr);ctx.strokeStyle=pr.color;ctx.globalAlpha=.55;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-pr.vx*.07,p.y-pr.vy*.07);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.globalAlpha=1;
+  for(const pr of projs){const p=S(pr);ctx.strokeStyle=pr.color;ctx.globalAlpha=.55;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x-pr.vx*.05,p.y-pr.vy*.07);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.globalAlpha=1;
     const gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,22);
     gr.addColorStop(0,'#fff');gr.addColorStop(.4,pr.color);gr.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p.x,p.y,22,0,6.29);ctx.fill();}
