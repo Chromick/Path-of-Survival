@@ -5,18 +5,19 @@ export default function Creation({onCreate,onBack}){
   const [cls,setCls]=useState('Witch');const [name,setName]=useState('');
   const c=CLASS_MAP[cls];
   return <div className="fixed inset-0 overflow-hidden bg-ink-950">
-    <div className="absolute inset-y-0 left-0 w-[82%] bg-[url(/creation-bg.webp)] bg-[length:100%_100%] bg-center"/>
-    <div className="absolute top-[3vh] left-[41%] -translate-x-1/2"><Plaque>CRIAÇÃO</Plaque></div>
+    <div className="absolute inset-y-0 left-0 w-[82%] bg-[url(/creation-bg.webp)] bg-[length:100%_100%] bg-center">
+    <div className="absolute top-[3vh] left-1/2 -translate-x-1/2"><Plaque>CRIAÇÃO</Plaque></div>
     {CLASS_ZONES.map(([n,left,width])=>(
       <button key={n} title={n} onClick={()=>setCls(n)}
         className={`absolute bottom-[13vh] h-[56vh] z-[2] ${cls===n?'bg-[radial-gradient(ellipse_at_50%_88%,rgba(255,232,175,.34),transparent_68%)] outline outline-2 outline-gold-400/70 rounded-t-full':''}`}
         style={{left:`${left}%`,width:`${width}%`}}>
         {cls===n&&<span className="absolute left-1/2 bottom-2 -translate-x-1/2 text-gold-300 tracking-[.24em] text-sm bg-black/60 border border-gold-700 px-3 py-0.5">{n.toUpperCase()}</span>}
       </button>))}
-    <div className="absolute right-[1.2vw] top-[13vh] w-[min(300px,30vw)] max-h-[60vh] overflow-y-auto pr-1">
-      <ClassIcon cls={cls} size={72}/>
+    </div>
+    <div className="absolute right-[1.2vw] top-[6vh] w-[min(300px,17vw)] max-h-[76vh] overflow-y-auto pr-1">
+      <ClassIcon cls={cls} size={54}/>
       <h3 className="text-gold-400 tracking-[.28em] text-xl mt-2 mb-3">{cls}</h3>
-      {CLASS_LORE[cls].map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[12.5px] tracking-[.06em] leading-[1.65] mb-3">{t}</p>)}
+      {CLASS_LORE[cls].map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}
       <p className="text-muted text-sm">For {c.startStats.str} · Des {c.startStats.dex} · Int {c.startStats.int}<br/>
         Gema inicial: {STARTER_GEM[cls]}<br/>Ascendência no nível 33</p>
     </div>
