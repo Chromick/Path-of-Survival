@@ -25,6 +25,7 @@ export function Tree({ch,onBack,refresh}){
   const ref=useRef(null);
   const view=useRef(null);
   const [info,setInfo]=useState('Arraste pra navegar, roda do mouse pra zoom. Clique num nó conectado pra alocar.');
+  const [tip,setTip]=useState(null);const [query,setQuery]=useState('');
   useEffect(()=>{
     const cv=ref.current,ctx=cv.getContext('2d');
     const start=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
@@ -55,7 +56,12 @@ export function Tree({ch,onBack,refresh}){
     let drag=null,moved=false;
     const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];};
     cv.onpointerdown=e=>{drag=pos(e);moved=false;};
-    cv.onpointermove=e=>{if(!drag)return;const[x,y]=pos(e);const v=view.current;
+    cv.onpointermove=e=>{const[hx,hy]=pos(e),v0=view.current;
+      const wx=v0.x+(hx-cv.width/2)/v0.scale,wy=v0.y+(hy-cv.height/2)/v0.scale;
+      let best=null,bd=1e9;
+      for(const id in E.TREE_NODES){const n=E.TREE_NODES[id];const d=(n.x-wx)**2+(n.y-wy)**2;if(d<bd){bd=d;best=n;}}
+      setTip(best&&bd<(30/v0.scale)**2?{x:e.clientX,y:e.clientY,name:best.name,effect:best.effect,kind:best.kind}:null);
+      if(!drag)return;const[x,y]=pos(e);const v=view.current;
       if(Math.abs(x-drag[0])+Math.abs(y-drag[1])>3)moved=true;
       v.x-=(x-drag[0])/v.scale;v.y-=(y-drag[1])/v.scale;drag=[x,y];draw();};
     cv.onpointerup=e=>{const wasDrag=moved;drag=null;if(wasDrag)return;
@@ -78,6 +84,10 @@ export function Tree({ch,onBack,refresh}){
       className="mx-auto mt-2 border border-gold-800 bg-[#0a0812] cursor-grab touch-none"
       style={{width:'min(1100px,96vw,104vh)',height:'auto',aspectRatio:'1100/720'}}/>
     <p className="text-gold-300 mt-2 min-h-[24px]">{info}</p>
+    {tip&&<div className="fixed z-50 pointer-events-none max-w-[280px] border border-gold-700 bg-black/92 px-3 py-2 text-left"
+      style={{left:Math.min(tip.x+14,innerWidth-300),top:tip.y+14}}>
+      <div className="text-gold-200 tracking-wide">{tip.name}</div>
+      <div className="text-sm text-parchment">{tip.effect}</div></div>}
     <div className="flex gap-2.5 justify-center mt-1">
       <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
       <PoeButton big onClick={onBack}>← Voltar</PoeButton>

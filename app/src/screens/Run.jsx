@@ -1,6 +1,7 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
 import {PoeButton,Orb} from '../components/ui.jsx';
 import * as R from '../engine/run.js';
+import {startAmbient,sfx} from '../engine/audio.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export default function Run({tier,onExit}){
   const canvasRef=useRef(null);
@@ -10,13 +11,13 @@ export default function Run({tier,onExit}){
   const [paused,setPaused]=useState(false);
   const pausedRef=useRef(false);const joyOrigin=useRef(null);
   useEffect(()=>{
-    const cv=canvasRef.current;
+    startAmbient();const cv=canvasRef.current;
     const ar=window.innerWidth/window.innerHeight;
     if(ar<1){cv.width=720;cv.height=Math.round(720/ar);}else{cv.width=1280;cv.height=720;}
     R.initRun(cv,{
       onHud:h=>setHud(h),
       onToast:m=>{setToast(m);setTimeout(()=>setToast(''),3400);},
-      onEvent:e=>setEvent(e),
+      onEvent:e=>{setEvent(e);if(e?.type==='levelup')sfx('levelup');if(e?.type==='boss')sfx('boss');},
     });
     R.newRun(tier);
     let raf,last=performance.now();
