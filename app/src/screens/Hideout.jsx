@@ -41,8 +41,8 @@ export default function Hideout({save,ch,onBack,refresh}){
           ?<div className="grid grid-cols-2 gap-1 max-h-[52vh] overflow-y-auto pr-1">
             {currencies.map(([name,,effect])=>{const n=E.curCount(name);return (
               <button key={name} title={effect} onClick={()=>setCurrency(name)}
-                className={`text-left px-2 py-1.5 border text-[13px] ${currency===name?'border-gold-400 bg-bronze-900/70':'border-white/10 bg-black/40'} ${n?'':'opacity-45'}`}>
-                <img src={`/sprites/orb-${/Chaos/.test(name)?'chaos':/Exalt/.test(name)?'exalted':/Fusing/.test(name)?'fusing':/Chromatic/.test(name)?'chromatic':/Alchemy/.test(name)?'alchemy':/Vaal/.test(name)?'vaal':/Divine/.test(name)?'divine':/Mirror/.test(name)?'mirror':'chaos'}.webp`} alt="" className="inline h-7 align-[-8px] mr-1"/><span className="text-[#e8c987]">{name}</span> <span className="text-muted">×{n}</span>
+                className={`text-left px-2 py-1.5 border text-[13px] ${currency===name?'border-gold-400 bg-bronze-900/70':'border-white/10 bg-black/40'} ${n?'':'opacity-80'}`}>
+                <img src={`/sprites/orb-${/Chaos/.test(name)?'chaos':/Exalt/.test(name)?'exalted':/Fusing/.test(name)?'fusing':/Chromatic/.test(name)?'chromatic':/Alchemy/.test(name)?'alchemy':/Vaal/.test(name)?'vaal':/Divine/.test(name)?'divine':/Mirror/.test(name)?'mirror':'chaos'}.webp`} alt="" className="inline h-9 align-[-11px] mr-1"/><span className="text-[#e8c987]">{name}</span> <span className="text-muted">×{n}</span>
               </button>);})}
           </div>
           :<p className="text-muted text-sm">{tab==='Map'?`Mapas guardados: ${save.shared.maps.map(m=>'Tier '+m.tier).join(', ')||'nenhum'}`

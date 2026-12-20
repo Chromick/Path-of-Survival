@@ -544,7 +544,7 @@ function draw(){
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.9,e.r*0.9,e.r*0.32,0,0,6.29);ctx.fill();
     if(spr&&spr.complete&&spr.naturalWidth){if(e.flash>0)ctx.globalAlpha=.55;
       ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=6;ctx.filter='brightness(1.7) saturate(1.25)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.shadowBlur=0;ctx.globalAlpha=1;
-      if(e.hp<e.maxhp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r,p.y-e.r*1.55,e.r*2,4);ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-e.r*1.55,e.r*2*clamp(e.hp/e.maxhp,0,1),4);}}
+      if(e.hp<e.maxhp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r-1,p.y-sz*0.82-1,e.r*2+2,6);ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-sz*0.82,e.r*2*clamp(e.hp/e.maxhp,0,1),4);}}
     else{ctx.fillStyle=e.flash>0?'#ffffff':e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,6.29);ctx.fill();}
     if(e.elite||e.boss){ctx.strokeStyle=e.boss?'#ff5a3c':'#ffb03c';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();
@@ -557,12 +557,12 @@ function draw(){
     gr.addColorStop(0,'#fff');gr.addColorStop(.4,pr.color);gr.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p.x,p.y,14,0,6.29);ctx.fill();}
   const pp=S(P);
-  ctx.fillStyle='rgba(150,90,255,.25)';ctx.beginPath();ctx.arc(pp.x,pp.y,30,0,6.29);ctx.fill();
+  
   const port=PORTRAIT[(cur().cls||'witch').toLowerCase()];
   const bobY=Math.sin(performance.now()/180)*2;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,20,7,0,0,6.29);ctx.fill();
-  if(port&&port.complete&&port.naturalWidth){ctx.filter='brightness(1.35)';
-    ctx.drawImage(port,pp.x-34,pp.y-58+bobY,68,78);ctx.filter='none';}
+  if(port&&port.complete&&port.naturalWidth){ctx.filter='brightness(1.65) saturate(1.2)';
+    ctx.drawImage(port,pp.x-42,pp.y-72+bobY,84,96);ctx.filter='none';}
   ctx.strokeStyle='rgba(243,210,122,.85)';ctx.lineWidth=2;
   ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,22,8,0,0,6.29);ctx.stroke();
   if(P.dashCd<=0){ctx.strokeStyle='rgba(243,210,122,.8)';ctx.lineWidth=2;
