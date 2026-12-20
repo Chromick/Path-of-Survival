@@ -87,6 +87,8 @@ export function Tree({ch,onBack,refresh}){
   },[ch,ch.passives.length]);
   return <div className="fixed inset-0 overflow-hidden bg-ink-950 text-center">
     <div className="absolute top-3 left-3 z-10 scale-90 origin-top-left"><Plaque>ÁRVORE DE PASSIVAS</Plaque>
+    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nó…"
+      className="poe-input mt-2 w-[220px] block"/>
     <p className="text-muted mt-1 bg-black/60 px-3">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
     </div>
     <canvas ref={ref} width={1600} height={860}
