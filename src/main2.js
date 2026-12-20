@@ -53,7 +53,7 @@ function renderLogin(msg){
   $('hud').style.display='none';$('dashbtn').style.display='none';
   const saved=session&&session.email?session.email:'';
   s.innerHTML=
-   '<div class="poe-flags">🇬🇧 🇧🇷 🇪🇸 🇩🇪</div>'
+    '<div class="poe-flags"><span>GB</span><span>BR</span><span>ES</span><span>DE</span></div>'
   +'<img class="poe-logo" src="assets/logo.webp" alt="Path of Survivor">'
   +'<div class="loginpanel"><div class="cols"><div class="fields">'
   +'<div class="lrow"><label>Email</label><input id="lemail" type="text" autocomplete="username" value="'+esc(saved)+'" placeholder="seu@email.com"></div>'
@@ -69,7 +69,7 @@ function renderLogin(msg){
   +'<button class="poebtn" data-act="credits">Credits</button>'
   +'<button class="poebtn" data-act="exitgame">Exit</button>'
   +'</div></div><div class="loginmsg">'+esc(msg||'')+'</div></div>'
-  +'<div class="poe-version">Path of Survivor · v0.7 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
+  +'<div class="poe-version">v0.7 · arte de fã</div>';
   const pass=$('lpass');if(pass)pass.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin(loginMode==='create');});
 }
 function doLogin(create){

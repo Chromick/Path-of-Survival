@@ -274,6 +274,19 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .poebtn.big{background:linear-gradient(180deg,#7a4a1c,#4a2a0e 55%,#2c1806);font-size:17px}
 .poe-version{color:#9a8a68;font-size:12.5px;letter-spacing:.05em;text-shadow:0 2px 4px #000}
 .savecheck{color:#cbbd97}
+
+/* login v0.7.1 — proporção e acabamento */
+.poe-logo{width:min(370px,74vw,46vh)}
+.loginpanel{padding:15px 18px;bottom:4.5vh}
+.loginpanel input,.loginpanel select{border-radius:0;padding:7px 10px}
+.loginpanel select{appearance:none;background-image:linear-gradient(45deg,transparent 49%,#c9a227 50%),linear-gradient(-45deg,transparent 49%,#c9a227 50%);
+ background-position:calc(100% - 16px) 55%,calc(100% - 10px) 55%;background-size:6px 6px;background-repeat:no-repeat}
+.loginpanel input[type=checkbox]{accent-color:#c9a227;width:16px;height:16px}
+.googlebtn{background:linear-gradient(180deg,#2c2418,#171208);border:1px solid #6b5320;color:#e8dfc9;border-radius:0}
+.googlebtn b{color:#e8c987}
+.poe-flags{font-size:12px;letter-spacing:0;display:flex;gap:6px}
+.poe-flags span{border:1px solid #6b5320;background:rgba(10,8,6,.75);color:#e8c987;padding:3px 7px;letter-spacing:.12em}
+.poe-version{right:16px;bottom:10px}
 </style>
 </head>
 <body>
@@ -713,7 +726,7 @@ function renderLogin(msg){
   $('hud').style.display='none';$('dashbtn').style.display='none';
   const saved=session&&session.email?session.email:'';
   s.innerHTML=
-   '<div class="poe-flags">🇬🇧 🇧🇷 🇪🇸 🇩🇪</div>'
+    '<div class="poe-flags"><span>GB</span><span>BR</span><span>ES</span><span>DE</span></div>'
   +'<img class="poe-logo" src="assets/logo.webp" alt="Path of Survivor">'
   +'<div class="loginpanel"><div class="cols"><div class="fields">'
   +'<div class="lrow"><label>Email</label><input id="lemail" type="text" autocomplete="username" value="'+esc(saved)+'" placeholder="seu@email.com"></div>'
@@ -729,7 +742,7 @@ function renderLogin(msg){
   +'<button class="poebtn" data-act="credits">Credits</button>'
   +'<button class="poebtn" data-act="exitgame">Exit</button>'
   +'</div></div><div class="loginmsg">'+esc(msg||'')+'</div></div>'
-  +'<div class="poe-version">Path of Survivor · v0.7 · dados do PoE patch 3.30 · arte de fã, sem afiliação com a GGG</div>';
+  +'<div class="poe-version">v0.7 · arte de fã</div>';
   const pass=$('lpass');if(pass)pass.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin(loginMode==='create');});
 }
 function doLogin(create){
