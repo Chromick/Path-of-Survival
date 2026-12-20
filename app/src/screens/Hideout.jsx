@@ -17,7 +17,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   const dollSlot=(slot)=>{
     const it=ch.gear[slot];const group=ch.loadout.find(g=>g.piece===slot);
     return <div key={slot} onClick={()=>it&&setSel({item:it,where:'gear'})}
-      className={`relative flex flex-col items-center justify-center overflow-hidden cursor-pointer border-2 bg-gradient-to-b from-[#2e3560] to-[#1a1f42] ${it?RARITY_BORDER[it.rarity]:'border-gold-600'}`}
+      className={`relative flex flex-col items-center justify-center overflow-hidden cursor-pointer border-2 bg-gradient-to-b from-[#33240f] to-[#171008] ${it?RARITY_BORDER[it.rarity]:'border-gold-600'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it):' (vazio)')}>
       <small className="absolute top-0.5 left-0.5 right-0.5 text-[8px] tracking-wide text-gold-300 bg-black/55 text-center uppercase">{E.SLOT_LABEL[slot]}</small>
       <img src={`/sprites/item-${slot}.webp`} alt="" className={`h-[52px] mt-2 object-contain ${it?'':'opacity-25 grayscale'}`}/>
