@@ -5,7 +5,7 @@ export default function Creation({onCreate,onBack}){
   const [cls,setCls]=useState('Witch');const [name,setName]=useState('');
   const c=CLASS_MAP[cls];
   return <div className="fixed inset-0 overflow-hidden bg-ink-950">
-    <div className="absolute inset-y-0 left-0 w-[82%] bg-[url(creation-bg.webp)] bg-cover bg-center"/>
+    <div className="absolute inset-y-0 left-0 w-[82%] bg-[url(creation-bg.webp)] bg-[length:100%_100%] bg-center"/>
     <div className="absolute top-[3vh] left-[41%] -translate-x-1/2"><Plaque>CRIAÇÃO</Plaque></div>
     {CLASS_ZONES.map(([n,left,width])=>(
       <button key={n} title={n} onClick={()=>setCls(n)}

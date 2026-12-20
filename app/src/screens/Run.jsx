@@ -19,10 +19,12 @@ export default function Run({tier,onExit}){
     R.newRun(tier);
     let raf,last=performance.now();
     const loop=now=>{
-      const dt=Math.min(.05,(now-last)/1000);last=now;
-      if(R.getMode()==='playing'&&!pausedRef.current)R.update(dt);
-      R.draw();
       raf=requestAnimationFrame(loop);
+      const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+      try{
+        if(R.getMode()==='playing'&&!pausedRef.current)R.update(dt);
+        R.draw();
+      }catch(e){console.error(e);}
     };
     raf=requestAnimationFrame(loop);
     const down=e=>{

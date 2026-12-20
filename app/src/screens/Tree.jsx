@@ -47,7 +47,7 @@ export function Tree({ch,onBack,refresh}){
         ctx.beginPath();ctx.arc(x,y,r,0,7);
         ctx.fillStyle=isStart?'#c9a227':alloc?'#f3d27a':n.kind==='keystone'?'#7a2a1c':n.kind==='notable'?'#4a3418':'#241c30';
         ctx.fill();ctx.strokeStyle=alloc||isStart?'#ffe9bb':'#8a743f';ctx.lineWidth=1.6;ctx.stroke();
-        if((n.kind==='notable'||n.kind==='keystone'||isStart)&&v.scale>0.42){
+        if(isStart||n.kind==='keystone'&&v.scale>0.42||n.kind==='notable'&&v.scale>0.85){
           ctx.fillStyle='#e8dfc9';ctx.font='11px Georgia';ctx.textAlign='center';
           ctx.fillText(n.name,x,y-r-4);}}
     };

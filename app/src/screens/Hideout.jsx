@@ -20,7 +20,7 @@ export default function Hideout({save,ch,onBack,refresh}){
       className={`relative flex flex-col items-center justify-center overflow-hidden cursor-pointer border-2 bg-gradient-to-b from-[#2e3560] to-[#1a1f42] ${it?RARITY_BORDER[it.rarity]:'border-gold-600'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it):' (vazio)')}>
       <small className="absolute top-0.5 left-0.5 right-0.5 text-[8px] tracking-wide text-gold-300 bg-black/55 text-center uppercase">{E.SLOT_LABEL[slot]}</small>
-      <span className={`text-[30px] mt-3 ${it?'':'opacity-60'}`}>{E.SLOT_ICON[slot]}</span>
+      <span className={`text-[30px] mt-3 ${it?'':'opacity-25 grayscale'}`}>{E.SLOT_ICON[slot]}</span>
       {it&&<span className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2"><SocketGrid item={it} group={group} zoom={0.78}/></span>}
       {it&&<span className={`absolute bottom-0.5 left-0 right-0 text-center text-[10px] truncate px-1 ${it.rarity==='rare'?'text-rarity-rare':it.rarity==='magic'?'text-rarity-magic':it.rarity==='unique'?'text-rarity-unique':'text-parchment'}`}>{E.itemTitle(it)}</span>}
     </div>;};
