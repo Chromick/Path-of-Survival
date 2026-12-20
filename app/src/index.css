@@ -5,3 +5,11 @@ body{@apply bg-ink-950 text-parchment font-display;}
   .poe-input{@apply bg-gradient-to-b from-[#05070c] to-[#0c0f16] border border-gold-800 text-parchment px-3 py-2 shadow-[inset_0_3px_9px_#000] focus:border-gold-500 focus:outline-none focus:shadow-glow;}
   .poe-label{@apply text-gold-300 tracking-wide2 text-[15px] text-right min-w-[74px];}
 }
+
+/* Impeccable adapt — mobile */
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ -webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
+@media (pointer:coarse){
+  button{min-height:44px;}
+  input,select{font-size:16px;min-height:44px;} /* evita zoom do iOS */
+}

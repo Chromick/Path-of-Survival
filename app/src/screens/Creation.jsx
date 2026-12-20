@@ -5,7 +5,7 @@ export default function Creation({onCreate,onBack}){
   const [cls,setCls]=useState('Witch');const [name,setName]=useState('');
   const c=CLASS_MAP[cls];
   return <div className="fixed inset-0 overflow-hidden bg-ink-950">
-    <div className="absolute inset-y-0 left-0 w-[82%] bg-[url(/creation-bg.webp)] bg-[length:100%_100%] bg-center">
+    <div className="absolute top-0 left-0 w-full h-[58%] sm:inset-y-0 sm:h-auto sm:w-[82%] bg-[url(/creation-bg.webp)] bg-[length:100%_100%] bg-center">
     <div className="absolute top-[3vh] left-1/2 -translate-x-1/2"><Plaque>CRIAÇÃO</Plaque></div>
     {CLASS_ZONES.map(([n,left,width])=>(
       <button key={n} title={n} onClick={()=>setCls(n)}
@@ -14,7 +14,7 @@ export default function Creation({onCreate,onBack}){
         {cls===n&&<span className="absolute left-1/2 bottom-2 -translate-x-1/2 text-gold-300 tracking-[.24em] text-sm bg-black/60 border border-gold-700 px-3 py-0.5">{n.toUpperCase()}</span>}
       </button>))}
     </div>
-    <div className="absolute right-[1.2vw] top-[6vh] w-[min(300px,17vw)] max-h-[76vh] overflow-y-auto pr-1">
+    <div className="absolute left-3 right-3 top-[59%] sm:left-auto sm:right-[1.2vw] sm:top-[6vh] sm:w-[min(300px,17vw)] max-h-[24%] sm:max-h-[76vh] overflow-y-auto pr-1">
       <ClassIcon cls={cls} size={54}/>
       <h3 className="text-gold-400 tracking-[.28em] text-xl mt-2 mb-3">{cls}</h3>
       {CLASS_LORE[cls].slice(0,2).map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}

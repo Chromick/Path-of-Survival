@@ -82,12 +82,12 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,o
     <div className="flex gap-3 justify-center flex-wrap mt-5 px-4">
       {save.characters.map(c=>(
         <button key={c.id} onClick={()=>onSelectChar(c.id)}
-          className={`w-[230px] border rounded-[10px] p-4 bg-gradient-to-b from-ink-700 to-ink-900 ${ch&&c.id===ch.id?'border-gold-400 shadow-glow':'border-[#463a24]'}`}>
+          className={`w-[calc(50%-8px)] sm:w-[230px] border rounded-[10px] p-4 bg-gradient-to-b from-ink-700 to-ink-900 ${ch&&c.id===ch.id?'border-gold-400 shadow-glow':'border-[#463a24]'}`}>
           <ClassIcon cls={c.cls} asc={c.asc} size={64}/><br/><b>{c.name}</b><br/>
           {c.cls}{c.asc?' · '+c.asc:''}<br/>
           <span className="text-muted text-sm">nível {c.level} · recorde {fmtT(c.best||0)}</span>
         </button>))}
-      <button onClick={onCreate} className="w-[230px] border border-[#463a24] rounded-[10px] p-4 bg-gradient-to-b from-ink-700 to-ink-900">
+      <button onClick={onCreate} className="w-[calc(50%-8px)] sm:w-[230px] border border-[#463a24] rounded-[10px] p-4 bg-gradient-to-b from-ink-700 to-ink-900">
         <span className="text-4xl text-gold-400">＋</span><br/><b>Novo personagem</b><br/>
         <span className="text-muted text-sm">7 classes · 21 ascendências</span></button>
     </div>
