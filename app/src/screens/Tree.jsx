@@ -82,7 +82,7 @@ export function Tree({ch,onBack,refresh}){
     <p className="text-muted mt-2">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
     <canvas ref={ref} width={1100} height={720}
       className="mx-auto mt-2 border border-gold-800 bg-[#0a0812] cursor-grab touch-none"
-      style={{width:'min(1500px,98vw,128vh)',height:'auto',aspectRatio:'1100/720'}}/>
+      style={{width:'min(1400px,98vw,112vh)',height:'auto',aspectRatio:'1100/720'}}/>
     <p className="text-gold-300 mt-2 min-h-[24px]">{info}</p>
     {tip&&<div className="fixed z-50 pointer-events-none max-w-[280px] border border-gold-700 bg-black/92 px-3 py-2 text-left"
       style={{left:Math.min(tip.x+14,innerWidth-300),top:tip.y+14}}>

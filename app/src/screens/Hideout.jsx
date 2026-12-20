@@ -20,7 +20,7 @@ export default function Hideout({save,ch,onBack,refresh}){
       className={`relative flex flex-col items-center justify-center overflow-hidden cursor-pointer border-2 bg-gradient-to-b from-[#33240f] to-[#171008] ${it?RARITY_BORDER[it.rarity]:'border-gold-600'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it):' (vazio)')}>
       <small className="absolute top-0.5 left-0.5 right-0.5 text-[8px] tracking-wide text-gold-300 bg-black/55 text-center uppercase">{E.SLOT_LABEL[slot]}</small>
-      <img src={`/sprites/item-${slot}.webp`} alt="" className={`h-[76px] mt-2 object-contain ${it?'':'opacity-25 grayscale'}`}/>
+      <img src={`/sprites/item-${slot}.webp`} alt="" className={`h-[62px] mt-2 object-contain ${it?'':'opacity-25 grayscale'}`}/>
       {it&&<span className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2"><SocketGrid item={it} group={group} zoom={0.78}/></span>}
       {it&&<span className={`absolute bottom-0.5 left-0 right-0 text-center text-[10px] truncate px-1 ${it.rarity==='rare'?'text-rarity-rare':it.rarity==='magic'?'text-rarity-magic':it.rarity==='unique'?'text-rarity-unique':'text-parchment'}`}>{E.itemTitle(it)}</span>}
     </div>;};
@@ -62,7 +62,7 @@ export default function Hideout({save,ch,onBack,refresh}){
         </div>
         <p className="text-center text-sm mb-1"><ClassIcon cls={ch.cls} asc={ch.asc} size={36}/> {ch.name} · {ch.cls} nível {ch.level}</p>
         <div className="grid gap-[5px] p-3 border-2 border-gold-800 rounded-[10px] bg-[radial-gradient(ellipse_at_50%_30%,#33240f,#171008_75%)] shadow-[inset_0_0_34px_rgba(0,0,0,.75)]"
-          style={{gridTemplateColumns:'1.15fr .72fr 1.15fr .72fr .72fr 1.15fr',gridTemplateRows:'92px 60px 92px 46px'}}>
+          style={{gridTemplateColumns:'1.15fr .72fr 1.15fr .72fr .72fr 1.15fr',gridTemplateRows:'76px 50px 76px 40px'}}>
           <div className="flex items-center justify-center border border-gold-800 bg-black/50 text-gold-400" style={{gridArea:POS.swapL}}>I</div>
           <div className="flex items-center justify-center border border-gold-800 bg-black/50 text-gold-400" style={{gridArea:POS.swapR}}>II</div>
           {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
