@@ -182,7 +182,7 @@ function renderCreation(){
   h+='<div class="lore"><h3>'+ui.createCls+'</h3>'
     +CLASS_LORE[ui.createCls].map(t=>'<p>'+t+'</p>').join('')
     +'<p class="small">For '+c.startStats.str+' · Des '+c.startStats.dex+' · Int '+c.startStats.int+'<br>Gema inicial: '+STARTER_GEM[ui.createCls]
-    +'<br>Ascendências no nível 33: '+c.ascendancies.map(a=>esc(a.name)).join(' · ')+'</p></div>';
+    +'<br>Ascendência no nível 33</p></div>';
   h+='<div class="creation-bottom"><input type="text" id="charname" placeholder="Nome do personagem" maxlength="24" value="'+esc(ui.createName)+'">'
     +'<button class="poebtn big" data-act="docreate">Create</button>'
     +'<button class="poebtn" data-act="select">Cancel</button></div>';

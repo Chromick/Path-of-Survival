@@ -66,9 +66,9 @@ h3{color:#f3d27a;font-weight:normal;letter-spacing:.06em}
 textarea{background:#0d0a18;border:1px solid #6b5320;color:#e8dfc9;border-radius:6px;padding:9px 12px;font-family:monospace;font-size:12px;width:min(560px,92vw);height:84px;resize:vertical}
 input[type=text],input[type=search],select{background:#0d0a18;border:1px solid #6b5320;color:#e8dfc9;border-radius:6px;padding:9px 12px;font-family:inherit;font-size:15px}
 input:focus,select:focus{outline:1px solid #c9a227}
-.charcard{cursor:pointer;width:250px;background:linear-gradient(180deg,#1c1430,#100b1e);border:1px solid #463a24;border-radius:10px;padding:15px;color:#e8dfc9;font-family:inherit;text-align:center}
+.charcard{cursor:pointer;width:230px;background:linear-gradient(180deg,#1c1430,#100b1e);border:1px solid #463a24;border-radius:10px;padding:15px;color:#e8dfc9;font-family:inherit;text-align:center}
 .charcard:hover,.charcard.sel{border-color:#f3d27a}
-.charcard .icon{font-size:42px;display:block}
+.charcard .icon{font-size:30px;display:block}
 .classgrid{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;max-width:980px;margin-top:14px}
 .hideout{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%;max-width:1240px;flex-wrap:wrap}
 .stashbox{flex:1 1 560px;min-width:min(560px,96vw)}
@@ -84,7 +84,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .doll{display:grid;gap:5px;margin:9px 0 6px;padding:12px;border:2px solid #6b5320;border-radius:10px;
  background:radial-gradient(ellipse at 50% 30%,#2a2438,#14101e 75%);box-shadow:inset 0 0 34px rgba(0,0,0,.75);
  grid-template-columns:1.25fr .58fr 1.25fr .58fr .58fr 1.25fr;
- grid-template-rows:92px 52px 92px 44px;
+ grid-template-rows:76px 44px 76px 38px;
  grid-template-areas:"weapon swapL helmet amulet swapR offhand"
                      "weapon ring1 armor ring2 . offhand"
                      "gloves gloves armor boots boots boots"
@@ -109,7 +109,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .listrow .q{color:#f3d27a;flex:none}
 .tooltip{margin-top:11px;min-height:74px}
 .socketsline{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:5px 0}
-#treecv{width:min(1100px,96vw);height:auto;aspect-ratio:1100/720;max-height:68vh;background:#0a0814;border:1px solid #6b5320;border-radius:10px;touch-action:none;cursor:grab}
+#treecv{width:min(1100px,96vw,104vh);height:auto;aspect-ratio:1100/720;background:#0a0814;border:1px solid #6b5320;border-radius:10px;touch-action:none;cursor:grab}
 .loadout{display:flex;gap:13px;flex-wrap:wrap;justify-content:center;max-width:1040px;margin-top:12px}
 .group{width:310px;text-align:left}
 .group select{width:100%;margin:7px 0}
@@ -128,10 +128,10 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .poe-login{background-image:url(assets/login-bg.webp)}
 .poe-creation{background-image:url(assets/creation-bg.webp);background-size:82% 100%;background-position:left center;background-repeat:no-repeat}
 .poe::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(0,0,0,.55) 100%);pointer-events:none}
-.poe-logo{position:absolute;top:1vh;left:50%;transform:translateX(-50%);width:min(440px,82vw);mix-blend-mode:screen;filter:drop-shadow(0 6px 18px rgba(0,0,0,.8));z-index:2}
+.poe-logo{position:absolute;top:1vh;left:50%;transform:translateX(-50%);width:min(395px,80vw);mix-blend-mode:screen;filter:drop-shadow(0 6px 18px rgba(0,0,0,.8));z-index:2}
 .poe-flags{position:absolute;top:10px;left:12px;z-index:3;font-size:15px;letter-spacing:3px;text-shadow:0 2px 4px #000}
 .poe-version{position:absolute;right:14px;bottom:10px;z-index:3;color:#cbbd97;font-size:12.5px;text-shadow:0 1px 3px #000}
-.loginpanel{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:3;width:min(620px,94vw);
+.loginpanel{position:absolute;left:50%;bottom:3.5vh;transform:translateX(-50%);z-index:3;width:min(620px,94vw);
  background:linear-gradient(180deg,rgba(10,12,18,.88),rgba(5,6,10,.94));border:1px solid #6b5320;
  box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.8),inset 0 0 40px rgba(0,0,0,.7);padding:16px 18px}
 .loginpanel .cols{display:flex;gap:14px}.loginpanel .fields{flex:1}
@@ -156,7 +156,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
 .classzone.sel{box-shadow:inset 0 0 0 2px rgba(255,240,200,.0),0 0 34px rgba(243,210,122,.0)}
 .classzone.sel::after{content:'';position:absolute;inset:6% 4% 0;border:2px solid rgba(255,244,214,.92);border-radius:46% 46% 8px 8px/30% 30% 8px 8px;
  filter:drop-shadow(0 0 9px rgba(255,230,170,.95));pointer-events:none}
-.lore{position:absolute;right:1.2vw;top:19vh;width:min(292px,16.5vw);max-height:74vh;overflow-y:auto;z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000;background:linear-gradient(180deg,rgba(8,10,16,.88),rgba(5,6,10,.94));border:1px solid #6b5320;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.8)}
+.lore{position:absolute;right:1.2vw;top:16vh;width:min(292px,16.5vw);max-height:74vh;overflow-y:auto;z-index:3;color:#e6cf9e;text-shadow:0 2px 5px #000;background:linear-gradient(180deg,rgba(8,10,16,.88),rgba(5,6,10,.94));border:1px solid #6b5320;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.8)}
 .lore h3{font-size:clamp(17px,1.9vw,24px);letter-spacing:.14em;white-space:nowrap;color:#f3d9a4;margin-bottom:14px;text-transform:uppercase}
 .lore p{font-size:clamp(12.5px,1.35vw,15px);line-height:1.55;margin-bottom:11px}
 .creation-bottom{position:absolute;left:50%;bottom:3.2vh;transform:translateX(-50%);z-index:4;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;width:96vw}
@@ -167,7 +167,7 @@ input:focus,select:focus{outline:1px solid #c9a227}
  background:rgba(255,255,255,.04);border:1px solid #3d3a2c;color:#e8dfc9;padding:12px 15px;margin-bottom:8px;font-family:inherit;font-size:16px}
 .charrow:hover,.charrow.sel{border-color:#c9a227;background:rgba(201,162,39,.13)}
 .menu-bg{background-image:linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.88)),url(assets/login-bg.webp);background-size:cover;background-position:center}
-.menu-logo{width:min(300px,76vw);mix-blend-mode:screen;margin-top:1vh}
+.menu-logo{width:min(235px,70vw);mix-blend-mode:screen;margin-top:1vh}
 @media(max-width:760px){.lore{display:none}.loginpanel{bottom:3vh}.sidebtns{width:104px}.poe-logo{top:1vh}}
 
 /* ===== Animações estilo PoE: login/criação ===== */
