@@ -503,7 +503,7 @@ function draw(){
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
   if(GROUND.complete&&GROUND.naturalWidth){const ts=512;
     const gx=-(((camX%ts)+ts)%ts),gy=-(((camY%ts)+ts)%ts);
-    for(let x=gx-ts;x<W+ts;x+=ts)for(let y=gy-ts;y<H+ts;y+=ts){const h=Math.abs(Math.sin((x-camX)*12.9898+(y-camY)*78.233)*43758.5453)%1;
+    for(let x=gx-ts;x<W+ts;x+=ts)for(let y=gy-ts;y<H+ts;y+=ts){const h=Math.abs(Math.sin(Math.floor((x+camX)/ts)*12.9898+Math.floor((y+camY)/ts)*78.233)*43758.5453)%1;
       ctx.save();ctx.globalAlpha=.82+h*.18;if(h>.5){ctx.translate(x+ts/2,y+ts/2);ctx.scale(-1,1);ctx.drawImage(GROUND,-ts/2,-ts/2,ts,ts);}else ctx.drawImage(GROUND,x,y,ts,ts);ctx.restore();}
     ctx.fillStyle='rgba(5,4,10,.45)';ctx.fillRect(0,0,W,H);}
   // chão de pedra: manchas determinísticas + vinheta
@@ -511,12 +511,6 @@ function draw(){
     const wx=Math.floor((camX+sx)/2400)*2400+sx,wy=Math.floor((camY+sy)/1600)*1600+sy;
     ctx.fillStyle=i%3?'rgba(255,255,255,.025)':'rgba(0,0,0,.22)';
     ctx.beginPath();ctx.ellipse(wx-camX,wy-camY,60+(i%5)*26,26+(i%4)*14,i,0,6.29);ctx.fill();}
-  ctx.strokeStyle='rgba(120,95,180,.13)';ctx.lineWidth=1;
-  const gs=72,ox=-((camX%gs)+gs)%gs,oy=-((camY%gs)+gs)%gs;
-  ctx.beginPath();
-  for(let x=ox;x<W;x+=gs){ctx.moveTo(x,0);ctx.lineTo(x,H);}
-  for(let y=oy;y<H;y+=gs){ctx.moveTo(0,y);ctx.lineTo(W,y);}
-  ctx.stroke();
   const S=o=>({x:o.x-camX,y:o.y-camY});
   for(const z of zones){const p=S(z);ctx.globalAlpha=0.16;ctx.fillStyle=z.color;
     ctx.beginPath();ctx.arc(p.x,p.y,z.r,0,6.29);ctx.fill();ctx.globalAlpha=1;}

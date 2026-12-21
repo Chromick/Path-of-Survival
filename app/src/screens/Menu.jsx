@@ -69,9 +69,9 @@ export function Options({onClose}){
 }
 export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,onNav,msg}){
   const [tier,setTier]=useState(1);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
     {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt=""
-      className="hidden lg:block fixed left-[4vw] bottom-0 h-[72vh] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
+      className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
     <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Equipamento e baú são permanentes — no fim da run, leve
