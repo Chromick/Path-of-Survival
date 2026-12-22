@@ -14,14 +14,14 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
     <div className="relative flex flex-col-reverse lg:flex-row items-center lg:items-stretch gap-4 px-4 lg:px-8 pb-4 lg:h-[calc(100dvh-112px)] lg:min-h-0">
       {/* lista de personagens — painel esquerdo */}
       <aside className="poe-panel w-[min(400px,96vw)] lg:w-[380px] shrink-0 flex flex-col max-h-[46dvh] lg:max-h-none lg:h-full lg:min-h-0">
-        <div className="text-center py-2.5 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]">
+        <div className="shrink-0 text-center py-2.5 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]">
           <Plaque>PERSONAGENS</Plaque>
           <div className="text-muted text-xs mt-1 tracking-widest">[ Mostrar todos ] · {account||'Convidado'}</div>
         </div>
-        <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-1.5">
           {save.characters.map(x=>(
             <button key={x.id} onClick={()=>setSel(x.id)} onDoubleClick={()=>onPlay(x.id)}
-              className={`relative w-full flex items-center gap-3 px-3 py-2 border text-left transition ${c&&x.id===c.id?'border-gold-400 bg-gradient-to-r from-[#4a3418]/90 to-[#241a0e]/80 shadow-glow':'border-gold-800/70 bg-black/45 hover:border-gold-600 hover:bg-black/60'}`}>
+              className={`relative w-full flex-1 min-h-[74px] flex items-center gap-3 px-3 py-2 border text-left transition ${c&&x.id===c.id?'border-gold-400 bg-gradient-to-r from-[#4a3418]/90 to-[#241a0e]/80 shadow-glow':'border-gold-800/70 bg-black/45 hover:border-gold-600 hover:bg-black/60'}`}>
               {c&&x.id===c.id&&<span className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-gold-300 to-gold-600"/>}
               <ClassIcon cls={x.cls} asc={x.asc} size={52}/>
               <span className="min-w-0">
@@ -31,15 +31,15 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
               </span>
               <span className="ml-auto text-gold-500 text-lg">{c&&x.id===c.id?'◆':'◇'}</span>
             </button>))}
-          {!save.characters.length&&<p className="text-muted text-center py-8">Nenhum exilado ainda.<br/>Crie o primeiro.</p>}
+          {!save.characters.length&&<p className="shrink-0 text-muted text-center py-3">Nenhum exilado ainda. Crie o primeiro.</p>}
           {Array.from({length:Math.max(0,8-save.characters.length)}).map((_,i)=>(
-            <div key={'empty'+i} className="w-full flex items-center gap-3 px-3 py-2 border border-gold-800/40 bg-black/30 opacity-60">
-              <span className="w-[52px] h-[52px] shrink-0 border border-gold-800/50 bg-[radial-gradient(circle_at_50%_38%,#2a2013,#0d0906_72%)] flex items-center justify-center text-gold-700 text-xl">◇</span>
-              <span><b className="block text-[#8a7a55] tracking-wide text-[15px]">Slot vazio</b>
-              <span className="block text-muted text-xs">Crie um novo exilado</span></span>
+            <div key={'empty'+i} className="w-full flex-1 min-h-[74px] flex items-center gap-3 px-3 py-2 border border-gold-700 bg-gradient-to-r from-[#2e2110]/90 to-black/55 shadow-[inset_0_1px_0_rgba(255,233,187,.14),inset_0_0_20px_rgba(0,0,0,.65)]">
+              <span className="w-[52px] h-[52px] shrink-0 border-2 border-gold-600 bg-[radial-gradient(circle_at_50%_38%,#45351d,#140d06_74%)] shadow-[inset_0_2px_8px_rgba(0,0,0,.8)] flex items-center justify-center text-gold-400 text-xl">◇</span>
+              <span><b className="block text-[#e3d3a8] tracking-wide text-[15px] [text-shadow:0_2px_3px_#000]">Slot vazio</b>
+              <span className="block text-[#c4b28a] text-xs">Crie um novo exilado</span></span>
             </div>))}
         </div>
-        <div className="border-t border-gold-800 px-3 py-2 flex justify-between text-xs text-muted tracking-widest">
+        <div className="shrink-0 border-t border-gold-800 px-3 py-2 flex justify-between text-xs text-muted tracking-widest">
           <span>{save.characters.length} PERSONAGEM{save.characters.length===1?'':'S'}</span><span>LIGA STANDARD</span>
         </div>
       </aside>
@@ -50,27 +50,106 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
             <div className="absolute top-[8%] w-[420px] max-w-[80vw] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.20),transparent_65%)] pointer-events-none"/>
             <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}.webp`} alt={c.cls}
               className="relative z-10 h-[34dvh] lg:h-[44dvh] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
-            {/* plataforma de pedra: sombra de contato + disco com borda, anel interno e textura */}
-            <div className="relative -mt-4 h-11 w-[min(480px,84vw)] shrink-0">
-              <div className="absolute inset-x-6 -bottom-3 h-6 rounded-[50%] bg-black/80 blur-md"/>
-              <div className="absolute inset-0 rounded-[50%] border-2 border-[#6b5322] shadow-[0_16px_34px_rgba(0,0,0,.95),inset_0_3px_8px_rgba(255,220,150,.28),inset_0_-10px_18px_rgba(0,0,0,.85)]"
-                style={{background:'repeating-radial-gradient(ellipse at 50% 42%,rgba(255,225,160,.07) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% 34%,#6a5636 0%,#45351d 38%,#241a0e 68%,#0d0906 100%)'}}/>
-              <div className="absolute inset-x-[7%] top-[16%] bottom-[16%] rounded-[50%] border border-gold-600/45 shadow-[inset_0_2px_10px_rgba(0,0,0,.8)]"/>
-              <div className="absolute left-1/2 top-[30%] -translate-x-1/2 w-[46%] h-[38%] rounded-[50%] bg-black/70 blur-[6px]"/>
+            {/* plataforma de pedra com volume: degrau/base, parede lateral em blocos,
+                topo em lajes e sombra de contato sob os pés (SVG em camadas) */}
+            <div className="relative -mt-7 lg:-mt-9 w-[min(500px,88vw)] shrink-0">
+              <svg viewBox="0 0 560 136" className="block w-full h-auto" aria-hidden="true">
+                <defs>
+                  <radialGradient id="posTop" cx="50%" cy="35%" r="78%">
+                    <stop offset="0%" stopColor="#9a7c42"/><stop offset="42%" stopColor="#66502a"/>
+                    <stop offset="72%" stopColor="#3d2c15"/><stop offset="100%" stopColor="#211609"/>
+                  </radialGradient>
+                  <radialGradient id="posPlinthTop" cx="50%" cy="38%" r="78%">
+                    <stop offset="0%" stopColor="#57431f"/><stop offset="60%" stopColor="#332612"/>
+                    <stop offset="100%" stopColor="#1a1208"/>
+                  </radialGradient>
+                  <linearGradient id="posWall" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#140d06"/><stop offset="18%" stopColor="#4d3a1e"/>
+                    <stop offset="50%" stopColor="#7d6234"/><stop offset="82%" stopColor="#453218"/>
+                    <stop offset="100%" stopColor="#100a05"/>
+                  </linearGradient>
+                  <linearGradient id="posPlinthWall" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#0d0906"/><stop offset="25%" stopColor="#382a16"/>
+                    <stop offset="50%" stopColor="#54401f"/><stop offset="80%" stopColor="#2e2110"/>
+                    <stop offset="100%" stopColor="#0a0704"/>
+                  </linearGradient>
+                  <linearGradient id="posWallShade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ffe1a0" stopOpacity=".20"/>
+                    <stop offset="32%" stopColor="#000000" stopOpacity="0"/>
+                    <stop offset="100%" stopColor="#000000" stopOpacity=".74"/>
+                  </linearGradient>
+                  <filter id="posBlur" x="-40%" y="-160%" width="180%" height="420%">
+                    <feGaussianBlur stdDeviation="5"/>
+                  </filter>
+                  <filter id="posBlurTight" x="-40%" y="-160%" width="180%" height="420%">
+                    <feGaussianBlur stdDeviation="2.4"/>
+                  </filter>
+                  <clipPath id="posTopClip"><ellipse cx="280" cy="36" rx="228" ry="30"/></clipPath>
+                  <clipPath id="posWallClip">
+                    <path d="M52,36 A228,30 0 0 0 508,36 L508,64 A228,30 0 0 1 52,64 Z"/>
+                  </clipPath>
+                  <clipPath id="posPlinthWallClip">
+                    <path d="M18,86 A262,31 0 0 0 542,86 L542,100 A262,31 0 0 1 18,100 Z"/>
+                  </clipPath>
+                </defs>
+                {/* sombra no chão */}
+                <ellipse cx="280" cy="126" rx="252" ry="12" fill="#000" opacity=".82" filter="url(#posBlur)"/>
+                {/* degrau/base: parede + topo visível como anel ao redor do tambor */}
+                <path d="M18,86 A262,31 0 0 0 542,86 L542,100 A262,31 0 0 1 18,100 Z" fill="url(#posPlinthWall)"/>
+                <g clipPath="url(#posPlinthWallClip)" stroke="rgba(0,0,0,.5)" strokeWidth="2">
+                  {[90,160,230,300,370,440,505].map(x=><line key={x} x1={x} y1="80" x2={x} y2="134"/>)}
+                  <ellipse cx="280" cy="93" rx="262" ry="31" fill="none"/>
+                </g>
+                <path d="M18,86 A262,31 0 0 0 542,86 L542,100 A262,31 0 0 1 18,100 Z" fill="url(#posWallShade)"/>
+                <ellipse cx="280" cy="86" rx="262" ry="31" fill="url(#posPlinthTop)" stroke="#5d4820" strokeWidth="2"/>
+                {/* tambor principal: parede lateral em blocos de pedra */}
+                <path d="M52,36 A228,30 0 0 0 508,36 L508,64 A228,30 0 0 1 52,64 Z" fill="url(#posWall)"/>
+                <g clipPath="url(#posWallClip)">
+                  <g stroke="rgba(0,0,0,.52)" strokeWidth="2">
+                    {[112,170,228,286,344,402,458].map(x=><line key={x} x1={x} y1="28" x2={x} y2="98"/>)}
+                    <ellipse cx="280" cy="50" rx="228" ry="30" fill="none"/>
+                  </g>
+                  <g stroke="rgba(255,228,170,.13)" strokeWidth="1.4">
+                    {[115,173,231,289,347,405,461].map(x=><line key={x} x1={x} y1="30" x2={x} y2="96"/>)}
+                  </g>
+                  <polyline points="332,64 344,76 337,89" fill="none" stroke="rgba(8,5,2,.65)" strokeWidth="1.6"/>
+                  <polyline points="196,72 206,82 200,92" fill="none" stroke="rgba(8,5,2,.55)" strokeWidth="1.4"/>
+                </g>
+                <path d="M52,36 A228,30 0 0 0 508,36 L508,64 A228,30 0 0 1 52,64 Z" fill="url(#posWallShade)"/>
+                {/* topo em lajes: juntas radiais, anéis concêntricos e trincas */}
+                <ellipse cx="280" cy="36" rx="228" ry="30" fill="url(#posTop)"/>
+                <g clipPath="url(#posTopClip)">
+                  <g stroke="rgba(10,6,2,.42)" strokeWidth="2">
+                    {[[508,36],[477,51],[394,62],[280,66],[166,62],[83,51],[52,36],[83,21],[166,10],[280,6],[394,10],[477,21]]
+                      .map(([x,y],i)=><line key={i} x1="280" y1="36" x2={x} y2={y}/>)}
+                    <ellipse cx="280" cy="36" rx="170" ry="21" fill="none"/>
+                    <ellipse cx="280" cy="36" rx="112" ry="13" fill="none"/>
+                  </g>
+                  <polyline points="148,52 178,47 197,54 226,50" fill="none" stroke="rgba(8,5,2,.55)" strokeWidth="1.5"/>
+                  <polyline points="382,19 404,27 430,23" fill="none" stroke="rgba(8,5,2,.5)" strokeWidth="1.5"/>
+                </g>
+                <ellipse cx="280" cy="36" rx="228" ry="30" fill="none" stroke="#8a6a2f" strokeWidth="2.4"/>
+                <ellipse cx="280" cy="36" rx="206" ry="24.5" fill="none" stroke="rgba(232,201,135,.34)" strokeWidth="1.6"/>
+                {/* brilho na borda frontal do topo */}
+                <path d="M52,36 A228,30 0 0 0 508,36" fill="none" stroke="rgba(255,224,160,.5)" strokeWidth="2"/>
+                {/* sombra de contato forte sob os pés */}
+                <ellipse cx="280" cy="41" rx="88" ry="12.5" fill="#000" opacity=".78" filter="url(#posBlur)"/>
+                <ellipse cx="280" cy="40" rx="50" ry="7.5" fill="#000" opacity=".88" filter="url(#posBlurTight)"/>
+              </svg>
             </div>
           </div>
-          <h1 className="mt-2 shrink-0 text-4xl lg:text-5xl leading-tight text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
+          <h1 className="mt-1 shrink-0 text-4xl lg:text-5xl leading-tight text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
           <p className="mt-0.5 shrink-0 text-[#d8c9a3] tracking-[.25em] text-sm lg:text-base [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA STANDARD</p>
         </>:<div className="text-center py-16">
           <p className="text-gold-300 tracking-[.3em] text-xl">NENHUM EXILADO</p>
           <p className="text-muted mt-2">Wraeclast espera o seu primeiro personagem.</p>
         </div>}
-        <div className="mt-4 shrink-0 flex flex-wrap justify-center items-center gap-3">
+        <div className="mt-4 shrink-0 flex flex-wrap justify-center items-stretch gap-3">
           <PoeButton big disabled={!c} onClick={()=>c&&onPlay(c.id)}
-            className="!px-14 !py-3.5 !text-xl !border-gold-400 bg-gradient-to-b from-[#a86a1e] via-[#7a4a10] to-[#3d2408] disabled:opacity-40">JOGAR</PoeButton>
-          <PoeButton big onClick={onCreate} className="!px-8 !py-3">CRIAR PERSONAGEM</PoeButton>
+            className="!h-14 !px-14 !py-0 !text-xl !border-gold-400 bg-gradient-to-b from-[#a86a1e] via-[#7a4a10] to-[#3d2408] shadow-glow disabled:opacity-40">JOGAR</PoeButton>
+          <PoeButton big onClick={onCreate} className="!h-14 !px-8 !py-0">CRIAR PERSONAGEM</PoeButton>
           <PoeButton big disabled={!c} onClick={()=>setConfirm(true)}
-            className="!px-8 !py-3 !text-[#e8a49a] disabled:opacity-40">EXCLUIR</PoeButton>
+            className="!h-14 !px-8 !py-0 !text-[#e8a49a] disabled:opacity-40">EXCLUIR</PoeButton>
         </div>
       </main>
       <div className="hidden lg:block w-[120px] shrink-0"/>
