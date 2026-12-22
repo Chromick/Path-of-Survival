@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -12,7 +12,7 @@ export function setMode(m){mode=m;}
 export function getMode(){return mode;}
 export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,mana:P.mana,maxmana:P.maxmana,
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:P.es||0,maxes:P.maxes||0},
-  time,kills,runTier,runDepth,runScore,name:ch?ch.name:'',
+  time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),
   flasks:ch?ch.flasks.map(f=>({...f})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
@@ -86,7 +86,9 @@ function supportCompatible(spName,group){
 let P=null,enemies=[],projs=[],gems=[],loots=[],parts=[],floaters=[],minions=[],lines=[],totems=[],traps=[],zones=[];
 let groups=[],runFound=[],time=0,kills=0,spawnT=0,eliteT=0,bossT=0,shake=0,toastT=0,runTier=1,runEnded=false;
 let runScore=0,runDepth=0,bossesKilled=0,scoreFrac=0;
-function scoreMul(){return (1+(runTier-1)*0.6)*(1+runDepth*0.4);}
+let runSel={kind:'act',act:1}; // seleção da run: {kind:'act',act} | {kind:'map',tier}
+function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.act;}
+function scoreMul(){return (1+(runDiff()-1)*0.55)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
 const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Image();i.src='/sprites/enemy-'+n+'.webp';SPR[n]=i;}
@@ -101,9 +103,14 @@ function groupCapacityRun(g){
   if(!g.piece)return 3; // ativa achada na run: 1 ativa + 2 suportes
   return groupCapacity(cur(),g);
 }
-function newRun(tier){
+function newRun(sel){
   const ch=cur();if(!ch)return;
-  runTier=tier||1;runEnded=false;
+  // Aceita seleção nova {kind,act|tier} e número antigo (tier) por compat.
+  runSel=typeof sel==='number'?{kind:'map',tier:sel}:(sel&&sel.kind?sel:{kind:'act',act:1});
+  if(runSel.kind==='act')runSel.act=clamp(runSel.act||1,1,Math.min(10,ch.actUnlocked||1));
+  else{if(!mapsUnlocked(ch))runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};
+    else runSel.tier=clamp(runSel.tier||1,1,ch.mapTierUnlocked||1);}
+  runTier=runSel.kind==='map'?runSel.tier:runSel.act;runEnded=false;
   const b=bonuses(ch);
   groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[]));
   runFound=[];
@@ -120,7 +127,7 @@ function newRun(tier){
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];
   time=0;kills=0;spawnT=0;eliteT=38;bossT=140;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
   ch.runs++;persist();
-  mode='playing';updateBuild();toast('Tier '+runTier+' — o score da run é o XP do personagem. Derrote o chefe e decida: parar ou arriscar.');
+  mode='playing';updateBuild();toast(runLabel(runSel)+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
 }
 function toast(msg){cb.onToast&&cb.onToast(msg);}
 function burst(x,y,color,n,sp){for(let i=0;i<n&&parts.length<340;i++){const a=rnd(0,6.28),v=rnd(sp*0.3,sp);
@@ -152,9 +159,14 @@ const CURRENCY_DROPS=[['Scroll of Wisdom',16],['Portal Scroll',4],['Orb of Trans
   ["Jeweller's Orb",5],['Orb of Fusing',5],['Chromatic Orb',4],['Vaal Orb',2],['Orb of Regret',2],["Gemcutter's Prism",2],
   ["Blacksmith's Whetstone",4],["Armourer's Scrap",4],["Glassblower's Bauble",2],['Exalted Orb',0.5],['Divine Orb',0.35],
   ['Orb of Annulment',0.6],['Screaming Essence of Greed',1.2],['Screaming Essence of Wrath',1],['Stacked Deck',0.7]];
+const CURRENCY_MIN_ACT={'Vaal Orb':2,"Gemcutter's Prism":2,'Regal Orb':3,'Chaos Orb':4,'Stacked Deck':5,
+  'Screaming Essence of Greed':4,'Screaming Essence of Wrath':4,'Exalted Orb':8,'Orb of Annulment':8,'Divine Orb':9};
 function weightedDrop(){
-  let total=0;for(const d of CURRENCY_DROPS)total+=d[1];let r=Math.random()*total;
-  for(const d of CURRENCY_DROPS){r-=d[1];if(r<=0)return d[0];}return'Scroll of Wisdom';
+  const act=runSel.kind==='map'?11:runSel.act; // mapa = depois da campanha: tudo liberado
+  const pool=CURRENCY_DROPS.filter(d=>act>=(CURRENCY_MIN_ACT[d[0]]||1));
+  if(runSel.kind==='map'&&runSel.tier>=11)pool.push(['Mirror of Kalandra',0.004]); // raríssimo, só mapa alto
+  let total=0;for(const d of pool)total+=d[1];let r=Math.random()*total;
+  for(const d of pool){r-=d[1];if(r<=0)return d[0];}return'Scroll of Wisdom';
 }
 const QUALITY_TIERS=[
   {id:'common',label:'Comum',icon:'⚪',min:1,max:3,w:62},
@@ -172,10 +184,10 @@ function dropQuality(e,minIdx){
   loots.push({x:e.x+rnd(-26,26),y:e.y+rnd(-10,26),kind:'quality',tier:t,amount:irnd(t.min,t.max),bob:rnd(0,6)});
 }
 function dropRoll(e){
-  const ilvl=runTier*3+Math.floor(time/40)+(e.boss?6:e.elite?2:0);
+  const ilvl=Math.min(ilvlCapFor(runSel),(runSel.kind==='map'?44+runSel.tier*2:2+runSel.act*3)+Math.floor(time/60)+(e.boss?4:e.elite?2:0));
   if(e.elite||e.boss||Math.random()<0.005)
     loots.push({x:e.x,y:e.y,kind:'item',item:rollItem(ilvl),bob:rnd(0,6)});
-  if(e.boss){save.shared.maps.push({tier:runTier+1});dropQuality(e,2);
+  if(e.boss){if(runSel.kind==='map')save.shared.maps.push({tier:Math.min(16,runSel.tier+1)});dropQuality(e,runSel.kind==='map'||runSel.act>=8?2:1);
     loots.push({x:e.x+30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     loots.push({x:e.x-30,y:e.y,kind:'gem',gemKind:'active',name:randomActiveName(),bob:0});}
   else if(e.elite){
@@ -190,19 +202,28 @@ function dropRoll(e){
     name:Math.random()<0.5?randomActiveName():randomSupportName(),bob:rnd(0,6)});
 }
 function randomActiveName(){
-  const ch=cur();const maxReq=8+ch.level*4+runTier*8;
-  const pool=ACTIVES.filter(a=>a[2]<=maxReq&&!groups.some(g=>g.active===a[0]));
-  return pick(pool.length?pool:ACTIVES)[0];
+  const cap=gemCapFor(runSel); // teto do ato (mapa: sem teto)
+  const pool=ACTIVES.filter(a=>a[2]<=cap&&!groups.some(g=>g.active===a[0]));
+  return pick(pool.length?pool:ACTIVES.filter(a=>a[2]<=cap))[0];
+}
+function supportPool(){
+  const cap=gemCapFor(runSel);
+  return SUPPORTS.filter(s=>{
+    if(s[2]>cap)return false;
+    if(s[3]==='normal')return true;
+    if(runSel.kind!=='map')return false; // awakened/exceptional só em mapa
+    return s[3]==='awakened'?runSel.tier>=11:runSel.tier>=6;});
 }
 function randomSupportName(){
-  const pool=SUPPORTS.filter(s=>s[3]==='normal'&&groups.some(g=>supportCompatible(s[0],g)&&g.supports.length<groupCapacityRun(g)-1));
-  return pick(pool.length?pool:SUPPORTS.filter(s=>s[3]==='normal'))[0];
+  const all=supportPool();
+  const pool=all.filter(s=>groups.some(g=>supportCompatible(s[0],g)&&g.supports.length<groupCapacityRun(g)-1));
+  return pick(pool.length?pool:all)[0];
 }
 function spawnEnemy(kind){
   const a=rnd(0,6.28),d=Math.hypot(W,H)*0.52+rnd(0,120);
-  const scale=(1+time/95)*(1+(runTier-1)*0.85)*(1+runDepth*0.6);
+  const scale=(1+time/95)*(1+(runDiff()-1)*0.55)*(1+runDepth*0.6);
   const base={x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,flash:0,dead:false,boss:false,elite:false,dot:0,slow:0};
-  if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,color:'#ff5a3c',boss:true});
+  if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,boss:true,name:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,color:runSel.kind==='map'?'#ff5a3c':actInfo(runSel.act).color});
   else if(kind==='elite')Object.assign(base,{r:27,hp:360*scale,maxhp:360*scale,speed:67,dmg:18,xp:22,color:'#ffb03c',elite:true});
   else if(kind==='fast')Object.assign(base,{r:12,hp:16*scale,maxhp:16*scale,speed:rnd(118,146),dmg:7,xp:1,color:'#7fe0a8'});
   else if(kind==='tank')Object.assign(base,{r:24,hp:100*scale,maxhp:100*scale,speed:45,dmg:15,xp:4,color:'#8fb7ff'});
@@ -304,10 +325,10 @@ function addActiveToRun(name){
   if(!runFound.includes(name))runFound.push(name);
   if(groups.some(g=>g.active===name)){const g=groups.find(g=>g.active===name);g.level++;toast(name+' subiu de nível!');return;}
   groups.push(makeGroup(name,1,0,null,[]));
-  save.shared.gemsSeen[name]=1;toast('Nova ativa na run: '+name);
+  save.shared.gemsSeen[name]=1;discoverGem(cur(),name);toast('Nova ativa na run: '+name);
 }
 function socketSupport(name){
-  save.shared.gemsSeen[name]=1;
+  save.shared.gemsSeen[name]=1;discoverGem(cur(),name);
   const ch=cur();
   const g=groups.find(g=>{
     if(!supportCompatible(name,g)||g.supports.length>=groupCapacityRun(g)-1)return false;
@@ -347,12 +368,12 @@ function update(dt){
   if(P.dashT>0)P.dashT-=dt;
   P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+14*dt);
   spawnT-=dt;
-  const interval=clamp(1.15-time/160-(runTier-1)*0.08,0.15,1.15);
+  const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15);
   if(spawnT<=0&&enemies.length<290){spawnT=interval;
     const r=Math.random();spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');
     if(time>75&&Math.random()<0.45)spawnEnemy('chaser');}
   eliteT-=dt;if(eliteT<=0){eliteT=48;spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento, currency e gema!');}
-  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('O CHEFE CHEGOU');shake=6;}
+  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
       const m=supportMods(g);if(m.repeat>0&&g.behavior!=='minion'&&g.behavior!=='aura')setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
@@ -435,7 +456,7 @@ function pickup(l){
   }
   else if(l.kind==='currency'){addCurrency(l.name,1);toast(l.name+' (×'+curCount(l.name)+' no baú)');}
   else if(l.kind==='gem'){
-    save.shared.gemsSeen[l.name]=1;
+    save.shared.gemsSeen[l.name]=1;discoverGem(ch,l.name);
     if(l.gemKind==='active')addActiveToRun(l.name);else socketSupport(l.name);
   }else if(l.kind==='item'){
     const it=l.item;
@@ -448,7 +469,7 @@ function pickup(l){
 function bossChoice(){
   mode='bosschoice';const ch=cur();const xp=xpProgress(ch);
   const penalty=xp.level>=MAX_LEVEL?0:Math.min(xp.into,Math.round(xp.span*0.10));
-  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct});
+  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss});
 }
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
@@ -469,7 +490,16 @@ function endRun(alive,reason){
   const ascBefore=ascPointsForLevel(before);ch.ascPoints=ascPointsForLevel(ch.level);
   const ascUnlocked=ch.ascPoints>ascBefore;
   ch.best=Math.max(ch.best,Math.floor(time));
-  if(bossesKilled>0&&runTier>=ch.tierUnlocked)ch.tierUnlocked=runTier+1;
+  let unlockMsg='';
+  if(reason==='boss'&&bossesKilled>0){ // só vencer o boss e bancar desbloqueia; morte/portal não
+    if(runSel.kind==='act'){
+      const next=Math.min(11,runSel.act+1);
+      if(next>(ch.actUnlocked||1)){ch.actUnlocked=next;
+        unlockMsg=next>10?'🏆 Campanha completa! Mapas Tier 1-16 liberados.':'🔓 Ato '+next+' · '+actInfo(next).name+' desbloqueado!';}
+      if(runSel.act>=10)ch.mapsUnlocked=true;
+    }else if(runSel.tier>=(ch.mapTierUnlocked||1)&&runSel.tier<16){
+      ch.mapTierUnlocked=runSel.tier+1;ch.tierUnlocked=ch.mapTierUnlocked;
+      unlockMsg='🔓 Mapa Tier '+ch.mapTierUnlocked+' desbloqueado!';}}
   for(const g of groups){const lo=ch.loadout.find(x=>x.active===g.active);
     if(lo){lo.level=Math.max(lo.level,g.level);lo.quality=Math.max(lo.quality,g.quality);}}
   persist();
@@ -477,7 +507,7 @@ function endRun(alive,reason){
   const candidates=[...new Set(runFound)].map(name=>{const g=groups.find(x=>x.active===name);
     return{name,tags:ACTIVE_MAP[name].tags.slice(0,3),level:g?g.level:1,quality:g?g.quality||0:0,
       already:ch.loadout.some(x=>x.active===name)};});
-  cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runDepth,kills,bossesKilled,
+  cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),unlockMsg,runDepth,kills,bossesKilled,
     runScore,banked,lost,penalty,level:ch.level,before,ascUnlocked,ascPoints:ch.ascPoints,
     xpInto:xp.into,xpSpan:xp.span,xpPct:xp.pct,candidates,
     loadout:ch.loadout.map(g=>g.active)});
@@ -505,7 +535,7 @@ function draw(){
     const gx=-(((camX%ts)+ts)%ts),gy=-(((camY%ts)+ts)%ts);
     for(let x=gx-ts;x<W+ts;x+=ts)for(let y=gy-ts;y<H+ts;y+=ts){const h=Math.abs(Math.sin(Math.floor((x+camX)/ts)*12.9898+Math.floor((y+camY)/ts)*78.233)*43758.5453)%1;
       ctx.save();ctx.globalAlpha=.82+h*.18;if(h>.5){ctx.translate(x+ts/2,y+ts/2);ctx.scale(-1,1);ctx.drawImage(GROUND,-ts/2,-ts/2,ts,ts);}else ctx.drawImage(GROUND,x,y,ts,ts);ctx.restore();}
-    ctx.fillStyle='rgba(5,4,10,.45)';ctx.fillRect(0,0,W,H);}
+    ctx.fillStyle='rgba(5,4,10,.45)';ctx.fillRect(0,0,W,H);ctx.globalAlpha=.16;ctx.fillStyle=runSel.kind==='map'?'#3a2a5a':actInfo(runSel.act).color;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
   // chão de pedra: manchas determinísticas + vinheta
   for(let i=0;i<70;i++){const sx=((i*733)%2400)-1200-Math.floor(camX/2400)*0,sy=((i*389)%1600)-800;
     const wx=Math.floor((camX+sx)/2400)*2400+sx,wy=Math.floor((camY+sy)/1600)*1600+sy;
@@ -541,6 +571,7 @@ function draw(){
       ctx.shadowColor='rgba(200,30,30,.8)';ctx.shadowBlur=3;ctx.filter='brightness(1.7) saturate(1.25)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.shadowBlur=0;ctx.globalAlpha=1;
       {ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r-1,p.y-sz*0.82-1,e.r*2+2,6);ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-sz*0.82,e.r*2*clamp(e.hp/e.maxhp,0,1),4);}}
     else{ctx.fillStyle=e.flash>0?'#ffffff':e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,6.29);ctx.fill();}
+    if(e.boss&&e.name){ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillStyle='#f3d27a';ctx.fillText(e.name,p.x,p.y-e.r-16);}
     if(e.elite||e.boss){ctx.strokeStyle=e.boss?'#c084ff':'rgba(255,120,60,.0)';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();
       ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r,p.y-e.r-15,e.r*2,6);

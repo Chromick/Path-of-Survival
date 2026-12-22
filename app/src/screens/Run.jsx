@@ -3,7 +3,7 @@ import {PoeButton,Orb} from '../components/ui.jsx';
 import * as R from '../engine/run.js';
 import {startAmbient,sfx} from '../engine/audio.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-export default function Run({tier,onExit}){
+export default function Run({sel,onExit}){
   const canvasRef=useRef(null);
   const [hud,setHud]=useState(null);
   const [toast,setToast]=useState('');
@@ -19,7 +19,7 @@ export default function Run({tier,onExit}){
       onToast:m=>{setToast(m);setTimeout(()=>setToast(''),3400);},
       onEvent:e=>{setEvent(e);if(e?.type==='levelup')sfx('levelup');if(e?.type==='boss')sfx('boss');},
     });
-    R.newRun(tier);
+    R.newRun(sel);
     let raf,last=performance.now();
     const loop=now=>{
       raf=requestAnimationFrame(loop);
@@ -40,7 +40,7 @@ export default function Run({tier,onExit}){
     const up=e=>{R.keys[e.key.toLowerCase()]=false;};
     window.addEventListener('keydown',down);window.addEventListener('keyup',up);
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);};
-  },[tier]);
+  },[JSON.stringify(sel)]);
   const P=hud?.P;
   return <div className="fixed inset-0 bg-ink-950 overflow-hidden select-none">
     <canvas ref={canvasRef} width={1280} height={720} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 touch-none" style={{width:"100vw",height:"100dvh"}}
@@ -54,7 +54,7 @@ export default function Run({tier,onExit}){
     {/* topo */}
     <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
       <span><b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
-      <span><b>{hud?.kills||0}</b></span><span>Tier <b>{hud?.runTier||tier}{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</b></span>
+      <span><b>{hud?.kills||0}</b></span><span><b>{hud?.runLabel||''}</b>{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</span>
       <span>Experiência <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
@@ -124,7 +124,7 @@ export default function Run({tier,onExit}){
         </button>))}
     </Overlay>}
     {event?.type==='boss'&&<Overlay title="CHEFE DERROTADO ☠"
-      sub={`Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)`}>
+      sub={`${event.bossName||'Chefe'} caiu! Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)`}>
       <button onClick={()=>{setEvent(null);R.bossEnd();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100%</h3>
         <p className="text-sm text-muted mt-1">Leva o XP inteiro, escolhe 1 gema ativa e volta seguro.</p></button>
@@ -133,7 +133,7 @@ export default function Run({tier,onExit}){
         <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% do score e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
     </Overlay>}
     {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
-      sub={`Sobreviveu ${fmtT(event.time)} · tier ${event.runTier} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}`}>
+      sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>
       <div className="w-full text-center">
         <h3 className="text-gold-300">Leve 1 gema ativa que você pegou nesta run</h3>
         <p className="text-muted text-sm">Ela vai pra bolsa — arraste pro soquete no inventário. Soquetadas ({event.loadout.length}/3): {event.loadout.join(', ')}</p>

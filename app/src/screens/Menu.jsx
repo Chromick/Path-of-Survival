@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel} from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -203,7 +203,7 @@ export function Options({onClose}){
   </div>;
 }
 export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
-  const [tier,setTier]=useState(1);
+  const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
     {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt=""
       className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
@@ -213,12 +213,28 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
       <b className="text-gold-300"> 1 gema ativa</b> pra próxima. Comece com no máximo <b className="text-gold-300">3 ativas</b> já soquetadas.</p>
     {ch&&<>
       <p className="mt-3">{ch.name} · {ch.cls}{ch.asc?' · '+ch.asc:''} · nível {ch.level}</p>
-      <div className="flex gap-2 justify-center items-center mt-2">
-        <img src="/sprites/maps/academy-map.png" alt="" className="h-9 object-contain"/><span className="text-muted text-sm">Tier da run:</span>
-        {Array.from({length:Math.max(1,ch.tierUnlocked||1)},(_,i)=>i+1).map(t=>(
-          <PoeButton key={t} onClick={()=>setTier(t)} className={tier===t?'!border-white':'opacity-65'}>Tier {t}</PoeButton>))}
+      <div className="max-w-[760px] mx-auto mt-3 px-3">
+        <p className="text-gold-300 tracking-[.2em] text-sm">CAMPANHA — ATOS</p>
+        <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
+          {ACTS.map(a=>{const locked=a.act>(ch.actUnlocked||1);const on=sel.kind==='act'&&sel.act===a.act;
+            return <PoeButton key={a.act} disabled={locked} onClick={()=>setSel({kind:'act',act:a.act})}
+              title={locked?'Vença o boss do Ato '+(a.act-1)+' pra liberar':a.name+' · boss '+a.boss}
+              className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>
+              {locked?'🔒 ':''}Ato {a.act}</PoeButton>;})}
+        </div>
+        {sel.kind==='act'&&<p className="text-muted text-sm mt-1.5"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
+        <p className="text-gold-300 tracking-[.2em] text-sm mt-3">MAPAS</p>
+        {mapsUnlocked(ch)?<>
+          <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
+            {Array.from({length:16},(_,i)=>i+1).map(t=>{const locked=t>(ch.mapTierUnlocked||1);const on=sel.kind==='map'&&sel.tier===t;
+              return <PoeButton key={t} disabled={locked} onClick={()=>setSel({kind:'map',tier:t})}
+                title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':'Mapa Tier '+t+' · monstros nível '+(67+t)}
+                className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}</PoeButton>;})}
+          </div>
+          {sel.kind==='map'&&<p className="text-muted text-sm mt-1.5"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · gemas sem teto{sel.tier>=11?' · awakened e Mirror (raríssimo) possíveis':sel.tier>=6?' · exceptional possíveis':''}</p>}
+        </>:<p className="text-muted text-sm mt-1.5">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
       </div>
-      <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(tier)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
+      <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(sel)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
       <div className="flex gap-2 justify-center flex-wrap mt-3">
         <PoeButton onClick={()=>onNav('hideout')}><img src="/sprites/item-belt.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Baú e inventário</PoeButton>
         <PoeButton onClick={()=>onNav('loadout')}><img src="/sprites/orb-chromatic.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Gemas iniciais ({ch.loadout.length}/3)</PoeButton>

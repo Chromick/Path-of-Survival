@@ -30,6 +30,25 @@ const SUPPORT_MAP={};for(const s of SUPPORTS)SUPPORT_MAP[s[0]]={name:s[0],color:
 const CURRENCY_MAP={};for(const c of CURRENCIES)CURRENCY_MAP[c[0]]={name:c[0],cat:c[1],effect:c[2]};
 const CLASS_MAP={};for(const c of CLASSES)CLASS_MAP[c.name]=c;
 const STARTER_GEM={Marauder:'Ground Slam',Ranger:'Lightning Arrow',Witch:'Fireball',Duelist:'Cleave',Templar:'Glacial Hammer',Shadow:'Cobra Lash',Scion:'Spectral Throw'};
+/* ---------- Campanha: Atos 1-10 -> Mapas (progressão PoE) ---------- */
+const ACTS=[
+ {act:1,name:'Costa do Crepúsculo',theme:'Praia e prisão de Lioneye',boss:'Brutus, o Guarda',gemCap:8,monsterLevel:13,color:'#5a7a8a',ilvlCap:10},
+ {act:2,name:'Floresta',theme:'Floresta e ruínas Vaal',boss:'Vaal Oversoul',gemCap:16,monsterLevel:23,color:'#3f7a4a',ilvlCap:14},
+ {act:3,name:'Cidade de Sarn',theme:'Cidade em ruínas e esgotos',boss:'Dominus, Alto Templário',gemCap:24,monsterLevel:33,color:'#8a6a3a',ilvlCap:18},
+ {act:4,name:'Mina',theme:'Minas e o Despertar',boss:'Malachai, o Pesadelo',gemCap:32,monsterLevel:40,color:'#7a3a2a',ilvlCap:22},
+ {act:5,name:'Oriath',theme:'Capital do Império',boss:'Kitava, o Insaciável',gemCap:40,monsterLevel:45,color:'#6a5a8a',ilvlCap:26},
+ {act:6,name:'Costa revisitada',theme:'Costa sob a ira dos deuses',boss:'Tsoagoth, Rei da Salmoura',gemCap:46,monsterLevel:51,color:'#3a6a7a',ilvlCap:30},
+ {act:7,name:'Floresta revisitada',theme:'Floresta e o Templo de Vaal',boss:'Arakaali, Tecelã das Sombras',gemCap:52,monsterLevel:57,color:'#2a5a3a',ilvlCap:34},
+ {act:8,name:'Sarn revisitada',theme:'Sarn entre sol e lua',boss:'Solaris e Lunaris',gemCap:58,monsterLevel:63,color:'#9a7a2a',ilvlCap:38},
+ {act:9,name:'Oriath revisitada',theme:'Oriath e o Rotting Core',boss:'Trindade Depravada',gemCap:64,monsterLevel:68,color:'#5a2a4a',ilvlCap:42},
+ {act:10,name:'Templo',theme:'Templo de Kitava',boss:'Kitava, o Insaciável',gemCap:70,monsterLevel:72,color:'#8a2a2a',ilvlCap:46}];
+function actInfo(act){return ACTS[clamp(Math.round(act)||1,1,10)-1];}
+function mapsUnlocked(ch){return !!(ch&&(ch.mapsUnlocked||(ch.actUnlocked||1)>10));}
+function gemCapFor(sel){return sel&&sel.kind==='map'?999:actInfo(sel&&sel.act).gemCap;}
+function monsterLevelFor(sel){return sel&&sel.kind==='map'?67+clamp(sel.tier||1,1,16):actInfo(sel&&sel.act).monsterLevel;}
+function ilvlCapFor(sel){return sel&&sel.kind==='map'?46+clamp(sel.tier||1,1,16)*3:actInfo(sel&&sel.act).ilvlCap;}
+function runLabel(sel){return sel&&sel.kind==='map'?'Mapa Tier '+sel.tier:'Ato '+actInfo(sel&&sel.act).act+' · '+actInfo(sel&&sel.act).name;}
+function discoverGem(ch,name){if(!ch||!name)return;ch.discoveredGems=ch.discoveredGems||[];if(!ch.discoveredGems.includes(name))ch.discoveredGems.push(name);}
 const CLASS_ICON={Marauder:'🪓',Ranger:'🏹',Witch:'🧙‍♀️',Duelist:'⚔️',Templar:'🔨',Shadow:'🗡️',Scion:'🌟'};
 const ATTR_PT={str:'Força',dex:'Destreza',int:'Inteligência','str-dex':'Força/Destreza','str-int':'Força/Inteligência','dex-int':'Destreza/Inteligência',all:'Todos os atributos'};
 
@@ -89,19 +108,21 @@ function pieceAcceptsGem(it,gemName){
 function rollAffixes(n,ilvl,only){
   const aff={};const pool=AFFIX.filter(a=>!only||only.includes(a[0]));
   for(let i=0;i<n&&pool.length;i++){const a=pool.splice(irnd(0,pool.length-1),1)[0];
-    aff[a[0]]=Math.round(rnd(a[2],a[3])*(1+ilvl*0.1));}
+    aff[a[0]]=Math.round(rnd(a[2],a[3])*Math.min(1+ilvl*0.1,1.6+ilvl*0.06));} // teto de tier de afixo pelo ilvl do ato
   return aff;
 }
 function itemPower(it){return Object.values(it.affixes||{}).reduce((s,v)=>s+v,0)+(it.links||0)*6+(it.quality||0);}
 function rollItem(ilvl,forceSlot,forceRarity){
   const slot=forceSlot||pick(SLOTS)[0];
   const roll=Math.random();
-  const rarity=forceRarity||(roll<0.05?'unique':roll<0.4?'rare':roll<0.78?'magic':'normal');
+  // Progressão: único só de ilvl 14+ (Ato 2+), raro fica mais comum conforme o ato avança.
+  const rarity=forceRarity||(ilvl>=14&&roll<0.05?'unique':roll<0.18+Math.min(0.22,ilvl*0.005)?'rare':roll<0.78?'magic':'normal');
   const nAff=rarity==='normal'?0:rarity==='magic'?irnd(1,2):rarity==='rare'?irnd(3,5):4;
   const maxS=MAX_SOCKETS[slot];
   const sockets=maxS?clamp(irnd(1,Math.min(maxS,2+Math.floor(ilvl/2))),1,maxS):0;
   const links=sockets?clamp(irnd(1,sockets),1,sockets):0;
-  const it={id:uid(),slot,name:pick(BASES[slot]),rarity,ilvl,affixes:rollAffixes(nAff,ilvl),
+  const bases=BASES[slot]; // bases ordenadas fraca->forte: a forte só de ilvl 12+ (Ato 2+)
+  const it={id:uid(),slot,name:bases[ilvl>=12?irnd(0,bases.length-1):0],rarity,ilvl,affixes:rollAffixes(nAff,ilvl),
     req:null,sockets:[],links,quality:0,corrupted:false,identified:rarity==='normal'||rarity==='magic'};
   it.req=itemReq(it);it.sockets=socketColors(slot,sockets,it);it.power=itemPower(it);return it;
 }
@@ -146,11 +167,31 @@ function nextAscLevel(level){return ASC_LEVELS.find(l=>level<l)||null;}
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
-    gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,
+    gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,discoveredGems:[STARTER_GEM[cls]],
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],
     flasks:[{name:'Frasco de Vida',icon:'🧪',color:'#d63a3a',charges:3,max:3},{name:'Frasco de Mana',icon:'💧',color:'#3a7bd6',charges:3,max:3},
             {name:'Frasco de Quicksilver',icon:'💨',color:'#cfd8dc',charges:2,max:2},{name:'Frasco de Granito',icon:'🪨',color:'#a1887f',charges:2,max:2},
             {name:'Frasco de Jade',icon:'🍃',color:'#66bb6a',charges:2,max:2}]};
+}
+
+/* Migração defensiva p/ campanha. Personagem antigo sem actUnlocked: estima atos
+   vencidos pelo nível (limiares ~nível de fim de ato no PoE), mas Mapas NUNCA
+   abrem só pela migração — precisa vencer o boss do Ato 10 no sistema novo. */
+const ACT_LEVEL_THRESHOLDS=[13,23,33,40,45,51,57,63,68];
+function migrateChar(c){
+  c.gemBag=(c.gemBag||[]).map(g=>({active:g.active||g.name,level:g.level||1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)})).filter(g=>g.active);
+  c.level=charLevelOf(c);
+  if(c.level<ASC_LEVELS[0]){c.asc=null;c.ascPoints=0;}else c.ascPoints=ascPointsForLevel(c.level);
+  if(!c.actUnlocked)c.actUnlocked=clamp(1+ACT_LEVEL_THRESHOLDS.filter(l=>c.level>=l).length,1,10);
+  c.actUnlocked=clamp(c.actUnlocked,1,11);
+  c.mapsUnlocked=!!c.mapsUnlocked||c.actUnlocked>10;
+  c.mapTierUnlocked=clamp(c.mapTierUnlocked||c.tierUnlocked||1,1,16);
+  c.tierUnlocked=c.mapTierUnlocked; // compat com saves/UI antigos
+  c.discoveredGems=c.discoveredGems||[];
+  discoverGem(c,STARTER_GEM[c.cls]);
+  for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
+  for(const g of c.gemBag)discoverGem(c,g.active);
+  return c;
 }
 let save=null;
 function defaultSave(){return{v:2,characters:[],currentId:null,
@@ -158,7 +199,7 @@ function defaultSave(){return{v:2,characters:[],currentId:null,
     stashItems:[],maps:[{tier:1}],cards:0,uniques:[],gemsSeen:{},flaskStash:[]}};}
 function loadSave(){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
-    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.characters.forEach(c=>{c.gemBag=c.gemBag||[];c.level=charLevelOf(c);if(c.level<ASC_LEVELS[0]){c.asc=null;c.ascPoints=0;}else c.ascPoints=ascPointsForLevel(c.level);});return;}
+    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});save.characters.forEach(migrateChar);persist();return;}
     if(s&&s.gear){ // migra v0.1: vira um personagem com o equipamento guardado
       save=defaultSave();
       const ch=newCharacter('Exilado','Witch');
@@ -168,7 +209,7 @@ function loadSave(){
           sockets:socketColors(ns,clamp(it.links||2,0,MAX_SOCKETS[ns]||0)),links:it.links||2,quality:0,corrupted:false,identified:true};
         ch.gear[ns].power=itemPower(ch.gear[ns]);}
       ch.charXP=s.charXP||0;ch.points=s.points||1;ch.best=s.best||0;ch.runs=s.runs||0;ch.totalKills=s.totalKills||0;
-      ch.level=charLevelOf(ch);
+      ch.level=charLevelOf(ch);migrateChar(ch);
       save.characters=[ch];save.currentId=ch.id;persist();return;}
   }catch(e){}
   save=defaultSave();
@@ -186,8 +227,7 @@ function importSaveCode(code){
     const s=JSON.parse(raw);
     if(s&&s.v===2&&Array.isArray(s.characters)&&s.shared){
       save=s;
-      save.characters.forEach(c=>{c.gemBag=c.gemBag||[];c.level=charLevelOf(c);
-        if(c.level<ASC_LEVELS[0]){c.asc=null;c.ascPoints=0;}else c.ascPoints=ascPointsForLevel(c.level);});
+      save.shared=Object.assign(defaultSave().shared,save.shared||{});save.characters.forEach(migrateChar);
       if(!save.characters.find(c=>c.id===save.currentId))save.currentId=save.characters[0]?save.characters[0].id:null;
       persist();
       return{ok:true,msg:'Save importado: '+save.characters.length+' personagem(ns). Bom jogo!'};
@@ -361,7 +401,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
 export function getSave(){return save;}

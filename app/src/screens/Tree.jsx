@@ -105,7 +105,8 @@ export function Tree({ch,onBack,refresh}){
   </div>;
 }
 export function Loadout({ch,onBack,refresh}){
-  const [msg,setMsg]=useState('');
+  const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');
+  const discovered=new Set(ch.discoveredGems||[]);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg.webp)] bg-cover text-center py-6 px-4">
     <Plaque>GEMAS INICIAIS</Plaque>
     <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
@@ -117,16 +118,33 @@ export function Loadout({ch,onBack,refresh}){
           {g?<>
             <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
             <p className="text-muted text-sm">nível {g.level} · qualidade {g.quality}% · em {E.SLOT_LABEL[g.piece]}</p>
-            <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVES.find(a=>a.name===g.active)?.tags||[]).join(' · ')}</p>
+            <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVE_MAP[g.active]?.tags||[]).join(' · ')} · req. nível {E.ACTIVE_MAP[g.active]?.req||1}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g}/>}</div>
             <div className="text-sm">Suportes: {g.supports?.length?<span className="inline-flex flex-wrap gap-2 justify-center align-middle">{g.supports.map(sp=><span key={sp} className="inline-flex items-center gap-1"><img src={`/sprites/support-${sp.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-6 w-6 object-contain"/>{sp}</span>)}</span>:'nenhum ainda — caem durante a run'}</div>
-            <PoeButton className="mt-3" onClick={()=>{ch.gemBag.push({name:g.active,level:g.level,quality:g.quality});
+            <PoeButton className="mt-3" onClick={()=>{E.addGemToBag(ch,g.active,g.level,g.quality);
               ch.loadout.splice(i,1);E.persist();refresh();setMsg(g.active+' voltou pra bolsa de gemas.');}}>Remover pra bolsa</PoeButton>
           </>:<p className="text-muted">Slot vazio.<br/>No fim de uma run, leve 1 gema ativa encontrada e soquete aqui.</p>}
         </div>);})}
     </div>
-    <p className="mt-5 text-sm">Bolsa de gemas: {ch.gemBag.length?ch.gemBag.map(g=>`${g.name} (nv.${g.level}, q${g.quality}%)`).join(' · '):'vazia'}</p>
+    <p className="mt-5 text-sm">Bolsa de gemas: {ch.gemBag.length?ch.gemBag.map(g=>`${g.active||g.name} (nv.${g.level}, q${g.quality}%)`).join(' · '):'vazia'}</p>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
+    <div className="max-w-[980px] mx-auto mt-7 text-left">
+      <h3 className="text-gold-300 tracking-[.2em] text-center">CATÁLOGO DE GEMAS</h3>
+      <p className="text-muted text-sm text-center mt-1">Descobertas: <b className="text-gold-200">{discovered.size}</b> de {E.ACTIVES.length+E.SUPPORTS.length}.
+        Gema só cai quando o ato alcança o nível requerido dela — o resto fica <b>?</b> até você pegar uma.</p>
+      <div className="flex gap-2 justify-center mt-3">
+        <PoeButton onClick={()=>setCatTab('active')} className={catTab==='active'?'!border-white':'opacity-65'}>Ativas ({E.ACTIVES.filter(a=>discovered.has(a[0])).length}/{E.ACTIVES.length})</PoeButton>
+        <PoeButton onClick={()=>setCatTab('support')} className={catTab==='support'?'!border-white':'opacity-65'}>Suportes ({E.SUPPORTS.filter(a=>discovered.has(a[0])).length}/{E.SUPPORTS.length})</PoeButton>
+      </div>
+      <div className="flex flex-wrap gap-1 justify-center mt-3 max-h-[320px] overflow-y-auto border border-gold-900 bg-black/40 p-2">
+        {(catTab==='active'?E.ACTIVES:E.SUPPORTS).map(g=>{const name=g[0],req=catTab==='active'?g[2]:g[2],known=discovered.has(name);
+          const slug=name.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
+          return known
+            ?<span key={name} title={name+' · req. nível '+req} className="inline-flex items-center gap-1 border border-gold-800 bg-[#241a0e] px-1.5 py-0.5 text-[11px] text-gold-200">
+              <img src={`/sprites/${catTab==='active'?'skill':'support'}-${slug}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-4 w-4 object-contain"/>{name}</span>
+            :<span key={name} title={'Não descoberta · req. nível '+req} className="inline-flex items-center justify-center w-7 h-6 border border-[#2a2114] bg-black/60 text-muted text-[11px]">?</span>;})}
+      </div>
+    </div>
     <div className="mt-6"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
   </div>;
 }

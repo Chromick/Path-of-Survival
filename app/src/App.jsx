@@ -8,7 +8,7 @@ import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
 import * as E from './engine/engine.js';
 export default function App(){
   const [screen,setScreen]=useState('login');
-  const [runTier,setRunTier]=useState(1);const [menuMsg,setMenuMsg]=useState('');
+  const [runSel,setRunSel]=useState({kind:'act',act:1});const [menuMsg,setMenuMsg]=useState('');
   const [account,setAccount]=useState(null);
   const [,force]=useState(0);
   const refresh=()=>force(x=>x+1);
@@ -43,9 +43,9 @@ export default function App(){
   if(screen==='tree')return <Tree ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
   if(screen==='loadout')return <Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
   if(screen==='ascendancy')return <Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/>;
-  if(screen==='run')return <Run tier={runTier} onExit={m=>{setMenuMsg(m||'');setScreen('menu');refresh();}}/>;
+  if(screen==='run')return <Run sel={runSel} onExit={m=>{setMenuMsg(m||'');setScreen('menu');refresh();}}/>;
   if(screen==='menu')return <Menu ch={E.cur()} msg={menuMsg}
-    onStart={t=>{setRunTier(t);setScreen('run');}}
+    onStart={sel=>{setRunSel(sel);setScreen('run');}}
     onSwitchChar={()=>setScreen('select')} onOptions={()=>setScreen('options')} onAscendancy={()=>setScreen('ascendancy')}
     onNav={setScreen}
     onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
