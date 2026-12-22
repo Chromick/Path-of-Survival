@@ -6,7 +6,7 @@ import * as E from '../engine/engine.js';
 // luvas 2x2, cinto 2x1, botas 2x2.
 const POS={weapon:'1/1/5/3',swapL:'1/3/2/4',helmet:'1/4/3/6',swapR:'1/6/2/7',offhand:'1/7/5/9',
  amulet:'2/6/3/7',ring1:'3/3/4/4',armor:'3/4/6/6',ring2:'3/6/4/7',gloves:'5/1/7/3',belt:'6/4/7/6',boots:'5/7/7/9'};
-const TAB_PT={Premium:'Premium','Premium Quad':'Premium Quad',Currency:'Moedas',Essence:'Essências',Divination:'Divinação',Map:'Mapas',Fragment:'Fragmentos',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultimato',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Mercador'};
+const TAB_PT={Premium:'Premium','Premium Quad':'Quad',Currency:'Moedas',Essence:'Essên.',Divination:'Divin.',Map:'Mapas',Fragment:'Frag.',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultim.',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Merc.'};
 const TAB_COLOR=['#7a2e22','#5e3a7a','#8a6d1f','#2e5e46','#7a4a1f','#33527a','#6e2434','#3f6e5a','#7a5e1f','#4a2e6e','#2e6e7a','#6e5a2e','#5e2e4a','#335e2e','#7a3a2e'];
 const STONE="bg-[linear-gradient(rgba(10,12,16,.82),rgba(6,7,10,.94)),url(/arena-ground.webp)] bg-[length:auto,420px]";
 // Ícone pelo tipo base: o nome do item carrega a base (Arco de Cinzas, Varinha…)
@@ -29,7 +29,7 @@ export default function Hideout({save,ch,onBack,refresh}){
     ch.inventory=ch.inventory.filter(i=>i!==it);if(old)ch.inventory.push(old);ch.gear[it.slot]=it;setSel(null);});
   const unequip=()=>act(()=>{ch.inventory.push(sel.item);ch.gear[sel.item.slot]=null;setSel(null);});
   const apply=()=>act(()=>{const r=E.applyCurrency(currency,sel.item);setMsg(r);});
-  const currencies=E.CURRENCIES.filter(c=>(tab==='Currency'?['basic','shard','harbinger'].includes(c[1])
+  const currencies=E.CURRENCIES.filter(c=>(tab==='Currency'?true
     :tab==='Essence'?c[1]==='essence':tab==='Delve'?c[1]==='delve':tab==='Blight'?c[1]==='blight'
     :tab==='Ultimatum'?c[1]==='ultimatum':tab==='Delirium'?c[1]==='delirium':tab==='Fragment'?['breach','legion','incursion','ritual','expedition','endgame'].includes(c[1]):false)
     &&(!search||c[0].toLowerCase().includes(search.toLowerCase())));
@@ -66,7 +66,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-black">
     <div className="flex flex-col lg:flex-row lg:h-full">
       {/* ===== BAÚ ===== */}
-      <section className={`lg:w-[46%] flex flex-col border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
+      <section className={`lg:w-[52%] flex flex-col border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('BAÚ',null)}
         <div className="px-2 pt-1 flex items-center gap-2">
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar no baú…"
@@ -82,10 +82,10 @@ export default function Hideout({save,ch,onBack,refresh}){
         {caption&&<p className="px-3 pt-1 text-[12px] text-[#9a8a68]">{caption}</p>}
         <div className="flex-1 min-h-[300px] m-2 border border-[#3d3a30] bg-[#07090d]/90 shadow-[inset_0_0_30px_rgba(0,0,0,.95)] p-1.5 overflow-y-auto">
           {!generic
-            ?<div className="grid grid-cols-8 gap-[2px] h-full" style={{gridAutoRows:'1fr'}}>
+            ?<div className="grid grid-cols-12 gap-[2px] content-start">
               {currencies.map(([name,,effect])=>{const n=E.curCount(name);return (
                 <button key={name} title={`${name} — ${effect}`} onClick={()=>setCurrency(name)}
-                  className={`relative min-h-[52px] border bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)] ${currency===name?'border-gold-300':n?'border-[#2c3442]':'border-[#1a1f28]'}`}>
+                  className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)] ${currency===name?'border-gold-300':n?'border-[#2c3442]':'border-[#1a1f28]'}`}>
                   <img src={`/sprites/cur/${name.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt=""
                     className={`absolute inset-0 h-full w-full object-contain p-[3px] ${n?'':'grayscale opacity-30'}`}/>
                   <span className={`absolute bottom-0 right-[3px] text-[11px] [text-shadow:0_1px_2px_#000,0_0_4px_#000] ${n?'text-[#e8e2d0]':'text-[#6a6a6a]'}`}>{n}</span>
@@ -104,21 +104,21 @@ export default function Hideout({save,ch,onBack,refresh}){
         </>)}
         <div className="px-3 pt-2 flex-1 flex flex-col min-h-0 overflow-y-auto">
           <div className="grid gap-[4px] mx-auto"
-            style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6',width:'min(600px,96%,calc((100dvh - 440px)*1.3333))'}}>
+            style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6',width:'min(800px,99%,calc((100dvh - 445px)*1.3333))'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
             <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
           </div>
-          <div className="mx-auto mt-1.5 border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-8 py-[3px]" style={{width:'min(600px,96%)'}}>
-            <div className="grid grid-cols-5 gap-2">
+          <div className="mx-auto mt-1.5 border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" style={{width:'min(800px,99%,calc((100dvh - 445px)*1.3333))'}}>
+            <div className="grid grid-cols-5 gap-1 w-[440px] max-w-full mx-auto">
               {ch.flasks.map((f,i)=>(
                 <div key={i} title={`${f.name} — tecla ${i+1} · cargas ${f.charges}/${f.max}`} className="text-center">
-                  <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-9 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)]"/>
+                  <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-14 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)]"/>
                 </div>))}
             </div>
           </div>
           {/* grade 12x5 com ouro no canto da moldura */}
-          <div className="mx-auto w-full max-w-[700px] mt-2 border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]">
+          <div className="mx-auto mt-2 border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" style={{width:'min(800px,99%,calc((100dvh - 445px)*1.3333))'}}>
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
               <span className="text-gold-300 text-[14px]">⛁ {E.curCount('Chaos Orb')*10+E.curCount('Orb of Alchemy')*3}</span>
               {generic&&<span className="text-[11px] text-[#9a8a68]" title={`Clique num item para guardar na aba ${TAB_PT[tab]||tab}; clique no guardado para devolver`}>{TAB_PT[tab]||tab}</span>}
@@ -128,12 +128,12 @@ export default function Hideout({save,ch,onBack,refresh}){
                 <div key={i} className="aspect-square grid">{itemCell(it,i,item=>generic?store(item):setSel({item,where:'inventory'}))}</div>);})}
             </div>
           </div>
-          <p className="mx-auto w-full max-w-[700px] text-center text-[12px] text-[#8a7a5a] mt-1.5"
+          <p className="mx-auto mt-auto pt-1.5 text-center text-[12px] text-[#8a7a5a]"
             dangerouslySetInnerHTML={{__html:sel?`<b class="text-gold-300">${E.SLOT_LABEL[sel.item.slot]}</b> — ${E.itemDesc(sel.item)}`
               :currency?`<span class="text-gold-300">${currency}</span> — selecione um item e clique em Aplicar.`
               :''}}/>
-          {msg&&<p className="mx-auto w-full max-w-[700px] text-center text-gold-300 text-sm">{msg}</p>}
-          {(currency&&sel||sel)&&<div className="mx-auto w-full max-w-[700px] flex gap-2 mt-1.5 pb-3 justify-center flex-wrap">
+          {msg&&<p className="mx-auto mt-auto pt-1.5 text-center text-gold-300 text-sm">{msg}</p>}
+          {(currency&&sel||sel)&&<div className="mx-auto flex gap-2 mt-1.5 pb-2 justify-center flex-wrap">
             {currency&&sel&&<PoeButton onClick={apply}>Aplicar {currency}</PoeButton>}
             {sel?.where==='inventory'&&<PoeButton onClick={equip}>Equipar</PoeButton>}
             {sel?.where==='gear'&&<PoeButton onClick={unequip}>Desequipar</PoeButton>}
