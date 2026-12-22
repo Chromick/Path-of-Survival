@@ -202,7 +202,7 @@ export function Options({onClose}){
     </div>
   </div>;
 }
-export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,onNav,msg}){
+export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
   const [tier,setTier]=useState(1);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
     {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt=""
@@ -226,19 +226,8 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,o
         <PoeButton onClick={()=>onNav('tree')}><img src="/sprites/orb-vaal.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Árvore de passivas ({ch.points-ch.passives.length} pts)</PoeButton>
       </div>
     </>}
-    <div className="flex gap-3 justify-center flex-wrap mt-5 px-4">
-      {save.characters.map(c=>(
-        <button key={c.id} onClick={()=>onSelectChar(c.id)}
-          className={`w-[calc(50%-8px)] sm:w-[230px] border p-4 bg-gradient-to-b from-[#2a1d0e] to-[#14100a] ${ch&&c.id===ch.id?'border-gold-400 shadow-glow':'border-[#463a24]'}`}>
-          <ClassIcon cls={c.cls} asc={c.asc} size={64}/><br/><b>{c.name}</b><br/>
-          {c.cls}{c.asc?' · '+c.asc:''}<br/>
-          <span className="text-muted text-sm">nível {c.level} · recorde {fmtT(c.best||0)}</span>
-        </button>))}
-      <button onClick={onCreate} className="w-[calc(50%-8px)] sm:w-[230px] border border-[#463a24] p-4 bg-gradient-to-b from-[#2a1d0e] to-[#14100a]">
-        <span className="text-4xl text-gold-400">＋</span><br/><b>Novo personagem</b><br/>
-        <span className="text-muted text-sm">7 classes · 21 ascendências</span></button>
-    </div>
     <div className="flex gap-2 justify-center flex-wrap mt-5 px-4">
+      <PoeButton onClick={onSwitchChar}>Trocar personagem</PoeButton>
       <PoeButton onClick={onOptions}><img src="/sprites/orb-fusing.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Opções</PoeButton>
       <PoeButton onClick={onLogout}><img src="/sprites/item-boots.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Sair da conta</PoeButton>
     </div>

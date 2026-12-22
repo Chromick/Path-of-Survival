@@ -44,10 +44,10 @@ export default function App(){
   if(screen==='loadout')return <Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
   if(screen==='ascendancy')return <Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/>;
   if(screen==='run')return <Run tier={runTier} onExit={m=>{setMenuMsg(m||'');setScreen('menu');refresh();}}/>;
-  if(screen==='menu')return <Menu save={save} ch={E.cur()} msg={menuMsg}
+  if(screen==='menu')return <Menu ch={E.cur()} msg={menuMsg}
     onStart={t=>{setRunTier(t);setScreen('run');}}
-    onCreate={()=>setScreen('creation')} onOptions={()=>setScreen('options')} onAscendancy={()=>setScreen('ascendancy')}
-    onSelectChar={id=>{save.currentId=id;E.persist();refresh();}} onNav={setScreen}
+    onSwitchChar={()=>setScreen('select')} onOptions={()=>setScreen('options')} onAscendancy={()=>setScreen('ascendancy')}
+    onNav={setScreen}
     onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
   return <Select save={save} account={account}
     onPlay={id=>{save.currentId=id;E.persist();setScreen('menu');refresh();}}
