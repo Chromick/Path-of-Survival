@@ -6,7 +6,7 @@ import * as E from '../engine/engine.js';
 // luvas 2x2, cinto 2x1, botas 2x2.
 const POS={weapon:'1/1/5/3',swapL:'1/3/2/4',helmet:'1/4/3/6',swapR:'1/6/2/7',offhand:'1/7/5/9',
  amulet:'2/6/3/7',ring1:'3/3/4/4',armor:'3/4/6/6',ring2:'3/6/4/7',gloves:'5/1/7/3',belt:'6/4/7/6',boots:'5/7/7/9'};
-const TAB_PT={Premium:'Premium','Premium Quad':'Quad',Currency:'Moedas',Essence:'Essên.',Divination:'Divin.',Map:'Mapas',Fragment:'Frag.',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultim.',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Merc.'};
+const TAB_PT={Premium:'Premium',Currency:'Moedas',Essence:'Essên.',Divination:'Divin.',Map:'Mapas',Fragment:'Frag.',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultim.',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Merc.'};
 const TAB_COLOR=['#7a2e22','#5e3a7a','#8a6d1f','#2e5e46','#7a4a1f','#33527a','#6e2434','#3f6e5a','#7a5e1f','#4a2e6e','#2e6e7a','#6e5a2e','#5e2e4a','#335e2e','#7a3a2e'];
 const STONE="bg-[linear-gradient(rgba(10,12,16,.82),rgba(6,7,10,.94)),url(/arena-ground.webp)] bg-[length:auto,420px]";
 // Ícone pelo tipo base: o nome do item carrega a base (Arco de Cinzas, Varinha…)
@@ -19,6 +19,17 @@ const socketDots=(it,size=15)=>it.sockets?.length>0&&(
   <span className="absolute inset-0 flex flex-wrap items-center justify-center content-center gap-[2px] px-1 pointer-events-none">
     {it.sockets.map((c,j)=><img key={j} src={`/sprites/socket-${c}.png`} alt="" style={{width:size,height:size}}
       className="drop-shadow-[0_1px_2px_#000]"/>)}</span>);
+const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
+const curCell=(name,effect,n,sel,onClick)=>(
+  <button key={name} title={`${name} — ${effect}`} onClick={()=>onClick(name)}
+    className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)] ${sel?'border-gold-300':n?'border-[#2c3442]':'border-[#1a1f28]'}`}>
+    <img src={`/sprites/cur/${slug(name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt=""
+      className={`absolute inset-0 h-full w-full object-contain p-[3px] ${n?'':'grayscale opacity-30'}`}/>
+    <span className={`absolute bottom-0 right-[3px] text-[11px] [text-shadow:0_1px_2px_#000,0_0_4px_#000] ${n?'text-[#e8e2d0]':'text-[#6a6a6a]'}`}>{n}</span>
+  </button>);
+const Section=({title,children,cols=12})=>(
+  <div className="mb-2"><p className="text-[11px] tracking-[.2em] uppercase text-[#a8905e] border-b border-[#3d3423] pb-0.5 mb-1">{title}</p>
+  <div className="grid gap-[2px] content-start" style={{gridTemplateColumns:`repeat(${cols},1fr)`}}>{children}</div></div>);
 export default function Hideout({save,ch,onBack,refresh}){
   const [tab,setTab]=useState('Currency');
   const [sel,setSel]=useState(null);
@@ -29,11 +40,9 @@ export default function Hideout({save,ch,onBack,refresh}){
     ch.inventory=ch.inventory.filter(i=>i!==it);if(old)ch.inventory.push(old);ch.gear[it.slot]=it;setSel(null);});
   const unequip=()=>act(()=>{ch.inventory.push(sel.item);ch.gear[sel.item.slot]=null;setSel(null);});
   const apply=()=>act(()=>{const r=E.applyCurrency(currency,sel.item);setMsg(r);});
-  const currencies=E.CURRENCIES.filter(c=>(tab==='Currency'?true
-    :tab==='Essence'?c[1]==='essence':tab==='Delve'?c[1]==='delve':tab==='Blight'?c[1]==='blight'
-    :tab==='Ultimatum'?c[1]==='ultimatum':tab==='Delirium'?c[1]==='delirium':tab==='Fragment'?['breach','legion','incursion','ritual','expedition','endgame'].includes(c[1]):false)
-    &&(!search||c[0].toLowerCase().includes(search.toLowerCase())));
-  const generic=!['Currency','Essence','Delve','Blight','Ultimatum','Delirium','Fragment'].includes(tab); // aba comum: grade de itens
+  const byCat=(cats)=>E.CURRENCIES.filter(c=>cats.includes(c[1])&&(!search||c[0].toLowerCase().includes(search.toLowerCase())));
+  const cell=([name,,effect])=>curCell(name,effect,E.curCount(name),currency===name,setCurrency);
+  const generic=['Unique',"Merchant's"].includes(tab);
   const stored=(save.shared.stashItems||[]).filter(it=>(it._tab||'Premium')===tab);
   const store=(it)=>act(()=>{ch.inventory=ch.inventory.filter(i=>i!==it);it._tab=tab;
     save.shared.stashItems=[...(save.shared.stashItems||[]),it];setSel(null);});
@@ -62,8 +71,7 @@ export default function Hideout({save,ch,onBack,refresh}){
     :tab==='Gem'?`${E.ACTIVES.length} ativas · ${E.SUPPORTS.length} suportes no catálogo`
     :tab==='Unique'?`Únicos encontrados: ${save.shared.uniques.join(', ')||'nenhum ainda'}`
     :tab==='Divination'?`Cartas do Destino: ${save.shared.cards||0}`:null;
-  const quad=tab==='Premium Quad';
-  return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-black">
+    return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-black">
     <div className="flex flex-col lg:flex-row lg:h-full">
       {/* ===== BAÚ ===== */}
       <section className={`lg:w-[52%] flex flex-col border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
@@ -74,26 +82,95 @@ export default function Hideout({save,ch,onBack,refresh}){
           {currency&&<span className="text-[13px] text-gold-300 whitespace-nowrap">{currency} ×{E.curCount(currency)}</span>}
         </div>
         <div className="flex flex-nowrap gap-[2px] px-2 mt-1.5 pb-1">
-          {E.STASH_TABS.map(([name],i)=>(
-            <button key={name} onClick={()=>setTab(name)}
-              className={`flex-1 min-w-0 truncate whitespace-nowrap px-[3px] py-[3px] text-[11px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
+          {E.STASH_TABS.filter(([name])=>name!=='Premium Quad').map(([name],i)=>(
+            <button key={name} disabled={name==='Premium'} title={name==='Premium'?'Premium — em breve':name}
+              onClick={()=>name!=='Premium'&&setTab(name)}
+              className={`flex-1 min-w-0 truncate whitespace-nowrap px-[3px] py-[3px] text-[11px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${name==='Premium'?'text-[#777] grayscale opacity-45 cursor-not-allowed':tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
               style={{background:`linear-gradient(180deg,${TAB_COLOR[i%TAB_COLOR.length]},#14100a)`}}>{TAB_PT[name]||name}</button>))}
         </div>
         {caption&&<p className="px-3 pt-1 text-[12px] text-[#9a8a68]">{caption}</p>}
-        <div className="flex-1 min-h-[300px] m-2 border border-[#3d3a30] bg-[#07090d]/90 shadow-[inset_0_0_30px_rgba(0,0,0,.95)] p-1.5 overflow-y-auto">
-          {!generic
-            ?<div className="grid grid-cols-12 gap-[2px] content-start">
-              {currencies.map(([name,,effect])=>{const n=E.curCount(name);return (
-                <button key={name} title={`${name} — ${effect}`} onClick={()=>setCurrency(name)}
-                  className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)] ${currency===name?'border-gold-300':n?'border-[#2c3442]':'border-[#1a1f28]'}`}>
-                  <img src={`/sprites/cur/${name.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt=""
-                    className={`absolute inset-0 h-full w-full object-contain p-[3px] ${n?'':'grayscale opacity-30'}`}/>
-                  <span className={`absolute bottom-0 right-[3px] text-[11px] [text-shadow:0_1px_2px_#000,0_0_4px_#000] ${n?'text-[#e8e2d0]':'text-[#6a6a6a]'}`}>{n}</span>
-                </button>);})}
+        <div className="flex-1 min-h-[300px] m-2 border border-[#3d3a30] bg-[#07090d]/90 shadow-[inset_0_0_30px_rgba(0,0,0,.95)] p-2 overflow-y-auto">
+          {tab==='Currency'&&<>
+            <Section title="Orbes e currencies básicas">{byCat(['basic']).map(cell)}</Section>
+            <Section title="Fragmentos (shards)">{byCat(['shard']).map(cell)}</Section>
+            <Section title="Especiais" cols={12}>{byCat(['tainted','harbinger','heist','sentinel','bestiary','kalandra']).map(cell)}</Section>
+          </>}
+          {tab==='Essence'&&['Whispering','Muttering','Weeping','Wailing','Screaming','Shrieking','Deafening'].map(tier=>(
+            <Section key={tier} title={`Essências ${tier}`}>{byCat(['essence']).filter(c=>c[0].startsWith(tier)).map(cell)}</Section>)).concat(
+            <Section key="esp" title="Especiais / Remnants">{byCat(['essence']).filter(c=>!/^(Whispering|Muttering|Weeping|Wailing|Screaming|Shrieking|Deafening)/.test(c[0])).map(cell)}</Section>)}
+          {tab==='Delve'&&<>
+            <Section title="Fósseis">{byCat(['delve']).filter(c=>/Fossil/.test(c[0])).map(cell)}</Section>
+            <Section title="Ressonadores">{byCat(['delve']).filter(c=>/Resonator/.test(c[0])).map(cell)}</Section>
+            <Section title="Outros do Delve">{byCat(['delve']).filter(c=>!/Fossil|Resonator/.test(c[0])).map(cell)}</Section>
+          </>}
+          {tab==='Blight'&&<>
+            <div className="mx-auto w-[300px] border border-[#4a3a1c] bg-black/60 p-2 mb-2 text-center">
+              <p className="text-[11px] tracking-[.2em] uppercase text-[#a8905e] mb-1">Anoint</p>
+              <div className="grid grid-cols-4 gap-1">{[0,1,2,3].map(i=><div key={i} className="aspect-square border border-[#57492c] bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]"/>)}</div>
             </div>
-            :<div className={`grid gap-[2px] h-full ${quad?'grid-cols-[repeat(24,1fr)]':'grid-cols-12'}`} style={{gridAutoRows:'1fr'}}>
-              {Array.from({length:quad?576:144},(_,i)=>itemCell(stored[i],i,retrieve))}
-            </div>}
+            <Section title="Óleos (Clear → Golden)" cols={8}>{byCat(['blight']).map(cell)}</Section>
+          </>}
+          {tab==='Ultimatum'&&<>
+            <Section title="Catalisadores" cols={8}>{byCat(['ultimatum']).filter(c=>/Catalyst/.test(c[0])).map(cell)}</Section>
+            <Section title="Inscribed Ultimatums" cols={8}>{byCat(['ultimatum']).filter(c=>!/Catalyst/.test(c[0])).map(cell)}</Section>
+          </>}
+          {tab==='Delirium'&&<>
+            <Section title="Simulacrum" cols={6}>{byCat(['delirium']).filter(c=>/Simulacrum/.test(c[0])).map(cell)}</Section>
+            <Section title="Orbes de Delírio" cols={8}>{byCat(['delirium']).filter(c=>!/Simulacrum/.test(c[0])).map(cell)}</Section>
+          </>}
+          {tab==='Fragment'&&[['Breach',['breach']],['Legion',['legion']],['Incursion',['incursion']],['Ritual',['ritual']],['Expedition',['expedition']],['Endgame / Convites',['endgame']]].map(([t,cats])=>(
+            <Section key={t} title={t}>{byCat(cats).map(cell)}</Section>))}
+          {tab==='Divination'&&<div className="grid grid-cols-8 gap-2 content-start">
+            {Array.from({length:24},(_,i)=>(
+              <div key={i} className={`relative aspect-[2/3] border ${i===0&&(save.shared.cards||0)>0?'border-gold-500':'border-[#3d3423]'} bg-[linear-gradient(180deg,#1a140d,#07090d)] flex flex-col items-center justify-center gap-1`}>
+                <img src="/sprites/cur/stacked-deck.png" onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" className={`h-10 object-contain ${i===0&&(save.shared.cards||0)>0?'':'grayscale opacity-25'}`}/>
+                <span className="text-[10px] text-[#a8905e]">{i===0?`Cartas do Destino ×${save.shared.cards||0}`:'—'}</span>
+              </div>))}
+          </div>}
+          {tab==='Map'&&<>
+            <div className="grid grid-cols-9 gap-1.5 mb-3">
+              {['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','U'].map((r,i)=>{
+                const n=save.shared.maps.filter(m=>m.tier===i+1).length;
+                return <div key={r} className="relative border border-[#57492c] bg-[linear-gradient(180deg,#3a2c18,#171208)] py-2.5 text-center">
+                  <span className={`text-[15px] tracking-widest ${i<5?'text-[#d8c9a3]':i<10?'text-[#e8b34a]':'text-[#e05a4a]'}`}>{r}</span>
+                  <span className="absolute top-0 left-1 text-[11px] text-[#e8e2d0]">{n}</span></div>;})}
+            </div>
+            <Section title="Mapas guardados" cols={10}>
+              {save.shared.maps.map((m,i)=>(<div key={i} title={`Mapa Tier ${m.tier}`} className="relative aspect-square border border-[#2c3442] bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
+                <img src="/sprites/maps/academy-map.png" alt="" className="absolute inset-0 h-full w-full object-contain p-[3px]"/>
+                <span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0]">T{m.tier}</span></div>))}
+            </Section>
+          </>}
+          {tab==='Gem'&&<div className="grid grid-cols-10 gap-[2px] content-start">
+            {[...ch.loadout.map(g=>({name:g.active,q:g.quality||0})),...(save.shared.gemBag||[]).map(g=>({name:g.name||g,q:g.quality||0}))].map((g,i)=>(
+              <div key={i} title={`${g.name} — qualidade ${g.q}%`} className="relative aspect-square border border-[#2c3442] bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
+                <img src={`/sprites/skill-${slug(g.name)}.png`} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" className="absolute inset-0 h-full w-full object-contain p-[3px]"/>
+                {g.q>0&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#7fe0c8]">{g.q}%</span>}
+              </div>))}
+            {Array.from({length:Math.max(0,60-ch.loadout.length-(save.shared.gemBag||[]).length)},(_,i)=>(
+              <div key={'e'+i} className="aspect-square border border-[#1a1f28] bg-[#05070b]"/>))}
+          </div>}
+          {tab==='Flask'&&<>
+            {[['Vida',0],['Mana',1],['Utilitários',2]].map(([t,idx])=>(
+              <Section key={t} title={`Frascos de ${t}`} cols={10}>
+                {ch.flasks.filter((f,i)=>idx===2?i>=2:i===idx).map((f,i)=>(
+                  <div key={i} title={f.name} className="relative aspect-square border border-[#2c3442] bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
+                    <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][ch.flasks.indexOf(f)]}.webp`} alt="" className="absolute inset-0 h-full w-full object-contain p-[3px]"/>
+                  </div>))}
+              </Section>))}
+          </>}
+          {tab==='Unique'&&<Section title="Coleção de únicos" cols={10}>
+            {(save.shared.uniques||[]).map((u,i)=>(<div key={i} title={u} className="relative aspect-square border border-[#8a5a1f] bg-[radial-gradient(ellipse_at_50%_40%,#2a1c08,#05070b_80%)] flex items-center justify-center">
+              <span className="text-[#e8a34a] text-[10px] text-center px-0.5 leading-tight">{u}</span></div>))}
+            {Array.from({length:Math.max(0,50-(save.shared.uniques||[]).length)},(_,i)=>(
+              <div key={'u'+i} className="aspect-square border border-[#241c10] bg-[#05070b] flex items-center justify-center"><span className="text-[#3a3226] text-lg">?</span></div>))}
+          </Section>}
+          {tab==="Merchant's"&&<div className="grid gap-[2px] h-full grid-cols-12" style={{gridAutoRows:'1fr'}}>
+            {Array.from({length:144},(_,i)=>(
+              <div key={i} className="relative grid">{itemCell(stored[i],i,retrieve)}
+                {tab==="Merchant's"&&stored[i]&&<span className="absolute bottom-0 left-0 bg-black/80 text-gold-300 text-[10px] px-1 pointer-events-none">⛁ {10+(stored[i].ilvl||1)*2}</span>}
+              </div>))}
+          </div>}
         </div>
       </section>
       {/* ===== INVENTÁRIO ===== */}
@@ -103,13 +180,13 @@ export default function Hideout({save,ch,onBack,refresh}){
           <button onClick={onBack} title="Fechar" className="absolute right-2.5 top-1.5 w-7 h-7 rounded-full border-2 border-[#6a5a34] bg-[radial-gradient(circle_at_38%_32%,#5a4630,#1c1408_75%)] text-gold-200 text-[13px] leading-none hover:border-gold-300">✕</button>
         </>)}
         <div className="px-3 pt-2 flex-1 flex flex-col min-h-0 overflow-y-auto">
-          <div className="grid gap-[4px] mx-auto"
-            style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6',width:'min(800px,99%,calc((100dvh - 445px)*1.3333))'}}>
+          <div className="grid gap-[4px] mx-auto shrink-0"
+            style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6',width:'min(680px,97%)'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
             <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
           </div>
-          <div className="mx-auto mt-1.5 border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" style={{width:'min(800px,99%,calc((100dvh - 445px)*1.3333))'}}>
+          <div className="mx-auto mt-1.5 shrink-0 border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" style={{width:'min(680px,97%)'}}>
             <div className="grid grid-cols-5 gap-1 w-[440px] max-w-full mx-auto">
               {ch.flasks.map((f,i)=>(
                 <div key={i} title={`${f.name} — tecla ${i+1} · cargas ${f.charges}/${f.max}`} className="text-center">
@@ -118,7 +195,7 @@ export default function Hideout({save,ch,onBack,refresh}){
             </div>
           </div>
           {/* grade 12x5 com ouro no canto da moldura */}
-          <div className="mx-auto mt-2 border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" style={{width:'min(800px,99%,calc((100dvh - 445px)*1.3333))'}}>
+          <div className="mx-auto mt-2 shrink-0 border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" style={{width:'min(680px,97%)'}}>
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
               <span className="text-gold-300 text-[14px]">⛁ {E.curCount('Chaos Orb')*10+E.curCount('Orb of Alchemy')*3}</span>
               {generic&&<span className="text-[11px] text-[#9a8a68]" title={`Clique num item para guardar na aba ${TAB_PT[tab]||tab}; clique no guardado para devolver`}>{TAB_PT[tab]||tab}</span>}
