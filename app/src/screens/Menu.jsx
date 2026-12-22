@@ -2,34 +2,77 @@ import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-export function Select({save,account,onPlay,onCreate,onLogout}){
+export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.9)),url(/login-bg.webp)] bg-cover bg-center text-center py-6">
-    <img src="logo.webp" alt="" className="mx-auto w-[min(340px,80vw)] mix-blend-screen"/>
-    <h2 className="tracking-[.3em] text-gold-300 mt-2">SELECIONE SEU EXILADO</h2>
-    <p className="text-muted text-sm mb-4">{account||'Convidado'}</p>
-    <div className="flex flex-wrap justify-center items-start gap-5 px-4">
-    {(()=>{const c=save.characters.find(x=>x.id===sel)||save.characters[0];return c?
-      <div className="text-center"><img src={`/sprites/player-${c.cls.toLowerCase()}.webp`} alt=""
-        className="h-[46vh] object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,.9)]"/>
-        <div className="text-gold-200 text-xl tracking-widest">{c.name}</div>
-        <div className="text-muted">{c.cls}{c.asc?' · '+c.asc:''} · nível {c.level}</div></div>:null;})()}
-    <div className="poe-panel w-[min(560px,94vw)] p-4 space-y-2">
-      {save.characters.map(c=>(
-        <button key={c.id} onClick={()=>setSel(c.id)}
-          className={`w-full flex items-center gap-4 px-4 py-2.5 border text-left ${sel===c.id?'border-gold-400 bg-bronze-900/60':'border-gold-800 bg-black/40'}`}>
-          <ClassIcon cls={c.cls} asc={c.asc} size={48}/>
-          <span><b className="text-gold-200">{c.name}</b><br/>
-          <span className="text-muted text-sm">{c.cls}{c.asc?' · '+c.asc:''} · nível {c.level} · recorde {fmtT(c.best||0)}</span></span>
-        </button>))}
-      {!save.characters.length&&<p className="text-muted">Nenhum exilado ainda. Crie o primeiro.</p>}
-      <div className="flex gap-2.5 justify-center pt-2">
-        <PoeButton big disabled={!sel} onClick={()=>onPlay(sel)}>Jogar</PoeButton>
-        <PoeButton onClick={onCreate}>Criar</PoeButton>
-        <PoeButton onClick={onLogout}>Sair</PoeButton>
+  const [confirm,setConfirm]=useState(false);
+  const c=save.characters.find(x=>x.id===sel)||save.characters[0];
+  const del=()=>{const rest=save.characters.filter(x=>x.id!==c.id);onDelete&&onDelete(c.id);setSel(rest[0]?.id);setConfirm(false);};
+  return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg.webp)] bg-cover bg-center">
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_58%_42%,transparent_30%,rgba(0,0,0,.72)_100%)]"/>
+    <img src="logo.webp" alt="" className="relative mx-auto mt-2 w-[min(320px,72vw)] mix-blend-screen"/>
+    <button onClick={onLogout} className="absolute top-4 right-5 z-10 text-[#cbbd97] tracking-[.25em] text-sm hover:text-gold-200 [text-shadow:0_2px_4px_#000]">SAIR ✕</button>
+    <div className="relative flex flex-col-reverse lg:flex-row items-center lg:items-stretch gap-4 px-4 lg:px-8 pb-6 lg:h-[calc(100dvh-150px)]">
+      {/* lista de personagens — painel esquerdo */}
+      <aside className="poe-panel w-[min(400px,96vw)] lg:w-[380px] shrink-0 flex flex-col max-h-[46dvh] lg:max-h-none">
+        <div className="text-center py-2.5 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]">
+          <Plaque>PERSONAGENS</Plaque>
+          <div className="text-muted text-xs mt-1 tracking-widest">[ Mostrar todos ] · {account||'Convidado'}</div>
+        </div>
+        <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+          {save.characters.map(x=>(
+            <button key={x.id} onClick={()=>setSel(x.id)} onDoubleClick={()=>onPlay(x.id)}
+              className={`relative w-full flex items-center gap-3 px-3 py-2 border text-left transition ${c&&x.id===c.id?'border-gold-400 bg-gradient-to-r from-[#4a3418]/90 to-[#241a0e]/80 shadow-glow':'border-gold-800/70 bg-black/45 hover:border-gold-600 hover:bg-black/60'}`}>
+              {c&&x.id===c.id&&<span className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-gold-300 to-gold-600"/>}
+              <ClassIcon cls={x.cls} asc={x.asc} size={52}/>
+              <span className="min-w-0">
+                <b className="block truncate text-gold-200 tracking-wide text-[17px] [text-shadow:0_2px_3px_#000]">{x.name}</b>
+                <span className="block text-[#d8c9a3] text-sm">Nível {x.level} {x.asc||x.cls}</span>
+                <span className="block text-muted text-xs">Liga Standard · recorde {fmtT(x.best||0)}</span>
+              </span>
+              <span className="ml-auto text-gold-500 text-lg">{c&&x.id===c.id?'◆':'◇'}</span>
+            </button>))}
+          {!save.characters.length&&<p className="text-muted text-center py-8">Nenhum exilado ainda.<br/>Crie o primeiro.</p>}
+        </div>
+        <div className="border-t border-gold-800 px-3 py-2 flex justify-between text-xs text-muted tracking-widest">
+          <span>{save.characters.length} PERSONAGEM{save.characters.length===1?'':'S'}</span><span>LIGA STANDARD</span>
+        </div>
+      </aside>
+      {/* personagem selecionado — centro */}
+      <main className="flex-1 flex flex-col items-center justify-end min-w-0 w-full">
+        {c?<>
+          <div className="relative flex flex-col items-center">
+            <div className="absolute top-[8%] w-[420px] max-w-[80vw] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.20),transparent_65%)] pointer-events-none"/>
+            <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}.webp`} alt={c.cls}
+              className="relative h-[38dvh] lg:h-[56dvh] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
+            <div className="relative -mt-3 h-9 w-[min(460px,84vw)] rounded-[50%] border border-gold-700/70 bg-[radial-gradient(ellipse_at_center,#4a3a20_0%,#241a0e_55%,#0d0906_100%)] shadow-[0_14px_30px_rgba(0,0,0,.9),inset_0_2px_10px_rgba(217,185,106,.35)]"/>
+          </div>
+          <h1 className="mt-3 text-4xl lg:text-5xl text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
+          <p className="mt-1 text-[#d8c9a3] tracking-[.25em] text-sm lg:text-base [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA STANDARD</p>
+        </>:<div className="text-center py-16">
+          <p className="text-gold-300 tracking-[.3em] text-xl">NENHUM EXILADO</p>
+          <p className="text-muted mt-2">Wraeclast espera o seu primeiro personagem.</p>
+        </div>}
+        <div className="mt-5 flex flex-wrap justify-center items-center gap-3">
+          <PoeButton big disabled={!c} onClick={()=>c&&onPlay(c.id)}
+            className="!px-14 !py-3.5 !text-xl !border-gold-400 bg-gradient-to-b from-[#a86a1e] via-[#7a4a10] to-[#3d2408] disabled:opacity-40">JOGAR</PoeButton>
+          <PoeButton big onClick={onCreate} className="!px-8 !py-3">CRIAR PERSONAGEM</PoeButton>
+          <PoeButton big disabled={!c} onClick={()=>setConfirm(true)}
+            className="!px-8 !py-3 !text-[#e8a49a] disabled:opacity-40">EXCLUIR</PoeButton>
+        </div>
+      </main>
+      <div className="hidden lg:block w-[120px] shrink-0"/>
+    </div>
+    {confirm&&c&&<div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 px-4">
+      <div className="poe-panel w-[min(440px,94vw)] p-6 text-center">
+        <Plaque>EXCLUIR PERSONAGEM</Plaque>
+        <p className="mt-4 text-[#d8c9a3]">Excluir <b className="text-gold-200">{c.name}</b> (nível {c.level} {c.asc||c.cls})?</p>
+        <p className="text-muted text-sm mt-1">O personagem e o equipamento dele somem para sempre.</p>
+        <div className="flex gap-3 justify-center mt-5">
+          <PoeButton big onClick={()=>setConfirm(false)}>Cancelar</PoeButton>
+          <PoeButton big onClick={del} className="!text-[#ffb0a3] !border-[#8a3a2a]">Excluir</PoeButton>
+        </div>
       </div>
-    </div>
-    </div>
+    </div>}
   </div>;
 }
 export function Options({onClose}){

@@ -52,5 +52,6 @@ export default function App(){
   return <Select save={save} account={account}
     onPlay={id=>{save.currentId=id;E.persist();setScreen('menu');refresh();}}
     onCreate={()=>setScreen('creation')}
+    onDelete={id=>{save.characters=save.characters.filter(x=>x.id!==id);if(save.currentId===id)save.currentId=save.characters[0]?.id;E.persist();refresh();}}
     onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
 }
