@@ -72,3 +72,25 @@ test('labirinto: pontos de ascendência e migração compatível',()=>{
   const fresh=migrateChar({cls:'Witch',charXP:0,level:1,loadout:[],gemBag:[],gear:{},passives:[],flasks:[],labDone:[false,false,false,false]});
   assert.equal(fresh.ascPoints,0);
 });
+import {applyBenchCraft,vendorRecipeReward,buyVendor} from '../src/engine/engine.js';
+test('bancada: custo, 1 crafted por item, substitui',()=>{
+  const cur={'Orb of Transmutation':5,'Orb of Alteration':5};
+  const it={slot:'armor',name:'Cota de Ossos',rarity:'rare',ilvl:20,identified:true,affixes:{dmg:10},sockets:[],links:0};
+  assert.ok(applyBenchCraft(it,'life',cur).ok);
+  assert.ok(it.affixes.life>0&&it.craftedAffix==='life');
+  assert.ok(applyBenchCraft(it,'resFire',cur).ok);
+  assert.equal(it.affixes.life,undefined); // crafted anterior saiu
+  assert.ok(it.affixes.resFire>0);
+  assert.ok(!applyBenchCraft(it,'dmg',cur).ok); // já tem natural
+  assert.ok(!applyBenchCraft({...it,corrupted:true},'life',cur).ok);
+});
+test('vendor: receitas RGB/qualidade/3 iguais/conjunto e compra',()=>{
+  const rgb={slot:'weapon',name:'Arco de Cinzas',rarity:'magic',quality:20,sockets:['red','green','blue'],links:3,affixes:{}};
+  const r=vendorRecipeReward([rgb,{...rgb},{...rgb}]);
+  assert.equal(r.reward['Chromatic Orb'],3);
+  assert.ok(r.reward["Blacksmith's Whetstone"]>=1); // 60% qualidade total
+  assert.ok(r.reward['Orb of Alchemy']>=1); // 3 iguais mágicos
+  const shared={currency:{'Chaos Orb':2},maps:[]};
+  const buy=buyVendor(shared,{actUnlocked:11,inventory:[]},'map1');
+  assert.ok(buy.ok&&shared.maps.length===1&&shared.currency['Chaos Orb']===1);
+});

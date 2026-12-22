@@ -292,7 +292,7 @@ function affixText(k,v){const a=AFFIX_MAP[k];if(!a)return '+'+v+' '+k;
 function itemTitle(it){return it.identified?it.name:'Item não identificado';}
 function itemDesc(it){
   if(!it.identified)return 'Use um Scroll of Wisdom para identificar.';
-  const parts=Object.entries(it.affixes).map(([k,v])=>affixText(k,v));
+  const parts=Object.entries(it.affixes).map(([k,v])=>affixText(k,v)+(it.craftedAffix===k?' <span style="color:#7fd8ff">(crafted)</span>':''));
   let s='<span class="'+it.rarity+'">'+esc(it.name)+'</span> · '+it.rarity+' · ilvl '+it.ilvl;
   if(it.quality)s+=' · qualidade '+it.quality+'%';
   if(it.sockets&&it.sockets.length){const req=itemReq(it);
@@ -612,7 +612,7 @@ function auraInfo(name){return AURAS[name]||null;}
 function rerollItem(it,rarity,only){
   it.rarity=rarity;
   const n=rarity==='normal'?0:rarity==='magic'?irnd(1,2):rarity==='rare'?irnd(3,5):4;
-  it.affixes=rollAffixes(n,it.ilvl,only);it.identified=true;it.power=itemPower(it);
+  it.affixes=rollAffixes(n,it.ilvl,only);delete it.craftedAffix;it.identified=true;it.power=itemPower(it);
 }
 const ESSENCE_AFFIX=[[/greed/i,['life']],[/wrath/i,['dmg']],[/hatred/i,['crit']],[/woe/i,['cast']],[/fear/i,['minion']],[/anger/i,['dmg']],[/torment/i,['crit']],[/sorrow/i,['int']],[/rage/i,['str']],[/suffering/i,['res']],[/doubt/i,['armor']],[/loathing/i,['speed']],[/zeal/i,['cast']],[/anguish/i,['dex']],[/spite/i,['leech']],[/scorn/i,['crit']],[/envy/i,['chaos']],[/misery/i,['dmg']],[/dread/i,['armor']],[/contempt/i,['dmg']]];
 function applyCurrency(name,it){
@@ -699,6 +699,105 @@ function applyCurrency(name,it){
   return{ok:false,msg:name+' ainda não tem uso de craft na v0.2 — fica guardada no baú.'};
 }
 
+/* ---------- Bancada de craft + mercador/receitas de vendor ---------- */
+const BENCH_CRAFTS=[
+ {id:'life',affix:'life',label:'+vida',cost:{'Orb of Transmutation':2}},
+ {id:'dmg',affix:'dmg',label:'+% dano',cost:{'Orb of Alteration':3}},
+ {id:'resFire',affix:'resFire',label:'+resistência a fogo',cost:{'Orb of Alteration':2}},
+ {id:'resCold',affix:'resCold',label:'+resistência a gelo',cost:{'Orb of Alteration':2}},
+ {id:'resLightning',affix:'resLightning',label:'+resistência a raio',cost:{'Orb of Alteration':2}},
+ {id:'resChaos',affix:'resChaos',label:'+resistência a caos',cost:{'Chaos Orb':1}},
+ {id:'speed',affix:'speed',label:'+% velocidade',cost:{'Orb of Alchemy':1},slots:['boots','gloves','amulet','ring1','ring2']},
+ {id:'crit',affix:'crit',label:'+% crítico',cost:{'Orb of Alchemy':1}},
+ {id:'cast',affix:'cast',label:'+% conjuração',cost:{'Orb of Alchemy':1}},
+ {id:'minion',affix:'minion',label:'+% dano de minion',cost:{'Orb of Alchemy':1}},
+ {id:'armor',affix:'armor',label:'+armadura',cost:{'Armourer\'s Scrap':3}},
+ {id:'evasion',affix:'evasion',label:'+evasão',cost:{'Orb of Alteration':2}},
+ {id:'es',affix:'es',label:'+escudo de energia',cost:{'Orb of Alteration':2}},
+ {id:'str',affix:'str',label:'+Força',cost:{'Orb of Transmutation':3}},
+ {id:'dex',affix:'dex',label:'+Destreza',cost:{'Orb of Transmutation':3}},
+ {id:'int',affix:'int',label:'+Inteligência',cost:{'Orb of Transmutation':3}},
+ {id:'leech',affix:'leech',label:'+% roubo de vida',cost:{'Chaos Orb':1},slots:['weapon','gloves','ring1','ring2','amulet']},
+ {id:'regen',affix:'regen',label:'+% regen de vida/s',cost:{'Chaos Orb':1}}];
+const BENCH_MAP={};for(const c of BENCH_CRAFTS)BENCH_MAP[c.id]=c;
+function benchCraftValue(craft,ilvl){
+  const a=AFFIX_MAP[craft.affix];if(!a)return 1;
+  return Math.round(((a[2]+a[3])/2)*0.8*Math.min(1+(ilvl||1)*0.08,1.8));
+}
+function applyBenchCraft(it,craftId,currency){
+  const craft=BENCH_MAP[craftId];
+  if(!it)return{ok:false,msg:'Selecione um item.'};
+  if(!craft)return{ok:false,msg:'Craft desconhecido.'};
+  if(it.corrupted)return{ok:false,msg:'Item corrompido não aceita bancada.'};
+  if(it.rarity==='unique')return{ok:false,msg:'Único não aceita craft de bancada.'};
+  if(!it.identified)return{ok:false,msg:'Identifique o item antes da bancada.'};
+  if(craft.slots&&!craft.slots.includes(it.slot))return{ok:false,msg:'Esse craft não cabe nesse slot.'};
+  if(it.affixes[craft.affix]&&it.craftedAffix!==craft.affix)
+    return{ok:false,msg:'Item já tem esse afixo natural.'};
+  for(const name in craft.cost)if((currency[name]||0)<craft.cost[name])
+    return{ok:false,msg:'Falta '+name+' ×'+craft.cost[name]+' (você tem '+(currency[name]||0)+').'};
+  for(const name in craft.cost){currency[name]-=craft.cost[name];if(currency[name]<=0)delete currency[name];}
+  if(it.craftedAffix&&it.craftedAffix!==craft.affix)delete it.affixes[it.craftedAffix]; // 1 crafted por item
+  it.affixes[craft.affix]=benchCraftValue(craft,it.ilvl);
+  it.craftedAffix=craft.affix;it.power=itemPower(it);
+  return{ok:true,msg:'Bancada: '+affixText(craft.affix,it.affixes[craft.affix])+' (crafted) em '+it.name};
+}
+function vendorRecipeReward(items){
+  const reward={};const notes=[];
+  const add=(name,n,note)=>{reward[name]=(reward[name]||0)+n;if(note)notes.push(note);};
+  const list=(items||[]).filter(Boolean);
+  for(const it of list){
+    const linked=(it.sockets||[]).slice(0,Math.max(1,it.links||1));
+    if(['red','green','blue'].every(c=>linked.includes(c)))
+      add('Chromatic Orb',1,'RGB ligado → Chromatic Orb');
+    if((it.sockets||[]).length>=6)add("Jeweller's Orb",7,'6 soquetes → 7 Jeweller\'s Orb');
+  }
+  const qWeapon=list.filter(i=>i.slot==='weapon').reduce((a,i)=>a+(i.quality||0),0);
+  const qArmor=list.filter(i=>['armor','helmet','gloves','boots','offhand'].includes(i.slot)).reduce((a,i)=>a+(i.quality||0),0);
+  if(qWeapon>=40)add("Blacksmith's Whetstone",Math.floor(qWeapon/40),'Qualidade de arma total '+qWeapon+'% → Whetstone');
+  if(qArmor>=40)add("Armourer's Scrap",Math.floor(qArmor/40),'Qualidade de armadura total '+qArmor+'% → Scrap');
+  const groups={};
+  for(const it of list){const k=it.name+'|'+it.rarity;groups[k]=(groups[k]||0)+1;}
+  for(const k in groups)if(groups[k]>=3){
+    const rare=k.endsWith('|rare');
+    add(rare?'Chaos Orb':'Orb of Alchemy',Math.floor(groups[k]/3),
+      '3 iguais ('+k.split('|')[0]+') → '+(rare?'Chaos Orb':'Orb of Alchemy'));}
+  const need=['weapon','helmet','armor','gloves','boots','belt','amulet','ring1','ring2'];
+  const rareSet=need.every(slot=>list.some(i=>i.slot===slot&&i.rarity==='rare'));
+  if(rareSet){const unid=need.every(slot=>list.some(i=>i.slot===slot&&i.rarity==='rare'&&!i.identified));
+    add('Chaos Orb',unid?4:2,'Conjunto raro completo → '+(unid?4:2)+' Chaos Orb'+(unid?' (não identificado)':''));}
+  // venda básica por raridade/poder (em Scroll of Wisdom, moeda miúda)
+  let scrolls=0;
+  for(const it of list)scrolls+=it.rarity==='unique'?12:it.rarity==='rare'?4:it.rarity==='magic'?2:1;
+  if(list.length)add('Scroll of Wisdom',scrolls,'Venda básica: '+scrolls+' Scroll of Wisdom');
+  return{reward,notes:[...new Set(notes)]};
+}
+const VENDOR_STOCK=[
+ {id:'scroll',label:'Scroll of Wisdom ×5',cost:{'Portal Scroll':1},give:{'Scroll of Wisdom':5}},
+ {id:'transmute',label:'Orb of Transmutation ×3',cost:{'Scroll of Wisdom':8},give:{'Orb of Transmutation':3}},
+ {id:'alteration',label:'Orb of Alteration ×3',cost:{'Orb of Transmutation':2},give:{'Orb of Alteration':3}},
+ {id:'alchemy',label:'Orb of Alchemy',cost:{'Orb of Alteration':4},give:{'Orb of Alchemy':1}},
+ {id:'chromatic',label:'Chromatic Orb',cost:{'Orb of Alteration':3},give:{'Chromatic Orb':1}},
+ {id:'fusing',label:'Orb of Fusing',cost:{'Orb of Alchemy':2},give:{'Orb of Fusing':1}},
+ {id:'chaos',label:'Chaos Orb',cost:{'Orb of Alchemy':4},give:{'Chaos Orb':1}},
+ {id:'map1',label:'Mapa Tier 1 (rolado)',cost:{'Chaos Orb':1},mapTier:1},
+ {id:'map5',label:'Mapa Tier 5 (rolado)',cost:{'Chaos Orb':3},mapTier:5},
+ {id:'gear',label:'Equipamento raro do seu ato',cost:{'Orb of Alchemy':2},gear:true}];
+function buyVendor(shared,ch,stockId){
+  const stock=VENDOR_STOCK.find(x=>x.id===stockId);
+  if(!stock)return{ok:false,msg:'Item de mercador desconhecido.'};
+  const cur=shared.currency;
+  for(const name in stock.cost)if((cur[name]||0)<stock.cost[name])
+    return{ok:false,msg:'Falta '+name+' ×'+stock.cost[name]+' (você tem '+(cur[name]||0)+').'};
+  for(const name in stock.cost){cur[name]-=stock.cost[name];if(cur[name]<=0)delete cur[name];}
+  if(stock.give)for(const name in stock.give)cur[name]=(cur[name]||0)+stock.give[name];
+  if(stock.mapTier){const m=rollMapItem(stock.mapTier);shared.maps.push(m);
+    return{ok:true,msg:'Comprou '+m.name+' ('+m.rarity+')'+(m.mods.length?' — '+mapModLabels(m).join(' · '):'')+' → aba Mapas do baú.'};}
+  if(stock.gear){const ilvl=actInfo(Math.min(10,ch.actUnlocked||1)).ilvlCap;
+    const it=rollItem(ilvl,null,'rare');it.identified=true;ch.inventory.push(it);
+    return{ok:true,msg:'Comprou '+it.name+' raro ilvl '+it.ilvl+' → inventário.'};}
+  return{ok:true,msg:'Comprou '+stock.label+'.'};
+}
 const CLASS_LORE={
  Templar:['Você jurou, corpo e alma, servir à Ordem. Por anos construiu sua vida sobre a fé — até parti-la com um único golpe.',
   'E existe perda maior que essa? Perder a fé quando ela é tudo o que resta?',
@@ -723,7 +822,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
 export function getSave(){return save;}

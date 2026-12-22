@@ -35,6 +35,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   const [sel,setSel]=useState(null);
   const [currency,setCurrency]=useState(null);
   const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);const [search,setSearch]=useState('');
+  const [panel,setPanel]=useState(null);const [sellSel,setSellSel]=useState([]);
   const act=(fn)=>{fn();E.persist();refresh();};
   const equip=()=>act(()=>{const it=sel.item;const old=ch.gear[it.slot];
     ch.inventory=ch.inventory.filter(i=>i!==it);if(old)ch.inventory.push(old);ch.gear[it.slot]=it;setSel(null);});
@@ -178,7 +179,10 @@ export default function Hideout({save,ch,onBack,refresh}){
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('INVENTÁRIO',<>
-          <span className="text-[#9a8a68] tracking-[.18em] text-[13px] uppercase pb-0.5 mr-9">Cosméticos</span>
+          <span className="flex gap-1.5 mr-9 pb-0.5">
+            <PoeButton onClick={()=>setPanel('bench')}>🔨 Bancada</PoeButton>
+            <PoeButton onClick={()=>setPanel('vendor')}>🪙 Mercador</PoeButton>
+          </span>
           <button onClick={onBack} title="Fechar" className="absolute right-2.5 top-1.5 w-7 h-7 rounded-full border-2 border-[#6a5a34] bg-[radial-gradient(circle_at_38%_32%,#5a4630,#1c1408_75%)] text-gold-200 text-[13px] leading-none hover:border-gold-300">✕</button>
         </>)}
         <div className="px-3 pt-2 flex-1 flex flex-col min-h-0 overflow-y-auto">
@@ -220,6 +224,71 @@ export default function Hideout({save,ch,onBack,refresh}){
         </div>
       </section>
     </div>
+
+    {panel&&<div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 px-3 py-4">
+      <div className="poe-panel w-[min(860px,97vw)] max-h-[94dvh] overflow-y-auto p-5">
+        <div className="flex items-center justify-between">
+          <Plaque>{panel==='bench'?'BANCADA DE CRAFT':'MERCADOR'}</Plaque>
+          <button onClick={()=>setPanel(null)} className="w-7 h-7 rounded-full border-2 border-[#6a5a34] text-gold-200">✕</button>
+        </div>
+        {panel==='bench'&&<div className="mt-3">
+          <p className="text-muted text-sm">Afixo garantido pagando currency. <b className="text-gold-200">1 crafted por item</b> — craftar outro substitui o anterior. Selecione o item no inventário/equipamento primeiro.</p>
+          {sel?<p className="mt-2 text-gold-200" dangerouslySetInnerHTML={{__html:E.itemDesc(sel.item)}}/>
+            :<p className="mt-2 text-[#e8a49a]">Nenhum item selecionado — feche, clique num item e volte.</p>}
+          <div className="grid sm:grid-cols-2 gap-1.5 mt-3">
+            {E.BENCH_CRAFTS.map(c=>{const cost=Object.entries(c.cost).map(([n,v])=>`${n} ×${v}`).join(' + ');
+              const afford=Object.entries(c.cost).every(([n,v])=>E.curCount(n)>=v);
+              return <button key={c.id} disabled={!sel||!afford}
+                onClick={()=>act(()=>{const r=E.applyBenchCraft(sel.item,c.id,save.shared.currency);setMsg(r.msg);})}
+                className={`border px-3 py-2 text-left text-sm ${sel&&afford?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
+                <b className="text-gold-200">{c.label}</b>
+                {sel&&<span className="text-[#7fd8ff]"> +{E.benchCraftValue(c,sel.item.ilvl)}</span>}
+                <span className="block text-[12px] text-muted">custo: {cost}{c.slots?' · slots: '+c.slots.map(x=>E.SLOT_LABEL[x]).join(', '):''}</span>
+              </button>;})}
+          </div>
+        </div>}
+        {panel==='vendor'&&<div className="mt-3 grid md:grid-cols-2 gap-4">
+          <div>
+            <h3 className="text-gold-300 tracking-[.18em]">VENDER</h3>
+            <p className="text-muted text-[13px]">Marque itens do inventário. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade total 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro completo → 2–4 Chaos.</p>
+            <div className="flex flex-col gap-1 mt-2 max-h-[300px] overflow-y-auto">
+              {ch.inventory.map(it=>{const on=sellSel.includes(it.id);
+                return <button key={it.id} onClick={()=>setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id])}
+                  className={`border px-2 py-1.5 text-left text-sm ${on?'border-gold-300 bg-[#4a3418]':'border-gold-900 bg-black/45'}`}>
+                  {on?'☑ ':'☐ '}<span className={it.rarity==='rare'?'text-[#f3d27a]':it.rarity==='magic'?'text-[#7fb2ff]':it.rarity==='unique'?'text-[#e8a34a]':''}>{E.itemTitle(it)}</span>
+                  <span className="text-muted text-[12px]"> · {E.SLOT_LABEL[it.slot]} · ilvl {it.ilvl}{it.quality?` · q${it.quality}%`:''}{it.sockets?.length?` · ${it.sockets.join('/')} (${it.links} ligados)`:''}</span>
+                </button>;})}
+              {!ch.inventory.length&&<p className="text-muted text-sm">Inventário vazio.</p>}
+            </div>
+            {(()=>{const items=ch.inventory.filter(i=>sellSel.includes(i.id));
+              const {reward,notes}=E.vendorRecipeReward(items);
+              return <div className="mt-2 border border-gold-900 bg-black/50 p-2 text-sm">
+                <p className="text-gold-200">Você recebe: {Object.entries(reward).map(([n,v])=>`${n} ×${v}`).join(' · ')||'—'}</p>
+                {notes.map(n=><p key={n} className="text-[12px] text-[#a8e6a1]">✦ {n}</p>)}
+                <PoeButton className="mt-2" disabled={!items.length} onClick={()=>act(()=>{
+                  ch.inventory=ch.inventory.filter(i=>!sellSel.includes(i.id));
+                  for(const n in reward)save.shared.currency[n]=(save.shared.currency[n]||0)+reward[n];
+                  setSellSel([]);setSel(null);
+                  setMsg('Vendeu '+items.length+' item(ns): '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', '));
+                })}>Vender selecionados</PoeButton>
+              </div>;})()}
+          </div>
+          <div>
+            <h3 className="text-gold-300 tracking-[.18em]">COMPRAR</h3>
+            <div className="flex flex-col gap-1.5 mt-2">
+              {E.VENDOR_STOCK.map(st=>{const afford=Object.entries(st.cost).every(([n,v])=>E.curCount(n)>=v);
+                return <button key={st.id} disabled={!afford}
+                  onClick={()=>act(()=>{const r=E.buyVendor(save.shared,ch,st.id);setMsg(r.msg);})}
+                  className={`border px-3 py-2 text-left text-sm ${afford?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
+                  <b className="text-gold-200">{st.label}</b>
+                  <span className="block text-[12px] text-muted">custo: {Object.entries(st.cost).map(([n,v])=>`${n} ×${v} (tem ${E.curCount(n)})`).join(' + ')}</span>
+                </button>;})}
+            </div>
+          </div>
+        </div>}
+        {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
+      </div>
+    </div>}
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
       style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
       dangerouslySetInnerHTML={{__html:`<div style="background:${tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':'#222'};margin:-12px -12px 8px;padding:6px"><b class="text-gold-200">${E.itemTitle(tip.item)}</b></div>${E.itemDesc(tip.item)}`}}/>}
