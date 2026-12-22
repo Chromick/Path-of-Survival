@@ -73,7 +73,12 @@ export default function Run({sel,onExit}){
     {/* vida + frascos */}
     <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
-      {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}</div>
+      {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}
+      {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
+        <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}
+        <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span>{' '}
+        <span style={{color:'#ffe27a'}}>⚡{P.resist.lightning}%</span>{' '}
+        <span style={{color:'#b78bff'}}>☠{P.resist.chaos}%</span></span></>}</div>
     <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
     <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.flasks.map((f,i)=>(
@@ -124,7 +129,7 @@ export default function Run({sel,onExit}){
         </button>))}
     </Overlay>}
     {event?.type==='boss'&&<Overlay title="CHEFE DERROTADO ☠"
-      sub={`${event.bossName||'Chefe'} caiu! Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)`}>
+      sub={`${event.bossName||'Chefe'} caiu! Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)${event.curse?' · '+event.curse:''}`}>
       <button onClick={()=>{setEvent(null);R.bossEnd();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100%</h3>
         <p className="text-sm text-muted mt-1">Leva o XP inteiro, escolhe 1 gema ativa e volta seguro.</p></button>

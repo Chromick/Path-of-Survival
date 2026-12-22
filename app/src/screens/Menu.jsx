@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked} from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -204,6 +204,7 @@ export function Options({onClose}){
 }
 export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
+  const res=ch?resistances(ch):null;
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
     {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt=""
       className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
@@ -213,6 +214,12 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
       <b className="text-gold-300"> 1 gema ativa</b> pra próxima. Comece com no máximo <b className="text-gold-300">3 ativas</b> já soquetadas.</p>
     {ch&&<>
       <p className="mt-3">{ch.name} · {ch.cls}{ch.asc?' · '+ch.asc:''} · nível {ch.level}</p>
+      {res&&<div className="mt-1.5 text-sm" title={`Bruta (itens+árvore): fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
+        <span className="text-muted tracking-[.15em] text-xs mr-2">RESISTÊNCIAS</span>
+        {[['🔥 Fogo',res.eff.fire,'#ff8a3c'],['❄ Gelo',res.eff.cold,'#7fd8ff'],['⚡ Raio',res.eff.lightning,'#ffe27a'],['☠ Caos',res.eff.chaos,'#b78bff']].map(([label,v,color])=>(
+          <span key={label} className="mx-1.5" style={{color}}>{label} <b className={v<0?'text-red-400':v>=75?'text-gold-300':''}>{v}%</b></span>))}
+        {res.penalty>0&&<p className="text-red-400 mt-1">☠ Maldição de Kitava −{res.penalty}% em todas as resistências{res.penalty<60?' (outros −30% após o Ato 10)':''} — valores acima já com a penalidade.</p>}
+      </div>}
       <div className="max-w-[760px] mx-auto mt-3 px-3">
         <p className="text-gold-300 tracking-[.2em] text-sm">CAMPANHA — ATOS</p>
         <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
@@ -222,7 +229,7 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
               className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>
               {locked?'🔒 ':''}Ato {a.act}</PoeButton>;})}
         </div>
-        {sel.kind==='act'&&<p className="text-muted text-sm mt-1.5"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
+        {sel.kind==='act'&&<p className="text-muted text-sm mt-1.5"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap}{sel.act>=9?' · Vaal e transfiguradas possíveis':sel.act===8?' · gemas Vaal possíveis':''} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
         <p className="text-gold-300 tracking-[.2em] text-sm mt-3">MAPAS</p>
         {mapsUnlocked(ch)?<>
           <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
@@ -231,7 +238,7 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
                 title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':'Mapa Tier '+t+' · monstros nível '+(67+t)}
                 className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}</PoeButton>;})}
           </div>
-          {sel.kind==='map'&&<p className="text-muted text-sm mt-1.5"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · gemas sem teto{sel.tier>=11?' · awakened e Mirror (raríssimo) possíveis':sel.tier>=6?' · exceptional possíveis':''}</p>}
+          {sel.kind==='map'&&<p className="text-muted text-sm mt-1.5"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · gemas sem teto, Vaal e transfiguradas possíveis{sel.tier>=11?' · awakened e Mirror (raríssimo) possíveis':sel.tier>=6?' · exceptional possíveis':''}</p>}
         </>:<p className="text-muted text-sm mt-1.5">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
       </div>
       <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(sel)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>

@@ -49,6 +49,19 @@ function monsterLevelFor(sel){return sel&&sel.kind==='map'?67+clamp(sel.tier||1,
 function ilvlCapFor(sel){return sel&&sel.kind==='map'?46+clamp(sel.tier||1,1,16)*3:actInfo(sel&&sel.act).ilvlCap;}
 function runLabel(sel){return sel&&sel.kind==='map'?'Mapa Tier '+sel.tier:'Ato '+actInfo(sel&&sel.act).act+' · '+actInfo(sel&&sel.act).name;}
 function discoverGem(ch,name){if(!ch||!name)return;ch.discoveredGems=ch.discoveredGems||[];if(!ch.discoveredGems.includes(name))ch.discoveredGems.push(name);}
+/* Tipo da gema pelos dados: Vaal = tag 'Vaal' (52); transfigurada = nome
+   "Base of X" com a base existindo como gema própria (202; ex.: Arc of
+   Oscillating, Eye of Winter of Finality). Herald of Ash/Purity of Fire/
+   Rain of Arrows NÃO são transfiguradas: a "base" não existe sozinha.
+   Progressão: Vaal só Ato 8+, transfigurada só Ato 9+/mapas. */
+function gemKind(name){
+  const a=ACTIVE_MAP[name];
+  if((a&&a.tags.includes('Vaal'))||/^Vaal /.test(name||''))return 'vaal';
+  let idx=(name||'').indexOf(' of ');
+  while(idx>0){if(ACTIVE_MAP[name.slice(0,idx)])return 'transfigured';idx=name.indexOf(' of ',idx+1);}
+  return 'normal';
+}
+function gemMinAct(name){const k=gemKind(name);return k==='vaal'?8:k==='transfigured'?9:1;}
 const CLASS_ICON={Marauder:'🪓',Ranger:'🏹',Witch:'🧙‍♀️',Duelist:'⚔️',Templar:'🔨',Shadow:'🗡️',Scion:'🌟'};
 const ATTR_PT={str:'Força',dex:'Destreza',int:'Inteligência','str-dex':'Força/Destreza','str-int':'Força/Inteligência','dex-int':'Destreza/Inteligência',all:'Todos os atributos'};
 
@@ -58,7 +71,7 @@ const SLOT_LABEL={};for(const s of SLOTS)SLOT_LABEL[s[0]]=s[1];
 const SLOT_ICON={};for(const s of SLOTS)SLOT_ICON[s[0]]=s[2];
 const MAX_SOCKETS={weapon:6,armor:6,offhand:3,helmet:4,gloves:4,boots:4,amulet:0,belt:0,ring1:0,ring2:0};
 const BASES={weapon:['Varinha do Vazio','Cajado Ossudo','Lâmina Espectral','Arco de Cinzas','Maça de Guerra'],offhand:['Escudo de Tábuas','Foco de Ametista','Broquel de Ferro'],helmet:['Capuz do Exílio','Elmo de Cinzas','Tiara de Ossos'],armor:['Manto Rasgado','Cota de Ossos','Armadura de Couro Negro','Veste do Ocultista'],gloves:['Luvas de Couro Negro','Manoplas de Ferro'],boots:['Botas do Andarilho','Grevas de Ferro'],amulet:['Amuleto de Ametista','Olho do Abismo','Colar de Presas'],ring1:['Anel de Ferro Frio','Anel Sussurrante','Anel de Topázio'],ring2:['Anel de Ferro Frio','Anel Sussurrante','Anel de Rubi'],belt:['Cinto de Correntes','Cinto de Couro Grosso']};
-const AFFIX=[['dmg','% de dano',4,14],['life','de vida',10,45],['speed','% de velocidade',3,9],['armor','de armadura',2,7],['crit','% de crítico',3,9],['cast','% de conjuração',4,12],['minion','% de dano de minion',8,25],['str','de Força',5,20],['dex','de Destreza',5,20],['int','de Inteligência',5,20],['res','% de resistências',4,15],['leech','% de roubo de vida',1,4]];
+const AFFIX=[['dmg','% de dano',4,14],['life','de vida',10,45],['speed','% de velocidade',3,9],['armor','de armadura',2,7],['crit','% de crítico',3,9],['cast','% de conjuração',4,12],['minion','% de dano de minion',8,25],['str','de Força',5,20],['dex','de Destreza',5,20],['int','de Inteligência',5,20],['res','% de resistências',4,15,0.35],['resFire','% de resistência a fogo',6,18,0.8],['resCold','% de resistência a gelo',6,18,0.8],['resLightning','% de resistência a raio',6,18,0.8],['resChaos','% de resistência a caos',6,18,0.8],['leech','% de roubo de vida',1,4]];
 const AFFIX_MAP={};for(const a of AFFIX)AFFIX_MAP[a[0]]=a;
 function itemReq(it){
   // Requisito de atributo da base — é ele que pesa a cor dos soquetes, como no PoE.
@@ -107,7 +120,10 @@ function pieceAcceptsGem(it,gemName){
 }
 function rollAffixes(n,ilvl,only){
   const aff={};const pool=AFFIX.filter(a=>!only||only.includes(a[0]));
-  for(let i=0;i<n&&pool.length;i++){const a=pool.splice(irnd(0,pool.length-1),1)[0];
+  for(let i=0;i<n&&pool.length;i++){
+    let tot=0;for(const x of pool)tot+=x[4]||1;let r=Math.random()*tot,ai=0;
+    for(let j=0;j<pool.length;j++){r-=pool[j][4]||1;if(r<=0){ai=j;break;}}
+    const a=pool.splice(ai,1)[0];
     aff[a[0]]=Math.round(rnd(a[2],a[3])*Math.min(1+ilvl*0.1,1.6+ilvl*0.06));} // teto de tier de afixo pelo ilvl do ato
   return aff;
 }
@@ -167,7 +183,7 @@ function nextAscLevel(level){return ASC_LEVELS.find(l=>level<l)||null;}
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
-    gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,discoveredGems:[STARTER_GEM[cls]],
+    gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls]],
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],
     flasks:[{name:'Frasco de Vida',icon:'🧪',color:'#d63a3a',charges:3,max:3},{name:'Frasco de Mana',icon:'💧',color:'#3a7bd6',charges:3,max:3},
             {name:'Frasco de Quicksilver',icon:'💨',color:'#cfd8dc',charges:2,max:2},{name:'Frasco de Granito',icon:'🪨',color:'#a1887f',charges:2,max:2},
@@ -187,6 +203,11 @@ function migrateChar(c){
   c.mapsUnlocked=!!c.mapsUnlocked||c.actUnlocked>10;
   c.mapTierUnlocked=clamp(c.mapTierUnlocked||c.tierUnlocked||1,1,16);
   c.tierUnlocked=c.mapTierUnlocked; // compat com saves/UI antigos
+  // Maldição de Kitava: quem já passou do Ato 5/10 (inclusive pela estimativa
+  // de nível da migração) já carrega a penalidade, como no PoE.
+  if(c.kitava1===undefined)c.kitava1=(c.actUnlocked||1)>=6;
+  if(c.kitava2===undefined)c.kitava2=!!c.mapsUnlocked||(c.actUnlocked||1)>10;
+  if(c.kitava2)c.kitava1=true;
   c.discoveredGems=c.discoveredGems||[];
   discoverGem(c,STARTER_GEM[c.cls]);
   for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
@@ -261,7 +282,18 @@ function parseEffectBonus(text,b){
   if(/crít|crit/.test(t))b.crit+=4;
   if(/velocidade|speed|mobilidade/.test(t))b.speed+=4;
   if(/armadura|armor|armour|defesa|bloqueio|evasão|evasion/.test(t))b.armor+=4;
-  if(/resist/.test(t))b.res+=6;
+  // Resistências específicas com o número real do nó (maximum não conta: cap fixo 75)
+  let resMatched=false;
+  for(const[re,k]of [[/\+(\d+)% to fire resistance/,'resFire'],[/\+(\d+)% to cold resistance/,'resCold'],
+      [/\+(\d+)% to lightning resistance/,'resLightning'],[/\+(\d+)% to chaos resistance/,'resChaos']]){
+    const m=re.exec(t);if(m){b[k]=(b[k]||0)+ +m[1];resMatched=true;}}
+  const mAll=/\+(\d+)% to all elemental resistances/.exec(t);
+  if(mAll){for(const k of['resFire','resCold','resLightning'])b[k]=(b[k]||0)+ +mAll[1];resMatched=true;}
+  if(/purity of elements/.test(t)){for(const k of['resFire','resCold','resLightning'])b[k]=(b[k]||0)+20;resMatched=true;}
+  else if(/purity of fire/.test(t)){b.resFire=(b.resFire||0)+25;resMatched=true;}
+  else if(/purity of ice/.test(t)){b.resCold=(b.resCold||0)+25;resMatched=true;}
+  else if(/purity of lightning/.test(t)){b.resLightning=(b.resLightning||0)+25;resMatched=true;}
+  if(!resMatched&&/resist/.test(t))b.res=(b.res||0)+6;
   if(/área|area/.test(t))b.aoe+=8;
   if(/projétil|projetil|projectile/.test(t))b.proj+=1;
   if(/dano|damage|fogo|gelo|raio|caos|físico|elemental/.test(t))b.dmg+=7;
@@ -271,7 +303,7 @@ function parseEffectBonus(text,b){
 }
 function bonuses(ch){
   ch=ch||cur();const cls=CLASS_MAP[ch.cls];
-  const b={dmg:0,life:0,speed:0,armor:0,crit:5,cast:0,minion:0,res:0,leech:0,aoe:0,proj:0,mana:0,
+  const b={dmg:0,life:0,speed:0,armor:0,crit:5,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,aoe:0,proj:0,mana:0,
     str:cls.startStats.str,dex:cls.startStats.dex,int:cls.startStats.int};
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
     for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k];
@@ -284,6 +316,18 @@ function bonuses(ch){
   if(asc)for(let i=0;i<Math.floor((ch.ascPoints||0)/2);i++)parseEffectBonus(asc.theme,b); // 2 pontos = 1 camada do tema, até 8
   b.life+=b.str*0.6;b.mana+=b.int*0.8;
   return b;
+}
+/* Resistências fogo/gelo/raio/caos: afixos do equipamento (genérico 'res'
+   vale pras quatro; específicos somam no elemento) + passivas/ascendência.
+   Maldição de Kitava: -30% todas após Ato 5, -60% no total após Ato 10,
+   aplicada sempre. Efetiva com cap 75% e piso -60% (negativa = toma mais). */
+function kitavaPenalty(ch){return (ch&&ch.kitava1?30:0)+(ch&&ch.kitava2?30:0);}
+function resistances(ch){
+  ch=ch||cur();const b=bonuses(ch);const penalty=kitavaPenalty(ch);
+  const raw={fire:(b.res||0)+(b.resFire||0),cold:(b.res||0)+(b.resCold||0),
+    lightning:(b.res||0)+(b.resLightning||0),chaos:(b.res||0)+(b.resChaos||0)};
+  const eff={};for(const k in raw)eff[k]=clamp(raw[k]-penalty,-60,75);
+  return{raw,eff,penalty,cap:75};
 }
 
 /* ---------- Crafting com currencies ---------- */
@@ -401,7 +445,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,migrateChar,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
 export function getSave(){return save;}

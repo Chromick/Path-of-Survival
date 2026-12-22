@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,resistances} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -11,7 +11,7 @@ export function initRun(canvas,callbacks){ctx=canvas.getContext('2d');W=canvas.w
 export function setMode(m){mode=m;}
 export function getMode(){return mode;}
 export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,mana:P.mana,maxmana:P.maxmana,
-  reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:P.es||0,maxes:P.maxes||0},
+  reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:P.es||0,maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty},
   time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),
   flasks:ch?ch.flasks.map(f=>({...f})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
@@ -114,15 +114,20 @@ function newRun(sel){
   const b=bonuses(ch);
   groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[]));
   runFound=[];
-  let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0};
+  let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0};
   for(const g of groups)if(g.behavior==='aura'||g.behavior==='warcry'||g.behavior==='curse'){
     reserve+=0.2;parseEffectBonus(g.active+' '+(g.meta.tags.join(' ')),auraBuff);}
   P={x:0,y:0,r:16,maxhp:Math.round(110+b.life+auraBuff.life),speed:235*(1+(b.speed+auraBuff.speed)/100),
     dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:b.armor+auraBuff.armor,crit:b.crit+b.crit*0,castMul:1+b.cast/100,
-    minionMul:1+b.minion/100,res:b.res,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
+    minionMul:1+b.minion/100,res:b.res,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,
     maxmana:Math.round(80+b.mana),reserve};
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
+  // Auras Purity somam resistência por cima (cap 75), já com a maldição aplicada
+  P.resist.fire=clamp(P.resist.fire+(auraBuff.res||0)+(auraBuff.resFire||0),-60,75);
+  P.resist.cold=clamp(P.resist.cold+(auraBuff.res||0)+(auraBuff.resCold||0),-60,75);
+  P.resist.lightning=clamp(P.resist.lightning+(auraBuff.res||0)+(auraBuff.resLightning||0),-60,75);
+  P.resist.chaos=clamp(P.resist.chaos+(auraBuff.res||0)+(auraBuff.resChaos||0),-60,75);
   ch.flasks.forEach(f=>f.charges=f.max);
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];
   time=0;kills=0;spawnT=0;eliteT=38;bossT=140;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
@@ -201,15 +206,20 @@ function dropRoll(e){
   else if(Math.random()<0.004)loots.push({x:e.x,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
     name:Math.random()<0.5?randomActiveName():randomSupportName(),bob:rnd(0,6)});
 }
-function randomActiveName(){
+function activePool(){
   const cap=gemCapFor(runSel); // teto do ato (mapa: sem teto)
-  const pool=ACTIVES.filter(a=>a[2]<=cap&&!groups.some(g=>g.active===a[0]));
-  return pick(pool.length?pool:ACTIVES.filter(a=>a[2]<=cap))[0];
+  // Vaal só Ato 8+, transfigurada só Ato 9+ (mapa libera as duas)
+  return ACTIVES.filter(a=>a[2]<=cap&&(runSel.kind==='map'||runSel.act>=gemMinAct(a[0])));
+}
+function randomActiveName(){
+  const pool=activePool().filter(a=>!groups.some(g=>g.active===a[0]));
+  return pick(pool.length?pool:activePool())[0];
 }
 function supportPool(){
   const cap=gemCapFor(runSel);
   return SUPPORTS.filter(s=>{
     if(s[2]>cap)return false;
+    if(/^Vaal /.test(s[0])&&runSel.kind!=='map'&&runSel.act<8)return false;
     if(s[3]==='normal')return true;
     if(runSel.kind!=='map')return false; // awakened/exceptional só em mapa
     return s[3]==='awakened'?runSel.tier>=11:runSel.tier>=6;});
@@ -219,10 +229,22 @@ function randomSupportName(){
   const pool=all.filter(s=>groups.some(g=>supportCompatible(s[0],g)&&g.supports.length<groupCapacityRun(g)-1));
   return pick(pool.length?pool:all)[0];
 }
+/* Parcela elemental do dano dos monstros, por tema do ato — é o que faz
+   resistência (e a maldição) importar. Elite +10pp, boss +15pp (teto 70%). */
+const ACT_ELEMENT={1:['cold',0.25],2:['chaos',0.30],3:['fire',0.35],4:['fire',0.40],5:['fire',0.45],
+  6:['cold',0.45],7:['chaos',0.45],8:['fire',0.50],9:['chaos',0.50],10:['fire',0.55]};
+function enemyElement(kind){
+  let el,share;
+  if(runSel.kind==='map'){el=pick(['fire','cold','lightning','chaos']);share=0.50;}
+  else{[el,share]=ACT_ELEMENT[runSel.act]||['fire',0.3];
+    if(runSel.act===8&&Math.random()<0.5)el='cold';} // Solaris (fogo) e Lunaris (gelo)
+  if(kind==='elite')share+=0.10;if(kind==='boss')share+=0.15;
+  return{element:el,elemShare:Math.min(0.70,share)};
+}
 function spawnEnemy(kind){
   const a=rnd(0,6.28),d=Math.hypot(W,H)*0.52+rnd(0,120);
   const scale=(1+time/95)*(1+(runDiff()-1)*0.55)*(1+runDepth*0.6);
-  const base={x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,flash:0,dead:false,boss:false,elite:false,dot:0,slow:0};
+  const base=Object.assign({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,flash:0,dead:false,boss:false,elite:false,dot:0,slow:0},enemyElement(kind));
   if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,boss:true,name:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,color:runSel.kind==='map'?'#ff5a3c':actInfo(runSel.act).color});
   else if(kind==='elite')Object.assign(base,{r:27,hp:360*scale,maxhp:360*scale,speed:67,dmg:18,xp:22,color:'#ffb03c',elite:true});
   else if(kind==='fast')Object.assign(base,{r:12,hp:16*scale,maxhp:16*scale,speed:rnd(118,146),dmg:7,xp:1,color:'#7fe0a8'});
@@ -421,9 +443,13 @@ function update(dt){
     const sp=e.speed*curseSlow*(e.slow>0?0.55:1);e.slow-=dt;
     e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;
     if(d<e.r+P.r&&P.hurtCd<=0&&P.dashT<=0){
-      P.hurtCd=0.5;const dmg=Math.max(1,(e.dmg-P.armor*0.55)*(1-clamp(P.res,0,75)/160));
+      P.hurtCd=0.5;
+      const share=e.elemShare||0;
+      const phys=Math.max(0,(e.dmg-P.armor*0.55)*(1-share));
+      const elem=e.dmg*share*(1-clamp(P.resist[e.element]||0,-60,75)/100);
+      const dmg=Math.max(1,phys+elem);
       P.hp-=dmg;shake=Math.max(shake,3.5);burst(P.x,P.y,'#d63a3a',8,140);
-      floater(P.x,P.y-26,'-'+Math.round(dmg),'#ff7a7a');
+      floater(P.x,P.y-26,'-'+Math.round(dmg),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#ffe27a',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
       if(P.hp<=0)return endRun(false);}}
   enemies=enemies.filter(e=>!e.dead&&dist2(e,P)<1700*1700);
   for(const gm of gems){const d2=dist2(gm,P);
@@ -469,7 +495,9 @@ function pickup(l){
 function bossChoice(){
   mode='bosschoice';const ch=cur();const xp=xpProgress(ch);
   const penalty=xp.level>=MAX_LEVEL?0:Math.min(xp.into,Math.round(xp.span*0.10));
-  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss});
+  const curse=runSel.kind==='act'&&runSel.act===5&&!ch.kitava1?'☠ Ao bancar, a Maldição de Kitava cai: −30% em todas as resistências (fogo/gelo/raio/caos), como no PoE.'
+    :runSel.kind==='act'&&runSel.act>=10&&!ch.kitava2?'☠ Ao bancar, a Maldição de Kitava aperta: −60% em todas as resistências no total, como no PoE.':'';
+  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),curse,bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss});
 }
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
@@ -497,6 +525,13 @@ function endRun(alive,reason){
       if(next>(ch.actUnlocked||1)){ch.actUnlocked=next;
         unlockMsg=next>10?'🏆 Campanha completa! Mapas Tier 1-16 liberados.':'🔓 Ato '+next+' · '+actInfo(next).name+' desbloqueado!';}
       if(runSel.act>=10)ch.mapsUnlocked=true;
+      // Maldição de Kitava (PoE): -30% todas as resistências após Ato 5, -60% total após Ato 10
+      let curseMsg='';
+      if(runSel.act>=5&&!ch.kitava1){ch.kitava1=true;
+        curseMsg='☠ Maldição de Kitava: −30% em todas as resistências (fogo/gelo/raio/caos). Empilhe resistência nos itens e na árvore!';}
+      if(runSel.act>=10&&!ch.kitava2){ch.kitava1=true;ch.kitava2=true;
+        curseMsg='☠ Maldição de Kitava II: −60% em todas as resistências no total (fogo/gelo/raio/caos). Cap de 75% só com muita resistência!';}
+      if(curseMsg)unlockMsg=[unlockMsg,curseMsg].filter(Boolean).join(' ');
     }else if(runSel.tier>=(ch.mapTierUnlocked||1)&&runSel.tier<16){
       ch.mapTierUnlocked=runSel.tier+1;ch.tierUnlocked=ch.mapTierUnlocked;
       unlockMsg='🔓 Mapa Tier '+ch.mapTierUnlocked+' desbloqueado!';}}

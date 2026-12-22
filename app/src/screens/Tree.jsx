@@ -131,7 +131,7 @@ export function Loadout({ch,onBack,refresh}){
     <div className="max-w-[980px] mx-auto mt-7 text-left">
       <h3 className="text-gold-300 tracking-[.2em] text-center">CATÁLOGO DE GEMAS</h3>
       <p className="text-muted text-sm text-center mt-1">Descobertas: <b className="text-gold-200">{discovered.size}</b> de {E.ACTIVES.length+E.SUPPORTS.length}.
-        Gema só cai quando o ato alcança o nível requerido dela — o resto fica <b>?</b> até você pegar uma.</p>
+        Gema só cai quando o ato alcança o nível requerido dela — <b>Vaal só do Ato 8</b>, <b>transfigurada só do Ato 9/mapas</b> — o resto fica <b>?</b> até você pegar uma.</p>
       <div className="flex gap-2 justify-center mt-3">
         <PoeButton onClick={()=>setCatTab('active')} className={catTab==='active'?'!border-white':'opacity-65'}>Ativas ({E.ACTIVES.filter(a=>discovered.has(a[0])).length}/{E.ACTIVES.length})</PoeButton>
         <PoeButton onClick={()=>setCatTab('support')} className={catTab==='support'?'!border-white':'opacity-65'}>Suportes ({E.SUPPORTS.filter(a=>discovered.has(a[0])).length}/{E.SUPPORTS.length})</PoeButton>
