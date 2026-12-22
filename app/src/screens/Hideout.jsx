@@ -14,7 +14,7 @@ const itemIcon=(it)=>{const n=it?.name||'';
   if(/Arco/.test(n))return 'bow';
   if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';
   if(/Aljava/.test(n))return 'quiver';
-  return it.slot;};
+  return it.slot.replace(/\d$/,'');};
 const socketDots=(it,size=15)=>it.sockets?.length>0&&(
   <span className="absolute inset-0 flex flex-wrap items-center justify-center content-center gap-[2px] px-1 pointer-events-none">
     {it.sockets.map((c,j)=><img key={j} src={`/sprites/socket-${c}.png`} alt="" style={{width:size,height:size}}
@@ -44,14 +44,14 @@ export default function Hideout({save,ch,onBack,refresh}){
     return <div key={slot} onClick={()=>it&&setSel({item:it,where:'gear'})} onMouseMove={e=>it&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       className={`relative overflow-hidden cursor-pointer border-2 bg-[radial-gradient(ellipse_at_50%_42%,#232a36,#0a0c10_80%)] shadow-[inset_0_0_18px_rgba(0,0,0,.9),inset_0_0_0_1px_rgba(216,185,120,.14)] ${sel?.item===it&&it?'border-gold-300':it?'border-[#6a5a34]':'border-[#57492c]'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it):' (vazio)')}>
-      <img src={`/sprites/item-${it?itemIcon(it):slot}.webp`} alt=""
-        className={`absolute inset-0 w-full h-full object-contain p-1 ${it?'':'opacity-35 grayscale'}`}/>
+      <img src={`/sprites/item-${it?itemIcon(it):slot.replace(/\d$/,'')}.webp`} alt=""
+        className={`absolute inset-0 w-full h-full object-contain p-1 ${it?'':'opacity-35 grayscale'}`} onError={e=>{e.currentTarget.style.display='none';}}/>
       {it&&<span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"><SocketGrid item={it} group={group} zoom={['weapon','offhand','armor'].includes(slot)?0.95:0.68}/></span>}
     </div>;};
   const itemCell=(it,i,onClick)=>(
     <div key={i} onClick={()=>it&&onClick(it)} onMouseMove={e=>it&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)} title={it?E.itemTitle(it):''}
       className={`relative min-h-0 border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-pointer border-[#3a4356]':'border-[#1d2431]'} ${sel?.item===it&&it?'!border-gold-300':''}`}>
-      {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" className="absolute inset-0 w-full h-full object-contain p-[2px]"/>{socketDots(it)}</>}
+      {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" className="absolute inset-0 w-full h-full object-contain p-[2px]" onError={e=>{e.currentTarget.style.display='none';}}/>{socketDots(it)}</>}
     </div>);
   const header=(center,right)=>(
     <div className="relative flex items-end justify-end px-3 pt-2 min-h-[42px]">
@@ -68,10 +68,15 @@ export default function Hideout({save,ch,onBack,refresh}){
       {/* ===== BAÚ ===== */}
       <section className={`lg:w-[46%] flex flex-col border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('BAÚ',null)}
-        <div className="flex flex-nowrap overflow-x-auto gap-[3px] px-2 mt-3 pb-1 [scrollbar-width:thin]">
+        <div className="px-2 pt-1 flex items-center gap-2">
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar no baú…"
+            className="flex-1 min-w-0 bg-[#0a0c10] border border-[#4a3a1c] text-parchment px-2.5 py-[3px] text-sm outline-none focus:border-gold-500"/>
+          {currency&&<span className="text-[13px] text-gold-300 whitespace-nowrap">{currency} ×{E.curCount(currency)}</span>}
+        </div>
+        <div className="flex flex-nowrap gap-[2px] px-2 mt-1.5 pb-1">
           {E.STASH_TABS.map(([name],i)=>(
             <button key={name} onClick={()=>setTab(name)}
-              className={`shrink-0 whitespace-nowrap px-2 py-[3px] text-[12px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
+              className={`flex-1 min-w-0 truncate whitespace-nowrap px-[3px] py-[3px] text-[11px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
               style={{background:`linear-gradient(180deg,${TAB_COLOR[i%TAB_COLOR.length]},#14100a)`}}>{TAB_PT[name]||name}</button>))}
         </div>
         {caption&&<p className="px-3 pt-1 text-[12px] text-[#9a8a68]">{caption}</p>}
@@ -90,11 +95,6 @@ export default function Hideout({save,ch,onBack,refresh}){
               {Array.from({length:quad?576:144},(_,i)=>itemCell(stored[i],i,retrieve))}
             </div>}
         </div>
-        <div className="px-2 pb-2 flex items-center gap-2">
-          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar no baú…"
-            className="flex-1 bg-[#0a0c10] border border-[#4a3a1c] text-parchment px-2.5 py-1 text-sm outline-none focus:border-gold-500"/>
-          {currency&&<span className="text-sm text-gold-300 whitespace-nowrap">{currency} ×{E.curCount(currency)}</span>}
-        </div>
       </section>
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
@@ -103,18 +103,17 @@ export default function Hideout({save,ch,onBack,refresh}){
           <button onClick={onBack} title="Fechar" className="absolute right-2.5 top-1.5 w-7 h-7 rounded-full border-2 border-[#6a5a34] bg-[radial-gradient(circle_at_38%_32%,#5a4630,#1c1408_75%)] text-gold-200 text-[13px] leading-none hover:border-gold-300">✕</button>
         </>)}
         <div className="px-3 pt-2 flex-1 flex flex-col min-h-0 overflow-y-auto">
-          <div className="grid gap-[4px] mx-auto w-full max-w-[700px]"
-            style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,54px)'}}>
+          <div className="grid gap-[4px] mx-auto"
+            style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6',width:'min(600px,96%,calc((100dvh - 440px)*1.3333))'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
-            <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapR}}><span className="text-[#555]">I</span><b className="text-gold-300">II</b></div>
+            <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
           </div>
-          <div className="mx-auto w-full max-w-[700px] mt-2 border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-10 py-1">
+          <div className="mx-auto mt-1.5 border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-8 py-[3px]" style={{width:'min(600px,96%)'}}>
             <div className="grid grid-cols-5 gap-2">
               {ch.flasks.map((f,i)=>(
-                <div key={i} title={`${f.name} — tecla ${i+1}`} className="text-center">
-                  <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-12 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)]"/>
-                  <small className="text-[#9a8a68] text-[11px]">{f.charges}/{f.max}</small>
+                <div key={i} title={`${f.name} — tecla ${i+1} · cargas ${f.charges}/${f.max}`} className="text-center">
+                  <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-9 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)]"/>
                 </div>))}
             </div>
           </div>
@@ -122,7 +121,7 @@ export default function Hideout({save,ch,onBack,refresh}){
           <div className="mx-auto w-full max-w-[700px] mt-2 border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]">
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
               <span className="text-gold-300 text-[14px]">⛁ {E.curCount('Chaos Orb')*10+E.curCount('Orb of Alchemy')*3}</span>
-              {generic&&<span className="text-[11px] text-[#9a8a68]">clique num item para guardar na aba {TAB_PT[tab]||tab} · clique no guardado para devolver</span>}
+              {generic&&<span className="text-[11px] text-[#9a8a68]" title={`Clique num item para guardar na aba ${TAB_PT[tab]||tab}; clique no guardado para devolver`}>{TAB_PT[tab]||tab}</span>}
             </div>
             <div className="grid grid-cols-12 gap-[2px] p-[3px]">
               {Array.from({length:60},(_,i)=>{const it=ch.inventory[i];return (
@@ -132,7 +131,7 @@ export default function Hideout({save,ch,onBack,refresh}){
           <p className="mx-auto w-full max-w-[700px] text-center text-[12px] text-[#8a7a5a] mt-1.5"
             dangerouslySetInnerHTML={{__html:sel?`<b class="text-gold-300">${E.SLOT_LABEL[sel.item.slot]}</b> — ${E.itemDesc(sel.item)}`
               :currency?`<span class="text-gold-300">${currency}</span> — selecione um item e clique em Aplicar.`
-              :`${ch.name} · ${ch.cls} nível ${ch.level} — clique num item ou numa currency. Craft: currency → item → Aplicar.`}}/>
+              :''}}/>
           {msg&&<p className="mx-auto w-full max-w-[700px] text-center text-gold-300 text-sm">{msg}</p>}
           {(currency&&sel||sel)&&<div className="mx-auto w-full max-w-[700px] flex gap-2 mt-1.5 pb-3 justify-center flex-wrap">
             {currency&&sel&&<PoeButton onClick={apply}>Aplicar {currency}</PoeButton>}
