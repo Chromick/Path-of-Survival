@@ -73,7 +73,8 @@ export default function Run({sel,onExit}){
     {/* vida + frascos */}
     <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
-      {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}
+      {P?.maxes>0&&<><br/><span className="text-[#8cdcff]">Escudo&nbsp;&nbsp;{P.es}/{P.maxes}</span></>}
+      {P&&<><br/><span className="text-[12px] text-muted" title="Armadura (fórmula PoE) · Evasão · Bloqueio · Crítico">🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%</span></>}
       {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
         <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}
         <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span>{' '}
@@ -82,11 +83,11 @@ export default function Run({sel,onExit}){
     <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
     <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.flasks.map((f,i)=>(
-        <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1}`}
-          className="relative w-11 h-[66px] border-2 border-gold-700 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden">
+        <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1} · ${f.charges}/${f.max} cargas (uso: ${f.useCost})${f.active>0?` · ativo ${f.active.toFixed(1)}s`:''}`}
+          className={`relative w-11 h-[66px] border-2 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden ${f.active>0?'border-white shadow-[0_0_10px_#f3d27a]':f.charges<f.useCost?'border-gold-900 opacity-55 grayscale':'border-gold-700'}`}>
           <span className="absolute bottom-0 left-0 right-0 opacity-70" style={{height:`${f.charges/f.max*100}%`,background:f.color}}/>
           <img src={`/sprites/flask-${["life","mana","quicksilver","granite","jade"][i]}.webp`} alt="" className="relative h-9 mx-auto object-contain"/>
-          <span className="relative block text-[11px] text-parchment">{i+1} · {f.charges}</span>
+          <span className="relative block text-[10px] text-parchment">{i+1} · {f.charges}/{f.useCost}</span>
         </button>))}
     </div>
     {/* mana + habilidades */}

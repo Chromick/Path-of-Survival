@@ -71,7 +71,7 @@ const SLOT_LABEL={};for(const s of SLOTS)SLOT_LABEL[s[0]]=s[1];
 const SLOT_ICON={};for(const s of SLOTS)SLOT_ICON[s[0]]=s[2];
 const MAX_SOCKETS={weapon:6,armor:6,offhand:3,helmet:4,gloves:4,boots:4,amulet:0,belt:0,ring1:0,ring2:0};
 const BASES={weapon:['Varinha do Vazio','Cajado Ossudo','Lâmina Espectral','Arco de Cinzas','Maça de Guerra'],offhand:['Escudo de Tábuas','Foco de Ametista','Broquel de Ferro'],helmet:['Capuz do Exílio','Elmo de Cinzas','Tiara de Ossos'],armor:['Manto Rasgado','Cota de Ossos','Armadura de Couro Negro','Veste do Ocultista'],gloves:['Luvas de Couro Negro','Manoplas de Ferro'],boots:['Botas do Andarilho','Grevas de Ferro'],amulet:['Amuleto de Ametista','Olho do Abismo','Colar de Presas'],ring1:['Anel de Ferro Frio','Anel Sussurrante','Anel de Topázio'],ring2:['Anel de Ferro Frio','Anel Sussurrante','Anel de Rubi'],belt:['Cinto de Correntes','Cinto de Couro Grosso']};
-const AFFIX=[['dmg','% de dano',4,14],['life','de vida',10,45],['speed','% de velocidade',3,9],['armor','de armadura',2,7],['crit','% de crítico',3,9],['cast','% de conjuração',4,12],['minion','% de dano de minion',8,25],['str','de Força',5,20],['dex','de Destreza',5,20],['int','de Inteligência',5,20],['res','% de resistências',4,15,0.35],['resFire','% de resistência a fogo',6,18,0.8],['resCold','% de resistência a gelo',6,18,0.8],['resLightning','% de resistência a raio',6,18,0.8],['resChaos','% de resistência a caos',6,18,0.8],['leech','% de roubo de vida',1,4]];
+const AFFIX=[['dmg','% de dano',4,14],['life','de vida',10,45],['speed','% de velocidade',3,9],['armor','de armadura',2,7],['crit','% de crítico',3,9],['cast','% de conjuração',4,12],['minion','% de dano de minion',8,25],['str','de Força',5,20],['dex','de Destreza',5,20],['int','de Inteligência',5,20],['res','% de resistências',4,15,0.35],['resFire','% de resistência a fogo',6,18,0.8],['resCold','% de resistência a gelo',6,18,0.8],['resLightning','% de resistência a raio',6,18,0.8],['resChaos','% de resistência a caos',6,18,0.8],['leech','% de roubo de vida',1,4,0.6],['evasion','de evasão',8,40,0.8],['es','de escudo de energia',6,35,0.8],['block','% de chance de bloqueio',2,6,0.35],['critMulti','% de multiplicador de crítico',8,25,0.5],['regen','% de regeneração de vida/s',0.4,1.2,0.5],['leechMana','% de roubo de mana',1,3,0.4]];
 const AFFIX_MAP={};for(const a of AFFIX)AFFIX_MAP[a[0]]=a;
 function itemReq(it){
   // Requisito de atributo da base — é ele que pesa a cor dos soquetes, como no PoE.
@@ -180,14 +180,28 @@ function addGemToBag(ch,name,level,quality){
 const ASC_LEVELS=[33,55,68,75];
 function ascPointsForLevel(level){return ASC_LEVELS.filter(l=>level>=l).length*2;}
 function nextAscLevel(level){return ASC_LEVELS.find(l=>level<l)||null;}
+/* Frascos como no PoE: pool de cargas, custo por uso, duração dos utilitários.
+   Matar enche (+1 normal, +5 elite, +15 boss, em todos). */
+const FLASK_DEFS=[
+ {name:'Frasco de Vida',icon:'🧪',color:'#d63a3a',max:30,useCost:10,kind:'life'},
+ {name:'Frasco de Mana',icon:'💧',color:'#3a7bd6',max:30,useCost:10,kind:'mana'},
+ {name:'Frasco de Quicksilver',icon:'💨',color:'#cfd8dc',max:50,useCost:20,kind:'quicksilver',duration:4},
+ {name:'Frasco de Granito',icon:'🪨',color:'#a1887f',max:60,useCost:30,kind:'granite',duration:5},
+ {name:'Frasco de Jade',icon:'🍃',color:'#66bb6a',max:60,useCost:30,kind:'jade',duration:5}];
+function defaultFlasks(){return FLASK_DEFS.map(d=>({...d,charges:d.max}));}
+function normalizeFlasks(ch){
+  const old=Array.isArray(ch.flasks)?ch.flasks:[];
+  ch.flasks=FLASK_DEFS.map((d,i)=>{const o=old[i]||{};
+    // save antigo: charges era nº de usos (max 2-3) -> converte pra pool cheio proporcional
+    const ratio=o.max>10?clamp((o.charges??d.max)/o.max,0,1):clamp((o.charges??o.max??1)/(o.max||1),0,1);
+    return{...d,charges:Math.round(d.max*ratio)};});
+}
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
     gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls]],
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],
-    flasks:[{name:'Frasco de Vida',icon:'🧪',color:'#d63a3a',charges:3,max:3},{name:'Frasco de Mana',icon:'💧',color:'#3a7bd6',charges:3,max:3},
-            {name:'Frasco de Quicksilver',icon:'💨',color:'#cfd8dc',charges:2,max:2},{name:'Frasco de Granito',icon:'🪨',color:'#a1887f',charges:2,max:2},
-            {name:'Frasco de Jade',icon:'🍃',color:'#66bb6a',charges:2,max:2}]};
+    flasks:defaultFlasks()};
 }
 
 /* Migração defensiva p/ campanha. Personagem antigo sem actUnlocked: estima atos
@@ -208,6 +222,7 @@ function migrateChar(c){
   if(c.kitava1===undefined)c.kitava1=(c.actUnlocked||1)>=6;
   if(c.kitava2===undefined)c.kitava2=!!c.mapsUnlocked||(c.actUnlocked||1)>10;
   if(c.kitava2)c.kitava1=true;
+  normalizeFlasks(c);
   c.discoveredGems=c.discoveredGems||[];
   discoverGem(c,STARTER_GEM[c.cls]);
   for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
@@ -281,7 +296,19 @@ function parseEffectBonus(text,b){
   if(/minion|esqueleto|zumbi|espectro/.test(t))b.minion+=16;
   if(/crít|crit/.test(t))b.crit+=4;
   if(/velocidade|speed|mobilidade/.test(t))b.speed+=4;
-  if(/armadura|armor|armour|defesa|bloqueio|evasão|evasion/.test(t))b.armor+=4;
+  {const num=re=>{const m=re.exec(t);return m?+m[1]:0;};
+   b.armorFlat=(b.armorFlat||0)+num(/\+(\d+) to armour/);
+   b.armorInc=(b.armorInc||0)+num(/(\d+)% increased armour(?! and)/);
+   b.evasionFlat=(b.evasionFlat||0)+num(/\+(\d+) to evasion rating/);
+   b.evasionInc=(b.evasionInc||0)+num(/(\d+)% increased evasion rating/);
+   b.esFlat=(b.esFlat||0)+num(/\+(\d+) to maximum energy shield/);
+   b.esInc=(b.esInc||0)+num(/(\d+)% increased maximum energy shield/);
+   b.block=(b.block||0)+num(/\+(\d+)% chance to block(?! spell)/);
+   b.spellBlock=(b.spellBlock||0)+num(/\+(\d+)% chance to block spell damage/);
+   const both=num(/(\d+)% increased armour and evasion/);b.armorInc+=both;b.evasionInc+=both;
+   const both2=num(/(\d+)% increased armour and energy shield/);b.armorInc+=both2;b.esInc+=both2;
+   const both3=num(/(\d+)% increased evasion and energy shield/);b.evasionInc+=both3;b.esInc+=both3;
+   if(!/armour|evasion|energy shield|block/.test(t)&&/defesa|bloqueio|evasão/.test(t))b.armorFlat+=20;}
   // Resistências específicas com o número real do nó (maximum não conta: cap fixo 75)
   let resMatched=false;
   for(const[re,k]of [[/\+(\d+)% to fire resistance/,'resFire'],[/\+(\d+)% to cold resistance/,'resCold'],
@@ -303,7 +330,7 @@ function parseEffectBonus(text,b){
 }
 function bonuses(ch){
   ch=ch||cur();const cls=CLASS_MAP[ch.cls];
-  const b={dmg:0,life:0,speed:0,armor:0,crit:5,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,aoe:0,proj:0,mana:0,
+  const b={dmg:0,life:0,speed:0,armor:0,armorFlat:0,armorInc:0,evasion:0,evasionFlat:0,evasionInc:0,es:0,esFlat:0,esInc:0,block:0,spellBlock:0,crit:0,critInc:0,critMulti:0,regen:0,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,leechMana:0,aoe:0,proj:0,mana:0,
     str:cls.startStats.str,dex:cls.startStats.dex,int:cls.startStats.int};
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
     for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k];
@@ -329,6 +356,44 @@ function resistances(ch){
   const eff={};for(const k in raw)eff[k]=clamp(raw[k]-penalty,-60,75);
   return{raw,eff,penalty,cap:75};
 }
+
+/* ---------- Defesas (fórmulas do PoE) ---------- */
+function armorReduction(armor,physDmg){ // redução = armadura/(armadura+5*dano), cap 90%
+  if(physDmg<=0)return 0;return clamp(armor/(armor+5*physDmg),0,0.90);}
+function evadeChance(evasion,accuracy){ // 1 - acc/(acc+(eva/4)^0.8), cap 95%
+  if(evasion<=0)return 0;const acc=Math.max(1,accuracy||100);
+  return clamp(1-acc/(acc+Math.pow(evasion/4,0.8)),0,0.95);}
+function baseDefense(it){ // defesa base da peça pelo tipo (str=armadura, dex=evasão, int=ES)
+  if(!it||!['armor','helmet','gloves','boots','offhand','belt'].includes(it.slot))return{armor:0,evasion:0,es:0,block:0};
+  const il=it.ilvl||1,q=1+(it.quality||0)/100,n=it.name||'';
+  const slotMul={armor:3.2,helmet:1.5,gloves:1,boots:1,offhand:1.8,belt:0.7}[it.slot];
+  const base=(14+il*9)*slotMul*q;const out={armor:0,evasion:0,es:0,block:0};
+  if(it.slot==='offhand'){
+    if(/Escudo/.test(n)){out.armor=base;out.block=25;}
+    else if(/Broquel/.test(n)){out.evasion=base;out.block=15;}
+    else{out.es=base*0.75;} // foco
+    return out;}
+  const req=itemReq(it),tot=Math.max(1,req.str+req.dex+req.int);
+  out.armor=base*req.str/tot;out.evasion=base*req.dex/tot;out.es=base*0.62*req.int/tot;
+  return out;}
+function defenses(ch){
+  ch=ch||cur();const b=bonuses(ch);
+  let armor=b.armor*8+(b.armorFlat||0),evasion=(b.evasion||0)+(b.evasionFlat||0),
+      es=(b.es||0)+(b.esFlat||0),block=b.block||0;
+  for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
+    const d=baseDefense(it);armor+=d.armor;evasion+=d.evasion;es+=d.es;block+=d.block;}
+  armor*=1+(b.armorInc||0)/100;evasion*=1+(b.evasionInc||0)/100;es*=1+(b.esInc||0)/100;
+  evasion+=b.dex*2; // PoE: +2 evasão por destreza
+  es+=Math.round((b.int||0)*0.2); // ES base de inteligência (simplificado)
+  return{armor:Math.round(armor),evasion:Math.round(evasion),es:Math.round(es),
+    block:clamp(Math.round(block),0,75),spellBlock:clamp(Math.round(b.spellBlock||0),0,75),
+    critChance:critChanceOf(ch,b),critMulti:150+(b.critMulti||0),regen:b.regen||0,
+    leech:b.leech||0,leechMana:b.leechMana||0};}
+function weaponCritBase(ch){const n=(ch&&ch.gear.weapon&&ch.gear.weapon.name)||'';
+  if(/Lâmina/.test(n))return 6.5;if(/Varinha|Cajado/.test(n))return 7;if(/Arco/.test(n))return 5;
+  if(/Maça/.test(n))return 5;return 5;}
+function critChanceOf(ch,b){b=b||bonuses(ch);
+  return clamp(weaponCritBase(ch)*(1+((b.critInc||0)+(b.crit||0)*6)/100),0,100);}
 
 /* ---------- Crafting com currencies ---------- */
 function rerollItem(it,rarity,only){
@@ -483,6 +548,6 @@ const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
 export {TREE_NODES,TREE_EDGES,TREE_STARTS,canAllocate,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
 
-export {ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem};
+export {defenses,armorReduction,evadeChance,FLASK_DEFS,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem};
 export function groupCapacity(ch,g){const it=ch.gear[g.piece];if(!it||!it.links)return 1;return Math.max(1,it.links);}
 export {CLASS_ICON};

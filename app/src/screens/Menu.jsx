@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances} from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -204,7 +204,7 @@ export function Options({onClose}){
 }
 export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
-  const res=ch?resistances(ch):null;
+  const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
     {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt=""
       className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
@@ -219,6 +219,12 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
         {[['🔥 Fogo',res.eff.fire,'#ff8a3c'],['❄ Gelo',res.eff.cold,'#7fd8ff'],['⚡ Raio',res.eff.lightning,'#ffe27a'],['☠ Caos',res.eff.chaos,'#b78bff']].map(([label,v,color])=>(
           <span key={label} className="mx-1.5" style={{color}}>{label} <b className={v<0?'text-red-400':v>=75?'text-gold-300':''}>{v}%</b></span>))}
         {res.penalty>0&&<p className="text-red-400 mt-1">☠ Maldição de Kitava −{res.penalty}% em todas as resistências{res.penalty<60?' (outros −30% após o Ato 10)':''} — valores acima já com a penalidade.</p>}
+      </div>}
+      {def&&<div className="mt-1 text-sm text-muted" title="Armadura: redução = armadura/(armadura+5×dano físico), cap 90% · Evasão vs precisão · Bloqueio cap 75% · ES absorve antes da vida (caos ignora), recarga após 2s sem dano">
+        <span className="tracking-[.15em] text-xs mr-2">DEFESAS</span>
+        🛡 Armadura <b className="text-parchment">{def.armor}</b> · 💨 Evasão <b className="text-parchment">{def.evasion}</b> · ⛨ Bloqueio <b className="text-parchment">{def.block}%</b>
+        {def.es>0&&<> · <span className="text-[#8cdcff]">Escudo de Energia <b>{def.es}</b></span></>}
+        {' '}· ✦ Crítico <b className="text-parchment">{def.critChance.toFixed(1)}%</b> ×{def.critMulti}%
       </div>}
       <div className="max-w-[760px] mx-auto mt-3 px-3">
         <p className="text-gold-300 tracking-[.2em] text-sm">CAMPANHA — ATOS</p>

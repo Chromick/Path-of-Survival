@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,resistances} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,resistances,defenses,armorReduction,evadeChance} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -11,10 +11,12 @@ export function initRun(canvas,callbacks){ctx=canvas.getContext('2d');W=canvas.w
 export function setMode(m){mode=m;}
 export function getMode(){return mode;}
 export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,mana:P.mana,maxmana:P.maxmana,
-  reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:P.es||0,maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty},
+  reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
+  armor:Math.round(P.armor+(P.buffs.granite>0?1500:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.6:1)),block:P.block,
+  crit:P.crit,critMulti:P.critMulti,charges:P.charges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),
-  flasks:ch?ch.flasks.map(f=>({...f})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
+  flasks:ch?ch.flasks.map((f,i)=>({...f,active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
   if(t.includes('Fire'))return{name:'fire',color:'#ff8a3c'};
@@ -117,8 +119,12 @@ function newRun(sel){
   let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0};
   for(const g of groups)if(g.behavior==='aura'||g.behavior==='warcry'||g.behavior==='curse'){
     reserve+=0.2;parseEffectBonus(g.active+' '+(g.meta.tags.join(' ')),auraBuff);}
+  const def=defenses(ch);
   P={x:0,y:0,r:16,maxhp:Math.round(110+b.life+auraBuff.life),speed:235*(1+(b.speed+auraBuff.speed)/100),
-    dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:b.armor+auraBuff.armor,crit:b.crit+b.crit*0,castMul:1+b.cast/100,
+    dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:def.armor+(auraBuff.armor||0)*8,evasion:def.evasion,block:def.block,
+    es:def.es,maxes:def.es,lastHurt:-99,buffs:{quicksilver:0,granite:0,jade:0},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
+    charges:{frenzy:0,power:0,endurance:0},chargeT:0,maxCharges:{frenzy:3,power:3,endurance:3},auras:[],ailments:{},
+    crit:def.critChance,critMulti:def.critMulti,castMul:1+b.cast/100,
     minionMul:1+b.minion/100,res:b.res,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,
     maxmana:Math.round(80+b.mana),reserve};
@@ -128,7 +134,7 @@ function newRun(sel){
   P.resist.cold=clamp(P.resist.cold+(auraBuff.res||0)+(auraBuff.resCold||0),-60,75);
   P.resist.lightning=clamp(P.resist.lightning+(auraBuff.res||0)+(auraBuff.resLightning||0),-60,75);
   P.resist.chaos=clamp(P.resist.chaos+(auraBuff.res||0)+(auraBuff.resChaos||0),-60,75);
-  ch.flasks.forEach(f=>f.charges=f.max);
+  ch.flasks.forEach(f=>f.charges=f.max); // começa a run com frascos cheios, como ao sair da cidade
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];
   time=0;kills=0;spawnT=0;eliteT=38;bossT=140;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
   ch.runs++;persist();
@@ -154,7 +160,7 @@ function hurtEnemy(e,dmg,crit,opts){
     addScore(e.boss?320:e.elite?65:e.r>=24?5:2);
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
     gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});
-    const ch=cur();ch.flasks.forEach(f=>{if(Math.random()<0.14)f.charges=Math.min(f.max,f.charges+1);});
+    const ch=cur();const fc=e.boss?15:e.elite?5:1;ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+fc));
     dropRoll(e);
     if(e.boss){shake=8;bossesKilled++;setTimeout(()=>{if(mode==='playing'&&!runEnded)bossChoice();},650);}
   }
@@ -366,13 +372,14 @@ function socketSupport(name){
 function updateBuild(){cb.onHud&&cb.onHud(snapshot());}
 function updateFlasks(){cb.onHud&&cb.onHud(snapshot());}
 function useFlask(i){
-  const ch=cur();const f=ch.flasks[i];if(!f||f.charges<=0||mode!=='playing')return;
-  f.charges--;
-  if(/Vida/.test(f.name))P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.38);
-  else if(/Mana/.test(f.name))P.mana=P.maxmana;
-  else if(/Quicksilver/.test(f.name)){P.speed*=1.14;setTimeout(()=>{if(P)P.speed/=1.14;},4000);}
-  else if(/Granito/.test(f.name)){P.armor+=14;setTimeout(()=>{if(P)P.armor-=14;},5000);}
-  else if(/Jade/.test(f.name)){P.hurtCd=Math.max(P.hurtCd,1.2);}
+  const ch=cur();const f=ch.flasks[i];if(!f||mode!=='playing')return;
+  if(f.charges<(f.useCost||1)){toast(f.name+': cargas insuficientes ('+f.charges+'/'+f.useCost+')');return;}
+  f.charges-=f.useCost;
+  if(f.kind==='life'){const inst=P.maxhp*0.25;P.hp=Math.min(P.maxhp,P.hp+inst);
+    P.flaskRegen.life=P.maxhp*0.30/3;P.flaskRegen.lifeT=3;floater(P.x,P.y-30,'+'+Math.round(inst),'#7fe08a');}
+  else if(f.kind==='mana'){const inst=P.maxmana*0.30;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+inst);
+    P.flaskRegen.mana=P.maxmana*0.35/3;P.flaskRegen.manaT=3;}
+  else P.buffs[f.kind]=f.duration||4; // utilitário: efeito temporário (quicksilver/granito/jade)
   burst(P.x,P.y,f.color,12,130);updateFlasks();
 }
 function dash(){if(P&&P.dashCd<=0){P.dashT=0.16;P.dashCd=2.1;burst(P.x,P.y,'#a98fd6',10,120);}}
@@ -386,8 +393,12 @@ function update(dt){
   if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>14){mx=dx/d;my=dy/d;}}
   const ml=Math.hypot(mx,my);P.dashCd-=dt;P.hurtCd-=dt;
   if(ml>0){mx/=ml;my/=ml;P.face=mx<0?-1:mx>0?1:P.face;
-    const sp=P.speed*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
+    const sp=P.speed*(P.buffs.quicksilver>0?1.4:1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
   if(P.dashT>0)P.dashT-=dt;
+  for(const k in P.buffs)if(P.buffs[k]>0)P.buffs[k]-=dt;
+  if(P.flaskRegen.lifeT>0){P.flaskRegen.lifeT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.flaskRegen.life*dt);}
+  if(P.flaskRegen.manaT>0){P.flaskRegen.manaT-=dt;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.flaskRegen.mana*dt);}
+  if(P.maxes>0&&P.es<P.maxes&&time-P.lastHurt>2)P.es=Math.min(P.maxes,P.es+P.maxes*0.25*dt); // recarga após 2s sem dano
   P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+14*dt);
   spawnT-=dt;
   const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15);
@@ -444,12 +455,20 @@ function update(dt){
     e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;
     if(d<e.r+P.r&&P.hurtCd<=0&&P.dashT<=0){
       P.hurtCd=0.5;
+      const acc=120+monsterLevelFor(runSel)*14+(e.elite?180:e.boss?320:0);
+      if(Math.random()<evadeChance(P.evasion*(P.buffs.jade>0?1.6:1),acc)){
+        floater(P.x,P.y-26,'ESQUIVA','#a8e6ff');continue;}
+      if(Math.random()*100<P.block){floater(P.x,P.y-26,'BLOQUEIO','#ffe9a8');burst(P.x,P.y,'#ffe9a8',6,120);continue;}
       const share=e.elemShare||0;
-      const phys=Math.max(0,(e.dmg-P.armor*0.55)*(1-share));
+      const physRaw=e.dmg*(1-share);
+      const armorNow=P.armor+(P.buffs.granite>0?1500:0);
+      const phys=physRaw*(1-armorReduction(armorNow,physRaw));
       const elem=e.dmg*share*(1-clamp(P.resist[e.element]||0,-60,75)/100);
-      const dmg=Math.max(1,phys+elem);
+      let dmg=Math.max(1,phys+elem);
+      P.lastHurt=time;
+      if(P.es>0&&e.element!=='chaos'){const absorbed=Math.min(P.es,dmg);P.es-=absorbed;dmg-=absorbed;} // caos ignora ES, como no PoE
       P.hp-=dmg;shake=Math.max(shake,3.5);burst(P.x,P.y,'#d63a3a',8,140);
-      floater(P.x,P.y-26,'-'+Math.round(dmg),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#ffe27a',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
+      floater(P.x,P.y-26,'-'+Math.round(phys+elem),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#ffe27a',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
       if(P.hp<=0)return endRun(false);}}
   enemies=enemies.filter(e=>!e.dead&&dist2(e,P)<1700*1700);
   for(const gm of gems){const d2=dist2(gm,P);
