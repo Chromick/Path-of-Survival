@@ -17,3 +17,10 @@ test('frascos: pool/custo/duração',()=>{
   for(const f of FLASK_DEFS){assert.ok(f.max>=f.useCost);assert.ok(f.useCost>0);}
   assert.ok(FLASK_DEFS[2].duration>0&&FLASK_DEFS[3].duration>0&&FLASK_DEFS[4].duration>0);
 });
+import {bonuses} from '../src/engine/engine.js';
+test('crítico: chance/multiplicador calculados',()=>{
+  const ch={cls:'Witch',gear:{weapon:{slot:'weapon',name:'Varinha do Vazio',identified:true,affixes:{crit:9,critMulti:25},ilvl:10}},passives:[],asc:null,ascPoints:0};
+  const d=defenses(ch);
+  assert.ok(d.critChance>7&&d.critChance<=100); // base varinha 7% aumentada pelo afixo
+  assert.equal(d.critMulti,175); // 150 base + 25
+});

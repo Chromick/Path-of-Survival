@@ -75,6 +75,7 @@ export default function Run({sel,onExit}){
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
       {P?.maxes>0&&<><br/><span className="text-[#8cdcff]">Escudo&nbsp;&nbsp;{P.es}/{P.maxes}</span></>}
       {P&&<><br/><span className="text-[12px] text-muted" title="Armadura (fórmula PoE) · Evasão · Bloqueio · Crítico">🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%</span></>}
+      {P?.ailments?.length>0&&<><br/><span className="text-[14px]" title="Aflições em você">{P.ailments.map(k=>({ignite:'🔥',chill:'❄',shock:'⚡',poison:'☠',bleed:'🩸'}[k]||k)).join(' ')}</span></>}
       {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
         <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}
         <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span>{' '}

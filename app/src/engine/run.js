@@ -41,7 +41,7 @@ function gemBehavior(meta){
   return'projectile';
 }
 function supportMods(group){
-  const m={dmg:1,speed:1,aoe:1,proj:0,pierce:0,chain:0,fork:0,crit:0,dot:0,leech:0,knock:0,minionDmg:1,minionCount:0,repeat:0,duration:1};
+  const m={dmg:1,speed:1,aoe:1,proj:0,pierce:0,chain:0,fork:0,crit:0,critMulti:0,dot:0,leech:0,leechMana:0,ailment:0,knock:0,minionDmg:1,minionCount:0,repeat:0,duration:1};
   for(const name of group.supports){const sp=SUPPORT_MAP[name];if(!sp)continue;
     const k=sp.kind==='awakened'?1.5:sp.kind==='exceptional'?2:1;const n=name;
     if(/Greater Multiple Projectiles|Greater Volley/.test(n)){m.proj+=4;m.dmg*=0.82;}
@@ -57,8 +57,11 @@ function supportMods(group){
     else if(/Minion Life|Meat Shield/.test(n))m.minionDmg*=1+0.12*k;
     else if(/Minion Speed/.test(n))m.speed*=1+0.1*k;
     else if(/Summon Phantasm|Multiple Totems|Cluster Traps|Multiple Traps|Minefield/.test(n))m.minionCount+=1;
-    else if(/Critical/.test(n))m.crit+=12*k;
-    else if(/Leech|Life Gain/.test(n))m.leech+=0.02*k;
+    else if(/Increased Critical Damage/.test(n))m.critMulti+=40*k;
+    else if(/Critical/.test(n))m.crit+=60*k;
+    else if(/Mana Leech/.test(n))m.leechMana+=0.8*k;
+    else if(/Leech|Life Gain/.test(n))m.leech+=1.2*k;
+    else if(/Chance to Poison|Chance to Bleed|Ignite Proliferation|Elemental Proliferation/.test(n))m.ailment+=35*k;
     else if(/Knockback|Maim|Blind|Chance to Flee|Stun/.test(n))m.knock+=1;
     else if(/Burning|Bleed|Poison|Decay|Deadly Ailments|Swift Affliction|Unbound Ailments|Ignite|Corrupting|Sadism|Vile Toxins|Withering/.test(n))m.dot+=0.35*k;
     else if(/Duration|Efficacy/.test(n))m.duration*=1+0.3*k;
@@ -124,8 +127,8 @@ function newRun(sel){
     dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:def.armor+(auraBuff.armor||0)*8,evasion:def.evasion,block:def.block,
     es:def.es,maxes:def.es,lastHurt:-99,buffs:{quicksilver:0,granite:0,jade:0},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
     charges:{frenzy:0,power:0,endurance:0},chargeT:0,maxCharges:{frenzy:3,power:3,endurance:3},auras:[],ailments:{},
-    crit:def.critChance,critMulti:def.critMulti,castMul:1+b.cast/100,
-    minionMul:1+b.minion/100,res:b.res,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
+    crit:def.critChance,critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen,leechPool:0,leechManaPool:0,castMul:1+b.cast/100,
+    minionMul:1+b.minion/100,res:b.res,leechMana:def.leechMana,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,
     maxmana:Math.round(80+b.mana),reserve};
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
@@ -150,12 +153,34 @@ function groupDamage(g,base){
   const m=supportMods(g);
   return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*P.dmgMul*m.dmg;
 }
+function applyAilment(e,element,dmg,crit,chanceBonus){
+  // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
+  e.ail=e.ail||{};const chance=20+(P.ailmentChance||0)+(chanceBonus||0);
+  const roll=crit||Math.random()*100<chance;const bossMul=e.boss?0.35:e.elite?0.65:1;
+  if(element==='fire'&&roll){const dps=dmg*0.45; // ignite: DoT de fogo 4s, fica o mais forte
+    if(!e.ail.ignite||dps>e.ail.ignite.dps)e.ail.ignite={dps,t:4};}
+  else if(element==='cold'&&roll){
+    if(crit&&Math.random()<0.7*bossMul+0.3)e.ail.freeze=Math.max(e.ail.freeze||0,(e.boss?0.35:0.9));
+    e.ail.chill=Math.max(e.ail.chill||0,2);} // chill: -20% velocidade
+  else if(element==='lightning'&&roll)e.ail.shock={pct:15,t:4}; // shock: +15% dano recebido
+  else if(element==='chaos'&&(crit||Math.random()*100<chance+10)){
+    e.ail.poison=e.ail.poison||[];e.ail.poison.push({dps:dmg*0.30,t:2}); // poison empilha
+    if(e.ail.poison.length>30)e.ail.poison.shift();}
+  else if(element==='physical'&&Math.random()*100<chance){
+    const dps=dmg*0.35;if(!e.ail.bleed||dps>e.ail.bleed.dps)e.ail.bleed={dps,t:5};} // bleed: pior andando
+}
 function hurtEnemy(e,dmg,crit,opts){
-  opts=opts||{};e.hp-=dmg;e.flash=0.08;
-  floater(e.x+rnd(-8,8),e.y-e.r-4,Math.round(dmg),crit?'#ffd94d':'#fff');
+  opts=opts||{};
+  if(e.ail&&e.ail.shock&&e.ail.shock.t>0)dmg*=1+e.ail.shock.pct/100;
+  e.hp-=dmg;e.flash=0.08;
+  floater(e.x+rnd(-8,8),e.y-e.r-4,Math.round(dmg)+(crit?' ✦':''),crit?'#ffd94d':'#fff');
+  if(opts.element&&dmg>0)applyAilment(e,opts.element,dmg,crit,opts.ailment);
   if(opts.dot)e.dot=Math.max(e.dot||0,dmg*opts.dot);
   if(opts.knock){const a=Math.atan2(e.y-P.y,e.x-P.x);e.x+=Math.cos(a)*14*opts.knock;e.y+=Math.sin(a)*14*opts.knock;}
-  if(opts.leech||P.leech)P.hp=Math.min(P.maxhp,P.hp+dmg*((opts.leech||0)+P.leech/100));
+  const leechPct=(opts.leech||0)+(P.leech||0); // % do dano vira pool, drena com teto/s
+  if(leechPct>0)P.leechPool+=dmg*leechPct/100;
+  const leechManaPct=(opts.leechMana||0)+(P.leechMana||0);
+  if(leechManaPct>0)P.leechManaPool+=dmg*leechManaPct/100;
   if(e.hp<=0&&!e.dead){e.dead=true;kills++;cur().totalKills++;
     addScore(e.boss?320:e.elite?65:e.r>=24?5:2);
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
@@ -262,9 +287,10 @@ function spawnEnemy(kind){
 /* ---------- Conjuração por comportamento ---------- */
 function castGroup(g){
   const m=supportMods(g);const col=g.element.color;
-  const critC=P.crit+m.crit;
+  const critC=clamp(P.crit*(1+m.crit/100),0,100);
   const hit=(e,base,opts)=>{const crit=Math.random()*100<critC;
-    hurtEnemy(e,groupDamage(g,base)*(crit?1.8:1),crit,Object.assign({dot:m.dot,knock:m.knock,leech:m.leech},opts||{}));};
+    hurtEnemy(e,groupDamage(g,base)*(crit?(P.critMulti+m.critMulti)/100:1),crit,
+      Object.assign({dot:m.dot,knock:m.knock,leech:m.leech,leechMana:m.leechMana,ailment:m.ailment,element:g.element.name},opts||{}));};
   switch(g.behavior){
     case 'aura': case 'curse': return 2.5;
     case 'warcry': {const R=190*P.aoeMul*m.aoe;
@@ -319,7 +345,7 @@ function castGroup(g){
       const n=1+m.proj+P.extraProj;const baseA=Math.atan2(t.y-P.y,t.x-P.x);
       for(let i=0;i<n;i++){const a=baseA+(i-(n-1)/2)*0.15;
         projs.push({x:P.x,y:P.y-6,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:6,life:1.15,color:col,
-          dmg:groupDamage(g,17),critC,pierce:m.pierce+(g.meta.tags.includes('Chaining')?0:0),
+          dmg:groupDamage(g,17),critC,critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,leechMana:m.leechMana,pierce:m.pierce+(g.meta.tags.includes('Chaining')?0:0),
           chain:m.chain+(g.meta.tags.includes('Chaining')?1:0),fork:m.fork,dot:m.dot,knock:m.knock,leech:m.leech,hit:new Set()});}
       return 0.58/(P.castMul*m.speed);}
   }
@@ -393,12 +419,22 @@ function update(dt){
   if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>14){mx=dx/d;my=dy/d;}}
   const ml=Math.hypot(mx,my);P.dashCd-=dt;P.hurtCd-=dt;
   if(ml>0){mx/=ml;my/=ml;P.face=mx<0?-1:mx>0?1:P.face;
-    const sp=P.speed*(P.buffs.quicksilver>0?1.4:1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
+    const sp=P.speed*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?0.8:1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
   if(P.dashT>0)P.dashT-=dt;
   for(const k in P.buffs)if(P.buffs[k]>0)P.buffs[k]-=dt;
   if(P.flaskRegen.lifeT>0){P.flaskRegen.lifeT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.flaskRegen.life*dt);}
   if(P.flaskRegen.manaT>0){P.flaskRegen.manaT-=dt;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.flaskRegen.mana*dt);}
   if(P.maxes>0&&P.es<P.maxes&&time-P.lastHurt>2)P.es=Math.min(P.maxes,P.es+P.maxes*0.25*dt); // recarga após 2s sem dano
+  if(P.leechPool>0){const drain=Math.min(P.leechPool,P.maxhp*0.20*dt,Math.max(0,P.maxhp-P.hp)); // teto 20% vida/s
+    P.hp+=drain;P.leechPool-=drain;if(P.hp>=P.maxhp)P.leechPool=0;}
+  if(P.leechManaPool>0){const cap=P.maxmana*(1-P.reserve);
+    const drain=Math.min(P.leechManaPool,P.maxmana*0.20*dt,Math.max(0,cap-P.mana));
+    P.mana+=drain;P.leechManaPool-=drain;if(P.mana>=cap)P.leechManaPool=0;}
+  if(P.regen>0)P.hp=Math.min(P.maxhp,P.hp+P.maxhp*P.regen/100*dt);
+  {let dotDps=0;for(const k in P.ailments){const a=P.ailments[k];if(a.t<=0)continue;a.t-=dt;
+     if(k==='ignite'||k==='poison')dotDps+=a.dps;
+     if(k==='bleed')dotDps+=a.dps*(ml>0?1.7:1);}
+   if(dotDps>0){P.hp-=dotDps*dt;P.lastHurt=time;if(P.hp<=0)return endRun(false);}}
   P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+14*dt);
   spawnT-=dt;
   const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15);
@@ -415,10 +451,10 @@ function update(dt){
     for(const e of enemies){if(e.hp<=0||pr.hit.has(e))continue;
       if(dist2(pr,e)<(pr.r+e.r)*(pr.r+e.r)){pr.hit.add(e);
         const crit=Math.random()*100<pr.critC;
-        hurtEnemy(e,pr.dmg*(crit?1.8:1),crit,{dot:pr.dot,knock:pr.knock,leech:pr.leech});
+        hurtEnemy(e,pr.dmg*(crit?(pr.critMulti||150)/100:1),crit,{dot:pr.dot,knock:pr.knock,leech:pr.leech,leechMana:pr.leechMana,ailment:pr.ailment,element:pr.element});
         if(pr.chain>0){const nx=nearest(e.x,e.y,210,pr.hit);
           if(nx){lines.push({x1:e.x,y1:e.y,x2:nx.x,y2:nx.y,life:.14,color:pr.color});
-            hurtEnemy(nx,pr.dmg*0.65,false,{dot:pr.dot});pr.hit.add(nx);}}
+            hurtEnemy(nx,pr.dmg*0.65,false,{dot:pr.dot,element:pr.element});pr.hit.add(nx);}}
         if(pr.fork>0){for(let i=0;i<2;i++){const a=Math.atan2(pr.vy,pr.vx)+(i?0.55:-0.55);
           projs.push(Object.assign({},pr,{vx:Math.cos(a)*540,vy:Math.sin(a)*540,life:0.7,fork:0,hit:new Set(pr.hit)}));}}
         if(pr.pierce>0)pr.pierce--;else pr.life=0;
@@ -431,27 +467,38 @@ function update(dt){
     const dx=tx-mn.x,dy=ty-mn.y,d=Math.hypot(dx,dy)||1;
     if(d>(t?30:6)){mn.x+=dx/d*272*dt;mn.y+=dy/d*272*dt;}
     mn.cd-=dt;
-    if(t&&d<46&&mn.cd<=0){mn.cd=0.55;const crit=Math.random()*100<(P.crit+m.crit);
-      hurtEnemy(t,groupDamage(g,11)*P.minionMul*m.minionDmg*(crit?1.8:1),crit,{dot:m.dot});}});
+    if(t&&d<46&&mn.cd<=0){mn.cd=0.55;const crit=Math.random()*100<clamp(P.crit*(1+m.crit/100),0,100);
+      hurtEnemy(t,groupDamage(g,11)*P.minionMul*m.minionDmg*(crit?(P.critMulti+m.critMulti)/100:1),crit,{dot:m.dot,element:g.element.name,ailment:m.ailment});}});
   // totems e armadilhas e zonas
   for(const t of totems){t.life-=dt;t.cd-=dt;
     if(t.cd<=0){const e=nearest(t.x,t.y,520);if(e){t.cd=0.8;const a=Math.atan2(e.y-t.y,e.x-t.x);
       projs.push({x:t.x,y:t.y-14,vx:Math.cos(a)*540,vy:Math.sin(a)*540,r:6,life:1.1,color:t.color,
-        dmg:groupDamage(t.group,15),critC:P.crit,pierce:0,chain:0,fork:0,dot:0,knock:0,leech:0,hit:new Set()});}}}
+        dmg:groupDamage(t.group,15),critC:P.crit,critMulti:P.critMulti,element:t.group.element.name,pierce:0,chain:0,fork:0,dot:0,knock:0,leech:0,hit:new Set()});}}}
   totems=totems.filter(t=>t.life>0);
   for(const tr of traps){tr.life-=dt;const e=nearest(tr.x,tr.y,74);
     if(e){tr.life=0;const R=118*P.aoeMul;lines.push({nova:true,x:tr.x,y:tr.y,r:10,maxR:R,life:.3,color:tr.color});
-      for(const en of enemies)if(dist2(tr,en)<R*R)hurtEnemy(en,groupDamage(tr.group,26),false,{});}}
+      for(const en of enemies)if(dist2(tr,en)<R*R)hurtEnemy(en,groupDamage(tr.group,26),false,{element:tr.group.element.name});}}
   traps=traps.filter(t=>t.life>0);
   for(const z of zones){z.life-=dt;z.tick-=dt;
-    if(z.tick<=0){z.tick=0.4;for(const e of enemies)if(dist2(z,e)<z.r*z.r)hurtEnemy(e,groupDamage(z.group,7),false,{});}}
+    if(z.tick<=0){z.tick=0.4;for(const e of enemies)if(dist2(z,e)<z.r*z.r)hurtEnemy(e,groupDamage(z.group,7),false,{element:z.group.element.name});}}
   zones=zones.filter(z=>z.life>0);
   // inimigos
   const curseSlow=groups.some(g=>g.behavior==='curse')?0.82:1;
   for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;
-    if(e.dot>0){e.hp-=e.dot*dt;if(e.hp<=0&&!e.dead){hurtEnemy(e,0.01,false,{});continue;}}
+    if(e.dot>0)e.hp-=e.dot*dt;
+    if(e.ail){const a=e.ail;let dotDps=0;
+      if(a.ignite&&a.ignite.t>0){a.ignite.t-=dt;dotDps+=a.ignite.dps;}
+      if(a.poison){a.poison=a.poison.filter(x=>(x.t-=dt)>0);for(const x of a.poison)dotDps+=x.dps;}
+      if(a.bleed&&a.bleed.t>0){a.bleed.t-=dt;dotDps+=a.bleed.dps*1.7;} // andando: bleed morde mais
+      if(a.shock&&a.shock.t>0)a.shock.t-=dt;
+      if(a.chill>0)a.chill-=dt;if(a.freeze>0)a.freeze-=dt;
+      if(dotDps>0){e.hp-=dotDps*dt;e.dotTick=(e.dotTick||0)-dt;
+        if(e.dotTick<=0){e.dotTick=0.5;floater(e.x,e.y-e.r-14,Math.round(dotDps/2),
+          a.ignite&&a.ignite.t>0?'#ff9a5c':a.poison&&a.poison.length?'#7fe08a':'#ff7a7a');}}}
+    if(e.hp<=0&&!e.dead){hurtEnemy(e,0.01,false,{});continue;}
     const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;
-    const sp=e.speed*curseSlow*(e.slow>0?0.55:1);e.slow-=dt;
+    const ailSlow=e.ail&&e.ail.freeze>0?0:e.ail&&e.ail.chill>0?0.8:1;
+    const sp=e.speed*curseSlow*(e.slow>0?0.55:1)*ailSlow;e.slow-=dt;
     e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;
     if(d<e.r+P.r&&P.hurtCd<=0&&P.dashT<=0){
       P.hurtCd=0.5;
@@ -464,10 +511,17 @@ function update(dt){
       const armorNow=P.armor+(P.buffs.granite>0?1500:0);
       const phys=physRaw*(1-armorReduction(armorNow,physRaw));
       const elem=e.dmg*share*(1-clamp(P.resist[e.element]||0,-60,75)/100);
-      let dmg=Math.max(1,phys+elem);
+      let dmg=Math.max(1,(phys+elem)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1));
       P.lastHurt=time;
       if(P.es>0&&e.element!=='chaos'){const absorbed=Math.min(P.es,dmg);P.es-=absorbed;dmg-=absorbed;} // caos ignora ES, como no PoE
       P.hp-=dmg;shake=Math.max(shake,3.5);burst(P.x,P.y,'#d63a3a',8,140);
+      {const ac=(e.elite?22:e.boss?30:12); // ailment no jogador pelo elemento do monstro
+       if(Math.random()*100<ac){const el=e.element;
+         if(el==='fire')P.ailments.ignite={dps:Math.max(2,e.dmg*0.22),t:4};
+         else if(el==='cold')P.ailments.chill={t:2};
+         else if(el==='lightning')P.ailments.shock={t:4};
+         else if(el==='chaos')P.ailments.poison={dps:Math.max(2,e.dmg*0.18),t:2};}
+       if(Math.random()*100<8)P.ailments.bleed={dps:Math.max(2,e.dmg*0.15),t:5};}
       floater(P.x,P.y-26,'-'+Math.round(phys+elem),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#ffe27a',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
       if(P.hp<=0)return endRun(false);}}
   enemies=enemies.filter(e=>!e.dead&&dist2(e,P)<1700*1700);
@@ -625,6 +679,9 @@ function draw(){
       ctx.shadowColor='rgba(200,30,30,.8)';ctx.shadowBlur=3;ctx.filter='brightness(1.7) saturate(1.25)';ctx.drawImage(spr,p.x-sz/2,p.y-sz*0.78,sz,sz);ctx.filter='none';ctx.shadowBlur=0;ctx.globalAlpha=1;
       {ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r-1,p.y-sz*0.82-1,e.r*2+2,6);ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-sz*0.82,e.r*2*clamp(e.hp/e.maxhp,0,1),4);}}
     else{ctx.fillStyle=e.flash>0?'#ffffff':e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,6.29);ctx.fill();}
+    if(e.ail){const icons=[e.ail.ignite&&e.ail.ignite.t>0?'🔥':'',e.ail.freeze>0?'🧊':e.ail.chill>0?'❄':'',
+      e.ail.shock&&e.ail.shock.t>0?'⚡':'',e.ail.poison&&e.ail.poison.length?'☠':'',e.ail.bleed&&e.ail.bleed.t>0?'🩸':''].join('');
+      if(icons){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText(icons,p.x,p.y-e.r-24);}}
     if(e.boss&&e.name){ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillStyle='#f3d27a';ctx.fillText(e.name,p.x,p.y-e.r-16);}
     if(e.elite||e.boss){ctx.strokeStyle=e.boss?'#c084ff':'rgba(255,120,60,.0)';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();

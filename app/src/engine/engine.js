@@ -294,7 +294,15 @@ function parseEffectBonus(text,b){
   const t=(text||'').toLowerCase();
   if(/vida|life/.test(t))b.life+=18;
   if(/minion|esqueleto|zumbi|espectro/.test(t))b.minion+=16;
-  if(/crít|crit/.test(t))b.crit+=4;
+  {const num=re=>{const m=re.exec(t);return m?+m[1]:0;};
+   b.critInc=(b.critInc||0)+num(/(\d+)% increased critical strike chance/);
+   b.critMulti=(b.critMulti||0)+num(/\+(\d+)% to critical strike multiplier/);
+   b.leech=(b.leech||0)+num(/([\d.]+)% of (?:physical )?(?:attack )?damage leeched as life/);
+   b.leechMana=(b.leechMana||0)+num(/([\d.]+)% of (?:physical )?(?:attack )?damage leeched as mana/);
+   b.regen=(b.regen||0)+num(/regenerate ([\d.]+)% of life per second/);
+   b.ailmentChance=(b.ailmentChance||0)+num(/(\d+)% chance to (?:ignite|shock|freeze|poison|bleed)/);
+   if(/crít|crit/.test(t)&&!/critical strike/.test(t))b.critInc+=20;
+   if(/leech|roubo/.test(t)&&!/leeched/.test(t))b.leech+=0.4;}
   if(/velocidade|speed|mobilidade/.test(t))b.speed+=4;
   {const num=re=>{const m=re.exec(t);return m?+m[1]:0;};
    b.armorFlat=(b.armorFlat||0)+num(/\+(\d+) to armour/);
@@ -325,12 +333,11 @@ function parseEffectBonus(text,b){
   if(/projétil|projetil|projectile/.test(t))b.proj+=1;
   if(/dano|damage|fogo|gelo|raio|caos|físico|elemental/.test(t))b.dmg+=7;
   if(/mana/.test(t))b.mana+=14;
-  if(/leech|roubo/.test(t))b.leech+=1;
   return b;
 }
 function bonuses(ch){
   ch=ch||cur();const cls=CLASS_MAP[ch.cls];
-  const b={dmg:0,life:0,speed:0,armor:0,armorFlat:0,armorInc:0,evasion:0,evasionFlat:0,evasionInc:0,es:0,esFlat:0,esInc:0,block:0,spellBlock:0,crit:0,critInc:0,critMulti:0,regen:0,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,leechMana:0,aoe:0,proj:0,mana:0,
+  const b={dmg:0,life:0,speed:0,armor:0,armorFlat:0,armorInc:0,evasion:0,evasionFlat:0,evasionInc:0,es:0,esFlat:0,esInc:0,block:0,spellBlock:0,crit:0,critInc:0,critMulti:0,regen:0,ailmentChance:0,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,leechMana:0,aoe:0,proj:0,mana:0,
     str:cls.startStats.str,dex:cls.startStats.dex,int:cls.startStats.int};
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
     for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k];
@@ -385,7 +392,7 @@ function defenses(ch){
   armor*=1+(b.armorInc||0)/100;evasion*=1+(b.evasionInc||0)/100;es*=1+(b.esInc||0)/100;
   evasion+=b.dex*2; // PoE: +2 evasão por destreza
   es+=Math.round((b.int||0)*0.2); // ES base de inteligência (simplificado)
-  return{armor:Math.round(armor),evasion:Math.round(evasion),es:Math.round(es),
+  return{ailmentChance:b.ailmentChance||0,armor:Math.round(armor),evasion:Math.round(evasion),es:Math.round(es),
     block:clamp(Math.round(block),0,75),spellBlock:clamp(Math.round(b.spellBlock||0),0,75),
     critChance:critChanceOf(ch,b),critMulti:150+(b.critMulti||0),regen:b.regen||0,
     leech:b.leech||0,leechMana:b.leechMana||0};}
