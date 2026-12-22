@@ -79,6 +79,7 @@ export default function Run({sel,onExit}){
         {P.charges.frenzy>0&&<span className="text-green-400">🟢{P.charges.frenzy}/{P.maxCharges.frenzy} </span>}
         {P.charges.power>0&&<span className="text-blue-300">🔵{P.charges.power}/{P.maxCharges.power} </span>}
         {P.charges.endurance>0&&<span className="text-red-400">🔴{P.charges.endurance}/{P.maxCharges.endurance}</span>}</span></>}
+      {hud?.entities&&(hud.entities.minions+hud.entities.totems+hud.entities.traps)>0&&<><br/><span className="text-[13px] text-[#a8e6a1]" title="Entidades aliadas com vida própria — inimigos atacam elas">🧟{hud.entities.minions} 🗿{hud.entities.totems} 🪤{hud.entities.traps}{hud.entities.minions>0?` · vida minions ${Math.ceil(hud.entities.minionHp)}/${hud.entities.minionMaxHp}`:''}</span></>}
       {P?.ailments?.length>0&&<><br/><span className="text-[14px]" title="Aflições em você">{P.ailments.map(k=>({ignite:'🔥',chill:'❄',shock:'⚡',poison:'☠',bleed:'🩸'}[k]||k)).join(' ')}</span></>}
       {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
         <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}

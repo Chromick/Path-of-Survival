@@ -62,6 +62,43 @@ function gemKind(name){
   return 'normal';
 }
 function gemMinAct(name){const k=gemKind(name);return k==='vaal'?8:k==='transfigured'?9:1;}
+/* ---------- Entidades: totem/minion/trap com vida própria ---------- */
+function entityKindForGem(name){
+  const n=name||'';
+  if(/Zombie/.test(n))return'zombie';
+  if(/Skeleton/.test(n))return'skeleton';
+  if(/Spectre/.test(n))return'spectre';
+  if(/Golem/.test(n))return'golem';
+  if(/Raging Spirit/.test(n))return'spirit';
+  if(/Reaper/.test(n))return'reaper';
+  if(/Guardian|Animate/.test(n))return'guardian';
+  if(/Skitterbots/.test(n))return'skitterbot';
+  if(/Relic/.test(n))return'relic';
+  if(/Blink Arrow|Mirror Arrow|Clone/.test(n))return'clone';
+  if(/Totem|Ballista/.test(n))return'totem';
+  if(/Trap|Mine/.test(n))return'trap';
+  return'minion';
+}
+const ENTITY_BASE={
+ zombie:{icon:'🧟',hp:2.2,dmg:1.15,speed:150,r:14,life:0,cap:5},
+ skeleton:{icon:'💀',hp:0.9,dmg:0.95,speed:215,r:11,life:20,cap:7},
+ spectre:{icon:'👻',hp:1.4,dmg:1.25,speed:205,r:12,life:0,cap:3},
+ golem:{icon:'🗿',hp:3.4,dmg:1.5,speed:165,r:17,life:0,cap:1},
+ spirit:{icon:'🔥',hp:0.55,dmg:0.85,speed:290,r:9,life:6,cap:8},
+ reaper:{icon:'☠️',hp:2.8,dmg:1.9,speed:230,r:15,life:0,cap:1},
+ guardian:{icon:'🛡️',hp:2.6,dmg:1.3,speed:185,r:14,life:0,cap:2},
+ skitterbot:{icon:'🤖',hp:1.1,dmg:0.7,speed:300,r:9,life:0,cap:2},
+ relic:{icon:'✨',hp:1.6,dmg:0.8,speed:240,r:10,life:0,cap:1},
+ clone:{icon:'🏹',hp:1.0,dmg:1.1,speed:0,r:12,life:8,cap:3},
+ minion:{icon:'👹',hp:1.3,dmg:1.0,speed:210,r:12,life:0,cap:4},
+ totem:{icon:'🗿',hp:1.5,dmg:1.0,speed:0,r:15,life:10,cap:1},
+ trap:{icon:'🪤',hp:0.35,dmg:1.6,speed:0,r:11,life:10,cap:5}};
+function entityStats(kind,gemLevel,playerMaxHp,mods){
+  const b=ENTITY_BASE[kind]||ENTITY_BASE.minion;mods=mods||{};
+  const hp=Math.round((70+(playerMaxHp||150)*0.55)*(b.hp)*(1+((gemLevel||1)-1)*0.18)*(mods.minionLife||1));
+  return{kind,icon:b.icon,maxhp:hp,hp,dmgMul:b.dmg,speed:b.speed*(mods.minionSpeed||1),r:b.r,
+    life:b.life?b.life*(mods.duration||1):0,cap:b.cap+(mods.minionCount||0)};
+}
 const CLASS_ICON={Marauder:'🪓',Ranger:'🏹',Witch:'🧙‍♀️',Duelist:'⚔️',Templar:'🔨',Shadow:'🗡️',Scion:'🌟'};
 const ATTR_PT={str:'Força',dex:'Destreza',int:'Inteligência','str-dex':'Força/Destreza','str-int':'Força/Inteligência','dex-int':'Destreza/Inteligência',all:'Todos os atributos'};
 
@@ -552,7 +589,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,kitavaPenalty,resistances,migrateChar,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
 export function getSave(){return save;}

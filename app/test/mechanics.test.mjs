@@ -31,3 +31,15 @@ test('auras: reserva e efeito',()=>{
   assert.ok(auraInfo('Purity of Elements').res>0);
   assert.equal(auraInfo('Fireball'),null);
 });
+import {entityKindForGem,entityStats} from '../src/engine/engine.js';
+test('entidades: tipo por gema e stats com vida/cap',()=>{
+  assert.equal(entityKindForGem('Raise Zombie'),'zombie');
+  assert.equal(entityKindForGem('Summon Skeletons'),'skeleton');
+  assert.equal(entityKindForGem('Summon Stone Golem'),'golem');
+  assert.equal(entityKindForGem('Holy Flame Totem'),'totem');
+  assert.equal(entityKindForGem('Fire Trap'),'trap');
+  const z=entityStats('zombie',5,300,{}),sk=entityStats('skeleton',5,300,{});
+  assert.ok(z.maxhp>sk.maxhp&&z.cap<sk.cap);
+  assert.ok(entityStats('zombie',5,300,{minionLife:1.45}).maxhp>z.maxhp);
+  assert.ok(entityStats('totem',1,200,{minionCount:1}).cap===2);
+});

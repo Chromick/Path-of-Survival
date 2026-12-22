@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -15,7 +15,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   armor:Math.round(P.armor+(P.buffs.granite>0?1500:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.6:1)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
-  groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),
+  groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   flasks:ch?ch.flasks.map((f,i)=>({...f,active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
@@ -42,7 +42,7 @@ function gemBehavior(meta){
   return'projectile';
 }
 function supportMods(group){
-  const m={dmg:1,speed:1,aoe:1,proj:0,pierce:0,chain:0,fork:0,crit:0,critMulti:0,dot:0,leech:0,leechMana:0,ailment:0,pcoc:0,enduranceStun:0,knock:0,minionDmg:1,minionCount:0,repeat:0,duration:1};
+  const m={dmg:1,speed:1,aoe:1,proj:0,pierce:0,chain:0,fork:0,crit:0,critMulti:0,dot:0,leech:0,leechMana:0,ailment:0,pcoc:0,enduranceStun:0,knock:0,minionDmg:1,minionCount:0,repeat:0,duration:1,minionLife:1,minionSpeed:1,entityDmg:1};
   for(const name of group.supports){const sp=SUPPORT_MAP[name];if(!sp)continue;
     const k=sp.kind==='awakened'?1.5:sp.kind==='exceptional'?2:1;const n=name;
     if(/Greater Multiple Projectiles|Greater Volley/.test(n)){m.proj+=4;m.dmg*=0.82;}
@@ -55,9 +55,10 @@ function supportMods(group){
     else if(/Increased Area|Pulverise|Ancestral Call|Melee Splash|Spell Cascade/.test(n))m.aoe*=1+0.3*k;
     else if(/Concentrated/.test(n)){m.aoe*=0.75;m.dmg*=1+0.3*k;}
     else if(/Minion Damage|Predator|Feeding Frenzy|Elemental Army|Fresh Meat/.test(n))m.minionDmg*=1+0.35*k;
-    else if(/Minion Life|Meat Shield/.test(n))m.minionDmg*=1+0.12*k;
-    else if(/Minion Speed/.test(n))m.speed*=1+0.1*k;
-    else if(/Summon Phantasm|Multiple Totems|Cluster Traps|Multiple Traps|Minefield/.test(n))m.minionCount+=1;
+    else if(/Minion Life|Meat Shield/.test(n)){m.minionLife*=1+0.45*k;m.minionDmg*=1+0.08*k;}
+    else if(/Minion Speed/.test(n)){m.minionSpeed*=1+0.30*k;m.speed*=1+0.08*k;}
+    else if(/Summon Phantasm|Multiple Totems|Cluster Traps|Multiple Traps|Minefield/.test(n)){m.minionCount+=/Cluster/.test(n)?2:1;m.entityDmg*=0.92;}
+    else if(/Advanced Traps|Charged Traps|Trap and Mine Damage|Focused Ballista|Ballista Totem|Spell Totem|Trap Support/.test(n))m.entityDmg*=1+0.28*k;
     else if(/Increased Critical Damage/.test(n))m.critMulti+=40*k;
     else if(/Critical/.test(n))m.crit+=60*k;
     else if(/Mana Leech/.test(n))m.leechMana+=0.8*k;
@@ -79,8 +80,8 @@ function supportCompatible(spName,group){
   if(/Projectile|Volley|Barrage|Fork|Chain|Pierce|Arrow/.test(n)&&!(t.includes('Projectile')||t.includes('Bow')))return false;
   if(/Minion|Predator|Feeding Frenzy|Meat Shield/.test(n)&&!t.includes('Minion'))return false;
   if(/Melee|Multistrike|Ancestral Call|Close Combat|Fortify|Ruthless/.test(n)&&!t.includes('Melee'))return false;
-  if(/Totem/.test(n)&&!t.includes('Totem')&&gemBehavior(meta)!=='totem')return false;
-  if(/Trap/.test(n)&&!t.includes('Trap'))return false;
+  if(/Totem/.test(n)&&/Multiple Totems/.test(n)&&!t.includes('Totem')&&!group.supports.some(x=>/Spell Totem|Ballista Totem/.test(x)))return false;
+  if(/Trap/.test(n)&&!/Trap Support/.test(n)&&!t.includes('Trap')&&!group.supports.some(x=>/Trap Support/.test(x)))return false;
   if(/Mine/.test(n)&&!t.includes('Mine'))return false;
   if(/Aura|Generosity|Arrogance|Eternal Blessing/.test(n)&&gemBehavior(meta)!=='aura')return false;
   if(/Curse|Hex|Blasphemy|Hextouch/.test(n)&&gemBehavior(meta)!=='curse')return false;
@@ -319,74 +320,112 @@ function spawnEnemy(kind){
 }
 
 /* ---------- Conjuração por comportamento ---------- */
-function castGroup(g){
+function effectiveBehavior(g){
+  if(g.supports.some(x=>/Spell Totem Support|Ballista Totem Support/.test(x)))return'totem';
+  if(g.supports.some(x=>/Trap Support/.test(x)))return'trap';
+  return g.behavior;
+}
+function spawnEntity(list,g,kind,x,y,m){
+  const st=entityStats(kind,g.level,P.maxhp,m);
+  const e={x,y,cd:rnd(0,.3),group:g,color:g.element.color,kind,icon:st.icon,
+    hp:st.maxhp,maxhp:st.maxhp,r:st.r,speed:st.speed,dmgMul:st.dmgMul,
+    life:st.life,lifeMax:st.life,armT:kind==='trap'?0.45:0,flash:0,dead:false};
+  list.push(e);burst(x,y,g.element.color,10,130);return e;
+}
+function castGroup(g,origin){
+  const O=origin||P;const fromEntity=!!origin;
   const m=supportMods(g);const col=g.element.color;
   const critC=critChanceNow(m);
   const hit=(e,base,opts)=>{const crit=Math.random()*100<critC;
-    hurtEnemy(e,groupDamage(g,base)*(crit?(P.critMulti+m.critMulti)/100:1),crit,
-      Object.assign({dot:m.dot,knock:m.knock,leech:m.leech,leechMana:m.leechMana,ailment:m.ailment,pcoc:m.pcoc,enduranceStun:m.enduranceStun,gem:g.active,element:g.element.name},opts||{}));};
-  switch(g.behavior){
+    hurtEnemy(e,groupDamage(g,base)*(fromEntity?m.entityDmg*(O.dmgMul||1):1)*(crit?(P.critMulti+m.critMulti)/100:1),crit,
+      Object.assign({dot:m.dot,knock:m.knock,leech:fromEntity?0:m.leech,leechMana:fromEntity?0:m.leechMana,ailment:m.ailment,pcoc:m.pcoc,enduranceStun:m.enduranceStun,gem:g.active,element:g.element.name},opts||{}));};
+  const behavior=fromEntity?g.behavior:effectiveBehavior(g);
+  switch(behavior){
     case 'bloodrage': P.bloodRage=10;return 9;
-    case 'aura': return 3; // aura/herald: efeito contínuo via reserva, não conjura
+    case 'aura': return 3;
     case 'curse': {const R=340*P.aoeMul*m.aoe;let n=0;
-      for(const e of enemies)if(dist2(P,e)<R*R){e.curse={name:g.active,t:6};n++;}
-      if(n)lines.push({nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.3,color:col});
+      for(const e of enemies)if(dist2(O,e)<R*R){e.curse={name:g.active,t:6};n++;}
+      if(n)lines.push({nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.3,color:col});
       return 3.5/(P.castMul*m.speed);}
     case 'warcry': {const R=190*P.aoeMul*m.aoe;
-      lines.push({nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.35,color:col});
-      for(const e of enemies)if(dist2(P,e)<R*R){e.slow=Math.max(e.slow,1.6);hit(e,13);}
-      P.hp=Math.min(P.maxhp,P.hp+6);if(/Enduring Cry/.test(g.active))gainCharge('endurance',2);
+      lines.push({nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.35,color:col});
+      for(const e of enemies)if(dist2(O,e)<R*R){e.slow=Math.max(e.slow,1.6);hit(e,13);}
+      if(!fromEntity){P.hp=Math.min(P.maxhp,P.hp+6);if(/Enduring Cry/.test(g.active))gainCharge('endurance',2);}
       return 4.2/(P.castMul*m.speed);}
     case 'minion': {
-      const want=clamp(2+Math.floor(g.level/2)+m.minionCount,2,9);
-      const mine=minions.filter(x=>x.group===g).length;
-      if(mine<want)minions.push({x:P.x+rnd(-46,46),y:P.y+rnd(-46,46),cd:0,r:11,group:g,color:col});
-      return 1.1;}
+      const kind=entityKindForGem(g.active);
+      const st=entityStats(kind,g.level,P.maxhp,m);
+      const want=clamp(Math.min(st.cap,2+Math.floor(g.level/3))+ (kind==='skeleton'||kind==='spirit'?m.minionCount:0),1,12);
+      const mine=minions.filter(x=>x.group===g&&!x.dead);
+      // Reinvoca os que morreram / expiraram, um por conjuração (PoE: custo e tempo)
+      if(mine.length<want)spawnEntity(minions,g,kind,P.x+rnd(-56,56),P.y+rnd(-56,56),m);
+      else for(const mn of mine)mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.08); // recast cura um pouco
+      return 1.15/(P.castMul*m.speed);}
     case 'totem': {
-      const want=1+m.minionCount;
-      if(totems.filter(t=>t.group===g).length<want)
-        totems.push({x:P.x+rnd(-90,90),y:P.y+rnd(-90,90),cd:0,life:9*m.duration,group:g,color:col});
-      return 2.6;}
+      if(fromEntity){ // totem nativo conjura projétil/nova dele mesmo
+        const t=nearest(O.x,O.y,560);if(!t)return 0.5;
+        if(/Shockwave|Decoy/.test(g.active)){const R=150*P.aoeMul*m.aoe;
+          lines.push({nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.3,color:col});
+          for(const e of enemies)if(dist2(O,e)<R*R){hit(e,16);e.slow=Math.max(e.slow,/Decoy/.test(g.active)?1.2:0.4);}
+          return 1.15/(P.castMul*m.speed);}
+        if(/Rejuvenation/.test(g.active)){P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.012);return 1;}
+        const a=Math.atan2(t.y-O.y,t.x-O.x);const n=1+m.proj;
+        for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*0.14;
+          projs.push({x:O.x,y:O.y-16,vx:Math.cos(aa)*560,vy:Math.sin(aa)*560,r:6,life:1.1,color:col,
+            dmg:groupDamage(g,15)*m.entityDmg*(O.dmgMul||1),critC,critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,pierce:m.pierce,chain:m.chain,fork:m.fork,dot:m.dot,knock:m.knock,leech:0,hit:new Set()});}
+        return 0.8/(P.castMul*m.speed);}
+      const st=entityStats('totem',g.level,P.maxhp,m);
+      const want=st.cap;const mine=totems.filter(t=>t.group===g&&!t.dead);
+      if(mine.length<want)spawnEntity(totems,g,'totem',P.x+rnd(-95,95),P.y+rnd(-95,95),m);
+      else{const old=mine[0];old.life=old.lifeMax;old.hp=Math.min(old.maxhp,old.hp+old.maxhp*0.25);}
+      return 2.4/(P.castMul*m.speed);}
     case 'trap': {
-      traps.push({x:P.x+rnd(-130,130),y:P.y+rnd(-130,130),life:8*m.duration,group:g,color:col});
-      if(traps.length>14)traps.shift();
-      return 1.5/(P.castMul*m.speed);}
+      if(fromEntity){const R=(118+8*g.level)*P.aoeMul*m.aoe;
+        lines.push({nova:true,x:O.x,y:O.y,r:10,maxR:R,life:.32,color:col});
+        for(const e of enemies)if(dist2(O,e)<(R+e.r)*(R+e.r))hit(e,27);
+        return 0;}
+      const st=entityStats('trap',g.level,P.maxhp,m);
+      const n=1+Math.min(2,m.minionCount);
+      for(let i=0;i<n;i++)spawnEntity(traps,g,'trap',P.x+rnd(-140,140),P.y+rnd(-140,140),m);
+      const mine=traps.filter(t=>t.group===g);
+      while(mine.length>st.cap+2){const old=mine.shift();old.dead=true;}
+      return 1.35/(P.castMul*m.speed);}
     case 'movement': {
-      const t=nearest(P.x,P.y,520);if(!t)return 0.8;
-      lines.push({x1:P.x,y1:P.y,x2:t.x,y2:t.y,life:.18,color:col});
+      const t=nearest(O.x,O.y,520);if(!t)return 0.8;
+      lines.push({x1:O.x,y1:O.y,x2:t.x,y2:t.y,life:.18,color:col});
       burst(t.x,t.y,col,14,190);
       for(const e of enemies)if(dist2(t,e)<120*120)hit(e,24);
       return 2.8/(P.castMul*m.speed);}
     case 'nova': {const R=(112+10*g.level)*P.aoeMul*m.aoe;
-      lines.push({nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.34,color:col});
-      for(const e of enemies)if(dist2(P,e)<(R+e.r)*(R+e.r))hit(e,17);
+      lines.push({nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.34,color:col});
+      for(const e of enemies)if(dist2(O,e)<(R+e.r)*(R+e.r))hit(e,17);
       shake=Math.max(shake,2);return 2.3/(P.castMul*m.speed);}
-    case 'melee': {const t=nearest(P.x,P.y,300);const ang=t?Math.atan2(t.y-P.y,t.x-P.x):0;
+    case 'melee': {const t=nearest(O.x,O.y,340);const ang=t?Math.atan2(t.y-O.y,t.x-O.x):0;
       const R=(128+8*g.level)*P.aoeMul*m.aoe;
-      lines.push({arc:true,x:P.x,y:P.y,r:R,ang,life:.22,color:col});
-      for(const e of enemies){const d=Math.sqrt(dist2(P,e));if(d>R+e.r)continue;
-        let da=Math.abs(Math.atan2(e.y-P.y,e.x-P.x)-ang);if(da>Math.PI)da=2*Math.PI-da;
+      lines.push({arc:true,x:O.x,y:O.y,r:R,ang,life:.22,color:col});
+      for(const e of enemies){const d=Math.sqrt(dist2(O,e));if(d>R+e.r)continue;
+        let da=Math.abs(Math.atan2(e.y-O.y,e.x-O.x)-ang);if(da>Math.PI)da=2*Math.PI-da;
         if(da<1.25||d<62)hit(e,25);}
       return 0.85/(P.castMul*m.speed);}
-    case 'meteor': {const t=nearest(P.x,P.y,640);if(!t)return 0.7;
+    case 'meteor': {const t=nearest(O.x,O.y,640);if(!t)return 0.7;
       const R=(96+9*g.level)*P.aoeMul*m.aoe;
       zones.push({x:t.x,y:t.y,r:R,life:1.6*m.duration,tick:0,group:g,color:col});
       lines.push({nova:true,x:t.x,y:t.y,r:10,maxR:R,life:.3,color:col});
       for(const e of enemies)if(dist2(t,e)<(R+e.r)*(R+e.r))hit(e,22);
       return 1.7/(P.castMul*m.speed);}
-    case 'beam': {const t=nearest(P.x,P.y,560);if(!t)return 0.5;
-      lines.push({x1:P.x,y1:P.y-8,x2:t.x,y2:t.y,life:.16,color:col,width:5});
+    case 'beam': {const t=nearest(O.x,O.y,560);if(!t)return 0.5;
+      lines.push({x1:O.x,y1:O.y-8,x2:t.x,y2:t.y,life:.16,color:col,width:5});
       hit(t,15);
       if(m.chain>0){const nx=nearest(t.x,t.y,220,new Set([t]));
         if(nx){lines.push({x1:t.x,y1:t.y,x2:nx.x,y2:nx.y,life:.16,color:col});hit(nx,10);}}
       return 0.42/(P.castMul*m.speed);}
-    default: { // projectile
-      const t=nearest(P.x,P.y,660);if(!t)return 0.5;
-      const n=1+m.proj+P.extraProj;const baseA=Math.atan2(t.y-P.y,t.x-P.x);
+    default: {
+      const t=nearest(O.x,O.y,660);if(!t)return 0.5;
+      const n=1+m.proj+P.extraProj;const baseA=Math.atan2(t.y-O.y,t.x-O.x);
       for(let i=0;i<n;i++){const a=baseA+(i-(n-1)/2)*0.15;
-        projs.push({x:P.x,y:P.y-6,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:6,life:1.15,color:col,
-          dmg:groupDamage(g,17),critC,critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,leechMana:m.leechMana,pierce:m.pierce+(g.meta.tags.includes('Chaining')?0:0),
-          chain:m.chain+(g.meta.tags.includes('Chaining')?1:0),fork:m.fork,dot:m.dot,knock:m.knock,leech:m.leech,hit:new Set()});}
+        projs.push({x:O.x,y:O.y-6,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:6,life:1.15,color:col,
+          dmg:groupDamage(g,17)*(fromEntity?m.entityDmg*(O.dmgMul||1):1),critC,critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,leechMana:fromEntity?0:m.leechMana,pierce:m.pierce,
+          chain:m.chain+(g.meta.tags.includes('Chaining')?1:0),fork:m.fork,dot:m.dot,knock:m.knock,leech:fromEntity?0:m.leech,hit:new Set()});}
       return 0.58/(P.castMul*m.speed);}
   }
 }
@@ -487,7 +526,7 @@ function update(dt){
   bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
-      const m=supportMods(g);if(m.repeat>0&&g.behavior!=='minion'&&g.behavior!=='aura')setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
+      const m=supportMods(g);if(m.repeat>0&&!['minion','aura','totem','trap'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
   // projéteis
   for(const pr of projs){pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;
     for(const e of enemies){if(e.hp<=0||pr.hit.has(e))continue;
@@ -503,24 +542,47 @@ function update(dt){
         break;}}}
   projs=projs.filter(p=>p.life>0);
   // minions
-  minions.forEach((mn,i)=>{const g=mn.group;const m=supportMods(g);
-    const t=nearest(mn.x,mn.y,480);
-    const tx=t?t.x:P.x+Math.cos(time*1.4+i*2.1)*66,ty=t?t.y:P.y+Math.sin(time*1.4+i*2.1)*66;
+  // Entidades aliadas: vida própria, duração, morte e reinvocação pela gema
+  for(const mn of minions){if(mn.dead)continue;mn.flash=Math.max(0,(mn.flash||0)-dt);
+    if(mn.life>0){mn.life-=dt;if(mn.life<=0){mn.dead=true;burst(mn.x,mn.y,mn.color,8,110);continue;}}
+    mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.006*dt); // regen leve de minion
+    const g=mn.group,m=supportMods(g);
+    if(mn.kind==='golem'){ // buff do golem enquanto vivo
+      if(/Stone/.test(g.active))P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.004*dt);
+      if(/Chaos/.test(g.active))mn._chaosBuff=true;}
+    if(mn.kind==='relic'&&dist2(mn,P)<190*190)P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.003*dt);
+    const ranged=mn.kind==='clone'||mn.kind==='spectre'||mn.kind==='skitterbot';
+    const t=nearest(mn.x,mn.y,ranged?560:520);
+    const followD=Math.sqrt(dist2(mn,P));
+    const tx=t?t.x:P.x+Math.cos(time*1.4+minions.indexOf(mn)*2.1)*66;
+    const ty=t?t.y:P.y+Math.sin(time*1.4+minions.indexOf(mn)*2.1)*66;
     const dx=tx-mn.x,dy=ty-mn.y,d=Math.hypot(dx,dy)||1;
-    if(d>(t?30:6)){mn.x+=dx/d*272*dt;mn.y+=dy/d*272*dt;}
+    const wantD=ranged?230:34;
+    if(mn.speed>0&&(followD>620||!t||d>wantD)){
+      const gx=followD>620?P.x:tx,gy=followD>620?P.y:ty;
+      const gdx=gx-mn.x,gdy=gy-mn.y,gd=Math.hypot(gdx,gdy)||1;
+      const sp=mn.speed*(followD>620?1.8:1);
+      if(gd>(t&&followD<=620?wantD:8)){mn.x+=gdx/gd*sp*dt;mn.y+=gdy/gd*sp*dt;}}
     mn.cd-=dt;
-    if(t&&d<46&&mn.cd<=0){mn.cd=0.55;const crit=Math.random()*100<critChanceNow(m);
-      hurtEnemy(t,groupDamage(g,11)*P.minionMul*m.minionDmg*(crit?(P.critMulti+m.critMulti)/100:1),crit,{dot:m.dot,element:g.element.name,ailment:m.ailment});}});
-  // totems e armadilhas e zonas
-  for(const t of totems){t.life-=dt;t.cd-=dt;
-    if(t.cd<=0){const e=nearest(t.x,t.y,520);if(e){t.cd=0.8;const a=Math.atan2(e.y-t.y,e.x-t.x);
-      projs.push({x:t.x,y:t.y-14,vx:Math.cos(a)*540,vy:Math.sin(a)*540,r:6,life:1.1,color:t.color,
-        dmg:groupDamage(t.group,15),critC:P.crit,critMulti:P.critMulti,element:t.group.element.name,pierce:0,chain:0,fork:0,dot:0,knock:0,leech:0,hit:new Set()});}}}
-  totems=totems.filter(t=>t.life>0);
-  for(const tr of traps){tr.life-=dt;const e=nearest(tr.x,tr.y,74);
-    if(e){tr.life=0;const R=118*P.aoeMul;lines.push({nova:true,x:tr.x,y:tr.y,r:10,maxR:R,life:.3,color:tr.color});
-      for(const en of enemies)if(dist2(tr,en)<R*R)hurtEnemy(en,groupDamage(tr.group,26),false,{element:tr.group.element.name});}}
-  traps=traps.filter(t=>t.life>0);
+    if(t&&mn.cd<=0&&d<(ranged?560:52)){
+      mn.cd=ranged?0.85:0.55;const crit=Math.random()*100<critChanceNow(m);
+      const dmg=groupDamage(g,ranged?13:12)*P.minionMul*m.minionDmg*(mn.dmgMul||1)*(crit?(P.critMulti+m.critMulti)/100:1);
+      if(ranged){const a=Math.atan2(t.y-mn.y,t.x-mn.x);
+        projs.push({x:mn.x,y:mn.y-8,vx:Math.cos(a)*560,vy:Math.sin(a)*560,r:6,life:1.1,color:mn.color,
+          dmg,critC:critChanceNow(m),critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,pierce:m.pierce,chain:m.chain,fork:0,dot:m.dot,knock:0,leech:0,hit:new Set()});}
+      else hurtEnemy(t,dmg,crit,{dot:m.dot,element:g.element.name,ailment:m.ailment});}}
+  minions=minions.filter(mn=>!mn.dead&&mn.hp>0);
+  for(const t of totems){if(t.dead)continue;t.flash=Math.max(0,(t.flash||0)-dt);
+    t.life-=dt;if(t.life<=0||t.hp<=0){t.dead=true;burst(t.x,t.y,t.color,14,150);continue;}
+    t.cd-=dt;
+    if(t.cd<=0){const cd=castGroup(t.group,t);t.cd=Math.max(0.35,cd||0.8);}}
+  totems=totems.filter(t=>!t.dead&&t.hp>0);
+  for(const tr of traps){if(tr.dead)continue;tr.flash=Math.max(0,(tr.flash||0)-dt);
+    tr.life-=dt;if(tr.armT>0)tr.armT-=dt;
+    if(tr.life<=0||tr.hp<=0){tr.dead=true;continue;}
+    if(tr.armT<=0){const e=nearest(tr.x,tr.y,82);
+      if(e){castGroup(tr.group,tr);tr.dead=true;burst(tr.x,tr.y,tr.color,16,190);}}}
+  traps=traps.filter(t=>!t.dead&&t.hp>0);
   for(const z of zones){z.life-=dt;z.tick-=dt;
     if(z.tick<=0){z.tick=0.4;for(const e of enemies)if(dist2(z,e)<z.r*z.r)hurtEnemy(e,groupDamage(z.group,7),false,{element:z.group.element.name});}}
   zones=zones.filter(z=>z.life>0);
@@ -538,12 +600,24 @@ function update(dt){
         if(e.dotTick<=0){e.dotTick=0.5;floater(e.x,e.y-e.r-14,Math.round(dotDps/2),
           a.ignite&&a.ignite.t>0?'#ff9a5c':a.poison&&a.poison.length?'#7fe08a':'#ff7a7a');}}}
     if(e.hp<=0&&!e.dead){hurtEnemy(e,0.01,false,{});continue;}
-    const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;
+    // Inimigo ataca entidade aliada próxima (minion/totem/trap) em vez do jogador
+    e.atkCd=Math.max(0,(e.atkCd||0)-dt);
+    let target=P;let td=dist2(e,P);
+    for(const ent of[...minions,...totems,...traps]){if(ent.dead||ent.hp<=0)continue;
+      const ed=dist2(e,ent);const aggro=ent.kind==='totem'&&/Decoy/.test(ent.group.active)?520:300;
+      if(ed<aggro*aggro&&ed<td){target=ent;td=ed;}}
+    const dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy)||1;
     if(e.curse&&e.curse.t>0)e.curse.t-=dt;
     const ailSlow=(e.ail&&e.ail.freeze>0?0:e.ail&&e.ail.chill>0?0.8:1)*(e.curse&&e.curse.t>0&&/Temporal Chains|Enfeeble/.test(e.curse.name)?0.75:1);
     const sp=e.speed*curseSlow*(e.slow>0?0.55:1)*ailSlow;e.slow-=dt;
-    e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;
-    if(d<e.r+P.r&&P.hurtCd<=0&&P.dashT<=0){
+    if(d>e.r+(target.r||16)) {e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;}
+    if(target!==P&&d<e.r+target.r+4&&e.atkCd<=0){
+      e.atkCd=0.8;target.hp-=e.dmg*1.35;target.flash=0.1;
+      floater(target.x,target.y-target.r-8,'-'+Math.round(e.dmg*1.35),'#ffb0a3');
+      if(target.hp<=0){target.dead=true;burst(target.x,target.y,target.color,18,180);
+        floater(target.x,target.y-24,target.kind==='totem'?'Totem caiu!':target.kind==='trap'?'Trap destruída':'Minion morreu','#ff7a7a');}
+      continue;}
+    if(target===P&&d<e.r+P.r&&P.hurtCd<=0&&P.dashT<=0){
       P.hurtCd=0.5;
       const acc=120+monsterLevelFor(runSel)*14+(e.elite?180:e.boss?320:0);
       if(Math.random()<evadeChance(P.evasion*(P.buffs.jade>0?1.6:1),acc)){
@@ -706,8 +780,18 @@ function draw(){
       ctx.font='11px Georgia';ctx.fillStyle='#7fe0c8';ctx.fillText(l.name||('Qualidade +'+l.amount+'%'),p.x,p.y+15+bob);}}
   for(const gm of gems){const p=S(gm);ctx.fillStyle='#b78bff';
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
-  for(const tr of traps){const p=S(tr);ctx.font='19px serif';ctx.textAlign='center';ctx.fillText('🪤',p.x,p.y+6);}
-  for(const t of totems){const p=S(t);ctx.font='27px serif';ctx.textAlign='center';ctx.fillText('🗿',p.x,p.y+9);}
+  const drawEntity=(ent,size)=>{const p=S(ent);ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+ent.r*.8,ent.r*.9,ent.r*.3,0,0,6.29);ctx.fill();
+    ctx.font=size+'px serif';if(ent.flash>0)ctx.globalAlpha=.55;
+    ctx.fillText(ent.icon||'👹',p.x,p.y+size*.35);ctx.globalAlpha=1;
+    const w=Math.max(30,ent.r*2.2);
+    ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(p.x-w/2,p.y-ent.r-16,w,5);
+    ctx.fillStyle='#3ecf5a';ctx.fillRect(p.x-w/2,p.y-ent.r-16,w*clamp(ent.hp/ent.maxhp,0,1),5);
+    if(ent.lifeMax>0){ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(p.x-w/2,p.y-ent.r-9,w,3);
+      ctx.fillStyle='#f3d27a';ctx.fillRect(p.x-w/2,p.y-ent.r-9,w*clamp(ent.life/ent.lifeMax,0,1),3);}
+    if(ent.kind==='trap'&&ent.armT>0){ctx.font='11px Georgia';ctx.fillStyle='#ffe9a8';ctx.fillText('armando…',p.x,p.y-ent.r-20);}};
+  for(const tr of traps)drawEntity(tr,22);
+  for(const t of totems)drawEntity(t,34);
   for(const l of lines){ctx.strokeStyle=l.color;ctx.globalAlpha=clamp(l.life*3,0,1);ctx.lineWidth=l.width||3;
     ctx.beginPath();
     if(l.nova){const p=S(l);ctx.arc(p.x,p.y,l.r,0,6.29);}
@@ -731,8 +815,7 @@ function draw(){
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();
       ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r,p.y-e.r-15,e.r*2,6);
       ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-e.r-15,e.r*2*clamp(e.hp/e.maxhp,0,1),6);}}
-  ctx.font='23px serif';ctx.textAlign='center';
-  for(const mn of minions){const p=S(mn);ctx.fillText('💀',p.x,p.y+8);}
+  for(const mn of minions)drawEntity(mn,27);
   for(const pr of projs){const p=S(pr);ctx.strokeStyle=pr.color;ctx.globalAlpha=.55;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x-pr.vx*.05,p.y-pr.vy*.07);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.globalAlpha=1;
     const gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,22);
     gr.addColorStop(0,'#fff');gr.addColorStop(.4,pr.color);gr.addColorStop(1,'rgba(0,0,0,0)');
