@@ -75,6 +75,10 @@ export default function Run({sel,onExit}){
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
       {P?.maxes>0&&<><br/><span className="text-[#8cdcff]">Escudo&nbsp;&nbsp;{P.es}/{P.maxes}</span></>}
       {P&&<><br/><span className="text-[12px] text-muted" title="Armadura (fórmula PoE) · Evasão · Bloqueio · Crítico">🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%</span></>}
+      {P?.charges&&(P.charges.frenzy+P.charges.power+P.charges.endurance)>0&&<><br/><span className="text-[13px]" title="Charges: Frenzy +velocidade/dano · Power +crítico · Endurance -dano/+resistência">
+        {P.charges.frenzy>0&&<span className="text-green-400">🟢{P.charges.frenzy}/{P.maxCharges.frenzy} </span>}
+        {P.charges.power>0&&<span className="text-blue-300">🔵{P.charges.power}/{P.maxCharges.power} </span>}
+        {P.charges.endurance>0&&<span className="text-red-400">🔴{P.charges.endurance}/{P.maxCharges.endurance}</span>}</span></>}
       {P?.ailments?.length>0&&<><br/><span className="text-[14px]" title="Aflições em você">{P.ailments.map(k=>({ignite:'🔥',chill:'❄',shock:'⚡',poison:'☠',bleed:'🩸'}[k]||k)).join(' ')}</span></>}
       {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
         <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}
@@ -93,7 +97,8 @@ export default function Run({sel,onExit}){
     </div>
     {/* mana + habilidades */}
     <div className="absolute right-4 bottom-[268px] lg:bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
-      Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}</div>
+      Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}
+      {P?.auras?.length>0&&<><br/><span className="text-[12px] text-gold-200" title={P.auras.map(a=>`${a.name}: ${a.desc} (reserva ${a.reserve}%)`).join('\n')}>✦ {P.auras.map(a=>a.name).join(' · ')}</span></>}</div>
     <img src="/sprites/statue-mana.webp" alt="" className="absolute right-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
     <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.groups.slice(0,6).map(g=>(

@@ -301,6 +301,13 @@ function parseEffectBonus(text,b){
    b.leechMana=(b.leechMana||0)+num(/([\d.]+)% of (?:physical )?(?:attack )?damage leeched as mana/);
    b.regen=(b.regen||0)+num(/regenerate ([\d.]+)% of life per second/);
    b.ailmentChance=(b.ailmentChance||0)+num(/(\d+)% chance to (?:ignite|shock|freeze|poison|bleed)/);
+   b.reserveEff=(b.reserveEff||0)+num(/(\d+)% increased mana reservation efficiency/);
+   b.maxFrenzy=(b.maxFrenzy||0)+num(/\+(\d+) to maximum frenzy charges/);
+   b.maxPower=(b.maxPower||0)+num(/\+(\d+) to maximum power charges/);
+   b.maxEndurance=(b.maxEndurance||0)+num(/\+(\d+) to maximum endurance charges/);
+   if(/frenzy charge on kill/.test(t))b.frenzyOnKill=(b.frenzyOnKill||0)+25;
+   if(/power charge on kill/.test(t))b.powerOnKill=(b.powerOnKill||0)+25;
+   if(/endurance charge on kill/.test(t))b.enduranceOnKill=(b.enduranceOnKill||0)+25;
    if(/crít|crit/.test(t)&&!/critical strike/.test(t))b.critInc+=20;
    if(/leech|roubo/.test(t)&&!/leeched/.test(t))b.leech+=0.4;}
   if(/velocidade|speed|mobilidade/.test(t))b.speed+=4;
@@ -337,7 +344,7 @@ function parseEffectBonus(text,b){
 }
 function bonuses(ch){
   ch=ch||cur();const cls=CLASS_MAP[ch.cls];
-  const b={dmg:0,life:0,speed:0,armor:0,armorFlat:0,armorInc:0,evasion:0,evasionFlat:0,evasionInc:0,es:0,esFlat:0,esInc:0,block:0,spellBlock:0,crit:0,critInc:0,critMulti:0,regen:0,ailmentChance:0,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,leechMana:0,aoe:0,proj:0,mana:0,
+  const b={dmg:0,life:0,speed:0,armor:0,armorFlat:0,armorInc:0,evasion:0,evasionFlat:0,evasionInc:0,es:0,esFlat:0,esInc:0,block:0,spellBlock:0,crit:0,critInc:0,critMulti:0,regen:0,ailmentChance:0,reserveEff:0,maxFrenzy:0,maxPower:0,maxEndurance:0,frenzyOnKill:0,powerOnKill:0,enduranceOnKill:0,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,leechMana:0,aoe:0,proj:0,mana:0,
     str:cls.startStats.str,dex:cls.startStats.dex,int:cls.startStats.int};
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
     for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k];
@@ -401,6 +408,34 @@ function weaponCritBase(ch){const n=(ch&&ch.gear.weapon&&ch.gear.weapon.name)||'
   if(/Maça/.test(n))return 5;return 5;}
 function critChanceOf(ch,b){b=b||bonuses(ch);
   return clamp(weaponCritBase(ch)*(1+((b.critInc||0)+(b.crit||0)*6)/100),0,100);}
+
+/* Auras/Heralds: reserva de mana e efeito (valores aprox. gema nível alto).
+   Só valem soquetadas no loadout; ocupam o lugar de uma ativa, como no PoE. */
+const AURAS={
+ 'Determination':{reserve:50,desc:'+50% armadura',armorInc:50},
+ 'Grace':{reserve:50,desc:'+1800 evasão',evasionFlat:1800},
+ 'Discipline':{reserve:50,desc:'+220 escudo de energia',esFlat:220},
+ 'Hatred':{reserve:50,desc:'+25% dano (gelo)',dmg:25},
+ 'Anger':{reserve:50,desc:'+22% dano (fogo)',dmg:22},
+ 'Wrath':{reserve:50,desc:'+22% dano (raio)',dmg:22},
+ 'Malevolence':{reserve:50,desc:'+25% dano contínuo',dot:25},
+ 'Zealotry':{reserve:50,desc:'+15% dano, +50% chance de crítico',dmg:15,critInc:50},
+ 'Precision':{reserve:20,desc:'+80% chance de crítico',critInc:80},
+ 'Haste':{reserve:50,desc:'+12% velocidade, +15% conjuração',speed:12,cast:15},
+ 'Purity of Elements':{reserve:50,desc:'+20% resistências elementais',res:20},
+ 'Purity of Fire':{reserve:35,desc:'+25% resistência a fogo',resFire:25},
+ 'Purity of Ice':{reserve:35,desc:'+25% resistência a gelo',resCold:25},
+ 'Purity of Lightning':{reserve:35,desc:'+25% resistência a raio',resLightning:25},
+ 'Vitality':{reserve:20,desc:'+1.6% regeneração de vida/s',regen:1.6},
+ 'Clarity':{reserve:20,desc:'+mana e regeneração de mana',mana:60,manaRegen:10},
+ 'Pride':{reserve:50,desc:'inimigos próximos tomam +20% dano físico',pride:20},
+ 'Flesh and Stone':{reserve:25,desc:'-12% dano recebido de perto',lessTaken:12},
+ 'Herald of Ash':{reserve:25,desc:'+15% dano de fogo, explosão ao matar',dmg:15,herald:'ash'},
+ 'Herald of Ice':{reserve:25,desc:'+12% dano de gelo, estilhaça ao matar',dmg:12,herald:'ice'},
+ 'Herald of Thunder':{reserve:25,desc:'+12% dano de raio, raio ao matar',dmg:12,herald:'thunder'},
+ 'Herald of Purity':{reserve:25,desc:'+15% dano físico',dmg:15,herald:'purity'},
+ 'Herald of Agony':{reserve:25,desc:'+20% dano de veneno',dot:20,herald:'agony'}};
+function auraInfo(name){return AURAS[name]||null;}
 
 /* ---------- Crafting com currencies ---------- */
 function rerollItem(it,rarity,only){
@@ -555,6 +590,6 @@ const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
 export {TREE_NODES,TREE_EDGES,TREE_STARTS,canAllocate,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
 
-export {defenses,armorReduction,evadeChance,FLASK_DEFS,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem};
+export {defenses,armorReduction,evadeChance,FLASK_DEFS,AURAS,auraInfo,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem};
 export function groupCapacity(ch,g){const it=ch.gear[g.piece];if(!it||!it.links)return 1;return Math.max(1,it.links);}
 export {CLASS_ICON};

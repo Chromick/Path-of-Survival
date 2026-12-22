@@ -24,3 +24,10 @@ test('crítico: chance/multiplicador calculados',()=>{
   assert.ok(d.critChance>7&&d.critChance<=100); // base varinha 7% aumentada pelo afixo
   assert.equal(d.critMulti,175); // 150 base + 25
 });
+import {auraInfo} from '../src/engine/engine.js';
+test('auras: reserva e efeito',()=>{
+  assert.equal(auraInfo('Determination').reserve,50);
+  assert.equal(auraInfo('Herald of Ash').reserve,25);
+  assert.ok(auraInfo('Purity of Elements').res>0);
+  assert.equal(auraInfo('Fireball'),null);
+});

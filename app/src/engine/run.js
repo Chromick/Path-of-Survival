@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,resistances,defenses,armorReduction,evadeChance} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -13,7 +13,7 @@ export function getMode(){return mode;}
 export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,mana:P.mana,maxmana:P.maxmana,
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
   armor:Math.round(P.armor+(P.buffs.granite>0?1500:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.6:1)),block:P.block,
-  crit:P.crit,critMulti:P.critMulti,charges:P.charges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
+  crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),
   flasks:ch?ch.flasks.map((f,i)=>({...f,active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
@@ -26,6 +26,7 @@ function gemElement(meta){const t=meta.tags;
   return{name:'physical',color:'#e8dfc9'};}
 function gemBehavior(meta){
   const t=meta.tags,n=meta.name;
+  if(n==='Blood Rage')return'bloodrage';
   if(t.includes('Aura')||t.includes('Banner')||t.includes('Stance')||/^(Herald|Pride|Malevolence|Zealotry|Wrath|Hatred|Anger|Determination|Grace|Discipline|Vitality|Clarity|Precision|Haste|Purity|Envy)/.test(n))return'aura';
   if(t.includes('Warcry'))return'warcry';
   if(t.includes('Curse')||t.includes('Hex')||t.includes('Mark'))return'curse';
@@ -41,7 +42,7 @@ function gemBehavior(meta){
   return'projectile';
 }
 function supportMods(group){
-  const m={dmg:1,speed:1,aoe:1,proj:0,pierce:0,chain:0,fork:0,crit:0,critMulti:0,dot:0,leech:0,leechMana:0,ailment:0,knock:0,minionDmg:1,minionCount:0,repeat:0,duration:1};
+  const m={dmg:1,speed:1,aoe:1,proj:0,pierce:0,chain:0,fork:0,crit:0,critMulti:0,dot:0,leech:0,leechMana:0,ailment:0,pcoc:0,enduranceStun:0,knock:0,minionDmg:1,minionCount:0,repeat:0,duration:1};
   for(const name of group.supports){const sp=SUPPORT_MAP[name];if(!sp)continue;
     const k=sp.kind==='awakened'?1.5:sp.kind==='exceptional'?2:1;const n=name;
     if(/Greater Multiple Projectiles|Greater Volley/.test(n)){m.proj+=4;m.dmg*=0.82;}
@@ -62,6 +63,8 @@ function supportMods(group){
     else if(/Mana Leech/.test(n))m.leechMana+=0.8*k;
     else if(/Leech|Life Gain/.test(n))m.leech+=1.2*k;
     else if(/Chance to Poison|Chance to Bleed|Ignite Proliferation|Elemental Proliferation/.test(n))m.ailment+=35*k;
+    else if(/Power Charge On Critical/.test(n))m.pcoc+=45*k;
+    else if(/Endurance Charge on Melee Stun/.test(n))m.enduranceStun+=35*k;
     else if(/Knockback|Maim|Blind|Chance to Flee|Stun/.test(n))m.knock+=1;
     else if(/Burning|Bleed|Poison|Decay|Deadly Ailments|Swift Affliction|Unbound Ailments|Ignite|Corrupting|Sadism|Vile Toxins|Withering/.test(n))m.dot+=0.35*k;
     else if(/Duration|Efficacy/.test(n))m.duration*=1+0.3*k;
@@ -119,18 +122,27 @@ function newRun(sel){
   const b=bonuses(ch);
   groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[]));
   runFound=[];
-  let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0};
-  for(const g of groups)if(g.behavior==='aura'||g.behavior==='warcry'||g.behavior==='curse'){
-    reserve+=0.2;parseEffectBonus(g.active+' '+(g.meta.tags.join(' ')),auraBuff);}
+  let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,cast:0,regen:0,critInc:0,dot:0,mana:0,manaRegen:0};
+  const aurasAtivas=[];let herald=null,pride=0,lessTaken=0;
+  for(const g of groups){const ai=auraInfo(g.active);if(!ai)continue;
+    reserve+=ai.reserve/100/(1+(b.reserveEff||0)/100); // eficiência de reserva da árvore
+    aurasAtivas.push({name:g.active,reserve:ai.reserve,desc:ai.desc});
+    if(ai.herald)herald=ai.herald;if(ai.pride)pride=ai.pride;if(ai.lessTaken)lessTaken=ai.lessTaken;
+    for(const k of['dmg','speed','cast','regen','critInc','dot','mana','manaRegen','res','resFire','resCold','resLightning'])
+      if(ai[k])auraBuff[k]=(auraBuff[k]||0)+ai[k];
+    if(ai.armorInc)auraBuff.armorInc=(auraBuff.armorInc||0)+ai.armorInc;
+    if(ai.evasionFlat)auraBuff.evasionFlat=(auraBuff.evasionFlat||0)+ai.evasionFlat;
+    if(ai.esFlat)auraBuff.esFlat=(auraBuff.esFlat||0)+ai.esFlat;}
+  reserve=Math.min(0.95,reserve);
   const def=defenses(ch);
   P={x:0,y:0,r:16,maxhp:Math.round(110+b.life+auraBuff.life),speed:235*(1+(b.speed+auraBuff.speed)/100),
-    dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:def.armor+(auraBuff.armor||0)*8,evasion:def.evasion,block:def.block,
-    es:def.es,maxes:def.es,lastHurt:-99,buffs:{quicksilver:0,granite:0,jade:0},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
-    charges:{frenzy:0,power:0,endurance:0},chargeT:0,maxCharges:{frenzy:3,power:3,endurance:3},auras:[],ailments:{},
-    crit:def.critChance,critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen,leechPool:0,leechManaPool:0,castMul:1+b.cast/100,
+    dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:Math.round(def.armor*(1+(auraBuff.armorInc||0)/100)),evasion:def.evasion+(auraBuff.evasionFlat||0),block:def.block,
+    es:def.es+(auraBuff.esFlat||0),maxes:def.es+(auraBuff.esFlat||0),lastHurt:-99,buffs:{quicksilver:0,granite:0,jade:0},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
+    charges:{frenzy:0,power:0,endurance:0},chargeT:{frenzy:0,power:0,endurance:0},maxCharges:{frenzy:3+(b.maxFrenzy||0),power:3+(b.maxPower||0),endurance:3+(b.maxEndurance||0)},auras:aurasAtivas,herald,pride,lessTaken,bloodRage:0,ailments:{},
+    crit:def.critChance*(1+(auraBuff.critInc||0)/100),critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen+(auraBuff.regen||0),dotMul:1+(auraBuff.dot||0)/100,manaRegen:14+(auraBuff.manaRegen||0),chargeOnKill:{frenzy:b.frenzyOnKill||0,power:b.powerOnKill||0,endurance:b.enduranceOnKill||0},leechPool:0,leechManaPool:0,castMul:1+(b.cast+(auraBuff.cast||0))/100,
     minionMul:1+b.minion/100,res:b.res,leechMana:def.leechMana,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,
-    maxmana:Math.round(80+b.mana),reserve};
+    maxmana:Math.round(80+b.mana+(auraBuff.mana||0)),reserve};
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
   // Auras Purity somam resistência por cima (cap 75), já com a maldição aplicada
   P.resist.fire=clamp(P.resist.fire+(auraBuff.res||0)+(auraBuff.resFire||0),-60,75);
@@ -149,9 +161,12 @@ function burst(x,y,color,n,sp){for(let i=0;i<n&&parts.length<340;i++){const a=rn
 function floater(x,y,text,color){if(floaters.length<55)floaters.push({x,y,text,color,life:.85});}
 function nearest(x,y,maxD,exclude){let best=null,bd=maxD*maxD;
   for(const e of enemies){if(e.hp<=0||(exclude&&exclude.has(e)))continue;const d=dist2({x,y},e);if(d<bd){bd=d;best=e;}}return best;}
+function gainCharge(kind,n){if(!P)return;
+  P.charges[kind]=Math.min(P.maxCharges[kind],P.charges[kind]+(n||1));P.chargeT[kind]=10;}
+function critChanceNow(m){return clamp(P.crit*(1+((m?m.crit:0)+P.charges.power*40)/100),0,100);}
 function groupDamage(g,base){
   const m=supportMods(g);
-  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*P.dmgMul*m.dmg;
+  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04);
 }
 function applyAilment(e,element,dmg,crit,chanceBonus){
   // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
@@ -172,6 +187,17 @@ function applyAilment(e,element,dmg,crit,chanceBonus){
 function hurtEnemy(e,dmg,crit,opts){
   opts=opts||{};
   if(e.ail&&e.ail.shock&&e.ail.shock.t>0)dmg*=1+e.ail.shock.pct/100;
+  if(e.curse&&e.curse.t>0){const cn=e.curse.name;
+    if(/Vulnerability|Punishment/.test(cn))dmg*=1.20;
+    else if(/Elemental Weakness/.test(cn)&&opts.element&&opts.element!=='physical')dmg*=1.20;
+    else if(/Flammability/.test(cn)&&opts.element==='fire')dmg*=1.25;
+    else if(/Frostbite/.test(cn)&&opts.element==='cold')dmg*=1.25;
+    else if(/Conductivity/.test(cn)&&opts.element==='lightning')dmg*=1.25;
+    else if(/Despair/.test(cn)&&opts.element==='chaos')dmg*=1.25;}
+  if(P.pride&&opts.element==='physical')dmg*=1+P.pride/100;
+  if(crit&&opts.pcoc&&Math.random()*100<opts.pcoc)gainCharge('power');
+  if(opts.enduranceStun&&Math.random()*100<opts.enduranceStun)gainCharge('endurance');
+  if(opts.gem==='Frenzy'||opts.gem==='Frenzy of Onslaught')gainCharge('frenzy');
   e.hp-=dmg;e.flash=0.08;
   floater(e.x+rnd(-8,8),e.y-e.r-4,Math.round(dmg)+(crit?' ✦':''),crit?'#ffd94d':'#fff');
   if(opts.element&&dmg>0)applyAilment(e,opts.element,dmg,crit,opts.ailment);
@@ -182,6 +208,14 @@ function hurtEnemy(e,dmg,crit,opts){
   const leechManaPct=(opts.leechMana||0)+(P.leechMana||0);
   if(leechManaPct>0)P.leechManaPool+=dmg*leechManaPct/100;
   if(e.hp<=0&&!e.dead){e.dead=true;kills++;cur().totalKills++;
+    for(const k of['frenzy','power','endurance'])
+      if(P.chargeOnKill[k]&&Math.random()*100<P.chargeOnKill[k])gainCharge(k);
+    if(P.bloodRage>0&&Math.random()<0.25)gainCharge('frenzy');
+    if(e.curse&&e.curse.t>0){if(/Poacher/.test(e.curse.name))gainCharge('frenzy');
+      if(/Warlord/.test(e.curse.name))gainCharge('endurance');}
+    if(P.herald){const hn=nearest(e.x,e.y,240,new Set([e]));
+      if(hn&&P.herald!=='purity'&&P.herald!=='agony')hurtEnemy(hn,14*(1+kills*0.001),false,
+        {element:{ash:'fire',ice:'cold',thunder:'lightning'}[P.herald]});}
     addScore(e.boss?320:e.elite?65:e.r>=24?5:2);
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
     gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});
@@ -287,16 +321,22 @@ function spawnEnemy(kind){
 /* ---------- Conjuração por comportamento ---------- */
 function castGroup(g){
   const m=supportMods(g);const col=g.element.color;
-  const critC=clamp(P.crit*(1+m.crit/100),0,100);
+  const critC=critChanceNow(m);
   const hit=(e,base,opts)=>{const crit=Math.random()*100<critC;
     hurtEnemy(e,groupDamage(g,base)*(crit?(P.critMulti+m.critMulti)/100:1),crit,
-      Object.assign({dot:m.dot,knock:m.knock,leech:m.leech,leechMana:m.leechMana,ailment:m.ailment,element:g.element.name},opts||{}));};
+      Object.assign({dot:m.dot,knock:m.knock,leech:m.leech,leechMana:m.leechMana,ailment:m.ailment,pcoc:m.pcoc,enduranceStun:m.enduranceStun,gem:g.active,element:g.element.name},opts||{}));};
   switch(g.behavior){
-    case 'aura': case 'curse': return 2.5;
+    case 'bloodrage': P.bloodRage=10;return 9;
+    case 'aura': return 3; // aura/herald: efeito contínuo via reserva, não conjura
+    case 'curse': {const R=340*P.aoeMul*m.aoe;let n=0;
+      for(const e of enemies)if(dist2(P,e)<R*R){e.curse={name:g.active,t:6};n++;}
+      if(n)lines.push({nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.3,color:col});
+      return 3.5/(P.castMul*m.speed);}
     case 'warcry': {const R=190*P.aoeMul*m.aoe;
       lines.push({nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.35,color:col});
       for(const e of enemies)if(dist2(P,e)<R*R){e.slow=Math.max(e.slow,1.6);hit(e,13);}
-      P.hp=Math.min(P.maxhp,P.hp+6);return 4.2/(P.castMul*m.speed);}
+      P.hp=Math.min(P.maxhp,P.hp+6);if(/Enduring Cry/.test(g.active))gainCharge('endurance',2);
+      return 4.2/(P.castMul*m.speed);}
     case 'minion': {
       const want=clamp(2+Math.floor(g.level/2)+m.minionCount,2,9);
       const mine=minions.filter(x=>x.group===g).length;
@@ -419,9 +459,11 @@ function update(dt){
   if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>14){mx=dx/d;my=dy/d;}}
   const ml=Math.hypot(mx,my);P.dashCd-=dt;P.hurtCd-=dt;
   if(ml>0){mx/=ml;my/=ml;P.face=mx<0?-1:mx>0?1:P.face;
-    const sp=P.speed*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?0.8:1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
+    const sp=P.speed*(1+P.charges.frenzy*0.04)*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?0.8:1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
   if(P.dashT>0)P.dashT-=dt;
   for(const k in P.buffs)if(P.buffs[k]>0)P.buffs[k]-=dt;
+  for(const k of['frenzy','power','endurance'])if(P.charges[k]>0){P.chargeT[k]-=dt;if(P.chargeT[k]<=0)P.charges[k]=0;}
+  if(P.bloodRage>0){P.bloodRage-=dt;P.hp-=P.maxhp*0.004*dt;if(P.hp<=0)return endRun(false);}
   if(P.flaskRegen.lifeT>0){P.flaskRegen.lifeT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.flaskRegen.life*dt);}
   if(P.flaskRegen.manaT>0){P.flaskRegen.manaT-=dt;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.flaskRegen.mana*dt);}
   if(P.maxes>0&&P.es<P.maxes&&time-P.lastHurt>2)P.es=Math.min(P.maxes,P.es+P.maxes*0.25*dt); // recarga após 2s sem dano
@@ -435,7 +477,7 @@ function update(dt){
      if(k==='ignite'||k==='poison')dotDps+=a.dps;
      if(k==='bleed')dotDps+=a.dps*(ml>0?1.7:1);}
    if(dotDps>0){P.hp-=dotDps*dt;P.lastHurt=time;if(P.hp<=0)return endRun(false);}}
-  P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+14*dt);
+  P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+(P.manaRegen||14)*dt);
   spawnT-=dt;
   const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15);
   if(spawnT<=0&&enemies.length<290){spawnT=interval;
@@ -467,7 +509,7 @@ function update(dt){
     const dx=tx-mn.x,dy=ty-mn.y,d=Math.hypot(dx,dy)||1;
     if(d>(t?30:6)){mn.x+=dx/d*272*dt;mn.y+=dy/d*272*dt;}
     mn.cd-=dt;
-    if(t&&d<46&&mn.cd<=0){mn.cd=0.55;const crit=Math.random()*100<clamp(P.crit*(1+m.crit/100),0,100);
+    if(t&&d<46&&mn.cd<=0){mn.cd=0.55;const crit=Math.random()*100<critChanceNow(m);
       hurtEnemy(t,groupDamage(g,11)*P.minionMul*m.minionDmg*(crit?(P.critMulti+m.critMulti)/100:1),crit,{dot:m.dot,element:g.element.name,ailment:m.ailment});}});
   // totems e armadilhas e zonas
   for(const t of totems){t.life-=dt;t.cd-=dt;
@@ -483,7 +525,7 @@ function update(dt){
     if(z.tick<=0){z.tick=0.4;for(const e of enemies)if(dist2(z,e)<z.r*z.r)hurtEnemy(e,groupDamage(z.group,7),false,{element:z.group.element.name});}}
   zones=zones.filter(z=>z.life>0);
   // inimigos
-  const curseSlow=groups.some(g=>g.behavior==='curse')?0.82:1;
+  const curseSlow=1;
   for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;
     if(e.dot>0)e.hp-=e.dot*dt;
     if(e.ail){const a=e.ail;let dotDps=0;
@@ -497,7 +539,8 @@ function update(dt){
           a.ignite&&a.ignite.t>0?'#ff9a5c':a.poison&&a.poison.length?'#7fe08a':'#ff7a7a');}}}
     if(e.hp<=0&&!e.dead){hurtEnemy(e,0.01,false,{});continue;}
     const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;
-    const ailSlow=e.ail&&e.ail.freeze>0?0:e.ail&&e.ail.chill>0?0.8:1;
+    if(e.curse&&e.curse.t>0)e.curse.t-=dt;
+    const ailSlow=(e.ail&&e.ail.freeze>0?0:e.ail&&e.ail.chill>0?0.8:1)*(e.curse&&e.curse.t>0&&/Temporal Chains|Enfeeble/.test(e.curse.name)?0.75:1);
     const sp=e.speed*curseSlow*(e.slow>0?0.55:1)*ailSlow;e.slow-=dt;
     e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;
     if(d<e.r+P.r&&P.hurtCd<=0&&P.dashT<=0){
@@ -510,8 +553,8 @@ function update(dt){
       const physRaw=e.dmg*(1-share);
       const armorNow=P.armor+(P.buffs.granite>0?1500:0);
       const phys=physRaw*(1-armorReduction(armorNow,physRaw));
-      const elem=e.dmg*share*(1-clamp(P.resist[e.element]||0,-60,75)/100);
-      let dmg=Math.max(1,(phys+elem)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1));
+      const elem=e.dmg*share*(1-clamp((P.resist[e.element]||0)+P.charges.endurance*4,-60,75)/100);
+      let dmg=Math.max(1,(phys+elem)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
       P.lastHurt=time;
       if(P.es>0&&e.element!=='chaos'){const absorbed=Math.min(P.es,dmg);P.es-=absorbed;dmg-=absorbed;} // caos ignora ES, como no PoE
       P.hp-=dmg;shake=Math.max(shake,3.5);burst(P.x,P.y,'#d63a3a',8,140);
@@ -682,6 +725,7 @@ function draw(){
     if(e.ail){const icons=[e.ail.ignite&&e.ail.ignite.t>0?'🔥':'',e.ail.freeze>0?'🧊':e.ail.chill>0?'❄':'',
       e.ail.shock&&e.ail.shock.t>0?'⚡':'',e.ail.poison&&e.ail.poison.length?'☠':'',e.ail.bleed&&e.ail.bleed.t>0?'🩸':''].join('');
       if(icons){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText(icons,p.x,p.y-e.r-24);}}
+    if(e.curse&&e.curse.t>0){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText('🔮',p.x+16,p.y-e.r-24);}
     if(e.boss&&e.name){ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillStyle='#f3d27a';ctx.fillText(e.name,p.x,p.y-e.r-16);}
     if(e.elite||e.boss){ctx.strokeStyle=e.boss?'#c084ff':'rgba(255,120,60,.0)';ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,6.29);ctx.stroke();

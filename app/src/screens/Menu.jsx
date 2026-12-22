@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses} from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -226,6 +226,8 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
         {def.es>0&&<> · <span className="text-[#8cdcff]">Escudo de Energia <b>{def.es}</b></span></>}
         {' '}· ✦ Crítico <b className="text-parchment">{def.critChance.toFixed(1)}%</b> ×{def.critMulti}%
       </div>}
+      {(()=>{const aus=(ch.loadout||[]).map(g=>auraInfo(g.active)).filter(Boolean);
+        return aus.length?<p className="mt-1 text-sm text-gold-200" title="Auras soquetadas reservam mana na run">✦ Auras: {(ch.loadout||[]).filter(g=>auraInfo(g.active)).map(g=>`${g.active} (${auraInfo(g.active).reserve}% reserva)`).join(' · ')}</p>:null;})()}
       <div className="max-w-[760px] mx-auto mt-3 px-3">
         <p className="text-gold-300 tracking-[.2em] text-sm">CAMPANHA — ATOS</p>
         <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
