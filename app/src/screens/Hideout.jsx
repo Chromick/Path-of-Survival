@@ -42,7 +42,7 @@ export default function Hideout({save,ch,onBack,refresh}){
             {currencies.map(([name,,effect])=>{const n=E.curCount(name);return (
               <button key={name} title={effect} onClick={()=>setCurrency(name)}
                 className={`relative aspect-square border ${currency===name?'border-gold-400 bg-bronze-900/70':'border-white/10 bg-black/40'} ${n?'':'opacity-45'}`}>
-                <img src={`/sprites/orb-${/Chaos/.test(name)?'chaos':/Exalt/.test(name)?'exalted':/Fusing/.test(name)?'fusing':/Chromatic/.test(name)?'chromatic':/Alchemy/.test(name)?'alchemy':/Vaal/.test(name)?'vaal':/Divine/.test(name)?'divine':/Mirror/.test(name)?'mirror':'chaos'}.webp`} alt="" className="h-full w-full object-contain p-1" style={{filter:`hue-rotate(${[...name].reduce((a,c)=>a+c.charCodeAt(0),0)%360}deg) saturate(1.3)`}}/><span className="absolute bottom-0 right-1 text-[11px] text-gold-100 drop-shadow">{n}</span>
+                <img src={`/sprites/cur/${name.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" className="h-full w-full object-contain p-1"/><span className="absolute bottom-0 right-1 text-[11px] text-gold-100 drop-shadow">{n}</span>
               </button>);})}
           </div>
           :<p className="text-muted text-sm">{tab==='Map'?`Mapas guardados: ${save.shared.maps.map(m=>'Tier '+m.tier).join(', ')||'nenhum'}`

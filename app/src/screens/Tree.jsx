@@ -115,7 +115,7 @@ export function Loadout({ch,onBack,refresh}){
       {[0,1,2].map(i=>{const g=ch.loadout[i];const piece=g&&ch.gear[g.piece];return (
         <div key={i} className="poe-panel w-[300px] p-5">
           {g?<>
-            <img src={`/sprites/gem-${/Fireball|Cobra|Glacial|Spectral/.test(g.active)?'blue':/Lightning/.test(g.active)?'green':'red'}.webp`} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
+            <img src={`/sprites/skill-${g.active.toLowerCase().replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
             <p className="text-muted text-sm">nível {g.level} · qualidade {g.quality}% · em {E.SLOT_LABEL[g.piece]}</p>
             <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVES.find(a=>a.name===g.active)?.tags||[]).join(' · ')}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g}/>}</div>

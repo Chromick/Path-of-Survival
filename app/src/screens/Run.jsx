@@ -91,7 +91,7 @@ export default function Run({tier,onExit}){
     <div className="absolute right-3 lg:right-[156px] bottom-[196px] lg:bottom-[18px] grid grid-cols-3 gap-1">
       {hud?.groups.slice(0,6).map(g=>(
         <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
-          <img src="/sprites/orb-chromatic.webp" alt="" className="h-6"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+          <img src={`/sprites/skill-${g.active.toLowerCase().replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
     </div>
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.dash();}}
