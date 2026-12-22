@@ -7,13 +7,13 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [confirm,setConfirm]=useState(false);
   const c=save.characters.find(x=>x.id===sel)||save.characters[0];
   const del=()=>{const rest=save.characters.filter(x=>x.id!==c.id);onDelete&&onDelete(c.id);setSel(rest[0]?.id);setConfirm(false);};
-  return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg.webp)] bg-cover bg-center">
+  return <div className="fixed inset-0 h-[100dvh] overflow-y-auto lg:overflow-hidden bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg.webp)] bg-cover bg-center">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_58%_42%,transparent_30%,rgba(0,0,0,.72)_100%)]"/>
-    <img src="logo.webp" alt="" className="relative mx-auto mt-2 w-[min(320px,72vw)] mix-blend-screen"/>
+    <img src="logo.webp" alt="" className="relative mx-auto mt-1 h-[92px] lg:h-[104px] w-auto max-w-[72vw] object-contain mix-blend-screen"/>
     <button onClick={onLogout} className="absolute top-4 right-5 z-10 text-[#cbbd97] tracking-[.25em] text-sm hover:text-gold-200 [text-shadow:0_2px_4px_#000]">SAIR ✕</button>
-    <div className="relative flex flex-col-reverse lg:flex-row items-center lg:items-stretch gap-4 px-4 lg:px-8 pb-6 lg:h-[calc(100dvh-150px)]">
+    <div className="relative flex flex-col-reverse lg:flex-row items-center lg:items-stretch gap-4 px-4 lg:px-8 pb-4 lg:h-[calc(100dvh-112px)] lg:min-h-0">
       {/* lista de personagens — painel esquerdo */}
-      <aside className="poe-panel w-[min(400px,96vw)] lg:w-[380px] shrink-0 flex flex-col max-h-[46dvh] lg:max-h-none">
+      <aside className="poe-panel w-[min(400px,96vw)] lg:w-[380px] shrink-0 flex flex-col max-h-[46dvh] lg:max-h-none lg:h-full lg:min-h-0">
         <div className="text-center py-2.5 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]">
           <Plaque>PERSONAGENS</Plaque>
           <div className="text-muted text-xs mt-1 tracking-widest">[ Mostrar todos ] · {account||'Convidado'}</div>
@@ -32,27 +32,40 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
               <span className="ml-auto text-gold-500 text-lg">{c&&x.id===c.id?'◆':'◇'}</span>
             </button>))}
           {!save.characters.length&&<p className="text-muted text-center py-8">Nenhum exilado ainda.<br/>Crie o primeiro.</p>}
+          {Array.from({length:Math.max(0,8-save.characters.length)}).map((_,i)=>(
+            <div key={'empty'+i} className="w-full flex items-center gap-3 px-3 py-2 border border-gold-800/40 bg-black/30 opacity-60">
+              <span className="w-[52px] h-[52px] shrink-0 border border-gold-800/50 bg-[radial-gradient(circle_at_50%_38%,#2a2013,#0d0906_72%)] flex items-center justify-center text-gold-700 text-xl">◇</span>
+              <span><b className="block text-[#8a7a55] tracking-wide text-[15px]">Slot vazio</b>
+              <span className="block text-muted text-xs">Crie um novo exilado</span></span>
+            </div>))}
         </div>
         <div className="border-t border-gold-800 px-3 py-2 flex justify-between text-xs text-muted tracking-widest">
           <span>{save.characters.length} PERSONAGEM{save.characters.length===1?'':'S'}</span><span>LIGA STANDARD</span>
         </div>
       </aside>
       {/* personagem selecionado — centro */}
-      <main className="flex-1 flex flex-col items-center justify-end min-w-0 w-full">
+      <main className="flex-1 flex flex-col items-center justify-end min-w-0 min-h-0 w-full pb-1">
         {c?<>
-          <div className="relative flex flex-col items-center">
+          <div className="relative flex flex-col items-center shrink min-h-0">
             <div className="absolute top-[8%] w-[420px] max-w-[80vw] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.20),transparent_65%)] pointer-events-none"/>
             <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}.webp`} alt={c.cls}
-              className="relative h-[38dvh] lg:h-[56dvh] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
-            <div className="relative -mt-3 h-9 w-[min(460px,84vw)] rounded-[50%] border border-gold-700/70 bg-[radial-gradient(ellipse_at_center,#4a3a20_0%,#241a0e_55%,#0d0906_100%)] shadow-[0_14px_30px_rgba(0,0,0,.9),inset_0_2px_10px_rgba(217,185,106,.35)]"/>
+              className="relative z-10 h-[34dvh] lg:h-[44dvh] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
+            {/* plataforma de pedra: sombra de contato + disco com borda, anel interno e textura */}
+            <div className="relative -mt-4 h-11 w-[min(480px,84vw)] shrink-0">
+              <div className="absolute inset-x-6 -bottom-3 h-6 rounded-[50%] bg-black/80 blur-md"/>
+              <div className="absolute inset-0 rounded-[50%] border-2 border-[#6b5322] shadow-[0_16px_34px_rgba(0,0,0,.95),inset_0_3px_8px_rgba(255,220,150,.28),inset_0_-10px_18px_rgba(0,0,0,.85)]"
+                style={{background:'repeating-radial-gradient(ellipse at 50% 42%,rgba(255,225,160,.07) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% 34%,#6a5636 0%,#45351d 38%,#241a0e 68%,#0d0906 100%)'}}/>
+              <div className="absolute inset-x-[7%] top-[16%] bottom-[16%] rounded-[50%] border border-gold-600/45 shadow-[inset_0_2px_10px_rgba(0,0,0,.8)]"/>
+              <div className="absolute left-1/2 top-[30%] -translate-x-1/2 w-[46%] h-[38%] rounded-[50%] bg-black/70 blur-[6px]"/>
+            </div>
           </div>
-          <h1 className="mt-3 text-4xl lg:text-5xl text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
-          <p className="mt-1 text-[#d8c9a3] tracking-[.25em] text-sm lg:text-base [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA STANDARD</p>
+          <h1 className="mt-2 shrink-0 text-4xl lg:text-5xl leading-tight text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
+          <p className="mt-0.5 shrink-0 text-[#d8c9a3] tracking-[.25em] text-sm lg:text-base [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA STANDARD</p>
         </>:<div className="text-center py-16">
           <p className="text-gold-300 tracking-[.3em] text-xl">NENHUM EXILADO</p>
           <p className="text-muted mt-2">Wraeclast espera o seu primeiro personagem.</p>
         </div>}
-        <div className="mt-5 flex flex-wrap justify-center items-center gap-3">
+        <div className="mt-4 shrink-0 flex flex-wrap justify-center items-center gap-3">
           <PoeButton big disabled={!c} onClick={()=>c&&onPlay(c.id)}
             className="!px-14 !py-3.5 !text-xl !border-gold-400 bg-gradient-to-b from-[#a86a1e] via-[#7a4a10] to-[#3d2408] disabled:opacity-40">JOGAR</PoeButton>
           <PoeButton big onClick={onCreate} className="!px-8 !py-3">CRIAR PERSONAGEM</PoeButton>
