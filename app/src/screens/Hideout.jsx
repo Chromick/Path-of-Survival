@@ -6,7 +6,7 @@ import * as E from '../engine/engine.js';
 // luvas 2x2, cinto 2x1, botas 2x2.
 const POS={weapon:'1/1/5/3',swapL:'1/3/2/4',helmet:'1/4/3/6',swapR:'1/6/2/7',offhand:'1/7/5/9',
  amulet:'2/6/3/7',ring1:'3/3/4/4',armor:'3/4/6/6',ring2:'3/6/4/7',gloves:'5/1/7/3',belt:'6/4/7/6',boots:'5/7/7/9'};
-const TAB_PT={Premium:'Premium',Currency:'Moedas',Essence:'Essên.',Divination:'Divin.',Map:'Mapas',Fragment:'Frag.',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultim.',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Merc.'};
+const TAB_PT={Premium:'Premium',Currency:'Moedas',Essence:'Essências',Divination:'Divinação',Map:'Mapas',Fragment:'Fragmentos',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultimato',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Mercador'};
 const TAB_COLOR=['#7a2e22','#5e3a7a','#8a6d1f','#2e5e46','#7a4a1f','#33527a','#6e2434','#3f6e5a','#7a5e1f','#4a2e6e','#2e6e7a','#6e5a2e','#5e2e4a','#335e2e','#7a3a2e'];
 const STONE="bg-[linear-gradient(rgba(10,12,16,.82),rgba(6,7,10,.94)),url(/arena-ground.webp)] bg-[length:auto,420px]";
 // Ícone pelo tipo base: o nome do item carrega a base (Arco de Cinzas, Varinha…)
@@ -74,19 +74,13 @@ export default function Hideout({save,ch,onBack,refresh}){
     return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-black">
     <div className="flex flex-col lg:flex-row lg:h-full">
       {/* ===== BAÚ ===== */}
-      <section className={`lg:w-[52%] flex flex-col border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
+      <section className={`lg:w-[52%] flex flex-col lg:flex-row border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
+        <div className="flex-1 min-w-0 flex flex-col order-2 lg:order-1">
         {header('BAÚ',null)}
         <div className="px-2 pt-1 flex items-center gap-2">
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar no baú…"
             className="flex-1 min-w-0 bg-[#0a0c10] border border-[#4a3a1c] text-parchment px-2.5 py-[3px] text-sm outline-none focus:border-gold-500"/>
           {currency&&<span className="text-[13px] text-gold-300 whitespace-nowrap">{currency} ×{E.curCount(currency)}</span>}
-        </div>
-        <div className="flex flex-nowrap gap-[2px] px-2 mt-1.5 pb-1">
-          {E.STASH_TABS.filter(([name])=>name!=='Premium Quad').map(([name],i)=>(
-            <button key={name} disabled={name==='Premium'} title={name==='Premium'?'Premium — em breve':name}
-              onClick={()=>name!=='Premium'&&setTab(name)}
-              className={`flex-1 min-w-0 truncate whitespace-nowrap px-[3px] py-[3px] text-[11px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${name==='Premium'?'text-[#777] grayscale opacity-45 cursor-not-allowed':tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
-              style={{background:`linear-gradient(180deg,${TAB_COLOR[i%TAB_COLOR.length]},#14100a)`}}>{TAB_PT[name]||name}</button>))}
         </div>
         {caption&&<p className="px-3 pt-1 text-[12px] text-[#9a8a68]">{caption}</p>}
         <div className="flex-1 min-h-[300px] m-2 border border-[#3d3a30] bg-[#07090d]/90 shadow-[inset_0_0_30px_rgba(0,0,0,.95)] p-2 overflow-y-auto">
@@ -172,6 +166,14 @@ export default function Hideout({save,ch,onBack,refresh}){
               </div>))}
           </div>}
         </div>
+        </div>
+        <aside className="order-1 lg:order-2 shrink-0 lg:w-[92px] flex flex-row flex-wrap lg:flex-nowrap lg:flex-col gap-[2px] px-2 lg:px-0 lg:py-2 lg:pr-1.5 lg:border-l lg:border-[#4a3a1c] bg-black/30">
+          {E.STASH_TABS.filter(([name])=>name!=='Premium Quad').map(([name],i)=>(
+            <button key={name} disabled={name==='Premium'} title={name==='Premium'?'Premium — em breve':name}
+              onClick={()=>name!=='Premium'&&setTab(name)}
+              className={`flex-1 lg:flex-none min-w-0 whitespace-nowrap text-left px-2 py-[5px] lg:py-[7px] text-[11px] lg:text-[12px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${name==='Premium'?'text-[#777] grayscale opacity-45 cursor-not-allowed':tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
+              style={{background:`linear-gradient(180deg,${TAB_COLOR[i%TAB_COLOR.length]},#14100a)`}}>{TAB_PT[name]||name}</button>))}
+        </aside>
       </section>
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
