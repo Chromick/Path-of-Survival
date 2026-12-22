@@ -14,7 +14,7 @@ const FLAGS=[
   ['KR','linear-gradient(180deg,#fff 50%,#CD2E3A 50% 75%,#0047A0 75%)'],
   ['JP','radial-gradient(circle at 50% 50%,#BC002D 26%,#fff 27%)'],
 ];
-const btn="w-full border border-[#6b5626] bg-gradient-to-b from-[#5a4322] via-[#3d2c14] to-[#1e1508] text-gold-200 tracking-[.14em] uppercase shadow-[inset_0_1px_0_rgba(255,220,150,.35),inset_0_-8px_14px_rgba(0,0,0,.55),0_3px_8px_rgba(0,0,0,.7)] [text-shadow:0_2px_3px_#000] hover:border-gold-400 hover:brightness-125 active:translate-y-px transition py-2 text-[15px]";
+const btn="w-full border border-[#6b5626] bg-gradient-to-b from-[#5a4322] via-[#3d2c14] to-[#1e1508] text-gold-200 tracking-[.14em] uppercase shadow-[inset_0_1px_0_rgba(255,220,150,.35),inset_0_-8px_14px_rgba(0,0,0,.55),0_3px_8px_rgba(0,0,0,.7)] [text-shadow:0_2px_3px_#000] hover:border-gold-400 hover:brightness-125 active:translate-y-px transition py-1.5 text-sm";
 const Corner=({className})=>(
   <span aria-hidden className={`pointer-events-none absolute w-3.5 h-3.5 rotate-45 border border-gold-500 bg-gradient-to-br from-bronze-500 to-bronze-900 shadow-[0_0_6px_rgba(0,0,0,.9)] ${className}`}/>);
 
@@ -34,8 +34,8 @@ export default function Login({onLogin}){
       <label className="hidden sm:block w-[86px] shrink-0 text-right text-gold-300 tracking-[.12em] uppercase text-[13px] [text-shadow:0_2px_3px_#000]">{label}</label>
       {node}
     </div>);
-  const inputCls="flex-1 min-w-0 bg-gradient-to-b from-[#04060a] to-[#0b0e15] border border-[#6b5626] text-parchment px-3 py-2 shadow-[inset_0_3px_10px_#000,inset_0_0_0_1px_rgba(0,0,0,.8)] focus:border-gold-400 focus:outline-none focus:shadow-[inset_0_3px_10px_#000,0_0_10px_rgba(217,185,106,.35)] placeholder:text-[#6f6248]";
-  return <div className="fixed inset-0 overflow-hidden bg-[linear-gradient(180deg,rgba(6,8,14,.18),rgba(4,5,9,.38)_55%,rgba(2,3,5,.88)),url(/login-bg.webp)] bg-cover bg-center">
+  const inputCls="flex-1 min-w-0 bg-gradient-to-b from-[#04060a] to-[#0b0e15] border border-[#6b5626] text-parchment px-3 py-1.5 text-sm shadow-[inset_0_3px_10px_#000,inset_0_0_0_1px_rgba(0,0,0,.8)] focus:border-gold-400 focus:outline-none focus:shadow-[inset_0_3px_10px_#000,0_0_10px_rgba(217,185,106,.35)] placeholder:text-[#6f6248]";
+  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col items-center justify-center gap-[2.5dvh] py-[2.5dvh] px-3 bg-[linear-gradient(180deg,rgba(6,8,14,.18),rgba(4,5,9,.38)_55%,rgba(2,3,5,.88)),url(/login-bg.webp)] bg-cover bg-center">
     {/* bandeiras de idioma — canto superior esquerdo, como no PoE */}
     <div className="absolute top-3 left-3.5 flex gap-1">
       {FLAGS.map(([code,bg])=>(
@@ -45,14 +45,14 @@ export default function Login({onLogin}){
     </div>
     {/* logo grande no topo, sem retângulo */}
     <img src="logo.webp" alt="Path of Survivor"
-      className="absolute left-1/2 top-[1.5vh] -translate-x-1/2 w-[min(540px,80vw,62vh)] mix-blend-screen drop-shadow-[0_14px_30px_rgba(0,0,0,.9)] pointer-events-none select-none"/>
+      className="shrink min-h-0 h-[clamp(84px,23dvh,185px)] w-auto max-w-[min(380px,82vw)] object-contain mix-blend-screen drop-shadow-[0_14px_30px_rgba(0,0,0,.9)] pointer-events-none select-none"/>
     {/* painel de login */}
-    <div className="absolute left-1/2 bottom-[5vh] -translate-x-1/2 w-[min(780px,96vw)]">
-      <div className="relative border border-[#8a743f] bg-[linear-gradient(rgba(26,19,11,.92),rgba(13,9,6,.96)),url(/login-bg.webp)] bg-[length:cover,900px] shadow-[inset_0_0_0_1px_#000,inset_0_0_40px_rgba(0,0,0,.9),0_24px_60px_rgba(0,0,0,.75)] outline outline-1 outline-[#2a1f0e] outline-offset-[5px] px-5 py-5 sm:px-7">
+    <div className="shrink-0 w-[min(640px,96vw)]">
+      <div className="relative border border-[#8a743f] bg-[linear-gradient(rgba(26,19,11,.92),rgba(13,9,6,.96)),url(/login-bg.webp)] bg-[length:cover,900px] shadow-[inset_0_0_0_1px_#000,inset_0_0_40px_rgba(0,0,0,.9),0_24px_60px_rgba(0,0,0,.75)] outline outline-1 outline-[#2a1f0e] outline-offset-[5px] px-4 py-3.5 sm:px-6">
         <Corner className="-top-[7px] -left-[7px]"/><Corner className="-top-[7px] -right-[7px]"/>
         <Corner className="-bottom-[7px] -left-[7px]"/><Corner className="-bottom-[7px] -right-[7px]"/>
-        <div className="flex flex-col sm:flex-row gap-5">
-          <div className="flex-1 space-y-3">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1 space-y-2.5">
             {field('Email',<input className={inputCls} value={email} onChange={e=>setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email"/>)}
             {field('Senha',<input type="password" className={inputCls} value={pass} onChange={e=>setPass(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&submit()} placeholder={mode==='create'?'crie uma senha':'sua senha'} autoComplete={mode==='create'?'new-password':'current-password'}/>)}
@@ -77,8 +77,8 @@ export default function Login({onLogin}){
             </div>
           </div>
           {/* coluna de botões à direita, como no PoE */}
-          <div className="flex flex-row flex-wrap sm:flex-col gap-2 sm:w-[196px] shrink-0">
-            <button className={`${btn} !py-2.5 text-[17px] font-bold`} onClick={submit}>{mode==='login'?'Entrar':'Criar conta'}</button>
+          <div className="flex flex-row flex-wrap sm:flex-col gap-2 sm:w-[164px] shrink-0">
+            <button className={`${btn} !py-2 text-base font-bold`} onClick={submit}>{mode==='login'?'Entrar':'Criar conta'}</button>
             <button className={btn} onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Criar conta':'Entrar'}</button>
             <button className={btn} onClick={()=>onLogin({guest:true})}>Convidado</button>
             <button className={btn} onClick={()=>setMsg('Liga Standard — sobreviva à horda, equipamento e baú permanentes.')}>Liga</button>
