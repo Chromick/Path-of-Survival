@@ -57,3 +57,18 @@ test('atlas: pontos, requisito e bônus',()=>{
   ch.atlas.allocated.push('q1');assert.equal(atlasBonuses(ch).quantity,8);
   assert.ok(!canAllocateAtlas(ch,'r1')); // sem ponto livre
 });
+import {PANTHEON,pantheonFx,pantheonUnlocked,LABS,labUnlocked,ascPointsOf,migrateChar} from '../src/engine/engine.js';
+test('panteão: desbloqueio por ato e fx',()=>{
+  const ch={actUnlocked:9,pantheon:{major:'solaris',minor:'tukohama'}};
+  assert.ok(pantheonUnlocked(ch,PANTHEON.find(g=>g.id==='solaris')));
+  assert.equal(pantheonFx(ch).resFire,20);
+  assert.ok(!pantheonUnlocked({actUnlocked:3},PANTHEON.find(g=>g.id==='solaris')));
+});
+test('labirinto: pontos de ascendência e migração compatível',()=>{
+  assert.ok(!labUnlocked({actUnlocked:3},0));assert.ok(labUnlocked({actUnlocked:4},0));
+  assert.equal(ascPointsOf({labDone:[true,true,false,false]}),4);
+  const old=migrateChar({cls:'Witch',charXP:0,level:1,ascPoints:4,loadout:[],gemBag:[],gear:{},passives:[],flasks:[]});
+  assert.deepEqual(old.labDone,[true,true,false,false]);assert.equal(old.ascPoints,4);
+  const fresh=migrateChar({cls:'Witch',charXP:0,level:1,loadout:[],gemBag:[],gear:{},passives:[],flasks:[],labDone:[false,false,false,false]});
+  assert.equal(fresh.ascPoints,0);
+});

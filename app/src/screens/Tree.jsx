@@ -3,12 +3,12 @@ import {Plaque,PoeButton} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 export function Ascendancy({ch,onBack,refresh}){
   const cls=E.CLASSES.find(c=>c.name===ch.cls);
-  const locked=ch.level<E.ASC_LEVELS[0];
+  const locked=(ch.ascPoints||0)<2;
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg.webp)] bg-cover text-center py-8 px-4">
     <Plaque>ASCENDÊNCIA</Plaque>
     <p className="text-muted mt-3">{locked
-      ?`Complete os Labirintos para ascender. Primeiro labirinto: nível ${E.ASC_LEVELS[0]} (você está no ${ch.level}). Pontos: 2 em cada — níveis ${E.ASC_LEVELS.join(', ')}.`
-      :`Escolha sua especialização. Pontos de ascendência: ${ch.ascPoints}/8 (2 por labirinto: níveis ${E.ASC_LEVELS.join(', ')}).`}</p>
+      ?`Complete o Labirinto Normal (liberado após o Ato 3) para ascender. Pontos: 2 por labirinto — Normal, Cruel (Ato 6), Impiedoso (Ato 9) e Eterno (Ato 10).`
+      :`Escolha sua especialização. Pontos de ascendência: ${ch.ascPoints}/8 (2 por labirinto completo).`}</p>
     <div className="flex gap-4 justify-center flex-wrap mt-6">
       {cls.ascendancies.map((a,ai)=>(
         <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} `}>
@@ -17,7 +17,7 @@ export function Ascendancy({ch,onBack,refresh}){
           <div className="flex justify-center gap-2 my-3">{[0,1,2,3].map(i=><span key={i} className="w-9 h-9 rounded-full border-2 border-gold-600 bg-black/60 flex items-center justify-center"><img src={`/sprites/node-${['flame','skull','star','heart'][(ai+i)%4]}.webp`} alt="" className="h-7"/></span>)}</div>
           <p className="text-[11px] text-muted mb-3">4 notáveis · 8 pontos (2 por labirinto)</p>
           <PoeButton big disabled={locked} onClick={()=>{ch.asc=a.name;E.persist();refresh();}}>
-            {ch.asc===a.name?'★ Escolhida':locked?'Nível '+E.ASC_LEVELS[0]:'Escolher'}</PoeButton>
+            {ch.asc===a.name?'★ Escolhida':locked?'Labirinto Normal':'Escolher'}</PoeButton>
         </div>))}
     </div>
     <div className="mt-7"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>

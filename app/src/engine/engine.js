@@ -44,10 +44,44 @@ const ACTS=[
  {act:10,name:'Templo',theme:'Templo de Kitava',boss:'Kitava, o Insaciável',gemCap:70,monsterLevel:72,color:'#8a2a2a',ilvlCap:46}];
 function actInfo(act){return ACTS[clamp(Math.round(act)||1,1,10)-1];}
 function mapsUnlocked(ch){return !!(ch&&(ch.mapsUnlocked||(ch.actUnlocked||1)>10));}
-function gemCapFor(sel){return sel&&sel.kind==='map'?999:actInfo(sel&&sel.act).gemCap;}
-function monsterLevelFor(sel){return sel&&sel.kind==='map'?67+clamp(sel.tier||1,1,16):actInfo(sel&&sel.act).monsterLevel;}
-function ilvlCapFor(sel){return sel&&sel.kind==='map'?46+clamp(sel.tier||1,1,16)*3:actInfo(sel&&sel.act).ilvlCap;}
-function runLabel(sel){return sel&&sel.kind==='map'?'Mapa Tier '+sel.tier:'Ato '+actInfo(sel&&sel.act).act+' · '+actInfo(sel&&sel.act).name;}
+function gemCapFor(sel){return sel&&(sel.kind==='map'||sel.kind==='lab')?999:actInfo(sel&&sel.act).gemCap;}
+function monsterLevelFor(sel){return sel&&sel.kind==='map'?67+clamp(sel.tier||1,1,16):sel&&sel.kind==='lab'?LABS[clamp(sel.lab||0,0,3)].monsterLevel:actInfo(sel&&sel.act).monsterLevel;}
+function ilvlCapFor(sel){return sel&&sel.kind==='map'?46+clamp(sel.tier||1,1,16)*3:sel&&sel.kind==='lab'?30+clamp(sel.lab||0,0,3)*16:actInfo(sel&&sel.act).ilvlCap;}
+function runLabel(sel){return sel&&sel.kind==='map'?'Mapa Tier '+sel.tier:sel&&sel.kind==='lab'?'Labirinto '+LABS[clamp(sel.lab||0,0,3)].name:'Ato '+actInfo(sel&&sel.act).act+' · '+actInfo(sel&&sel.act).name;}
+/* ---------- Panteão (deuses maior/menor) + Labirinto ---------- */
+const PANTHEON=[
+ {id:'solaris',kind:'major',name:'Solaris',desc:'+20% resistência a fogo, críticos de monstros doem menos',unlockAct:9,unlock:'Vença o Ato 8 (Solaris e Lunaris)',fx:{resFire:20,critLess:30}},
+ {id:'lunaris',kind:'major',name:'Lunaris',desc:'+20% resistência a gelo, +12% evasão',unlockAct:9,unlock:'Vença o Ato 8 (Solaris e Lunaris)',fx:{resCold:20,evasionInc:12}},
+ {id:'brine',kind:'major',name:'Rei da Salmoura',desc:'Imune a congelamento, +12% armadura',unlockAct:7,unlock:'Vença o Ato 6 (Tsoagoth)',fx:{armorInc:12,freezeImmune:1}},
+ {id:'arakaali',kind:'major',name:'Arakaali',desc:'+15% resistência a caos, veneno/sangramento −35%',unlockAct:8,unlock:'Vença o Ato 7 (Arakaali)',fx:{resChaos:15,dotLess:35}},
+ {id:'abberath',kind:'minor',name:'Abberath',desc:'+12% resistência a fogo, +5% velocidade',unlockAct:7,unlock:'Vença o Ato 6',fx:{resFire:12,speed:5}},
+ {id:'tukohama',kind:'minor',name:'Tukohama',desc:'+10% armadura, +0.6% regen de vida/s',unlockAct:6,unlock:'Vença o Ato 5 (Kitava)',fx:{armorInc:10,regen:0.6}},
+ {id:'ryslatha',kind:'minor',name:'Ryslatha',desc:'+45 de vida, frascos enchem 25% mais rápido',unlockAct:8,unlock:'Vença o Ato 7',fx:{life:45,flaskGain:25}},
+ {id:'gruthkul',kind:'minor',name:'Gruthkul',desc:'+8% dano físico, +6% bloqueio',unlockAct:10,unlock:'Vença o Ato 9',fx:{dmg:8,block:6}},
+ {id:'yugul',kind:'minor',name:'Yugul',desc:'+12% resistência a gelo, chill em você −50%',unlockAct:9,unlock:'Vença o Ato 8',fx:{resCold:12,chillLess:50}},
+ {id:'shakari',kind:'minor',name:'Shakari',desc:'+12% resistência a caos, veneno −50%',unlockAct:10,unlock:'Vença o Ato 9',fx:{resChaos:12,poisonLess:50}},
+ {id:'garukhan',kind:'minor',name:'Garukhan',desc:'+8% velocidade, +10% evasão',unlockAct:11,unlock:'Vença o Ato 10',fx:{speed:8,evasionInc:10}},
+ {id:'ritalakesh',kind:'minor',name:'Ralakesh',desc:'+12% dano de minion, +10% dano contínuo',unlockAct:11,unlock:'Vença o Ato 10',fx:{minion:12,dot:10}}];
+const PANTHEON_MAP={};for(const g of PANTHEON)PANTHEON_MAP[g.id]=g;
+function pantheonUnlocked(ch,god){
+  if(!ch||!god)return false;
+  return (ch.actUnlocked||1)>=god.unlockAct||mapsUnlocked(ch)&&god.unlockAct<=11&&(ch.actUnlocked||1)>=god.unlockAct;
+}
+function pantheonFx(ch){
+  const fx={};
+  if(!ch||!ch.pantheon)return fx;
+  for(const id of[ch.pantheon.major,ch.pantheon.minor]){
+    const g=PANTHEON_MAP[id];if(!g||!pantheonUnlocked(ch,g))continue;
+    for(const k in g.fx)fx[k]=(fx[k]||0)+g.fx[k];}
+  return fx;
+}
+const LABS=[
+ {id:0,name:'Normal',monsterLevel:33,unlockAct:4,desc:'Liberado após o Ato 3 · concede 2 pontos de ascendência'},
+ {id:1,name:'Cruel',monsterLevel:55,unlockAct:7,desc:'Liberado após o Ato 6 · +2 pontos (4 total)'},
+ {id:2,name:'Impiedoso',monsterLevel:68,unlockAct:10,desc:'Liberado após o Ato 9 · +2 pontos (6 total)'},
+ {id:3,name:'Eterno',monsterLevel:75,unlockAct:11,desc:'Liberado após o Ato 10 · +2 pontos (8 total)'}];
+function labUnlocked(ch,i){return !!ch&&(ch.actUnlocked||1)>=LABS[clamp(i||0,0,3)].unlockAct;}
+function ascPointsOf(ch){return clamp(((ch&&ch.labDone)||[]).filter(Boolean).length*2,0,8);}
 /* ---------- Mapas com modificadores + Atlas ---------- */
 const MAP_MODS=[
  {id:'life',label:'Monstros com +40% de vida',danger:2,fx:{enemyLife:40,quantity:10}},
@@ -311,7 +345,7 @@ function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
     gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls]],
-    loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],
+    loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
     flasks:defaultFlasks()};
 }
 
@@ -322,7 +356,17 @@ const ACT_LEVEL_THRESHOLDS=[13,23,33,40,45,51,57,63,68];
 function migrateChar(c){
   c.gemBag=(c.gemBag||[]).map(g=>({active:g.active||g.name,level:g.level||1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)})).filter(g=>g.active);
   c.level=charLevelOf(c);
-  if(c.level<ASC_LEVELS[0]){c.asc=null;c.ascPoints=0;}else c.ascPoints=ascPointsForLevel(c.level);
+  // Labirinto concede ascendência (não é mais só nível): quem já tinha pontos
+  // pelo sistema antigo mantém — labDone é inferido dos pontos/nível antigos.
+  if(!Array.isArray(c.labDone)){
+    const oldPoints=c.ascPoints||ascPointsForLevel(c.level);
+    c.labDone=[0,1,2,3].map(i=>oldPoints>=(i+1)*2);}
+  c.labDone=[0,1,2,3].map(i=>!!c.labDone[i]);
+  c.ascPoints=ascPointsOf(c);
+  if(c.ascPoints<2)c.asc=null;
+  c.pantheon=c.pantheon&&typeof c.pantheon==='object'?c.pantheon:{major:null,minor:null};
+  if(c.pantheon.major&&(!PANTHEON_MAP[c.pantheon.major]||PANTHEON_MAP[c.pantheon.major].kind!=='major'))c.pantheon.major=null;
+  if(c.pantheon.minor&&(!PANTHEON_MAP[c.pantheon.minor]||PANTHEON_MAP[c.pantheon.minor].kind!=='minor'))c.pantheon.minor=null;
   if(!c.actUnlocked)c.actUnlocked=clamp(1+ACT_LEVEL_THRESHOLDS.filter(l=>c.level>=l).length,1,10);
   c.actUnlocked=clamp(c.actUnlocked,1,11);
   c.mapsUnlocked=!!c.mapsUnlocked||c.actUnlocked>10;
@@ -478,6 +522,10 @@ function bonuses(ch){
     parseEffectBonus(n.effect,b);}
   const asc=cls.ascendancies.find(a=>a.name===ch.asc);
   if(asc)for(let i=0;i<Math.floor((ch.ascPoints||0)/2);i++)parseEffectBonus(asc.theme,b); // 2 pontos = 1 camada do tema, até 8
+  {const pf=pantheonFx(ch);
+   for(const k of['resFire','resCold','resLightning','resChaos','armorInc','evasionInc','regen','speed','dmg','life','minion','block'])
+     if(pf[k])b[k]=(b[k]||0)+pf[k];
+   b.pantheon=pf;}
   b.life+=b.str*0.6;b.mana+=b.int*0.8;
   return b;
 }
@@ -675,7 +723,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
 export function getSave(){return save;}

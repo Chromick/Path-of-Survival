@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -14,7 +14,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
   armor:Math.round(P.armor+(P.buffs.granite>0?1500:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.6:1)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
-  time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
+  time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   flasks:ch?ch.flasks.map((f,i)=>({...f,active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
@@ -94,9 +94,9 @@ function supportCompatible(spName,group){
 /* ---------- Estado da run ---------- */
 let P=null,enemies=[],projs=[],gems=[],loots=[],parts=[],floaters=[],minions=[],lines=[],totems=[],traps=[],zones=[];
 let groups=[],runFound=[],time=0,kills=0,spawnT=0,eliteT=0,bossT=0,shake=0,toastT=0,runTier=1,runEnded=false;
-let runScore=0,runDepth=0,bossesKilled=0,scoreFrac=0;
+let runScore=0,runDepth=0,bossesKilled=0,scoreFrac=0,labTrapT=7;
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
-function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.act;}
+function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.kind==='lab'?3+runSel.lab*3.2:runSel.act;}
 function scoreMul(){return (1+(runDiff()-1)*0.55)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
@@ -120,6 +120,8 @@ function newRun(sel){
   else{if(!mapsUnlocked(ch))runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};
     else runSel.tier=clamp(runSel.tier||1,1,ch.mapTierUnlocked||1);}
   // Mapa é item consumido ao entrar (como no PoE): sem item do tier, usa branco gerado só se vier mapId inválido? Não: exige item.
+  if(runSel.kind==='lab'){runSel.lab=clamp(runSel.lab||0,0,3);
+    if(!labUnlocked(ch,runSel.lab))runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};}
   mapItem=null;mapFxNow=mapFx([]);atlasFx=atlasBonuses(ch);
   if(runSel.kind==='map'){
     const idx=runSel.mapId?save.shared.maps.findIndex(m=>m.id===runSel.mapId):save.shared.maps.findIndex(m=>m.tier===runSel.tier);
@@ -148,7 +150,7 @@ function newRun(sel){
     dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:Math.round(def.armor*(1+(auraBuff.armorInc||0)/100)),evasion:def.evasion+(auraBuff.evasionFlat||0),block:def.block,
     es:def.es+(auraBuff.esFlat||0),maxes:def.es+(auraBuff.esFlat||0),lastHurt:-99,buffs:{quicksilver:0,granite:0,jade:0},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
     charges:{frenzy:0,power:0,endurance:0},chargeT:{frenzy:0,power:0,endurance:0},maxCharges:{frenzy:3+(b.maxFrenzy||0),power:3+(b.maxPower||0),endurance:3+(b.maxEndurance||0)},auras:aurasAtivas,herald,pride,lessTaken,bloodRage:0,ailments:{},
-    crit:def.critChance*(1+(auraBuff.critInc||0)/100),critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen+(auraBuff.regen||0),dotMul:1+(auraBuff.dot||0)/100,manaRegen:14+(auraBuff.manaRegen||0),chargeOnKill:{frenzy:b.frenzyOnKill||0,power:b.powerOnKill||0,endurance:b.enduranceOnKill||0},leechPool:0,leechManaPool:0,castMul:1+(b.cast+(auraBuff.cast||0))/100,
+    pantheon:pantheonFx(ch),crit:def.critChance*(1+(auraBuff.critInc||0)/100),critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen+(auraBuff.regen||0),dotMul:1+(auraBuff.dot||0)/100,manaRegen:14+(auraBuff.manaRegen||0),chargeOnKill:{frenzy:b.frenzyOnKill||0,power:b.powerOnKill||0,endurance:b.enduranceOnKill||0},leechPool:0,leechManaPool:0,castMul:1+(b.cast+(auraBuff.cast||0))/100,
     minionMul:1+b.minion/100,res:b.res,leechMana:def.leechMana,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,
     maxmana:Math.round(80+b.mana+(auraBuff.mana||0)),reserve};
@@ -162,9 +164,9 @@ function newRun(sel){
   if(atlasFx.lessTaken)P.lessTaken=(P.lessTaken||0)+atlasFx.lessTaken;
   ch.flasks.forEach(f=>f.charges=f.max); // começa a run com frascos cheios, como ao sair da cidade
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];
-  time=0;kills=0;spawnT=0;eliteT=38;bossT=140;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
+  time=0;kills=0;spawnT=0;eliteT=38;bossT=runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
   ch.runs++;persist();
-  mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
+  mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
 }
 function toast(msg){cb.onToast&&cb.onToast(msg);}
 function burst(x,y,color,n,sp){for(let i=0;i<n&&parts.length<340;i++){const a=rnd(0,6.28),v=rnd(sp*0.3,sp);
@@ -230,7 +232,7 @@ function hurtEnemy(e,dmg,crit,opts){
     addScore((e.boss?320:e.elite?65:e.r>=24?5:2)*(e.boss&&runSel.kind==='map'?1+(atlasFx.bossScore||0)/100:1));
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
     gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});
-    const ch=cur();const fc=e.boss?15:e.elite?5:1;ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+fc));
+    const ch=cur();const fc=Math.round((e.boss?15:e.elite?5:1)*(1+((P.pantheon&&P.pantheon.flaskGain)||0)/100));ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+fc));
     dropRoll(e);
     if(e.boss){shake=8;bossesKilled++;setTimeout(()=>{if(mode==='playing'&&!runEnded)bossChoice();},650);}
   }
@@ -243,7 +245,7 @@ const CURRENCY_DROPS=[['Scroll of Wisdom',16],['Portal Scroll',4],['Orb of Trans
 const CURRENCY_MIN_ACT={'Vaal Orb':2,"Gemcutter's Prism":2,'Regal Orb':3,'Chaos Orb':4,'Stacked Deck':5,
   'Screaming Essence of Greed':4,'Screaming Essence of Wrath':4,'Exalted Orb':8,'Orb of Annulment':8,'Divine Orb':9};
 function weightedDrop(){
-  const act=runSel.kind==='map'?11:runSel.act; // mapa = depois da campanha: tudo liberado
+  const act=runSel.kind==='act'?runSel.act:11; // mapa = depois da campanha: tudo liberado
   const pool=CURRENCY_DROPS.filter(d=>act>=(CURRENCY_MIN_ACT[d[0]]||1));
   if(runSel.kind==='map'&&runSel.tier>=11)pool.push(['Mirror of Kalandra',0.004]); // raríssimo, só mapa alto
   let total=0;for(const d of pool)total+=d[1];let r=Math.random()*total;
@@ -289,7 +291,7 @@ function dropRoll(e){
 function activePool(){
   const cap=gemCapFor(runSel); // teto do ato (mapa: sem teto)
   // Vaal só Ato 8+, transfigurada só Ato 9+ (mapa libera as duas)
-  return ACTIVES.filter(a=>a[2]<=cap&&(runSel.kind==='map'||runSel.act>=gemMinAct(a[0])));
+  return ACTIVES.filter(a=>a[2]<=cap&&(runSel.kind!=='act'||runSel.act>=gemMinAct(a[0])));
 }
 function randomActiveName(){
   const pool=activePool().filter(a=>!groups.some(g=>g.active===a[0]));
@@ -299,10 +301,11 @@ function supportPool(){
   const cap=gemCapFor(runSel);
   return SUPPORTS.filter(s=>{
     if(s[2]>cap)return false;
-    if(/^Vaal /.test(s[0])&&runSel.kind!=='map'&&runSel.act<8)return false;
+    if(/^Vaal /.test(s[0])&&runSel.kind==='act'&&runSel.act<8)return false;
     if(s[3]==='normal')return true;
-    if(runSel.kind!=='map')return false; // awakened/exceptional só em mapa
-    return s[3]==='awakened'?runSel.tier>=11:runSel.tier>=6;});
+    if(runSel.kind==='act')return false; // awakened/exceptional só mapa/lab eterno
+    const t=runSel.kind==='lab'?4+runSel.lab*4:runSel.tier;
+    return s[3]==='awakened'?t>=11:t>=6;});
 }
 function randomSupportName(){
   const all=supportPool();
@@ -315,7 +318,7 @@ const ACT_ELEMENT={1:['cold',0.25],2:['chaos',0.30],3:['fire',0.35],4:['fire',0.
   6:['cold',0.45],7:['chaos',0.45],8:['fire',0.50],9:['chaos',0.50],10:['fire',0.55]};
 function enemyElement(kind){
   let el,share;
-  if(runSel.kind==='map'){el=pick(['fire','cold','lightning','chaos']);share=0.50;}
+  if(runSel.kind==='map'||runSel.kind==='lab'){el=pick(['fire','cold','lightning','chaos']);share=0.50;}
   else{[el,share]=ACT_ELEMENT[runSel.act]||['fire',0.3];
     if(runSel.act===8&&Math.random()<0.5)el='cold';} // Solaris (fogo) e Lunaris (gelo)
   if(kind==='elite')share+=0.10;if(kind==='boss')share+=0.15;
@@ -325,7 +328,7 @@ function spawnEnemy(kind){
   const a=rnd(0,6.28),d=Math.hypot(W,H)*0.52+rnd(0,120);
   const scale=(1+time/95)*(1+(runDiff()-1)*0.55)*(1+runDepth*0.6)*(1+(mapFxNow.enemyLife||0)/100);
   const base=Object.assign({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,flash:0,dead:false,boss:false,elite:false,dot:0,slow:0},enemyElement(kind));
-  if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,boss:true,name:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,color:runSel.kind==='map'?'#ff5a3c':actInfo(runSel.act).color});
+  if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,boss:true,name:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,color:runSel.kind==='map'?'#ff5a3c':runSel.kind==='lab'?'#c9a227':actInfo(runSel.act).color});
   else if(kind==='elite')Object.assign(base,{r:27,hp:360*scale,maxhp:360*scale,speed:67,dmg:18,xp:22,color:'#ffb03c',elite:true});
   else if(kind==='fast')Object.assign(base,{r:12,hp:16*scale,maxhp:16*scale,speed:rnd(118,146),dmg:7,xp:1,color:'#7fe0a8'});
   else if(kind==='tank')Object.assign(base,{r:24,hp:100*scale,maxhp:100*scale,speed:45,dmg:15,xp:4,color:'#8fb7ff'});
@@ -515,7 +518,7 @@ function update(dt){
   if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>14){mx=dx/d;my=dy/d;}}
   const ml=Math.hypot(mx,my);P.dashCd-=dt;P.hurtCd-=dt;
   if(ml>0){mx/=ml;my/=ml;P.face=mx<0?-1:mx>0?1:P.face;
-    const sp=P.speed*(1+P.charges.frenzy*0.04)*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?0.8:1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
+    const sp=P.speed*(1+P.charges.frenzy*0.04)*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?1-0.2*(1-(((P.pantheon&&P.pantheon.chillLess)||0)/100)):1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;}
   if(P.dashT>0)P.dashT-=dt;
   for(const k in P.buffs)if(P.buffs[k]>0)P.buffs[k]-=dt;
   for(const k of['frenzy','power','endurance'])if(P.charges[k]>0){P.chargeT[k]-=dt;if(P.chargeT[k]<=0)P.charges[k]=0;}
@@ -532,15 +535,19 @@ function update(dt){
   {let dotDps=0;for(const k in P.ailments){const a=P.ailments[k];if(a.t<=0)continue;a.t-=dt;
      if(k==='ignite'||k==='poison')dotDps+=a.dps;
      if(k==='bleed')dotDps+=a.dps*(ml>0?1.7:1);}
-   if(dotDps>0){P.hp-=dotDps*dt;P.lastHurt=time;if(P.hp<=0)return endRun(false);}}
+   if(dotDps>0){dotDps*=1-(((P.pantheon&&P.pantheon.dotLess)||0)/100);P.hp-=dotDps*dt;P.lastHurt=time;if(P.hp<=0)return endRun(false);}}
   P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+(P.manaRegen||14)*dt);
   spawnT-=dt;
   const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15)/(1+(mapFxNow.pack||0)/100);
   if(spawnT<=0&&enemies.length<290){spawnT=interval;
     const r=Math.random();spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');
     if(time>75&&Math.random()<0.45)spawnEnemy('chaser');}
+  if(runSel.kind==='lab'){labTrapT-=dt; // armadilhas do Labirinto: zona de serras/espinhos
+    if(labTrapT<=0){labTrapT=9;const a=rnd(0,6.28),d=rnd(90,260);
+      zones.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,r:105,life:3.2,tick:0,group:groups[0],color:'#c9a227',labTrap:true});
+      toast('⚙ Armadilha do Labirinto! Saia da zona dourada.');}}
   eliteT-=dt;if(eliteT<=0){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento, currency e gema!');}
-  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
+  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
       const m=supportMods(g);if(m.repeat>0&&!['minion','aura','totem','trap'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
@@ -601,7 +608,9 @@ function update(dt){
       if(e){castGroup(tr.group,tr);tr.dead=true;burst(tr.x,tr.y,tr.color,16,190);}}}
   traps=traps.filter(t=>!t.dead&&t.hp>0);
   for(const z of zones){z.life-=dt;z.tick-=dt;
-    if(z.tick<=0){z.tick=0.4;for(const e of enemies)if(dist2(z,e)<z.r*z.r)hurtEnemy(e,groupDamage(z.group,7),false,{element:z.group.element.name});}}
+    if(z.tick<=0){z.tick=0.4;
+      if(z.labTrap){if(dist2(z,P)<z.r*z.r){P.hp-=Math.max(3,P.maxhp*0.035);P.lastHurt=time;floater(P.x,P.y-30,'⚙ armadilha','#f3d27a');if(P.hp<=0)return endRun(false);}}
+      else for(const e of enemies)if(dist2(z,e)<z.r*z.r)hurtEnemy(e,groupDamage(z.group,7),false,{element:z.group.element.name});}}
   zones=zones.filter(z=>z.life>0);
   // inimigos
   const curseSlow=1;
@@ -645,16 +654,16 @@ function update(dt){
       const armorNow=P.armor+(P.buffs.granite>0?1500:0);
       const phys=physRaw*(1-armorReduction(armorNow,physRaw));
       const elem=e.dmg*share*(1-clamp((P.resist[e.element]||0)+P.charges.endurance*4,-60,75)/100);
-      let dmg=Math.max(1,(phys+elem)*(mapFxNow.enemyCrit&&Math.random()*100<mapFxNow.enemyCrit?1.6:1)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
+      let dmg=Math.max(1,(phys+elem)*(mapFxNow.enemyCrit&&Math.random()*100<mapFxNow.enemyCrit?1.6-0.6*(((P.pantheon&&P.pantheon.critLess)||0)/100):1)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
       P.lastHurt=time;
       if(P.es>0&&e.element!=='chaos'){const absorbed=Math.min(P.es,dmg);P.es-=absorbed;dmg-=absorbed;} // caos ignora ES, como no PoE
       P.hp-=dmg;shake=Math.max(shake,3.5);burst(P.x,P.y,'#d63a3a',8,140);
       {const ac=(e.elite?22:e.boss?30:12); // ailment no jogador pelo elemento do monstro
        if(Math.random()*100<ac){const el=e.element;
          if(el==='fire')P.ailments.ignite={dps:Math.max(2,e.dmg*0.22),t:4};
-         else if(el==='cold')P.ailments.chill={t:2};
+         else if(el==='cold'){if(!(P.pantheon&&P.pantheon.freezeImmune))P.ailments.chill={t:2};}
          else if(el==='lightning')P.ailments.shock={t:4};
-         else if(el==='chaos')P.ailments.poison={dps:Math.max(2,e.dmg*0.18),t:2};}
+         else if(el==='chaos')P.ailments.poison={dps:Math.max(2,e.dmg*0.18)*(1-(((P.pantheon&&P.pantheon.poisonLess)||0)/100)),t:2};}
        if(Math.random()*100<8)P.ailments.bleed={dps:Math.max(2,e.dmg*0.15),t:5};}
       floater(P.x,P.y-26,'-'+Math.round(phys+elem),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#ffe27a',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
       if(P.hp<=0)return endRun(false);}}
@@ -704,7 +713,7 @@ function bossChoice(){
   const penalty=xp.level>=MAX_LEVEL?0:Math.min(xp.into,Math.round(xp.span*0.10));
   const curse=runSel.kind==='act'&&runSel.act===5&&!ch.kitava1?'☠ Ao bancar, a Maldição de Kitava cai: −30% em todas as resistências (fogo/gelo/raio/caos), como no PoE.'
     :runSel.kind==='act'&&runSel.act>=10&&!ch.kitava2?'☠ Ao bancar, a Maldição de Kitava aperta: −60% em todas as resistências no total, como no PoE.':'';
-  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss});
+  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss});
 }
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
@@ -722,12 +731,19 @@ function endRun(alive,reason){
   ch.charXP=Math.min(xpForLevel(MAX_LEVEL),(ch.charXP||0)+banked);
   ch.level=charLevelOf(ch);
   if(ch.level>before)ch.points+=ch.level-before;
-  const ascBefore=ascPointsForLevel(before);ch.ascPoints=ascPointsForLevel(ch.level);
-  const ascUnlocked=ch.ascPoints>ascBefore;
+  const ascBefore=ascPointsOf(ch);ch.ascPoints=ascBefore;
+  let ascUnlocked=false;
   ch.best=Math.max(ch.best,Math.floor(time));
   let unlockMsg='';
   if(reason==='boss'&&bossesKilled>0){ // só vencer o boss e bancar desbloqueia; morte/portal não
-    if(runSel.kind==='act'){
+    if(runSel.kind==='lab'){
+      ch.labDone=ch.labDone||[false,false,false,false];
+      if(!ch.labDone[runSel.lab]){ch.labDone[runSel.lab]=true;ascUnlocked=true;
+        unlockMsg='🏛 Labirinto '+LABS[runSel.lab].name+' completo! +2 pontos de ascendência ('+ascPointsOf(ch)+'/8)'+(ascPointsOf(ch)===2?' — escolha sua ascendência no hub!':'');}
+      else unlockMsg='🏛 Labirinto '+LABS[runSel.lab].name+' completo de novo (pontos já concedidos).';
+      ch.ascPoints=ascPointsOf(ch);
+      addCurrency('Orb of Regret',1);
+    }else if(runSel.kind==='act'){
       const next=Math.min(11,runSel.act+1);
       if(next>(ch.actUnlocked||1)){ch.actUnlocked=next;
         unlockMsg=next>10?'🏆 Campanha completa! Mapas Tier 1-16 liberados.':'🔓 Ato '+next+' · '+actInfo(next).name+' desbloqueado!';}

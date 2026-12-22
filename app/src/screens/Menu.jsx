@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas} from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -278,11 +278,39 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refre
           </div>}
         </>:<p className="text-muted text-sm mt-1.5">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
       </div>
+      <div className="max-w-[760px] mx-auto mt-3 px-3">
+        <p className="text-gold-300 tracking-[.2em] text-sm">🏛 LABIRINTO — ascendência</p>
+        <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
+          {LABS.map((l,i)=>{const locked=!labUnlocked(ch,i);const done=(ch.labDone||[])[i];
+            const on=sel.kind==='lab'&&sel.lab===i;
+            return <PoeButton key={l.id} disabled={locked} onClick={()=>setSel({kind:'lab',lab:i})}
+              title={locked?l.desc:`${l.desc} · monstros nível ${l.monsterLevel} · boss Izaro`}
+              className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-80'}>
+              {locked?'🔒 ':done?'✓ ':''}{l.name}</PoeButton>;})}
+        </div>
+        {sel.kind==='lab'&&<p className="text-muted text-sm mt-1.5"><b className="text-gold-200">Labirinto {LABS[sel.lab].name}</b> — {LABS[sel.lab].desc} · monstros nível {LABS[sel.lab].monsterLevel} · armadilhas ⚙ e Izaro no fim · pontos atuais {ch.ascPoints||0}/8</p>}
+        <p className="text-gold-300 tracking-[.2em] text-sm mt-3">✦ PANTEÃO</p>
+        <div className="grid sm:grid-cols-2 gap-2 mt-1.5 text-left">
+          {[['major','Deus maior'],['minor','Deus menor']].map(([kind,label])=>(
+            <div key={kind} className="border border-gold-900 bg-black/45 p-2">
+              <p className="text-[12px] tracking-[.18em] text-muted text-center">{label.toUpperCase()}</p>
+              <div className="flex flex-col gap-1 mt-1">
+                {PANTHEON.filter(g=>g.kind===kind).map(g=>{const un=pantheonUnlocked(ch,g);
+                  const on=ch.pantheon?.[kind]===g.id;
+                  return <button key={g.id} disabled={!un} title={un?g.desc:g.unlock}
+                    onClick={()=>{ch.pantheon=ch.pantheon||{};ch.pantheon[kind]=on?null:g.id;E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
+                    className={`border px-2 py-1 text-left text-[13px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':un?'border-gold-900 text-parchment hover:border-gold-500':'border-[#2a2114] text-muted opacity-45'}`}>
+                    {un?(on?'◆ ':'◇ '):'🔒 '}<b>{g.name}</b><span className="block text-[12px] text-muted">{un?g.desc:g.unlock}</span>
+                  </button>;})}
+              </div>
+            </div>))}
+        </div>
+      </div>
       <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(sel)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
       <div className="flex gap-2 justify-center flex-wrap mt-3">
         <PoeButton onClick={()=>onNav('hideout')}><img src="/sprites/item-belt.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Baú e inventário</PoeButton>
         <PoeButton onClick={()=>onNav('loadout')}><img src="/sprites/orb-chromatic.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Gemas iniciais ({ch.loadout.length}/3)</PoeButton>
-        <PoeButton onClick={()=>onNav('ascension')}><img src="/sprites/item-helmet.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>{ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':ch.level>=33?'Escolher ascendência!':'Ascendência (nível 33)'}</PoeButton>
+        <PoeButton onClick={()=>onNav('ascension')}><img src="/sprites/item-helmet.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>{ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':(ch.ascPoints||0)>=2?'Escolher ascendência!':'Ascendência (Labirinto)'}</PoeButton>
         <PoeButton onClick={()=>onNav('tree')}><img src="/sprites/orb-vaal.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Árvore de passivas ({ch.points-ch.passives.length} pts)</PoeButton>
       </div>
     </>}
