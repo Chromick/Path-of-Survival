@@ -75,7 +75,7 @@ export default function Run({tier,onExit}){
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
       {P?.maxes>0&&<><br/>Escudo&nbsp;&nbsp;{Math.ceil(P.es)}/{P.maxes}</>}</div>
     <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
-    <div className="absolute left-3 lg:left-[156px] bottom-[118px] lg:bottom-[18px] flex gap-1">
+    <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.flasks.map((f,i)=>(
         <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1}`}
           className="relative w-11 h-[66px] border-2 border-gold-700 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden">
@@ -88,11 +88,13 @@ export default function Run({tier,onExit}){
     <div className="absolute right-4 bottom-[268px] lg:bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
       Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}</div>
     <img src="/sprites/statue-mana.webp" alt="" className="absolute right-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
-    <div className="absolute right-3 lg:right-[156px] bottom-[196px] lg:bottom-[18px] grid grid-cols-3 gap-1">
+    <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.groups.slice(0,6).map(g=>(
         <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
           <img src={`/sprites/skill-${g.active.toLowerCase().replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
+      {Array.from({length:Math.max(0,6-(hud?.groups.length||0))}).map((_,i)=>(
+        <div key={'e'+i} className="w-[54px] h-[54px] border-2 border-[#3a2c12] bg-[radial-gradient(circle_at_50%_42%,#1c150a,#070503_75%)] shadow-[inset_0_0_12px_#000]"/>))}
     </div>
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.dash();}}
       className="lg:hidden absolute right-4 bottom-[210px] w-[72px] h-[72px] rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>}
@@ -104,7 +106,7 @@ export default function Run({tier,onExit}){
         style={{left:60+Math.max(-56,Math.min(56,x)),top:60+Math.max(-56,Math.min(56,y))}}/>)}
     </div>}
     {/* barra de XP */}
-    <div className="absolute left-0 right-0 bottom-0 h-[12px] bg-black/70">
+    <div className="absolute left-0 right-0 bottom-0 h-[12px] bg-black/80 border-t border-gold-900"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_9.7%,rgba(0,0,0,.85)_9.7%_10%)] z-10 pointer-events-none"/>
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
         style={{width:`${P?Math.min(100,P.xp/P.xpNext*100):0}%`}}/>
     </div>

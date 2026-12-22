@@ -35,7 +35,7 @@ export default function Hideout({save,ch,onBack,refresh}){
         <div className="flex flex-wrap gap-1 mb-3">
           {E.STASH_TABS.map(([name])=>(
             <button key={name} onClick={()=>setTab(name)}
-              className={`px-2.5 py-1 text-[12.5px] border ${tab===name?'border-gold-400 bg-bronze-700 text-gold-100':'border-gold-800 bg-black/50 text-[#cbbd97]'}`}>{name}</button>))}
+              className={`px-2.5 py-1 text-[12.5px] border ${tab===name?'border-gold-400 bg-bronze-700 text-gold-100':'border-gold-800 bg-black/50 text-[#cbbd97]'}`}>{({Premium:'Premium','Premium Quad':'Premium Quad',Currency:'Moedas',Essence:'Essências',Divination:'Divinação',Map:'Mapas',Fragment:'Fragmentos',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultimato',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Mercador'})[name]||name}</button>))}
         </div>
         {currencies.length>0
           ?<div className="grid grid-cols-6 gap-1 max-h-[52vh] overflow-y-auto pr-1">

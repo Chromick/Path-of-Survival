@@ -23,14 +23,16 @@ export const SocketGrid=({item,group,zoom=1})=>{
         :(pos===1||pos===3)?'after:content-[""] after:absolute after:left-1/2 after:-bottom-[11px] after:-translate-x-1/2 after:w-[6px] after:h-[10px] after:rounded after:bg-gold-500':''):'';
       const hasGem=group&&(idx===0||group.supports?.[idx-1]);
       return <span key={idx} title={`soquete ${item.sockets[idx]}`}
-        className={`relative w-[25px] h-[25px] rounded-full flex items-center justify-center bg-[radial-gradient(circle_at_38%_35%,rgba(255,255,255,.28),rgba(0,0,0,.85)_72%)] shadow-[inset_0_0_7px_#000] ${linkCls}`}
-        style={{border:`3px solid ${RING[item.sockets[idx]]}`}}>
+        className={`relative w-[27px] h-[27px] rounded-full flex items-center justify-center bg-cover bg-center drop-shadow-[0_2px_3px_rgba(0,0,0,.8)] ${linkCls}`}
+        style={{backgroundImage:`url(/sprites/socket-${item.sockets[idx]}.png)`}}>
         {hasGem&&<span className="w-[15px] h-[15px] rounded-full bg-[radial-gradient(circle_at_38%_32%,#e6d4ff,#6a2fd6_72%)]"/>}
       </span>;})}
   </span>;};
 export const Orb=({kind,value,max})=>(
-  <div className={`relative w-24 h-24 lg:w-32 lg:h-32 rounded-full border-4 border-gold-700 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>
+  <div className="relative p-[7px] rounded-full bg-[conic-gradient(from_210deg,#6b5626,#d9b96a_18%,#3a2c12_36%,#a8843c_52%,#241a08_68%,#c9a44e_84%,#6b5626)] shadow-[0_0_0_2px_#120d05,0_10px_30px_rgba(0,0,0,.9)]">
+  <div className={`relative w-24 h-24 lg:w-32 lg:h-32 rounded-full border-2 border-black/80 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>
     <div className={`absolute bottom-0 left-0 right-0 transition-all ${kind==='life'?'bg-[radial-gradient(circle_at_50%_0,#ff7a5e,#c22e1e_55%,#6e1408)]':'bg-[radial-gradient(circle_at_50%_0,#9ac4ff,#3a6ad6_55%,#16295e)]'}`}
       style={{height:`${max?Math.max(0,Math.min(100,value/max*100)):0}%`}}/>
+    <div className="absolute inset-0 bg-[radial-gradient(circle_at_32%_24%,rgba(255,255,255,.28),transparent_42%)]"/>
     <div className="absolute inset-0 flex items-center justify-center font-bold [text-shadow:0_2px_5px_#000]">{Math.ceil(value)}/{max}</div>
-  </div>);
+  </div></div>);
