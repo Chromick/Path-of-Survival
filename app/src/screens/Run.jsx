@@ -66,7 +66,7 @@ export default function Run({tier,onExit}){
           <span className="text-[#a98fd6]">◆</span><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
           {Array.from({length:g.cap-1},(_,i)=>(
             <span key={i} className="flex items-center gap-1"><span className="w-3 h-[3px] bg-gold-500 inline-block"/>
-            <span className={g.supports[i]?'text-gold-300':'text-muted'} title={g.supports[i]||'soquete livre'}>{g.supports[i]?'◆':'·'}</span></span>))}
+            {g.supports[i]?<img src={`/sprites/support-${g.supports[i].toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" title={g.supports[i]} className="h-5 w-5 object-contain"/>:<span className="text-muted" title="soquete livre">·</span>}</span>))}
         </div>))}
     </div>
     {toast&&<div className="absolute top-[16%] left-1/2 -translate-x-1/2 bg-black/75 border border-gold-700 text-gold-200 px-5 py-2 text-center max-w-[86vw]">{toast}</div>}
@@ -91,7 +91,7 @@ export default function Run({tier,onExit}){
     <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.groups.slice(0,6).map(g=>(
         <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
-          <img src={`/sprites/skill-${g.active.toLowerCase().replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+          <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
       {Array.from({length:Math.max(0,6-(hud?.groups.length||0))}).map((_,i)=>(
         <div key={'e'+i} className="w-[54px] h-[54px] border-2 border-[#3a2c12] bg-[radial-gradient(circle_at_50%_42%,#1c150a,#070503_75%)] shadow-[inset_0_0_12px_#000]"/>))}

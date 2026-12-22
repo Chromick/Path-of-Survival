@@ -79,7 +79,7 @@ export function Menu({save,ch,onStart,onCreate,onSelectChar,onOptions,onLogout,o
     {ch&&<>
       <p className="mt-3">{ch.name} · {ch.cls}{ch.asc?' · '+ch.asc:''} · nível {ch.level}</p>
       <div className="flex gap-2 justify-center items-center mt-2">
-        <span className="text-muted text-sm">Tier da run:</span>
+        <img src="/sprites/maps/academy-map.png" alt="" className="h-9 object-contain"/><span className="text-muted text-sm">Tier da run:</span>
         {Array.from({length:Math.max(1,ch.tierUnlocked||1)},(_,i)=>i+1).map(t=>(
           <PoeButton key={t} onClick={()=>setTier(t)} className={tier===t?'!border-white':'opacity-65'}>Tier {t}</PoeButton>))}
       </div>
