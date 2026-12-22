@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,resistances,defenses,armorReduction,evadeChance,auraInfo} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -14,7 +14,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
   armor:Math.round(P.armor+(P.buffs.granite>0?1500:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.6:1)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
-  time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
+  time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   flasks:ch?ch.flasks.map((f,i)=>({...f,active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
@@ -95,7 +95,7 @@ function supportCompatible(spName,group){
 let P=null,enemies=[],projs=[],gems=[],loots=[],parts=[],floaters=[],minions=[],lines=[],totems=[],traps=[],zones=[];
 let groups=[],runFound=[],time=0,kills=0,spawnT=0,eliteT=0,bossT=0,shake=0,toastT=0,runTier=1,runEnded=false;
 let runScore=0,runDepth=0,bossesKilled=0,scoreFrac=0;
-let runSel={kind:'act',act:1}; // seleção da run: {kind:'act',act} | {kind:'map',tier}
+let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
 function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.act;}
 function scoreMul(){return (1+(runDiff()-1)*0.55)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
@@ -119,6 +119,14 @@ function newRun(sel){
   if(runSel.kind==='act')runSel.act=clamp(runSel.act||1,1,Math.min(10,ch.actUnlocked||1));
   else{if(!mapsUnlocked(ch))runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};
     else runSel.tier=clamp(runSel.tier||1,1,ch.mapTierUnlocked||1);}
+  // Mapa é item consumido ao entrar (como no PoE): sem item do tier, usa branco gerado só se vier mapId inválido? Não: exige item.
+  mapItem=null;mapFxNow=mapFx([]);atlasFx=atlasBonuses(ch);
+  if(runSel.kind==='map'){
+    const idx=runSel.mapId?save.shared.maps.findIndex(m=>m.id===runSel.mapId):save.shared.maps.findIndex(m=>m.tier===runSel.tier);
+    if(idx>=0){mapItem=save.shared.maps.splice(idx,1)[0];runSel.tier=mapItem.tier;}
+    else{mapItem=rollMapItem(runSel.tier,'normal');toast('Sem item de mapa Tier '+runSel.tier+' no baú — entrou num mapa branco (compre/drop).');}
+    mapFxNow=mapFx(mapItem.mods);
+  }
   runTier=runSel.kind==='map'?runSel.tier:runSel.act;runEnded=false;
   const b=bonuses(ch);
   groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[]));
@@ -150,11 +158,13 @@ function newRun(sel){
   P.resist.cold=clamp(P.resist.cold+(auraBuff.res||0)+(auraBuff.resCold||0),-60,75);
   P.resist.lightning=clamp(P.resist.lightning+(auraBuff.res||0)+(auraBuff.resLightning||0),-60,75);
   P.resist.chaos=clamp(P.resist.chaos+(auraBuff.res||0)+(auraBuff.resChaos||0),-60,75);
+  if(mapFxNow.minusRes)for(const k of['fire','cold','lightning','chaos'])P.resist[k]=clamp(P.resist[k]-mapFxNow.minusRes,-60,75);
+  if(atlasFx.lessTaken)P.lessTaken=(P.lessTaken||0)+atlasFx.lessTaken;
   ch.flasks.forEach(f=>f.charges=f.max); // começa a run com frascos cheios, como ao sair da cidade
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];
   time=0;kills=0;spawnT=0;eliteT=38;bossT=140;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
   ch.runs++;persist();
-  mode='playing';updateBuild();toast(runLabel(runSel)+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
+  mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
 }
 function toast(msg){cb.onToast&&cb.onToast(msg);}
 function burst(x,y,color,n,sp){for(let i=0;i<n&&parts.length<340;i++){const a=rnd(0,6.28),v=rnd(sp*0.3,sp);
@@ -217,7 +227,7 @@ function hurtEnemy(e,dmg,crit,opts){
     if(P.herald){const hn=nearest(e.x,e.y,240,new Set([e]));
       if(hn&&P.herald!=='purity'&&P.herald!=='agony')hurtEnemy(hn,14*(1+kills*0.001),false,
         {element:{ash:'fire',ice:'cold',thunder:'lightning'}[P.herald]});}
-    addScore(e.boss?320:e.elite?65:e.r>=24?5:2);
+    addScore((e.boss?320:e.elite?65:e.r>=24?5:2)*(e.boss&&runSel.kind==='map'?1+(atlasFx.bossScore||0)/100:1));
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
     gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});
     const ch=cur();const fc=e.boss?15:e.elite?5:1;ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+fc));
@@ -257,19 +267,23 @@ function dropQuality(e,minIdx){
 function dropRoll(e){
   const ilvl=Math.min(ilvlCapFor(runSel),(runSel.kind==='map'?44+runSel.tier*2:2+runSel.act*3)+Math.floor(time/60)+(e.boss?4:e.elite?2:0));
   if(e.elite||e.boss||Math.random()<0.005)
-    loots.push({x:e.x,y:e.y,kind:'item',item:rollItem(ilvl),bob:rnd(0,6)});
-  if(e.boss){if(runSel.kind==='map')save.shared.maps.push({tier:Math.min(16,runSel.tier+1)});dropQuality(e,runSel.kind==='map'||runSel.act>=8?2:1);
+    loots.push({x:e.x,y:e.y,kind:'item',item:rollItem(ilvl,null,null,(mapFxNow.rarity||0)+(atlasFx.rarity||0)),bob:rnd(0,6)});
+  if(e.boss){if(runSel.kind==='map'){const up=Math.random()<0.35+(atlasFx.mapTierUp||0)/100;
+      save.shared.maps.push(rollMapItem(Math.min(16,runSel.tier+(up?1:0))));
+      if(atlasFx.bossCurrency)loots.push({x:e.x+52,y:e.y,kind:'currency',name:weightedDrop(),bob:0});}dropQuality(e,runSel.kind==='map'||runSel.act>=8?2:1);
     loots.push({x:e.x+30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     loots.push({x:e.x-30,y:e.y,kind:'gem',gemKind:'active',name:randomActiveName(),bob:0});}
   else if(e.elite){
+    if(runSel.kind==='map'&&Math.random()<0.22*(1+(atlasFx.maps||0)/100))
+      save.shared.maps.push(rollMapItem(clamp(runSel.tier+(Math.random()<0.3+(atlasFx.mapTierUp||0)/100?1:0),1,16)));
     if(Math.random()<0.4)dropQuality(e,0);
     loots.push({x:e.x+24,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     if(Math.random()<0.65)loots.push({x:e.x-24,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
       name:Math.random()<0.5?randomActiveName():randomSupportName(),bob:0});
   }
-  else if(Math.random()<0.028)loots.push({x:e.x,y:e.y,kind:'currency',name:weightedDrop(),bob:rnd(0,6)});
+  else if(Math.random()<0.028*(1+((mapFxNow.quantity||0)+(atlasFx.quantity||0)+(mapFxNow.currency||0)+(atlasFx.currency||0))/100))loots.push({x:e.x,y:e.y,kind:'currency',name:weightedDrop(),bob:rnd(0,6)});
   else if(Math.random()<0.006)dropQuality(e,0);
-  else if(Math.random()<0.004)loots.push({x:e.x,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
+  else if(Math.random()<0.004*(1+((mapFxNow.gems||0)+(atlasFx.gems||0))/100))loots.push({x:e.x,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
     name:Math.random()<0.5?randomActiveName():randomSupportName(),bob:rnd(0,6)});
 }
 function activePool(){
@@ -309,13 +323,16 @@ function enemyElement(kind){
 }
 function spawnEnemy(kind){
   const a=rnd(0,6.28),d=Math.hypot(W,H)*0.52+rnd(0,120);
-  const scale=(1+time/95)*(1+(runDiff()-1)*0.55)*(1+runDepth*0.6);
+  const scale=(1+time/95)*(1+(runDiff()-1)*0.55)*(1+runDepth*0.6)*(1+(mapFxNow.enemyLife||0)/100);
   const base=Object.assign({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,flash:0,dead:false,boss:false,elite:false,dot:0,slow:0},enemyElement(kind));
   if(kind==='boss')Object.assign(base,{r:44,hp:1600*scale,maxhp:1600*scale,speed:53,dmg:26,xp:60,boss:true,name:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss,color:runSel.kind==='map'?'#ff5a3c':actInfo(runSel.act).color});
   else if(kind==='elite')Object.assign(base,{r:27,hp:360*scale,maxhp:360*scale,speed:67,dmg:18,xp:22,color:'#ffb03c',elite:true});
   else if(kind==='fast')Object.assign(base,{r:12,hp:16*scale,maxhp:16*scale,speed:rnd(118,146),dmg:7,xp:1,color:'#7fe0a8'});
   else if(kind==='tank')Object.assign(base,{r:24,hp:100*scale,maxhp:100*scale,speed:45,dmg:15,xp:4,color:'#8fb7ff'});
   else Object.assign(base,{r:15,hp:25*scale,maxhp:25*scale,speed:rnd(68,93),dmg:9*(1+runDepth*0.2),xp:1,color:'#c65b7c'});
+  if(kind!=='boss')base.dmg*=1+((mapFxNow.enemyDmg||0)+(atlasFx.enemyDmg||0))/100;
+  base.speed*=1+(mapFxNow.enemySpeed||0)/100;
+  if(mapFxNow.extraElement&&Math.random()<0.5){base.element=mapFxNow.extraElement;base.elemShare=Math.min(0.75,(base.elemShare||0.3)+0.2);}
   enemies.push(base);
 }
 
@@ -518,11 +535,11 @@ function update(dt){
    if(dotDps>0){P.hp-=dotDps*dt;P.lastHurt=time;if(P.hp<=0)return endRun(false);}}
   P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+(P.manaRegen||14)*dt);
   spawnT-=dt;
-  const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15);
+  const interval=clamp(1.15-time/160-(runDiff()-1)*0.05,0.15,1.15)/(1+(mapFxNow.pack||0)/100);
   if(spawnT<=0&&enemies.length<290){spawnT=interval;
     const r=Math.random();spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');
     if(time>75&&Math.random()<0.45)spawnEnemy('chaser');}
-  eliteT-=dt;if(eliteT<=0){eliteT=48;spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento, currency e gema!');}
+  eliteT-=dt;if(eliteT<=0){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento, currency e gema!');}
   bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
@@ -588,7 +605,7 @@ function update(dt){
   zones=zones.filter(z=>z.life>0);
   // inimigos
   const curseSlow=1;
-  for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;
+  for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;if(mapFxNow.enemyRegen&&e.hp<e.maxhp)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*mapFxNow.enemyRegen/100*dt);
     if(e.dot>0)e.hp-=e.dot*dt;
     if(e.ail){const a=e.ail;let dotDps=0;
       if(a.ignite&&a.ignite.t>0){a.ignite.t-=dt;dotDps+=a.ignite.dps;}
@@ -628,7 +645,7 @@ function update(dt){
       const armorNow=P.armor+(P.buffs.granite>0?1500:0);
       const phys=physRaw*(1-armorReduction(armorNow,physRaw));
       const elem=e.dmg*share*(1-clamp((P.resist[e.element]||0)+P.charges.endurance*4,-60,75)/100);
-      let dmg=Math.max(1,(phys+elem)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
+      let dmg=Math.max(1,(phys+elem)*(mapFxNow.enemyCrit&&Math.random()*100<mapFxNow.enemyCrit?1.6:1)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
       P.lastHurt=time;
       if(P.es>0&&e.element!=='chaos'){const absorbed=Math.min(P.es,dmg);P.es-=absorbed;dmg-=absorbed;} // caos ignora ES, como no PoE
       P.hp-=dmg;shake=Math.max(shake,3.5);burst(P.x,P.y,'#d63a3a',8,140);
@@ -687,7 +704,7 @@ function bossChoice(){
   const penalty=xp.level>=MAX_LEVEL?0:Math.min(xp.into,Math.round(xp.span*0.10));
   const curse=runSel.kind==='act'&&runSel.act===5&&!ch.kitava1?'☠ Ao bancar, a Maldição de Kitava cai: −30% em todas as resistências (fogo/gelo/raio/caos), como no PoE.'
     :runSel.kind==='act'&&runSel.act>=10&&!ch.kitava2?'☠ Ao bancar, a Maldição de Kitava aperta: −60% em todas as resistências no total, como no PoE.':'';
-  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),curse,bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss});
+  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='map'?'Chefe do mapa':actInfo(runSel.act).boss});
 }
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
@@ -722,9 +739,14 @@ function endRun(alive,reason){
       if(runSel.act>=10&&!ch.kitava2){ch.kitava1=true;ch.kitava2=true;
         curseMsg='☠ Maldição de Kitava II: −60% em todas as resistências no total (fogo/gelo/raio/caos). Cap de 75% só com muita resistência!';}
       if(curseMsg)unlockMsg=[unlockMsg,curseMsg].filter(Boolean).join(' ');
-    }else if(runSel.tier>=(ch.mapTierUnlocked||1)&&runSel.tier<16){
-      ch.mapTierUnlocked=runSel.tier+1;ch.tierUnlocked=ch.mapTierUnlocked;
-      unlockMsg='🔓 Mapa Tier '+ch.mapTierUnlocked+' desbloqueado!';}}
+    }else{
+      ch.atlas=ch.atlas||{points:0,allocated:[],completedTiers:[]};
+      if(!ch.atlas.completedTiers.includes(runSel.tier)){
+        ch.atlas.completedTiers.push(runSel.tier);ch.atlas.points++;
+        unlockMsg='🧭 Atlas: +1 ponto (chefe do Tier '+runSel.tier+' vencido pela 1ª vez).';}
+      if(runSel.tier>=(ch.mapTierUnlocked||1)&&runSel.tier<16){
+        ch.mapTierUnlocked=runSel.tier+1;ch.tierUnlocked=ch.mapTierUnlocked;
+        unlockMsg=[unlockMsg,'🔓 Mapa Tier '+ch.mapTierUnlocked+' desbloqueado!'].filter(Boolean).join(' ');}}}
   for(const g of groups){const lo=ch.loadout.find(x=>x.active===g.active);
     if(lo){lo.level=Math.max(lo.level,g.level);lo.quality=Math.max(lo.quality,g.quality);}}
   persist();
@@ -732,7 +754,7 @@ function endRun(alive,reason){
   const candidates=[...new Set(runFound)].map(name=>{const g=groups.find(x=>x.active===name);
     return{name,tags:ACTIVE_MAP[name].tags.slice(0,3),level:g?g.level:1,quality:g?g.quality||0:0,
       already:ch.loadout.some(x=>x.active===name)};});
-  cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),unlockMsg,runDepth,kills,bossesKilled,
+  cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,unlockMsg,runDepth,kills,bossesKilled,
     runScore,banked,lost,penalty,level:ch.level,before,ascUnlocked,ascPoints:ch.ascPoints,
     xpInto:xp.into,xpSpan:xp.span,xpPct:xp.pct,candidates,
     loadout:ch.loadout.map(g=>g.active)});

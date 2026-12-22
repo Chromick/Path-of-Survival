@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
-import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo} from '../engine/engine.js';
+import * as E from '../engine/engine.js';
+import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
@@ -202,7 +203,8 @@ export function Options({onClose}){
     </div>
   </div>;
 }
-export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
+export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refresh}){
+  const [,forceMenu]=useState(0);const save=E.getSave();
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
   const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
@@ -242,11 +244,38 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg}){
         {mapsUnlocked(ch)?<>
           <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
             {Array.from({length:16},(_,i)=>i+1).map(t=>{const locked=t>(ch.mapTierUnlocked||1);const on=sel.kind==='map'&&sel.tier===t;
+              const count=(save.shared.maps||[]).filter(m=>m.tier===t).length;
               return <PoeButton key={t} disabled={locked} onClick={()=>setSel({kind:'map',tier:t})}
-                title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':'Mapa Tier '+t+' · monstros nível '+(67+t)}
-                className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}</PoeButton>;})}
+                title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':`Mapa Tier ${t} · monstros nível ${67+t} · ${count} item(ns) no baú`}
+                className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}{count?` ×${count}`:''}</PoeButton>;})}
           </div>
-          {sel.kind==='map'&&<p className="text-muted text-sm mt-1.5"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · gemas sem teto, Vaal e transfiguradas possíveis{sel.tier>=11?' · awakened e Mirror (raríssimo) possíveis':sel.tier>=6?' · exceptional possíveis':''}</p>}
+          {sel.kind==='map'&&<div className="text-left max-w-[680px] mx-auto mt-2">
+            <p className="text-muted text-sm text-center"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · o item de mapa é <b>consumido</b> ao entrar</p>
+            <div className="flex flex-col gap-1.5 mt-2 max-h-[220px] overflow-y-auto">
+              {(save.shared.maps||[]).filter(m=>m.tier===sel.tier).map(m=>(
+                <button key={m.id} onClick={()=>setSel({kind:'map',tier:m.tier,mapId:m.id})}
+                  className={`border px-3 py-2 text-left bg-black/55 ${sel.mapId===m.id?'border-gold-300':'border-gold-900 hover:border-gold-600'}`}>
+                  <span className={m.rarity==='rare'?'text-[#f3d27a]':m.rarity==='magic'?'text-[#7fb2ff]':'text-parchment'}>{m.name} ({m.rarity})</span>
+                  <span className="text-muted text-sm"> · quantidade +{m.quantity||0}% · raridade +{m.rarityBonus||0}%</span>
+                  {mapModLabels(m).length?<span className="block text-[13px] text-[#e8a49a]">{mapModLabels(m).join(' · ')}</span>
+                    :<span className="block text-[13px] text-muted">Sem modificadores (mapa branco)</span>}
+                </button>))}
+              {!(save.shared.maps||[]).some(m=>m.tier===sel.tier)&&
+                <p className="text-muted text-sm text-center">Nenhum item de mapa Tier {sel.tier} no baú — dropa de elite/chefe de mapa e vende no mercador. Sem item, entra mapa branco.</p>}
+            </div>
+            <div className="mt-3 border border-gold-900 bg-black/45 p-3">
+              <p className="text-gold-300 tracking-[.18em] text-sm text-center">🧭 ATLAS — pontos {ch.atlas?.allocated?.length||0}/{ch.atlas?.points||0} usados
+                <span className="text-muted normal-case tracking-normal"> (1 ponto ao vencer chefe de tier novo)</span></p>
+              <div className="flex flex-wrap gap-1.5 justify-center mt-2">
+                {ATLAS_NODES.map(n=>{const on=(ch.atlas?.allocated||[]).includes(n.id);const can=canAllocateAtlas(ch,n.id);
+                  return <button key={n.id} disabled={!on&&!can} title={n.desc+(n.req?' · requer '+n.req:'')}
+                    onClick={()=>{if(can){ch.atlas.allocated.push(n.id);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}}
+                    className={`border px-2 py-1 text-[12px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':can?'border-gold-700 text-parchment hover:border-gold-400':'border-[#2a2114] text-muted opacity-45'}`}>{on?'◆ ':'◇ '}{n.name}</button>;})}
+              </div>
+              {(ch.atlas?.allocated?.length||0)>0&&<div className="text-center mt-2">
+                <PoeButton onClick={()=>{ch.atlas.allocated=[];E.persist();forceMenu(x=>x+1);refresh&&refresh();}}>Respec do Atlas (grátis)</PoeButton></div>}
+            </div>
+          </div>}
         </>:<p className="text-muted text-sm mt-1.5">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
       </div>
       <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(sel)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>

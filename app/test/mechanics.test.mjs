@@ -43,3 +43,17 @@ test('entidades: tipo por gema e stats com vida/cap',()=>{
   assert.ok(entityStats('zombie',5,300,{minionLife:1.45}).maxhp>z.maxhp);
   assert.ok(entityStats('totem',1,200,{minionCount:1}).cap===2);
 });
+import {rollMapItem,mapFx,atlasBonuses,canAllocateAtlas} from '../src/engine/engine.js';
+test('mapas: mods rolados e fx risco/recompensa',()=>{
+  const white=rollMapItem(1,'normal');assert.equal(white.mods.length,0);
+  const rare=rollMapItem(16,'rare');assert.ok(rare.mods.length>=3&&rare.mods.length<=5);
+  const fx=mapFx(['life','dmg','minusres']);
+  assert.equal(fx.enemyLife,40);assert.equal(fx.enemyDmg,30);assert.equal(fx.minusRes,15);
+  assert.ok(fx.quantity>0);
+});
+test('atlas: pontos, requisito e bônus',()=>{
+  const ch={atlas:{points:1,allocated:[],completedTiers:[1]}};
+  assert.ok(canAllocateAtlas(ch,'q1'));assert.ok(!canAllocateAtlas(ch,'q2'));
+  ch.atlas.allocated.push('q1');assert.equal(atlasBonuses(ch).quantity,8);
+  assert.ok(!canAllocateAtlas(ch,'r1')); // sem ponto livre
+});

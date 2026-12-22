@@ -69,6 +69,7 @@ export default function Run({sel,onExit}){
             {g.supports[i]?<img src={`/sprites/support-${g.supports[i].toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" title={g.supports[i]} className="h-5 w-5 object-contain"/>:<span className="text-muted" title="soquete livre">·</span>}</span>))}
         </div>))}
     </div>
+    {hud?.mapMods?.length>0&&<div className="absolute top-[52px] left-1/2 -translate-x-1/2 text-[12px] text-[#e8a49a] bg-black/55 border border-[#6e2434] px-3 py-1 max-w-[92vw] text-center hidden lg:block" title="Modificadores do mapa (item consumido)">🗺 {hud.mapMods.join(' · ')} · quantidade +{hud.mapQuantity||0}%</div>}
     {toast&&<div className="absolute top-[16%] left-1/2 -translate-x-1/2 bg-black/75 border border-gold-700 text-gold-200 px-5 py-2 text-center max-w-[86vw]">{toast}</div>}
     {/* vida + frascos */}
     <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">

@@ -48,6 +48,80 @@ function gemCapFor(sel){return sel&&sel.kind==='map'?999:actInfo(sel&&sel.act).g
 function monsterLevelFor(sel){return sel&&sel.kind==='map'?67+clamp(sel.tier||1,1,16):actInfo(sel&&sel.act).monsterLevel;}
 function ilvlCapFor(sel){return sel&&sel.kind==='map'?46+clamp(sel.tier||1,1,16)*3:actInfo(sel&&sel.act).ilvlCap;}
 function runLabel(sel){return sel&&sel.kind==='map'?'Mapa Tier '+sel.tier:'Ato '+actInfo(sel&&sel.act).act+' · '+actInfo(sel&&sel.act).name;}
+/* ---------- Mapas com modificadores + Atlas ---------- */
+const MAP_MODS=[
+ {id:'life',label:'Monstros com +40% de vida',danger:2,fx:{enemyLife:40,quantity:10}},
+ {id:'dmg',label:'Monstros causam +30% de dano',danger:3,fx:{enemyDmg:30,quantity:14}},
+ {id:'speed',label:'Monstros 25% mais rápidos',danger:2,fx:{enemySpeed:25,quantity:8}},
+ {id:'minusres',label:'Jogador com −15% resistências máximas efetivas',danger:3,fx:{minusRes:15,quantity:16,rarity:20}},
+ {id:'extraFire',label:'Monstros causam dano de fogo extra',danger:2,fx:{extraElement:'fire',quantity:10}},
+ {id:'extraCold',label:'Monstros causam dano de gelo extra',danger:2,fx:{extraElement:'cold',quantity:10}},
+ {id:'extraLightning',label:'Monstros causam dano de raio extra',danger:2,fx:{extraElement:'lightning',quantity:10}},
+ {id:'extraChaos',label:'Monstros causam dano de caos extra',danger:3,fx:{extraElement:'chaos',quantity:16,rarity:15}},
+ {id:'crit',label:'Monstros têm crítico (dano ocasional ×1.6)',danger:2,fx:{enemyCrit:15,quantity:10}},
+ {id:'regen',label:'Monstros regeneram vida',danger:1,fx:{enemyRegen:1.2,quantity:6}},
+ {id:'pack',label:'+35% tamanho dos pacotes',danger:2,fx:{pack:35,quantity:18}},
+ {id:'boss',label:'Chefe com +60% vida e +25% dano',danger:3,fx:{bossLife:60,bossDmg:25,quantity:12,rarity:30}},
+ {id:'quantity',label:'+25% quantidade de itens',danger:0,fx:{quantity:25}},
+ {id:'rarity',label:'+40% raridade de itens',danger:0,fx:{rarity:40}},
+ {id:'currency',label:'Currency cai com mais frequência',danger:0,fx:{currency:60,quantity:5}},
+ {id:'gems',label:'Gemas caem com mais frequência',danger:0,fx:{gems:80,quantity:5}}];
+const MAP_MOD_MAP={};for(const m of MAP_MODS)MAP_MOD_MAP[m.id]=m;
+function rollMapItem(tier,forceRarity){
+  tier=clamp(Math.round(tier)||1,1,16);
+  const r=Math.random();
+  const rarity=forceRarity||(r<0.42?'normal':r<0.78?'magic':'rare');
+  const n=rarity==='normal'?0:rarity==='magic'?irnd(1,2):irnd(3,5);
+  const pool=[...MAP_MODS];const mods=[];
+  // mapa raro garante pelo menos 2 mods perigosos (risco/recompensa)
+  if(rarity==='rare'){const danger=pool.filter(m=>m.danger>0);
+    for(let i=0;i<2&&danger.length;i++){const m=danger.splice(irnd(0,danger.length-1),1)[0];
+      mods.push(m.id);pool.splice(pool.indexOf(m),1);}}
+  while(mods.length<n&&pool.length)mods.push(pool.splice(irnd(0,pool.length-1),1)[0].id);
+  const fx=mapFx(mods);
+  return{id:uid(),tier,rarity,mods,quantity:fx.quantity||0,rarityBonus:fx.rarity||0,
+    name:'Mapa Tier '+tier};
+}
+function mapFx(mods){
+  const fx={enemyLife:0,enemyDmg:0,enemySpeed:0,minusRes:0,extraElement:null,enemyCrit:0,
+    enemyRegen:0,pack:0,bossLife:0,bossDmg:0,quantity:0,rarity:0,currency:0,gems:0,danger:0};
+  for(const id of mods||[]){const m=MAP_MOD_MAP[id];if(!m)continue;fx.danger+=m.danger;
+    for(const k in m.fx){if(k==='extraElement')fx.extraElement=m.fx[k];else fx[k]=(fx[k]||0)+m.fx[k];}}
+  return fx;
+}
+function mapModLabels(map){return (map&&map.mods||[]).map(id=>MAP_MOD_MAP[id]?.label).filter(Boolean);}
+/* Atlas enxuto: ponto ao vencer chefe de tier novo; nós em 4 trilhas */
+const ATLAS_NODES=[
+ {id:'q1',name:'Quantidade I',desc:'+8% quantidade de itens em mapas',fx:{quantity:8}},
+ {id:'q2',name:'Quantidade II',desc:'+12% quantidade de itens em mapas',req:'q1',fx:{quantity:12}},
+ {id:'r1',name:'Raridade I',desc:'+15% raridade de itens em mapas',fx:{rarity:15}},
+ {id:'r2',name:'Raridade II',desc:'+25% raridade de itens em mapas',req:'r1',fx:{rarity:25}},
+ {id:'c1',name:'Currency I',desc:'+25% chance de currency em mapas',fx:{currency:25}},
+ {id:'c2',name:'Currency II',desc:'+40% chance de currency em mapas',req:'c1',fx:{currency:40}},
+ {id:'g1',name:'Gemas I',desc:'+35% chance de gema em mapas',fx:{gems:35}},
+ {id:'g2',name:'Gemas II',desc:'+55% chance de gema em mapas',req:'g1',fx:{gems:55}},
+ {id:'m1',name:'Sustentação I',desc:'+25% chance de dropar mapa',fx:{maps:25}},
+ {id:'m2',name:'Sustentação II',desc:'Mapas dropam +1 tier com mais frequência',req:'m1',fx:{maps:35,mapTierUp:25}},
+ {id:'b1',name:'Chefes I',desc:'Chefe de mapa dropa currency extra',fx:{bossCurrency:1}},
+ {id:'b2',name:'Chefes II',desc:'+30% score/XP de chefe de mapa',req:'b1',fx:{bossScore:30}},
+ {id:'e1',name:'Elites',desc:'Elites aparecem mais e dropam melhor',fx:{elites:30,quantity:5}},
+ {id:'s1',name:'Segurança',desc:'−5% dano recebido em mapas',fx:{lessTaken:5}},
+ {id:'s2',name:'Segurança II',desc:'−8% dano recebido em mapas',req:'s1',fx:{lessTaken:8}},
+ {id:'x1',name:'Risco calculado',desc:'+20% quantidade, monstros +10% dano em mapas',req:'q2',fx:{quantity:20,enemyDmg:10}}];
+const ATLAS_MAP={};for(const n of ATLAS_NODES)ATLAS_MAP[n.id]=n;
+function atlasBonuses(ch){
+  const fx={quantity:0,rarity:0,currency:0,gems:0,maps:0,mapTierUp:0,bossCurrency:0,bossScore:0,elites:0,lessTaken:0,enemyDmg:0};
+  for(const id of (ch&&ch.atlas&&ch.atlas.allocated)||[]){const n=ATLAS_MAP[id];if(!n)continue;
+    for(const k in n.fx)fx[k]=(fx[k]||0)+n.fx[k];}
+  return fx;
+}
+function atlasPoints(ch){return (ch&&ch.atlas&&ch.atlas.points)||0;}
+function canAllocateAtlas(ch,id){
+  const n=ATLAS_MAP[id];if(!n||!ch.atlas)return false;
+  if(ch.atlas.allocated.includes(id))return false;
+  if(ch.atlas.allocated.length>=ch.atlas.points)return false;
+  return !n.req||ch.atlas.allocated.includes(n.req);
+}
 function discoverGem(ch,name){if(!ch||!name)return;ch.discoveredGems=ch.discoveredGems||[];if(!ch.discoveredGems.includes(name))ch.discoveredGems.push(name);}
 /* Tipo da gema pelos dados: Vaal = tag 'Vaal' (52); transfigurada = nome
    "Base of X" com a base existindo como gema própria (202; ex.: Arc of
@@ -165,11 +239,11 @@ function rollAffixes(n,ilvl,only){
   return aff;
 }
 function itemPower(it){return Object.values(it.affixes||{}).reduce((s,v)=>s+v,0)+(it.links||0)*6+(it.quality||0);}
-function rollItem(ilvl,forceSlot,forceRarity){
+function rollItem(ilvl,forceSlot,forceRarity,rarityBonus){
   const slot=forceSlot||pick(SLOTS)[0];
   const roll=Math.random();
   // Progressão: único só de ilvl 14+ (Ato 2+), raro fica mais comum conforme o ato avança.
-  const rarity=forceRarity||(ilvl>=14&&roll<0.05?'unique':roll<0.18+Math.min(0.22,ilvl*0.005)?'rare':roll<0.78?'magic':'normal');
+  const rb=1+((rarityBonus||0)/100);const rarity=forceRarity||(ilvl>=14&&roll<0.05*rb?'unique':roll<(0.18+Math.min(0.22,ilvl*0.005))*rb?'rare':roll<0.78?'magic':'normal');
   const nAff=rarity==='normal'?0:rarity==='magic'?irnd(1,2):rarity==='rare'?irnd(3,5):4;
   const maxS=MAX_SOCKETS[slot];
   const sockets=maxS?clamp(irnd(1,Math.min(maxS,2+Math.floor(ilvl/2))),1,maxS):0;
@@ -259,6 +333,13 @@ function migrateChar(c){
   if(c.kitava1===undefined)c.kitava1=(c.actUnlocked||1)>=6;
   if(c.kitava2===undefined)c.kitava2=!!c.mapsUnlocked||(c.actUnlocked||1)>10;
   if(c.kitava2)c.kitava1=true;
+  c.atlas=c.atlas&&typeof c.atlas==='object'?c.atlas:{points:0,allocated:[],completedTiers:[]};
+  c.atlas.points=c.atlas.points||0;c.atlas.allocated=Array.isArray(c.atlas.allocated)?c.atlas.allocated.filter(id=>ATLAS_MAP[id]):[];
+  c.atlas.completedTiers=Array.isArray(c.atlas.completedTiers)?c.atlas.completedTiers:[];
+  // quem já tinha tiers desbloqueados ganha os pontos correspondentes (compat)
+  if(!c.atlas.completedTiers.length&&(c.mapTierUnlocked||1)>1){
+    c.atlas.completedTiers=Array.from({length:(c.mapTierUnlocked||1)-1},(_,i)=>i+1);
+    c.atlas.points=Math.max(c.atlas.points,c.atlas.completedTiers.length);}
   normalizeFlasks(c);
   c.discoveredGems=c.discoveredGems||[];
   discoverGem(c,STARTER_GEM[c.cls]);
@@ -269,10 +350,15 @@ function migrateChar(c){
 let save=null;
 function defaultSave(){return{v:2,characters:[],currentId:null,
   shared:{currency:{'Scroll of Wisdom':10,'Portal Scroll':3,'Orb of Transmutation':5,'Orb of Augmentation':3},
-    stashItems:[],maps:[{tier:1}],cards:0,uniques:[],gemsSeen:{},flaskStash:[]}};}
+    stashItems:[],maps:[],cards:0,uniques:[],gemsSeen:{},flaskStash:[]}};}
+function normalizeMaps(){
+  // mapas antigos {tier} viram item de mapa branco (sem mods) — sem surpresa
+  save.shared.maps=(Array.isArray(save.shared.maps)?save.shared.maps:[]).map(m=>
+    m&&m.id&&Array.isArray(m.mods)?m:{id:uid(),tier:clamp((m&&m.tier)||1,1,16),rarity:'normal',mods:[],quantity:0,rarityBonus:0,name:'Mapa Tier '+clamp((m&&m.tier)||1,1,16)});
+}
 function loadSave(){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
-    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});save.characters.forEach(migrateChar);persist();return;}
+    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();save.characters.forEach(migrateChar);persist();return;}
     if(s&&s.gear){ // migra v0.1: vira um personagem com o equipamento guardado
       save=defaultSave();
       const ch=newCharacter('Exilado','Witch');
@@ -300,7 +386,7 @@ function importSaveCode(code){
     const s=JSON.parse(raw);
     if(s&&s.v===2&&Array.isArray(s.characters)&&s.shared){
       save=s;
-      save.shared=Object.assign(defaultSave().shared,save.shared||{});save.characters.forEach(migrateChar);
+      save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();save.characters.forEach(migrateChar);
       if(!save.characters.find(c=>c.id===save.currentId))save.currentId=save.characters[0]?save.characters[0].id:null;
       persist();
       return{ok:true,msg:'Save importado: '+save.characters.length+' personagem(ns). Bom jogo!'};
@@ -589,7 +675,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,kitavaPenalty,resistances,migrateChar,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
 export function getSave(){return save;}

@@ -47,7 +47,7 @@ export default function App(){
   if(screen==='menu')return <Menu ch={E.cur()} msg={menuMsg}
     onStart={sel=>{setRunSel(sel);setScreen('run');}}
     onSwitchChar={()=>setScreen('select')} onOptions={()=>setScreen('options')} onAscendancy={()=>setScreen('ascendancy')}
-    onNav={setScreen}
+    onNav={setScreen} refresh={refresh}
     onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
   return <Select save={save} account={account}
     onPlay={id=>{save.currentId=id;E.persist();setScreen('menu');refresh();}}
