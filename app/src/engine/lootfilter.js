@@ -78,7 +78,7 @@ export function evaluateLoot(loot,presetId,ctx){
       if(strict&&v===0)return hide('currency comum escondida');
       return show(false,'currency');
     }
-    case 'map':return show(true,'mapa');
+    case 'map':return show(true,loot.map&&loot.map.blighted?'mapa blighted (defesa da bomba)':'mapa');
     case 'quality':{
       const a=loot.amount||0;
       if(a>=13)return show(true,'quality alta +'+a+'%');

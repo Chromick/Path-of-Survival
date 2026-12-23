@@ -2,7 +2,7 @@
    UI/HUD vivem em React; aqui só callbacks. */
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
- ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,freeSocketCount,charXpForKill,
+ ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,rollBlightedMap,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,freeSocketCount,charXpForKill,
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid,rollJewel,rollFlask,gainFlaskCharges,useLabEnchant,normalizeFlasks} from './engine.js';
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx,setVfxPerf} from './vfx.js';
 import {PERF_PRESETS,normalizePerf} from './perf.js';
@@ -16,7 +16,10 @@ import {eventEligible,EVENT_KINDS,EVENT_SCHEDULE,EVENT_META,SHRINE_DURATION,shri
  ritualRerollCost,rollRitualRewards,
  ULTIMATUM_RADIUS,ULTIMATUM_ROUNDS,ULTIMATUM_MODS,ultimatumFx,rollUltimatumOffer,
  ultimatumObjective,ultimatumReward,LEGION_BREAK_TIME,LEGION_REWARDS,legionPlan,
- legionBreakThreshold,legionRewardDrop} from './events.js'; // Ondas 1+2B: eventos (lógica pura)
+ legionBreakThreshold,legionRewardDrop,
+ BLIGHT_PUMP_R,BLIGHT_VEIN_LEN,BLIGHT_ALIVE_CAP,BLIGHT_TOWER_MAX_LEVEL,BLIGHT_BUILD_RANGE,
+ BLIGHT_TOWERS,BLIGHT_TOWER_MAP,blightTowerStats,blightBuildCost,blightUpgradeCost,
+ blightResourceFor,blightPlan,blightMonsterKind,blightReward,CASSIA_LINES} from './events.js'; // Ondas 1+2B+3: eventos (lógica pura)
 import {evaluateLoot,normalizeLootFilter,nextLootFilter,lootFilterLabel,LOOT_FILTERS} from './lootfilter.js'; // S24
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
    base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
@@ -32,7 +35,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
   armor:Math.round(P.armor+(P.flaskFx?.armorFlat||0)),evasion:Math.round(P.evasion*(1+(P.flaskFx?.evasionInc||0)/100)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
-  time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
+  time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,blightedMap:!!(mapItem&&mapItem.blighted),runLabel:(mapItem&&mapItem.blighted)?'🍄 Mapa Blighted Tier '+runSel.tier:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   events:eventSnapshot(),lootFilter:{id:lootFilterPreset,label:lootFilterLabel(lootFilterPreset)},flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
@@ -97,6 +100,7 @@ let runCharXP=0,bossActive=false,bossAddT=0; // XP de personagem acumulado na ru
    recompensa adiada do ritual (ch.ritualDeferred, campo novo opcional). */
 let evObjects=[],evTimers={},spirit=null,ritual=null,ritualWindow=null,essenceFight=null;
 let ultimatum=null,ultWindow=null,legion=null; // Onda 2B: 16A + 5A
+let blight=null; // Onda 3: Blight 3A (evento) / 3B (mapa Blighted, run inteira)
 let ultFxCache=ultimatumFx([]); // fx agregados dos mods escolhidos (neutro fora do trial)
 let lootFilterPreset='padrao'; // S24: preset do personagem, lido no newRun
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
@@ -342,7 +346,7 @@ function newRun(sel){
   normalizeFlasks(ch);ch.flasks.forEach(f=>f.charges=f.max); // equipados, cheios como ao sair da cidade
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];ghosts=[];dissolves=[];corpses=[];walls=[];eprojs=[];ezones=[];timers=[];spawnQueue=0;hudT=0;allies=[];grid.clear();
   evObjects=[];spirit=null;ritual=null;ritualWindow=null;essenceFight=null;P.shrine=null;
-  ultimatum=null;ultWindow=null;legion=null;ultFxCache=ultimatumFx([]);
+  ultimatum=null;ultWindow=null;legion=null;ultFxCache=ultimatumFx([]);blight=null;
   lootFilterPreset=normalizeLootFilter(ch.lootFilter); // S24
   P.culling=(b.uniqueFlags||[]).includes('culling')?0.10:0; // S7: efeito de unique
   P.onslaughtCapable=(b.uniqueFlags||[]).includes('onslaught');P.onslaughtT=0;
@@ -350,6 +354,11 @@ function newRun(sel){
   time=0;kills=0;spawnT=0;eliteT=38;bossT=runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
   mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
+  if(mapItem&&mapItem.blighted){ // 3B: a run inteira é a defesa da bomba
+    for(const k of EVENT_KINDS)evTimers[k]=Infinity; // sem outros eventos
+    bossT=99999;eliteT=99999;
+    startBlight({x:0,y:0},true);
+  }
 }
 function toast(msg){cb.onToast&&cb.onToast(msg);}
 function burst(x,y,color,n,sp){n=Math.round(n*perf.particleDensity*dynScale);for(let i=0;i<n&&parts.length<PART_CAP;i++){const a=rnd(0,6.28),v=rnd(sp*0.3,sp);
@@ -375,7 +384,7 @@ function groupDamage(g,base){
   return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1+(m.levelBonus||0))*0.16)*(1+((g.quality||0)+(m.qualityBonus||0))*0.015)*(1+(g.supportQuality||0)*0.0075)*(time-(g._pulseT||-9)<0.3?(g._pulseMul||1):1)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01)
     *(P.energyBladeT>0?1.16:1)*(P.berserkT>0?1.25:1)*(P.rallyT>0?1+(P.rallyBonus||0):1)
     *(P.sigilT>0?1+(P.sigilStage||0)*0.09:1)*(P.petrifiedT>0&&P.hp<P.maxhp/2?1.18:1)
-    *(P.golemBuffs&&P.golemBuffs.damage>0?1.14:1)*(1+(P.bloodCharges||0)*0.03)*shrineNow().dmgMul*(1+(P.flaskFx?.dmg||0)/100)*(P.onslaughtT>0?1.15:1)*ultFxCache.dmgMul; // S7 onslaught · 16A dano amortecido // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
+    *(P.golemBuffs&&P.golemBuffs.damage>0?1.14:1)*(1+(P.bloodCharges||0)*0.03)*shrineNow().dmgMul*(1+(P.flaskFx?.dmg||0)/100)*(P.onslaughtT>0?1.15:1)*ultFxCache.dmgMul*(P.blightEmpowerT>0?1.15:1); // S7 onslaught · 16A dano amortecido · 3A aura de empoderamento // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
 }
 function applyAilment(e,element,dmg,crit,chanceBonus){
   // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
@@ -407,6 +416,7 @@ function hurtEnemy(e,dmg,crit,opts){
       floater(e.x,e.y-e.r-24,'❄ rachando…','#a8d8ff');
     return;}
   if(e.ail&&e.ail.shock&&e.ail.shock.t>0)dmg*=1+e.ail.shock.pct/100;
+  if(e.blightWeakenT>0)dmg*=1.20; // 3A: aura da Torre Enfraquecedora
   if(e.curse&&e.curse.t>0){const cn=e.curse.name;
     if(/Punishment/.test(cn))dmg*=e.hp<e.maxhp/2?1.55:1.06; // Punishment: low-life toma muito mais
     else if(/Vulnerability/.test(cn))dmg*=1.20;
@@ -603,6 +613,7 @@ function dropRoll(e){
     loots.push({x:e.x+rnd(-34,34),y:e.y+rnd(-18,18),kind:'flask',flask:rollFlask(ilvl),bob:rnd(0,6)});
   if(e.boss){if(runSel.kind==='map'){const up=Math.random()<0.35+(atlasFx.mapTierUp||0)/100;
       loots.push({x:e.x+52,y:e.y-30,kind:'map',map:rollMapItem(Math.min(16,runSel.tier+(up?1:0))),bob:0});
+      if(Math.random()<0.08)loots.push({x:e.x-52,y:e.y-30,kind:'map',map:rollBlightedMap(runSel.tier),bob:0}); // 3B: chefe de mapa às vezes larga o Blighted
       if(atlasFx.bossCurrency)loots.push({x:e.x+52,y:e.y,kind:'currency',name:weightedDrop(),bob:0});}dropQuality(e,runSel.kind==='map'||runSel.act>=8?2:1);
     loots.push({x:e.x+30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     loots.push({x:e.x-30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});} // gema NUNCA cai no chão: só escolha de level-up
@@ -2677,14 +2688,14 @@ function update(dt){
   const interval=clamp(0.95-time/140-(runDiff()-1)*0.04,0.12,0.95)/(1+(mapFxNow.pack||0)/100);
   if(bossActive){spawnQueue=0; // boss final em campo: PARA spawn comum/elite, só adds raros do boss
     bossAddT-=dt;if(bossAddT<=0){bossAddT=18;spawnEnemy('chaser');spawnEnemy('fast');}}
-  else if(essenceFight||ritual||legion){spawnQueue=0;} // Essence/Ritual/Legion: sem spawn comum junto, só o evento
+  else if(essenceFight||ritual||legion||blight){spawnQueue=0;} // Essence/Ritual/Legion/Blight: sem spawn comum junto, só o evento
   else if(spawnT<=0){spawnT=interval;
     const want=1+(time>45&&Math.random()<0.5?1:0)+(time>150&&Math.random()<0.4?1:0);
     for(let i=0;i<want;i++){
       if(enemies.length<ENEMY_CAP){const r=Math.random();
         spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');}
       else spawnQueue=Math.min(140,spawnQueue+1);}} // fila: pressão sem explodir entidades
-  if(!bossActive&&!essenceFight&&!ritual&&!legion){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
+  if(!bossActive&&!essenceFight&&!ritual&&!legion&&!blight){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
      spawnQueue--;const r=Math.random();
      spawnEnemy(r<0.12?'tank':r<0.32?'fast':'chaser');}}
   rebuildGrid(); // posições atuais p/ casts/projéteis deste frame
@@ -2693,8 +2704,8 @@ function update(dt){
     if(labTrapT<=0){labTrapT=9;const a=rnd(0,6.28),d=rnd(90,260);
       zones.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,r:105,life:3.2,tick:0,group:groups[0],color:'#c9a227',labTrap:true});
       toast('⚙ Armadilha do Labirinto! Saia da zona dourada.');}}
-  eliteT-=dt;if(eliteT<=0&&!bossActive&&!essenceFight&&!ritual&&!legion){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
-  bossT-=dt;if(bossT<=0&&(essenceFight||ritual||legion||ultimatum))bossT=5; // chefe espera o evento acabar
+  eliteT-=dt;if(eliteT<=0&&!bossActive&&!essenceFight&&!ritual&&!legion&&!blight){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
+  bossT-=dt;if(bossT<=0&&(essenceFight||ritual||legion||ultimatum||blight))bossT=5; // chefe espera o evento acabar
   if(bossT<=0&&!bossActive){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;if(g._reaveT>0){g._reaveT-=dt;if(g._reaveT<=0)g._reave=0;}
     const gm=modsOf(g);
@@ -3251,6 +3262,60 @@ function update(dt){
           hurtEnemy(t,e.dmg*1.6,false,{element:'physical',noRelic:true});}}
       continue;}
 
+    if(e.blightMon&&blight){ // 3A: fila da praga marcha pra bomba de Cassia
+      if(e.blightWeakenT>0)e.blightWeakenT-=dt;
+      e.atkCd=Math.max(0,(e.atkCd||0)-dt);
+      const ailSlowB=(e.ail&&e.ail.freeze>0?0:e.ail&&e.ail.chill>0?0.72:1)
+        *(e.blightWeakenT>0?0.65:1);
+      const spB=(e.rootT>0||e.stunT>0)?0:e.speed*(e.slow>0?0.5:1)*ailSlowB;
+      // alvo que bloqueia: torre/minion fúngico colado, ou o jogador no caminho
+      let block=null,bdB=86*86;
+      for(const s of blight.spots)if(s.tower){
+        const d=dist2(e,s);if(d<bdB){bdB=d;block={kind:'tower',spot:s,x:s.x,y:s.y,r:26};}}
+      for(const m of blight.minions)if(!m.dead){
+        const d=dist2(e,m);if(d<bdB){bdB=d;block={kind:'minion',m,x:m.x,y:m.y,r:m.r};}}
+      const dPump=Math.hypot(blight.x-e.x,blight.y-e.y);
+      const dPlayer=Math.hypot(P.x-e.x,P.y-e.y);
+      let tx=blight.x,ty=blight.y,stopD=BLIGHT_PUMP_R+e.r-4,attack=null;
+      if(block&&dPump>BLIGHT_PUMP_R+e.r+26){tx=block.x;ty=block.y;stopD=e.r+block.r-2;attack=block;}
+      else if(dPlayer<e.r+P.r+16&&dPump>BLIGHT_PUMP_R+e.r+10){tx=P.x;ty=P.y;stopD=e.r+P.r-2;attack={kind:'player'};}
+      const dxB=tx-e.x,dyB=ty-e.y,dB=Math.hypot(dxB,dyB)||1;
+      e.face=dxB<0?-1:1;
+      if(dB>stopD&&spB>0){
+        // fila: não atravessa o da frente na mesma veia
+        let queueSlow=1;
+        for(const o of enemies){
+          if(o===e||!o.blightMon||o.dead||o.vein!==e.vein)continue;
+          const ahead=(o.x-e.x)*dxB/dB+(o.y-e.y)*dyB/dB;
+          const side=Math.abs(-(o.x-e.x)*dyB/dB+(o.y-e.y)*dxB/dB);
+          if(ahead>0&&ahead<e.r+o.r+10&&side<30){queueSlow=0.25;break;}
+        }
+        const wob=Math.sin(time*2.2+e.seed)*14; // serpenteia pela veia
+        e.x+=(dxB/dB*spB*queueSlow+(-dyB/dB)*wob*0.35)*dt;
+        e.y+=(dyB/dB*spB*queueSlow+(dxB/dB)*wob*0.35)*dt;
+        e.walkPhase=(e.walkPhase||0)+dt*8;
+      }else if(e.atkCd<=0){
+        e.atkCd=(e.atkInterval||1)*rnd(0.9,1.1);e.atkAnim=0.35;
+        if(attack&&attack.kind==='tower'){
+          const tw=attack.spot.tower;
+          tw.hp-=e.dmg*1.5;tw.flash=0.12;
+          floater(attack.x,attack.y-84,'-'+Math.round(e.dmg*1.5),'#ffb0a3');
+          if(tw.hp<=0){burst(attack.x,attack.y,BLIGHT_TOWER_MAP[tw.id].color,34,230);
+            floater(attack.x,attack.y-90,'🍄 '+BLIGHT_TOWER_MAP[tw.id].name+' caiu!','#ff7a7a');
+            toast('🍄 A '+BLIGHT_TOWER_MAP[tw.id].name+' foi destruída — o ponto ficou livre pra reconstruir.');
+            attack.spot.tower=null;}
+        }else if(attack&&attack.kind==='minion'){
+          attack.m.hp-=e.dmg*1.5;attack.m.flash=0.12;
+        }else if(attack&&attack.kind==='player'){
+          hurtPlayer(e.dmg,e.element);
+        }else{
+          const bx=blight.x,by=blight.y;
+          damagePump(e.dmg*1.15,e); // mordendo a bomba (pode derrubá-la: blight vira null)
+          burst(bx+rnd(-26,26),by-30,'#9fe870',6,130);
+        }
+      }
+      continue;
+    }
     /* Comportamento por spec do catálogo (ranged/caster/charger/exploder),
        afixo de elite e ciclo de ataques do boss com fases. */
     {const dxp=P.x-e.x,dyp=P.y-e.y,dp=Math.hypot(dxp,dyp)||1;
@@ -3375,7 +3440,7 @@ function update(dt){
       if(P.hp<=0){for(const gg of groups)if(modsOf(gg).triggers.includes('death'))
           castGroup(gg,null,{triggered:true}); // Cast on Death: explosão final
         return endRun(false);}}}
-  enemies=enemies.filter(e=>!e.dead&&dist2(e,P)<1700*1700);
+  enemies=enemies.filter(e=>!e.dead&&(e.blightMon||dist2(e,P)<1700*1700)); // 3A: fila da praga não some se você sair de perto
   for(const gm of gems){const d2=dist2(gm,P);
     if(d2<P.magnet*P.magnet){const d=Math.sqrt(d2)||1;gm.x+=(P.x-gm.x)/d*440*dt;gm.y+=(P.y-gm.y)/d*440*dt;}
     if(d2<30*30){gm.got=true;P.xp+=gm.v;}}
@@ -3411,7 +3476,8 @@ function pickup(l){
   else if(l.kind==='currency'){const r=addCurrency(l.name,1);
     toast(l.name+' → '+where(r)+' (×'+curCount(l.name)+' no total; deposite no baú quando quiser)');}
   else if(l.kind==='map'){const r=addToInventory(ch,{kind:'map',map:l.map});
-    toast('🗺 '+(l.map.name||'Mapa Tier '+l.map.tier)+' → '+where(r));}
+    toast((l.map.blighted?'🍄 ':'🗺 ')+(l.map.name||'Mapa Tier '+l.map.tier)+' → '+where(r)
+      +(l.map.blighted?' — run inteira de defesa da bomba, recompensa ×3. Entre por ele na escolha de fase.':''));}
   else if(l.kind==='jewel'){const r=addToInventory(ch,l.jewel);
     toast(l.jewel.icon+' '+l.jewel.name+' ('+l.jewel.rarity+') → '+where(r)+' — soquete na árvore de passivas');}
   else if(l.kind==='flask'){const r=addToInventory(ch,l.flask);
@@ -3465,6 +3531,8 @@ function spawnEvent(kind){
     toast('🗿 Monólito da Legião surgiu por perto — encoste pra congelar os dois exércitos: quebre o máximo em '+LEGION_BREAK_TIME+'s, só os quebrados acordam (e dropam a recompensa do ícone).');}
   else if(kind==='ultimatum'){
     toast('🔺 Círculo do Ultimato surgiu por perto — encoste pra começar o trial: '+ULTIMATUM_ROUNDS+' rodadas, modificador ruim a cada rodada por recompensa maior. Pode sair com o acumulado entre rodadas; falhar perde tudo.');}
+  else if(kind==='blight'){
+    toast('🍄 Cassia montou a bomba por perto — a praga vem pelas veias! Encoste pra começar a defesa: erga torres nos pontos marcados com o recurso dos monstros. Recompensa: óleos (anoint) + baú da praga.');}
   evObjects.push(obj);
 }
 function ilvlNow(bonus){
@@ -3481,6 +3549,9 @@ function dropEventLoot(plan,x,y){
     else if(l.kind==='map'){const tier=runSel.kind==='map'
         ?clamp(runSel.tier+(l.tierUp||0),1,16):1;
       loots.push({x:lx,y:ly,kind:'map',map:rollMapItem(tier),bob:0});}
+    else if(l.kind==='blightedmap'){const tier=runSel.kind==='map'
+        ?clamp(runSel.tier+(l.tierUp||0),1,16):1;
+      loots.push({x:lx,y:ly,kind:'map',map:rollBlightedMap(tier),bob:0});}
     else if(l.kind==='quality'){const tier=QUALITY_TIERS.find(t=>l.amount<=t.max)||QUALITY_TIERS[4];
       loots.push({x:lx,y:ly,kind:'quality',tier,amount:l.amount,bob:rnd(0,6)});}
   });
@@ -3836,6 +3907,347 @@ function updateLegion(dt){
   if(legion.t<=0)wakeLegion();
 }
 
+/* ---------- Onda 3: Blight 3A (defesa na run) + 3B (Mapa Blighted) ----------
+   Bomba de Cassia no centro, veias de fungo com portais nas pontas,
+   monstros em fila marchando pra bomba (ignoram o jogador, salvo quem
+   bloqueia o caminho), pontos marcados ao longo das veias pra erguer/
+   melhorar torres com o recurso colhido dos próprios monstros.
+   Fases: build (construir, E começa) -> wave -> between -> ... -> vitória
+   (óleos + baú da praga no chão) ou bomba destruída (sem baú).
+   3B: mapa Blighted = 6 ondas, recompensa ×3, vitória banca 100% como
+   chefe (com tempo pra catar o loot); bomba caída encerra bancando 75%. */
+function blightSpots(plan,cx,cy){
+  const spots=[];
+  plan.veins.forEach((ang,vi)=>{
+    const dx=Math.cos(ang),dy=Math.sin(ang),px=-dy,py=dx;
+    [0.42,0.72].forEach((f,i)=>{
+      const side=(vi+i)%2===0?1:-1;
+      spots.push({x:cx+dx*BLIGHT_VEIN_LEN*f+px*78*side,
+        y:cy+dy*BLIGHT_VEIN_LEN*f+py*78*side,vein:vi,tower:null});
+    });
+  });
+  // dois pontos guardando a bomba
+  spots.push({x:cx-118,y:cy+64,vein:-1,tower:null});
+  spots.push({x:cx+118,y:cy+64,vein:-1,tower:null});
+  return spots.slice(0,12);
+}
+function startBlight(pos,blightedMap){
+  const plan=blightPlan(runSel,Math.random,!!blightedMap);
+  const diff=runDiff();
+  const pumpMax=Math.round(2600+diff*750);
+  blight={x:pos.x,y:pos.y,blighted:!!blightedMap,plan,
+    pumpHp:pumpMax,pumpMax,resource:plan.startResource,
+    spots:blightSpots(plan,pos.x,pos.y),minions:[],
+    wave:0,phase:'build',t:blightedMap?20:14,spawnLeft:0,spawnT:0,spawnIdx:0,
+    veinCursor:0,kills:0,alive:0,selSpot:0,cassiaT:0,warned50:false,warned25:false,
+    scale:(1+(diff-1)*0.62)*(1+time/80), // dano de torre acompanha a vida dos monstros
+    towerHp:Math.round(520+diff*130)};
+  blight.selSpot=nearestBlightSpot();
+  burst(pos.x,pos.y,'#9fe870',46,280);shake=Math.max(shake,4);
+  lines.push({nova:true,x:pos.x,y:pos.y,r:14,maxR:BLIGHT_VEIN_LEN*0.6,life:.55,color:'#9fe870'});
+  toast((blightedMap?'🍄 MAPA BLIGHTED — a run inteira é a defesa! ':'🍄 A PRAGA CHEGOU! ')
+    +plan.veins.length+' veia(s), '+plan.waves.length+' ondas. '+CASSIA_LINES.start
+    +' Recurso inicial: '+plan.startResource+' — painel embaixo (mouse) ou Tab + teclas 6–0/- pra construir, U melhora, E começa a onda.');
+  sfx('impact-warcry');updateBuild();
+}
+function nearestBlightSpot(){
+  if(!blight||!P)return 0;
+  let best=0,bd=Infinity;
+  blight.spots.forEach((s,i)=>{const d=dist2(s,P);if(d<bd){bd=d;best=i;}});
+  return best;
+}
+export function blightCycleSpot(dir){
+  if(!blight)return;
+  blight.selSpot=(blight.selSpot+(dir||1)+blight.spots.length)%blight.spots.length;
+  const s=blight.spots[blight.selSpot];
+  floater(s.x,s.y-56,'🍄 ponto '+(blight.selSpot+1)+'/'+blight.spots.length
+    +(s.tower?' · '+BLIGHT_TOWER_MAP[s.tower.id].icon+' nv.'+s.tower.level:' · vazio'),'#9fe870');
+  updateBuild();
+}
+export function blightSelectSpot(i){
+  if(!blight||i<0||i>=blight.spots.length)return;
+  blight.selSpot=i;updateBuild();
+}
+/* Clique no canvas (mouse): seleciona o ponto marcado mais perto do clique. */
+export function blightClick(sx,sy){
+  if(!blight||!P||mode!=='playing')return false;
+  const wx=P.x+(sx-W/2),wy=P.y+(sy-H/2);
+  let best=-1,bd=110*110;
+  blight.spots.forEach((s,i)=>{const d=(s.x-wx)*(s.x-wx)+(s.y-wy)*(s.y-wy);
+    if(d<bd){bd=d;best=i;}});
+  if(best<0)return false;
+  blight.selSpot=best;updateBuild();return true;
+}
+function blightSpotInRange(s){return P&&dist2(s,P)<=BLIGHT_BUILD_RANGE*BLIGHT_BUILD_RANGE;}
+export function blightBuild(towerId){
+  if(!blight||mode!=='playing'||!P)return;
+  const s=blight.spots[blight.selSpot];if(!s)return;
+  const def=BLIGHT_TOWER_MAP[towerId];if(!def)return;
+  if(s.tower){toast('🍄 Esse ponto já tem '+BLIGHT_TOWER_MAP[s.tower.id].name+' nv.'+s.tower.level+' — U melhora (ou Tab pra outro ponto).');return;}
+  if(!blightSpotInRange(s)){toast('🍄 Longe demais do ponto marcado — chegue perto (siga o anel verde) pra construir.');return;}
+  if(blight.resource<def.cost){toast('🍄 Recurso insuficiente: '+def.name+' custa '+def.cost+', você tem '+Math.floor(blight.resource)+'. Mate monstros da praga pra colher.');return;}
+  blight.resource-=def.cost;
+  s.tower={id:towerId,level:1,cd:0.3,hp:blight.towerHp,maxhp:blight.towerHp,flash:0,seed:rnd(0,6.28)};
+  burst(s.x,s.y,def.color,30,220);
+  lines.push({nova:true,x:s.x,y:s.y,r:10,maxR:90,life:.4,color:def.color});
+  floater(s.x,s.y-74,def.icon+' '+def.name+' erguida!','#9fe870');
+  sfx('loot');updateBuild();
+}
+export function blightUpgrade(){
+  if(!blight||mode!=='playing'||!P)return;
+  const s=blight.spots[blight.selSpot];if(!s||!s.tower){
+    toast('🍄 Ponto vazio — construa uma torre primeiro (painel ou teclas 6–0/-).');return;}
+  const def=BLIGHT_TOWER_MAP[s.tower.id];
+  if(s.tower.level>=BLIGHT_TOWER_MAX_LEVEL){toast('🍄 '+def.name+' já está no nível máximo ('+BLIGHT_TOWER_MAX_LEVEL+').');return;}
+  if(!blightSpotInRange(s)){toast('🍄 Longe demais da torre — chegue perto pra melhorar.');return;}
+  const cost=blightUpgradeCost(s.tower.id,s.tower.level);
+  if(blight.resource<cost){toast('🍄 Recurso insuficiente pra melhorar: custa '+cost+', você tem '+Math.floor(blight.resource)+'.');return;}
+  blight.resource-=cost;s.tower.level++;
+  s.tower.maxhp=Math.round(blight.towerHp*(1+0.45*(s.tower.level-1)));
+  s.tower.hp=s.tower.maxhp; // melhorar também repara, como reconstruir
+  burst(s.x,s.y,def.color,36,240);
+  floater(s.x,s.y-80,def.icon+' '+def.name+' nv.'+s.tower.level+'!','#ffd94d');
+  sfx('levelup');updateBuild();
+}
+export function blightStartWave(){
+  if(!blight||mode!=='playing')return false;
+  if(blight.phase==='loot'){finishBlightedWin();return true;}
+  if(blight.phase!=='build'&&blight.phase!=='between')return false;
+  beginBlightWave();return true;
+}
+function beginBlightWave(){
+  const b=blight;b.wave++;
+  const wp=b.plan.waves[b.wave-1];
+  b.phase='wave';b.spawnLeft=wp.count;b.spawnIdx=0;b.spawnT=0.4;b.veinCursor=0;
+  toast('🍄 Onda '+b.wave+'/'+b.plan.waves.length+' — '+wp.count+' monstros pelas veias! '+CASSIA_LINES.wave);
+  floater(b.x,b.y-150,'🍄 ONDA '+b.wave+'/'+b.plan.waves.length,'#9fe870');
+  sfx('impact-warcry');updateBuild();
+}
+function spawnBlightMonster(){
+  const b=blight,wp=b.plan.waves[b.wave-1];
+  const kind=blightMonsterKind(wp,b.spawnIdx);
+  const vi=b.veinCursor%b.plan.veins.length;b.veinCursor++;
+  const ang=b.plan.veins[vi];
+  const px=b.x+Math.cos(ang)*BLIGHT_VEIN_LEN,py=b.y+Math.sin(ang)*BLIGHT_VEIN_LEN;
+  const e=spawnEnemy(kind,{x:px+rnd(-16,16),y:py+rnd(-16,16)});
+  e.blightMon=true;e.vein=vi;e.atkCd=rnd(0.2,0.6);
+  e.hp=e.maxhp=Math.round(e.maxhp*1.05); // fila da praga é cascuda
+  e.speed*=0.78; // marcha em fila, não corre (dá tempo da torre trabalhar)
+  e.color=kind==='elite'?'#c9f27a':'#7ac74f';
+  e.name=kind==='elite'?'Devorador da Praga':'Praga: '+(e.spec?e.spec.name:'monstro');
+  if(kind==='elite'){e.hp=e.maxhp=Math.round(e.maxhp*1.7);e.dmg*=1.35;e.r+=8;}
+  burst(px,py,'#9fe870',14,170);
+  b.spawnIdx++;b.spawnLeft--;
+}
+function blightAliveCount(){
+  let n=0;for(const e of enemies)if(e.blightMon&&!e.dead&&e.hp>0)n++;
+  return n;
+}
+function damagePump(amount,from){
+  const b=blight;if(!b||b.phase==='loot')return;
+  b.pumpHp-=amount;b.pumpFlash=0.15;
+  if(from&&Math.random()<0.3)floater(b.x+rnd(-30,30),b.y-96,'🍄 -'+Math.round(amount),'#ff9a7a');
+  const pct=b.pumpHp/b.pumpMax;
+  if(pct<0.5&&!b.warned50){b.warned50=true;toast(CASSIA_LINES.pumpHurt);sfx('impact-warcry');}
+  if(pct<0.25&&!b.warned25){b.warned25=true;toast(CASSIA_LINES.pumpLow);shake=Math.max(shake,5);}
+  if(b.pumpHp<=0){b.pumpHp=0;failBlight();}
+}
+function clearBlightMonsters(){
+  for(const e of enemies)if(e.blightMon&&!e.dead){
+    e.dead=true;burst(e.x,e.y,'#7ac74f',16,190);}
+  if(blight)blight.minions=[];
+}
+function failBlight(){
+  const b=blight;if(!b)return;
+  burst(b.x,b.y,'#ff7a2a',70,340);burst(b.x,b.y,'#9fe870',50,260);
+  lines.push({nova:true,x:b.x,y:b.y,r:16,maxR:280,life:.6,color:'#ff7a2a'});
+  shake=Math.max(shake,8);sfx('impact-warcry');
+  clearBlightMonsters();
+  const wasBlighted=b.blighted;blight=null;
+  toast('🍄 A BOMBA DE CASSIA CAIU na onda '+b.wave+'/'+b.plan.waves.length+'. '+CASSIA_LINES.fail
+    +(wasBlighted?' O mapa Blighted se perdeu — bancando 75% do XP, loot já pego fica com você.':' A run continua, sem baú da praga.'));
+  if(wasBlighted){endRun(true,'portal');return;}
+  scheduleEvent('blight');updateBuild();
+}
+function winBlight(){
+  const b=blight;if(!b)return;
+  const pumpPct=b.pumpHp/b.pumpMax;
+  const plan=blightReward(runSel,Math.random,{blighted:b.blighted,pumpPct});
+  dropEventLoot(plan,b.x,b.y+30);
+  const oils=plan.filter(l=>l.kind==='currency'&&/Oil$/.test(l.name)).length;
+  const hasBlightedMap=plan.some(l=>l.kind==='blightedmap');
+  burst(b.x,b.y,'#ffd94d',60,300);sfx('levelup');
+  addScore(b.blighted?900:320);
+  runCharXP+=Math.round((b.blighted?260:90)*scoreMul());
+  toast('🍄 DEFESA VENCIDA! Bomba com '+Math.round(pumpPct*100)+'% de vida. '
+    +CASSIA_LINES.victory+' Caíram '+oils+' óleo(s) + baú(s) da praga no chão — encoste pra pegar (vai pro inventário).'
+    +(hasBlightedMap?' E um 🍄 Mapa Blighted'+(b.blighted?' novo':'')+'!':''));
+  if(b.blighted){
+    b.phase='loot';b.t=25;b.minions=[];
+    toast('🍄 Cate o loot! E (ou o botão) encerra bancando 100% como chefe — ou espere o tempo acabar.');
+  }else{
+    blight=null;scheduleEvent('blight');
+  }
+  updateBuild();
+}
+function finishBlightedWin(){
+  if(!blight||!blight.blighted)return;
+  blight=null;
+  bossesKilled=Math.max(1,bossesKilled); // defesa vencida = chefe do mapa vencido (atlas/tier)
+  endRun(true,'boss');
+}
+function updateBlight(dt){
+  const b=blight;if(!b)return;
+  if(b.pumpFlash>0)b.pumpFlash-=dt;
+  // fases de construção / loot: relógio corre, E antecipa
+  if(b.phase==='build'||b.phase==='between'){
+    b.t-=dt;
+    if(b.t<=0)beginBlightWave();
+  }else if(b.phase==='loot'){
+    b.t-=dt;
+    if(b.t<=0)finishBlightedWin();
+    return;
+  }else if(b.phase==='wave'){
+    const wp=b.plan.waves[b.wave-1];
+    b.spawnT-=dt;
+    if(b.spawnLeft>0&&b.spawnT<=0){
+      if(blightAliveCount()<BLIGHT_ALIVE_CAP&&enemies.length<ENEMY_CAP){
+        spawnBlightMonster();b.spawnT=wp.interval;
+      }else b.spawnT=0.25; // teto de entidades: fila espera no portal
+    }
+    if(b.spawnLeft<=0&&blightAliveCount()===0){
+      if(b.wave>=b.plan.waves.length){winBlight();return;}
+      b.resource+=wp.bonus;b.phase='between';b.t=11;
+      b.selSpot=nearestBlightSpot();
+      toast('🍄 Onda '+b.wave+' limpa! +'+wp.bonus+' de recurso (total '+Math.floor(b.resource)+'). '
+        +CASSIA_LINES.between);
+      sfx('loot');updateBuild();
+    }
+  }
+  // auras primeiro: empoderamento/enfraquecimento valem neste frame
+  let empower=false;
+  for(const s of b.spots){
+    if(!s.tower)continue;
+    const st=blightTowerStats(s.tower.id,s.tower.level);
+    s.tower.empowered=false;
+    if(s.tower.id==='buff'){
+      if(dist2(s,P)<=st.range*st.range)empower=true;
+      for(const o of b.spots)if(o.tower&&o!==s&&dist2(s,o)<=st.range*st.range)
+        o.tower.empowered=true;
+    }else if(s.tower.id==='debuff'){
+      grid.query(s.x,s.y,st.range,e=>{
+        if(e.hp>0&&!e.dead&&dist2(s,e)<=st.range*st.range)e.blightWeakenT=0.35;});
+    }
+  }
+  if(empower)P.blightEmpowerT=0.35;
+  else if(P.blightEmpowerT>0)P.blightEmpowerT-=dt;
+  // torres que atiram / invocam
+  for(const s of b.spots){
+    if(!s.tower)continue;
+    const tw=s.tower,st=blightTowerStats(tw.id,tw.level);
+    if(tw.flash>0)tw.flash-=dt;
+    tw.cd-=dt*(tw.empowered?1.2:1);
+    if(tw.cd>0)continue;
+    const dmgMul=b.scale*(tw.empowered?1.35:1);
+    if(tw.id==='minion'){
+      const mine=b.minions.filter(m=>m.spot===s&&!m.dead);
+      if(mine.length<st.minions){
+        tw.cd=st.cd;
+        const hp=Math.round((240+b.scale*60)*(1+0.4*(tw.level-1)));
+        b.minions.push({x:s.x+rnd(-26,26),y:s.y+rnd(-10,26),spot:s,r:15,
+          hp,maxhp:hp,dmg:st.dmg*dmgMul,speed:128,cd:0,flash:0,dead:false,
+          seed:rnd(0,6.28),face:1,walkPhase:rnd(0,6.28),atkT:0,level:tw.level});
+        burst(s.x,s.y-30,'#9fe870',16,170);
+      }else tw.cd=0.8;
+      continue;
+    }
+    if(!st.dmg)continue; // buff/debuff não atiram
+    // alvo: monstro da praga mais perto da bomba dentro do alcance
+    let target=null,bd=Infinity;
+    grid.query(s.x,s.y,st.range,e=>{
+      if(e.hp<=0||e.dead||e.converted>0)return;
+      if(dist2(s,e)>st.range*st.range)return;
+      const d=dist2(e,b);if(d<bd){bd=d;target=e;}});
+    if(!target){tw.cd=0.12;continue;}
+    tw.cd=st.cd;tw.atkT=0.25;
+    const dmg=st.dmg*dmgMul;
+    if(tw.id==='flame'){
+      lines.push({x1:s.x,y1:s.y-64,x2:target.x,y2:target.y-10,life:.22,color:'#ff7a2a',width:6});
+      lines.push({nova:true,x:target.x,y:target.y,r:8,maxR:st.splash,life:.32,color:'#ff7a2a'});
+      burst(target.x,target.y,'#ff9a3c',16,210);
+      grid.query(target.x,target.y,st.splash+44,e=>{
+        if(e.hp>0&&dist2(target,e)<=(st.splash+e.r)*(st.splash+e.r))
+          hurtEnemy(e,dmg,false,{element:'fire',ailment:55});});
+    }else if(tw.id==='ice'){
+      lines.push({x1:s.x,y1:s.y-64,x2:target.x,y2:target.y-10,life:.2,color:'#7fd8ff',width:5});
+      burst(target.x,target.y,'#a8e6ff',12,180);
+      grid.query(target.x,target.y,st.splash+44,e=>{
+        if(e.hp>0&&dist2(target,e)<=(st.splash+e.r)*(st.splash+e.r)){
+          e.ail=e.ail||{};e.ail.chill=Math.max(e.ail.chill||0,2.2);
+          e.slow=Math.max(e.slow,1.1);
+          if(Math.random()<0.16+0.07*tw.level)e.ail.freeze=Math.max(e.ail.freeze||0,e.elite?0.35:0.8);
+          hurtEnemy(e,dmg,false,{element:'cold',ailment:60});}});
+    }else if(tw.id==='lightning'){
+      let cur=target;const hit=new Set();let fx=s.x,fy=s.y-64,left=st.chain,curDmg=dmg;
+      while(cur&&left-->0){
+        lines.push({seed:rnd(0,9),x1:fx,y1:fy,x2:cur.x,y2:cur.y-12,life:.18,color:'#a8d8ff',width:4});
+        burst(cur.x,cur.y-12,'#c9e8ff',8,160);
+        hit.add(cur);fx=cur.x;fy=cur.y-12;
+        hurtEnemy(cur,curDmg,false,{element:'lightning',ailment:50});
+        curDmg*=0.78;
+        let nx=null,nd=230*230;
+        grid.query(fx,fy,230,e=>{
+          if(e.hp<=0||e.dead||hit.has(e))return;
+          const d=dist2({x:fx,y:fy},e);if(d<nd){nd=d;nx=e;}});
+        cur=nx;
+      }
+    }
+  }
+  // minions fúngicos: seguram a veia perto da torre que os invocou
+  for(const m of b.minions){
+    if(m.dead)continue;
+    if(m.flash>0)m.flash-=dt;if(m.atkT>0)m.atkT-=dt;
+    m.walkPhase+=dt*9;m.cd-=dt;
+    let t=null,bd=420*420;
+    grid.query(m.x,m.y,420,e=>{
+      if(e.hp<=0||e.dead||!e.blightMon)return;
+      const d=dist2(m,e);if(d<bd){bd=d;t=e;}});
+    const anchor=m.spot;
+    const tx=t?t.x:anchor.x+Math.cos(time*1.3+m.seed)*54;
+    const ty=t?t.y:anchor.y+34+Math.sin(time*1.7+m.seed)*20;
+    const dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy)||1;
+    m.face=dx<0?-1:1;
+    if(d>(t?m.r+t.r-2:8)){m.x+=dx/d*m.speed*dt;m.y+=dy/d*m.speed*dt;}
+    else if(t&&m.cd<=0){m.cd=0.7;m.atkT=0.22;
+      hurtEnemy(t,m.dmg,false,{element:'physical'});
+      burst(t.x,t.y-8,'#9fe870',6,140);}
+    if(m.hp<=0&&!m.dead){m.dead=true;burst(m.x,m.y,'#7ac74f',18,180);
+      floater(m.x,m.y-36,'🧟 minion caiu','#9fe870');}
+  }
+  b.minions=b.minions.filter(m=>!m.dead);
+}
+function blightSnapshot(){
+  const b=blight;if(!b)return null;
+  const s=b.spots[b.selSpot];
+  const sel=s?{index:b.selSpot,total:b.spots.length,
+    dist:Math.round(Math.hypot(s.x-P.x,s.y-P.y)),
+    inRange:blightSpotInRange(s),
+    tower:s.tower?{id:s.tower.id,level:s.tower.level,
+      name:BLIGHT_TOWER_MAP[s.tower.id].name,icon:BLIGHT_TOWER_MAP[s.tower.id].icon,
+      hpPct:Math.max(0,Math.round(s.tower.hp/s.tower.maxhp*100)),
+      upgradeCost:s.tower.level>=BLIGHT_TOWER_MAX_LEVEL?null
+        :blightUpgradeCost(s.tower.id,s.tower.level)}:null}:null;
+  return{blighted:b.blighted,phase:b.phase,t:Math.ceil(Math.max(0,b.t)),
+    wave:b.wave,waves:b.plan.waves.length,veins:b.plan.veins.length,
+    resource:Math.floor(b.resource),pumpPct:Math.max(0,Math.round(b.pumpHp/b.pumpMax*100)),
+    pumpHp:Math.ceil(b.pumpHp),pumpMax:b.pumpMax,
+    alive:blightAliveCount(),spawnLeft:b.spawnLeft,kills:b.kills,
+    dist:Math.round(Math.hypot(b.x-P.x,b.y-P.y)),
+    towers:b.spots.filter(x=>x.tower).length,spots:b.spots.length,
+    sel,options:BLIGHT_TOWERS.map(t=>({id:t.id,name:t.name,icon:t.icon,
+      color:t.color,cost:t.cost,desc:t.desc,afford:b.resource>=t.cost}))};
+}
+
 /* ---------- S24: alternar filtro de loot na run (tecla Z) ---------- */
 export function cycleLootFilter(){
   lootFilterPreset=nextLootFilter(lootFilterPreset);
@@ -3848,6 +4260,11 @@ export function cycleLootFilter(){
 export function getLootFilter(){return lootFilterPreset;}
 
 function eventOnKill(e){
+  if(blight&&e.blightMon){ // 3A: recurso da mecânica sai do monstro da praga
+    const gain=blightResourceFor(e);
+    blight.resource+=gain;blight.kills++;
+    if(e.elite||e.kind==='tank')floater(e.x,e.y-e.r-36,'🍄 +'+gain+' recurso','#9fe870');
+  }
   if(e.legionReward){ // 5A: recompensa do ícone cai ao matar o acordado
     dropEventLoot(legionRewardDrop(e.legionReward,e.legionFaction,runSel),e.x,e.y);
     const rw=LEGION_REWARDS[e.legionReward];
@@ -3885,7 +4302,7 @@ function updateEvents(dt){
     evTimers[kind]-=dt;
     if(evTimers[kind]>0)continue;
     if(bossActive&&kind!=='shrine'&&kind!=='strongbox'){evTimers[kind]=6;continue;}
-    if((essenceFight||ritual||legion||ultimatum)&&kind!=='shrine'){evTimers[kind]=6;continue;}
+    if((essenceFight||ritual||legion||ultimatum||blight)&&kind!=='shrine'){evTimers[kind]=6;continue;}
     spawnEvent(kind);
   }
   // santuário ativo
@@ -3905,14 +4322,16 @@ function updateEvents(dt){
       toast(EVENT_META[obj.kind].icon+' '+EVENT_META[obj.kind].label+' sumiu sem ser usado.');continue;}
     if(dist2(obj,P)>62*62)continue;
     if(obj.kind==='shrine'){evObjects=evObjects.filter(o=>o!==obj);activateShrine(obj);}
-    else if(obj.kind==='essence'&&!bossActive&&!ritual&&!legion&&!ultimatum){
+    else if(obj.kind==='essence'&&!bossActive&&!ritual&&!legion&&!ultimatum&&!blight){
       evObjects=evObjects.filter(o=>o!==obj);activateEssence(obj);}
-    else if(obj.kind==='ritual'&&!bossActive&&!essenceFight&&!legion&&!ultimatum){
+    else if(obj.kind==='ritual'&&!bossActive&&!essenceFight&&!legion&&!ultimatum&&!blight){
       evObjects=evObjects.filter(o=>o!==obj);activateRitual(obj);}
-    else if(obj.kind==='legion'&&!bossActive&&!essenceFight&&!ritual&&!ultimatum&&!legion){
+    else if(obj.kind==='legion'&&!bossActive&&!essenceFight&&!ritual&&!ultimatum&&!legion&&!blight){
       evObjects=evObjects.filter(o=>o!==obj);activateLegion(obj);}
-    else if(obj.kind==='ultimatum'&&!bossActive&&!essenceFight&&!ritual&&!legion&&!ultimatum){
+    else if(obj.kind==='ultimatum'&&!bossActive&&!essenceFight&&!ritual&&!legion&&!ultimatum&&!blight){
       evObjects=evObjects.filter(o=>o!==obj);activateUltimatum(obj);}
+    else if(obj.kind==='blight'&&!bossActive&&!essenceFight&&!ritual&&!legion&&!ultimatum&&!blight){
+      evObjects=evObjects.filter(o=>o!==obj);startBlight(obj,false);}
   }
   // essência: se o monstro sumiu sem morrer (fugiu pra longe), libera o spawn
   if(essenceFight&&!essenceFight.dead&&!enemies.includes(essenceFight)){
@@ -3976,6 +4395,7 @@ function updateEvents(dt){
   }
   updateUltimatum(dt); // 16A
   updateLegion(dt);    // 5A
+  updateBlight(dt);    // 3A/3B
 }
 function eventSnapshot(){
   if(!P)return null;
@@ -4006,6 +4426,10 @@ function eventSnapshot(){
   if(legion)markers.push({kind:'legion',icon:'🗿',color:'#d8b13c',label:'Legião congelada',
     dx:Math.round(legion.x-P.x),dy:Math.round(legion.y-P.y),
     dist:Math.round(Math.hypot(legion.x-P.x,legion.y-P.y))});
+  if(blight)markers.push({kind:'blight',icon:'🍄',color:'#9fe870',
+    label:'Bomba de Cassia ('+Math.max(0,Math.round(blight.pumpHp/blight.pumpMax*100))+'%)',
+    dx:Math.round(blight.x-P.x),dy:Math.round(blight.y-P.y),
+    dist:Math.round(Math.hypot(blight.x-P.x,blight.y-P.y))});
   return{
     shrine:P.shrine&&P.shrine.t>0?{name:P.shrine.name,icon:P.shrine.icon,
       color:P.shrine.color,desc:P.shrine.desc,t:Math.ceil(P.shrine.t)}:null,
@@ -4023,7 +4447,145 @@ function eventSnapshot(){
         return m?m.icon+' '+m.name:id;})}:null,
     legion:legion?{t:Math.ceil(legion.t),broken:legion.broken,total:legion.total,
       factions:legion.factions.map(f=>f.name).join(' × ')}:null,
+    blight:blightSnapshot(),
     prompt,markers};
+}
+/* 3A/3B desenho: veias fúngicas pulsando até a bomba, portais nas pontas,
+   pontos marcados, torres com silhueta própria por tipo, Cassia ao lado. */
+function drawBlight(S,label){
+  const b=blight;if(!b)return;
+  const c=S(b);
+  // veias (embaixo de tudo): faixa escura + núcleo verde + esporos andando
+  for(const ang of b.plan.veins){
+    const ex=c.x+Math.cos(ang)*BLIGHT_VEIN_LEN,ey=c.y+Math.sin(ang)*BLIGHT_VEIN_LEN;
+    ctx.strokeStyle='rgba(24,44,20,.92)';ctx.lineWidth=52;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(c.x,c.y);ctx.stroke();
+    ctx.strokeStyle='rgba(74,140,52,.85)';ctx.lineWidth=30;
+    ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(c.x,c.y);ctx.stroke();
+    ctx.strokeStyle='rgba(159,232,112,.5)';ctx.lineWidth=7;
+    ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(c.x,c.y);ctx.stroke();
+    // setas/esporos fluindo pra bomba (telegraph da direção da fila)
+    ctx.fillStyle='rgba(201,242,122,.95)';
+    for(let i=0;i<5;i++){
+      const f=((time*0.14+i/5)%1);
+      const x=ex+(c.x-ex)*f,y=ey+(c.y-ey)*f;
+      const a=Math.atan2(c.y-ey,c.x-ex);
+      ctx.save();ctx.translate(x,y);ctx.rotate(a);
+      ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-6,-7);ctx.lineTo(-6,7);
+      ctx.closePath();ctx.fill();ctx.restore();
+    }
+    // portal fúngico na ponta da veia
+    const pulse=1+Math.sin(time*3.4+ang*3)*0.08;
+    if(perf.glow!==false){ctx.globalCompositeOperation='lighter';
+      ctx.drawImage(glowSprite('#9fe870'),ex-58*pulse,ey-58*pulse,116*pulse,116*pulse);
+      ctx.globalCompositeOperation='source-over';}
+    ctx.fillStyle='#1d3316';ctx.strokeStyle='#9fe870';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(ex,ey,40*pulse,30*pulse,ang,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#0c1a08';
+    ctx.beginPath();ctx.ellipse(ex,ey,24*pulse,17*pulse,ang,0,6.29);ctx.fill();
+    ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🍄',ex,ey-34);
+    if(b.phase==='wave'&&b.spawnLeft>0)
+      label(ex,ey+52,'🍄 fila vindo ('+b.spawnLeft+')','#c9f27a');
+  }
+  // pontos marcados + torres
+  b.spots.forEach((s,i)=>{
+    const p=S(s);if(p.x<-160||p.y<-200||p.x>W+160||p.y>H+160)return;
+    const sel=i===b.selSpot;
+    ctx.fillStyle='rgba(16,26,14,.9)';ctx.strokeStyle=sel?'#ffd94d':'rgba(159,232,112,.75)';
+    ctx.lineWidth=sel?3.4:2.2;
+    ctx.beginPath();ctx.ellipse(p.x,p.y+8,40,17,0,0,6.29);ctx.fill();ctx.stroke();
+    if(sel){ // anel de alcance da torre (ou do ponto) + marcador pulsante
+      const st=s.tower?blightTowerStats(s.tower.id,s.tower.level):null;
+      const R=st&&st.range?st.range:120;
+      ctx.strokeStyle='rgba(255,217,77,.4)';ctx.lineWidth=2;ctx.setLineDash([8,8]);
+      ctx.beginPath();ctx.ellipse(p.x,p.y,R,R*0.8,0,0,6.29);ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle='#ffd94d';ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.ellipse(p.x,p.y+8,48+Math.sin(time*5)*4,20+Math.sin(time*5)*2,0,0,6.29);ctx.stroke();
+    }
+    if(!s.tower){
+      ctx.font='24px serif';ctx.textAlign='center';ctx.globalAlpha=.85;
+      ctx.fillText('🍄',p.x,p.y-8+Math.sin(time*3+i)*3);ctx.globalAlpha=1;
+      if(sel)label(p.x,p.y+34,'ponto '+(i+1)+' — construa (painel/6–0/-)','#c9f27a');
+      return;
+    }
+    const tw=s.tower,def=BLIGHT_TOWER_MAP[tw.id],st=blightTowerStats(tw.id,tw.level);
+    const h=64+tw.level*13;
+    if(perf.glow!==false){ctx.globalCompositeOperation='lighter';
+      ctx.drawImage(glowSprite(def.color),p.x-46,p.y-h-36,92,92);
+      ctx.globalCompositeOperation='source-over';}
+    // corpo de pedra/madeira com topo do tipo
+    ctx.fillStyle=tw.flash>0?'#5a4a3a':'#33291d';ctx.strokeStyle=def.color;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(p.x-24,p.y+10);ctx.lineTo(p.x-15,p.y-h);
+    ctx.lineTo(p.x+15,p.y-h);ctx.lineTo(p.x+24,p.y+10);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle='#241a10';ctx.fillRect(p.x-19,p.y-h-12,38,14);ctx.strokeRect(p.x-19,p.y-h-12,38,14);
+    const bob=Math.sin(time*4+tw.seed)*3;
+    ctx.font=(26+tw.level*3)+'px serif';ctx.textAlign='center';
+    ctx.fillText(def.icon,p.x,p.y-h-16+bob-(tw.atkT>0?4:0));
+    if(tw.atkT>0)tw.atkT-=1/60;
+    if(tw.empowered){ctx.font='15px serif';ctx.fillText('✨',p.x+24,p.y-h-24+bob);}
+    // pips de nível + vida
+    for(let k=0;k<BLIGHT_TOWER_MAX_LEVEL;k++){
+      ctx.fillStyle=k<tw.level?'#ffd94d':'rgba(255,255,255,.22)';
+      ctx.beginPath();ctx.arc(p.x-13+k*13,p.y+22,4.4,0,6.29);ctx.fill();}
+    if(tw.hp<tw.maxhp){
+      ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(p.x-27,p.y-h-46,54,7);
+      ctx.fillStyle='#9fe870';ctx.fillRect(p.x-26,p.y-h-45,52*Math.max(0,tw.hp/tw.maxhp),5);}
+    if(sel)label(p.x,p.y+40,def.icon+' '+def.name+' nv.'+tw.level
+      +(tw.level<BLIGHT_TOWER_MAX_LEVEL?' · U melhora ('+blightUpgradeCost(tw.id,tw.level)+')':' · MÁX'),def.color);
+    else if(st.range){/* alcance só no selecionado: tela limpa */}
+  });
+  // minions fúngicos
+  for(const m of b.minions){
+    const p=S(m);if(p.x<-80||p.y<-80||p.x>W+80||p.y>H+80)continue;
+    ctx.fillStyle='rgba(0,0,0,.5)';
+    ctx.beginPath();ctx.ellipse(p.x,p.y+12,16,6,0,0,6.29);ctx.fill();
+    ctx.save();ctx.translate(p.x,p.y+12);ctx.scale(m.face,1);
+    ctx.fillStyle=m.flash>0?'#d8ffc9':'#4a7a34';ctx.strokeStyle='#9fe870';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(0,-18,14,19,0,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#7ac74f';ctx.beginPath();ctx.ellipse(0,-38,19,10,0,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#eaffd8';ctx.beginPath();ctx.arc(5,-24,3,0,6.29);ctx.fill();
+    ctx.restore();
+    if(m.hp<m.maxhp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-16,p.y-58,32,5);
+      ctx.fillStyle='#9fe870';ctx.fillRect(p.x-15,p.y-57,30*Math.max(0,m.hp/m.maxhp),3);}
+  }
+  // bomba de Cassia: tanque verde + tubulação + medidor
+  const hurt=b.pumpFlash>0;
+  if(perf.glow!==false){ctx.globalCompositeOperation='lighter';
+    ctx.drawImage(glowSprite(hurt?'#ff7a2a':'#9fe870'),c.x-84,c.y-140,168,168);
+    ctx.globalCompositeOperation='source-over';}
+  ctx.fillStyle='rgba(0,0,0,.55)';
+  ctx.beginPath();ctx.ellipse(c.x,c.y+16,58,18,0,0,6.29);ctx.fill();
+  ctx.fillStyle=hurt?'#6e3a22':'#3a2f1c';ctx.strokeStyle='#c9a227';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(c.x-42,c.y+14);ctx.lineTo(c.x-34,c.y-58);
+  ctx.lineTo(c.x+34,c.y-58);ctx.lineTo(c.x+42,c.y+14);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#2c5a1e';ctx.strokeStyle='#9fe870';ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.ellipse(c.x,c.y-76,30,34,0,0,6.29);ctx.fill();ctx.stroke();
+  const fill=Math.max(0,b.pumpHp/b.pumpMax);
+  ctx.save();ctx.beginPath();ctx.ellipse(c.x,c.y-76,26,30,0,0,6.29);ctx.clip();
+  ctx.fillStyle=fill<0.25?'#ff5a3c':fill<0.5?'#ffb03c':'#7ac74f';
+  ctx.fillRect(c.x-26,c.y-76+30-60*fill,52,60*fill);ctx.restore();
+  ctx.strokeStyle='#8a743f';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(c.x-34,c.y-44);ctx.lineTo(c.x-56,c.y-16);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(c.x+34,c.y-44);ctx.lineTo(c.x+56,c.y-16);ctx.stroke();
+  ctx.font='30px serif';ctx.textAlign='center';ctx.fillText('🍄',c.x,c.y-118+Math.sin(time*3)*3);
+  // Cassia ao lado da bomba
+  const cxp=c.x+74,cyp=c.y+6+Math.sin(time*2.6)*2;
+  ctx.fillStyle='rgba(0,0,0,.5)';
+  ctx.beginPath();ctx.ellipse(cxp,cyp+14,17,6,0,0,6.29);ctx.fill();
+  ctx.font='38px serif';ctx.fillText('🧕',cxp,cyp+8);
+  label(cxp,cyp+32,'Cassia','#c9f27a');
+  const phaseTxt=b.phase==='build'?'construa! onda em '+Math.ceil(b.t)+'s (E começa)'
+    :b.phase==='between'?'onda limpa! próxima em '+Math.ceil(b.t)+'s (E começa)'
+    :b.phase==='loot'?'VITÓRIA — cate o loot! '+Math.ceil(b.t)+'s (E banca 100%)'
+    :'onda '+b.wave+'/'+b.plan.waves.length+' · fila '+b.spawnLeft+' · vivos '+blightAliveCount();
+  label(c.x,c.y-146,'🍄 BOMBA '+Math.round(fill*100)+'% · recurso '+Math.floor(b.resource)+' · '+phaseTxt,
+    fill<0.25?'#ff7a7a':'#c9f27a');
+  // barra de vida da bomba
+  ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(c.x-76,c.y-138,152,10);
+  ctx.fillStyle=fill<0.25?'#ff5a3c':fill<0.5?'#ffb03c':'#7ac74f';
+  ctx.fillRect(c.x-74,c.y-136,148*fill,6);
+  ctx.strokeStyle='#c9a227';ctx.lineWidth=1.4;ctx.strokeRect(c.x-76,c.y-138,152,10);
 }
 function drawEvents(S){
   const label=(x,y,text,color)=>{
@@ -4041,6 +4603,7 @@ function drawEvents(S){
     ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.globalAlpha=.85;
     ctx.beginPath();ctx.ellipse(p.x,p.y+8,44+Math.sin(time*4)*4,15,0,0,6.29);
     ctx.stroke();ctx.globalAlpha=1;};
+  drawBlight(S,label); // 3A/3B veias/bomba/torres (embaixo)
   // círculo do ritual (embaixo de tudo do evento)
   if(ritual){const p=S(ritual);
     ctx.fillStyle='rgba(255,60,30,.07)';
@@ -4130,6 +4693,15 @@ function drawEvents(S){
       ctx.lineTo(p.x-30,p.y-14);ctx.closePath();ctx.fill();ctx.stroke();
       ctx.font='24px serif';ctx.textAlign='center';ctx.fillText('🔺',p.x,p.y-30+bob);
       label(p.x,p.y+28,'Círculo do Ultimato — encoste pra começar o trial','#ff8aa0');}
+    else if(obj.kind==='blight'){beam(p,'#9fe870',130);
+      ctx.fillStyle='#3a2f1c';ctx.strokeStyle='#c9a227';ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.moveTo(p.x-34,p.y+12);ctx.lineTo(p.x-27,p.y-46);
+      ctx.lineTo(p.x+27,p.y-46);ctx.lineTo(p.x+34,p.y+12);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#2c5a1e';ctx.strokeStyle='#9fe870';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.ellipse(p.x,p.y-62,24,27,0,0,6.29);ctx.fill();ctx.stroke();
+      ctx.font='28px serif';ctx.textAlign='center';ctx.fillText('🍄',p.x,p.y-96+bob);
+      ctx.font='32px serif';ctx.fillText('🧕',p.x+58,p.y+8);
+      label(p.x,p.y+28,'Bomba de Cassia — encoste pra defender das veias da praga','#c9f27a');}
     else if(obj.kind==='ritual'){beam(p,'#ff5a3c',115);
       ctx.fillStyle='#33202a';ctx.strokeStyle='#ff5a3c';ctx.lineWidth=2.2;
       ctx.fillRect(p.x-26,p.y-34,52,42);ctx.strokeRect(p.x-26,p.y-34,52,42);
@@ -4156,6 +4728,7 @@ function drawEvents(S){
   if(ritual)arrows.push({x:ritual.x,y:ritual.y,icon:'🕯',color:'#ff5a3c'});
   if(ultimatum)arrows.push({x:ultimatum.x,y:ultimatum.y,icon:'🔺',color:'#ff3c5a'});
   if(legion)arrows.push({x:legion.x,y:legion.y,icon:'🗿',color:'#d8b13c'});
+  if(blight)arrows.push({x:blight.x,y:blight.y,icon:'🍄',color:'#9fe870'});
   for(const a of arrows){const p=S(a);
     if(p.x>50&&p.x<W-50&&p.y>50&&p.y<H-50)continue;
     const cx=clamp(p.x,44,W-44),cy=clamp(p.y,64,H-64);
@@ -4181,6 +4754,7 @@ function endRun(alive,reason){
     toast('🔺 O trial cobrou o preço: '+ultimatum.accumulated.length+' recompensa(s) acumuladas se perderam.');
   ultimatum=null;ultWindow=null;ultFxCache=ultimatumFx([]);
   if(legion){for(const e of legion.members)e.legionFrozen=false;legion=null;}
+  if(blight){if(!alive)toast('🍄 Você caiu durante a defesa — a bomba de Cassia ficou pra trás.');blight=null;}
   const ch=cur();const before=charLevelOf(ch);ch.level=before;
   reason=reason||(alive?'portal':'death');
   const bankPct=reason==='boss'?1:reason==='portal'?0.75:0.5;
@@ -4574,6 +5148,10 @@ function draw(){
       ctx.font=(e.legionGeneral?'22px':'17px')+' serif';ctx.textAlign='center';
       ctx.fillText(e.legionGeneral?'👑':(e.legionReward?LEGION_REWARDS[e.legionReward].icon:'❄'),
         p.x,p.y-e.r*2.35+Math.sin(time*3+e.seed)*3);}
+    if(e.blightMon){ctx.strokeStyle='rgba(159,232,112,.9)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.85,e.r+7,(e.r+7)*0.4,0,0,6.29);ctx.stroke();
+      ctx.font=(e.elite?'20px':'15px')+' serif';ctx.textAlign='center';
+      ctx.fillText(e.elite?'👑🍄':'🍄',p.x,p.y-e.r-24);}
     if(e.ultMarked){ctx.strokeStyle='rgba(255,60,90,.95)';ctx.lineWidth=2.6;
       ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.85,e.r+8,(e.r+8)*0.4,0,0,6.29);ctx.stroke();
       ctx.font='16px serif';ctx.textAlign='center';ctx.fillText('🔺',p.x,p.y-e.r-26);}

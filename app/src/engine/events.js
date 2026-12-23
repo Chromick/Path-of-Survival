@@ -16,9 +16,10 @@ export function eventEligible(kind,sel){
   if(kind==='ritual')return act>=3;                     // 7A: atos 3+
   if(kind==='ultimatum')return act>=4;                  // 16A: atos 4+
   if(kind==='legion')return act>=6;                     // 5A: atos 6+
+  if(kind==='blight')return act>=4;                     // 3A: atos 4+ e mapas
   return false;
 }
-export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum'];
+export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight'];
 /* Primeiro aparecimento escalonado (o jogador conhece um por vez; ritual
    aos 100s pra caber os 40s dele antes do chefe ~140s, que ainda espera
    se o ritual estiver ativo) e intervalo entre repetições. */
@@ -30,6 +31,7 @@ export const EVENT_SCHEDULE={
   ritual:   {first:100,min:175,max:255},
   legion:   {first:125,min:220,max:320},   // 5A: encontro grande, raro
   ultimatum:{first:155,min:240,max:340},   // 16A: idem (5 rodadas)
+  blight:   {first:95, min:270,max:400},   // 3A: defesa longa, a mais rara
 };
 export const EVENT_META={
   strongbox:{icon:'🧰',label:'Baú Forte',color:'#f3d27a'},
@@ -39,6 +41,7 @@ export const EVENT_META={
   ritual:   {icon:'🕯',label:'Altar do Ritual',color:'#ff5a3c'},
   legion:   {icon:'🗿',label:'Monólito da Legião',color:'#d8b13c'},
   ultimatum:{icon:'🔺',label:'Círculo do Ultimato',color:'#ff3c5a'},
+  blight:   {icon:'🍄',label:'Bomba de Cassia (Praga)',color:'#9fe870'},
 };
 
 /* ---------- 21A Shrine ---------- */
@@ -401,3 +404,160 @@ export function legionRewardDrop(kind,faction,sel,rng=Math.random){
     default:return[{kind:'currency',name:pickR(rng,BOX_CURRENCY)}];
   }
 }
+
+/* ---------- 3A Blight (Praga) + 3B Mapa Blighted ----------
+   Defesa da bomba de Cassia: veias de fungo trazem monstros em fila até
+   a bomba no centro; o jogador gasta o recurso da própria mecânica
+   (colhido dos monstros da praga) pra erguer/melhorar torres nos pontos
+   marcados ao longo das veias. Recompensa: óleos (anoint S2, aba Praga)
+   + baú da praga. 3B: item de mapa Blighted = run inteira é a defesa,
+   mais ondas/veias e recompensa multiplicada.
+   Lógica pura aqui (catálogo, custos, plano de ondas, recompensa);
+   run.js instancia, desenha, move a fila e entrega o loot no chão. */
+export const BLIGHT_PUMP_R=46;          // raio da bomba (alvo dos monstros)
+export const BLIGHT_VEIN_LEN=540;       // distância portal -> bomba
+export const BLIGHT_ALIVE_CAP=42;       // teto de monstros da praga vivos (perf)
+export const BLIGHT_TOWER_MAX_LEVEL=3;
+export const BLIGHT_BUILD_RANGE=340;    // distância máx. jogador->ponto pra construir
+export const BLIGHT_TOWERS=[
+  {id:'flame',name:'Torre de Chamas',icon:'🔥',color:'#ff7a2a',element:'fire',
+   cost:60,range:255,cd:1.1,dmg:30,splash:88,
+   desc:'Jatos de fogo em área — queima a fila inteira'},
+  {id:'ice',name:'Torre Glacial',icon:'❄',color:'#7fd8ff',element:'cold',
+   cost:55,range:265,cd:0.85,dmg:15,splash:64,
+   desc:'Gelo que desacelera e congela a fila'},
+  {id:'lightning',name:'Torre Tempestuosa',icon:'⚡',color:'#a8d8ff',element:'lightning',
+   cost:70,range:305,cd:1.35,dmg:34,chain:3,
+   desc:'Raio que encadeia entre os monstros da veia'},
+  {id:'minion',name:'Torre de Minions',icon:'🧟',color:'#9fe870',element:'physical',
+   cost:65,range:0,cd:2.6,dmg:19,minions:2,
+   desc:'Invoca minions fúngicos que seguram a veia no corpo a corpo'},
+  {id:'buff',name:'Torre de Empoderamento',icon:'✨',color:'#ffd94d',element:null,
+   cost:50,range:275,cd:0,dmg:0,
+   desc:'Aura: torres no alcance +35% dano e +20% cadência; você +15% dano dentro dela'},
+  {id:'debuff',name:'Torre Enfraquecedora',icon:'☠',color:'#c9a0ff',element:'chaos',
+   cost:50,range:250,cd:0,dmg:0,
+   desc:'Aura: monstros no alcance 35% mais lentos e recebendo +20% de dano'},
+];
+export const BLIGHT_TOWER_MAP=Object.fromEntries(BLIGHT_TOWERS.map(t=>[t.id,t]));
+/* Stats por nível (1–3): dano e alcance sobem, cadência melhora.
+   dmg é BASE — run.js multiplica pela escala de vida dos monstros da
+   fase, senão a torre vira enfeite no Ato 10/mapa alto. */
+export function blightTowerStats(id,level){
+  const t=BLIGHT_TOWER_MAP[id];if(!t)return null;
+  const lv=Math.max(1,Math.min(BLIGHT_TOWER_MAX_LEVEL,level||1));
+  return{...t,level:lv,
+    dmg:Math.round(t.dmg*(1+0.85*(lv-1))*10)/10,
+    range:t.range?t.range+14*(lv-1):0,
+    cd:t.cd?Math.round(t.cd*Math.pow(0.9,lv-1)*100)/100:0,
+    splash:t.splash?t.splash+10*(lv-1):0,
+    chain:t.chain?t.chain+(lv-1):0,
+    minions:t.minions?t.minions+lv-1:0};
+}
+export function blightBuildCost(id){
+  const t=BLIGHT_TOWER_MAP[id];return t?t.cost:Infinity;
+}
+export function blightUpgradeCost(id,level){
+  const t=BLIGHT_TOWER_MAP[id];
+  if(!t||level>=BLIGHT_TOWER_MAX_LEVEL)return Infinity;
+  return Math.round(t.cost*(0.85+0.65*level)); // 1->2 ~1,5x · 2->3 ~2,15x
+}
+/* Recurso da mecânica: morto da praga rende; elite rende muito.
+   Economia: começa com ~2 torres, cada onda paga ~1 torre/melhorias. */
+export function blightResourceFor(e){
+  if(!e)return 0;
+  if(e.elite)return 30;
+  if(e.kind==='tank')return 6;
+  if(e.kind==='fast')return 3;
+  return 4;
+}
+export function blightVeinCount(sel,blighted,rng=Math.random){
+  let n;
+  if(sel&&sel.kind==='map')n=sel.tier>=6?4:3;
+  else{const act=(sel&&sel.act)||4;n=act<=5?2:act<=8?3:(rng()<0.5?3:4);}
+  return Math.min(5,n+(blighted?1:0));
+}
+/* Plano da defesa: ângulos das veias (espalhados, sem sobrepor), ondas
+   (quantidade/composição/recado) e recurso inicial. Evento 3A: 3 ondas.
+   Mapa Blighted 3B: 6 ondas, fila maior, recurso inicial maior. */
+export function blightPlan(sel,rng=Math.random,blighted=false){
+  const veins=blightVeinCount(sel,blighted,rng);
+  const base=rng()*6.283,angles=[];
+  for(let i=0;i<veins;i++)
+    angles.push(base+i/veins*6.283+(rng()-0.5)*0.55);
+  const nWaves=blighted?6:3;
+  const waves=[];
+  for(let w=1;w<=nWaves;w++){
+    waves.push({
+      wave:w,
+      count:(blighted?13:11)+w*(blighted?3:4),   // 3A: 15/19/23 · 3B: 16..31
+      interval:Math.max(0.34,0.52-w*0.03),       // fila aperta nas últimas
+      tankPct:0.10+w*0.025,                      // mais tanques com o tempo
+      fastPct:0.22+w*0.02,
+      elite:w===nWaves,                          // devorador fecha a defesa
+      bonus:35+w*10,                             // recurso ao limpar a onda
+    });
+  }
+  return{veins:angles,waves,startResource:blighted?215:155,
+    totalMonsters:waves.reduce((a,w)=>a+w.count,0)+(blighted?0:0),
+    rewardMul:blighted?3:1};
+}
+/* Tipo do próximo monstro da fila (o último da última onda é o elite). */
+export function blightMonsterKind(wavePlan,index,rng=Math.random){
+  if(wavePlan.elite&&index===wavePlan.count-1)return'elite';
+  const r=rng();
+  if(r<wavePlan.tankPct)return'tank';
+  if(r<wavePlan.tankPct+wavePlan.fastPct)return'fast';
+  return'chaser';
+}
+/* Óleos por fase (mesma ordem do anoint S2): ato 4 = óleos baixos,
+   mapa alto chega no Golden. Faixa [min,max] de índice em BLIGHT_OILS. */
+export const BLIGHT_OILS=['Clear Oil','Sepia Oil','Amber Oil','Verdant Oil',
+  'Teal Oil','Azure Oil','Indigo Oil','Violet Oil','Crimson Oil','Black Oil',
+  'Opalescent Oil','Silver Oil','Golden Oil'];
+export function blightOilRange(sel){
+  if(sel&&sel.kind==='map'){
+    if(sel.tier>=11)return[8,12];
+    if(sel.tier>=6)return[6,10];
+    return[4,8];
+  }
+  const act=(sel&&sel.act)||4;
+  return act<=4?[0,3]:act===5?[0,4]:act===6?[1,5]:act===7?[2,6]
+    :act===8?[3,7]:act===9?[4,8]:[5,9];
+}
+export function rollBlightOil(sel,rng=Math.random){
+  const[lo,hi]=blightOilRange(sel);
+  // viés pro óleo baixo da faixa: o raro da faixa é prêmio, não padrão
+  const idx=lo+Math.floor(Math.pow(rng(),1.5)*(hi-lo+1));
+  return BLIGHT_OILS[Math.min(hi,idx)];
+}
+/* Recompensa da vitória (descritores; run.js materializa no chão).
+   Óleos + baú da praga (currency/item/quality/mapa). Bomba intacta paga
+   óleo extra. 3B multiplica óleos e baús e garante mapa Blighted novo;
+   3A tem chance de dropar o item de mapa Blighted (é assim que ele nasce). */
+export function blightReward(sel,rng=Math.random,opts={}){
+  const mul=opts.blighted?3:1;
+  const pumpPct=opts.pumpPct==null?1:opts.pumpPct;
+  const out=[];
+  const oils=(3+(pumpPct>=0.99?2:pumpPct>=0.5?1:0))*mul;
+  for(let i=0;i<oils;i++)out.push({kind:'currency',name:rollBlightOil(sel,rng)});
+  for(let c=0;c<mul;c++){ // baú(s) da praga
+    out.push({kind:'item',rarity:rng()<0.6?'rare':'magic'});
+    const curN=2+Math.floor(rng()*2);
+    for(let i=0;i<curN;i++)out.push({kind:'currency',name:pickR(rng,BOX_CURRENCY)});
+    out.push({kind:'quality',amount:6+Math.floor(rng()*10)});
+    if(rng()<0.45)out.push({kind:'map',tierUp:rng()<0.35?1:0});
+  }
+  if(opts.blighted)out.push({kind:'blightedmap',tierUp:0});
+  else if(rng()<0.4)out.push({kind:'blightedmap',tierUp:0});
+  return out;
+}
+export const CASSIA_LINES={
+  start:'Cassia: “A praga vem pelas veias! Erga torres nos pontos marcados — o recurso sai dos próprios monstros. Não deixe chegarem na minha bomba!”',
+  wave:'Cassia: “Lá vêm eles pela veia! Segura a fila!”',
+  between:'Cassia: “Respira… e gasta o recurso: torre nova ou melhoria, você escolhe. E quando estiver pronto.”',
+  pumpHurt:'Cassia: “Estão mordendo a bomba! Tira eles daí!”',
+  pumpLow:'Cassia: “A BOMBA NÃO AGUENTA MUITO MAIS!”',
+  victory:'Cassia: “A praga recuou! Pega os óleos — servem pra ungir amuleto na bancada (aba Praga).”',
+  fail:'Cassia: “A bomba caiu… a praga tomou conta. Sem baú dessa vez.”',
+};

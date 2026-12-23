@@ -20,7 +20,14 @@
 > recompensa do ícone), S6 bases reais (57 bases, implícito, req por
 > atributo) + S7 uniques nomeados (28, efeito próprio, coleção na aba
 > Únicos), S24 filtro de loot (4 presets, tecla Z).
-> Ondas seguintes (demais mecânicas recomendadas + Blight) ainda não.
+> **Onda 3 implementada e publicada (Blight grande):** 3A defesa da bomba
+> de Cassia na run (atos 4+ e mapas; 2–4 veias em fila, 3 ondas, recurso da
+> mecânica, torres flame/ice/lightning/minion + buff/debuff em pontos
+> marcados, melhorar até nv.3; recompensa óleos p/ anoint S2 + baú da praga,
+> chance de Mapa Blighted) e 3B Mapa Blighted como item (run inteira é a
+> defesa, 6 ondas, recompensa ×3, vitória banca 100% como chefe, bomba
+> caída banca 75%). Painel de construção com mouse + Tab/6–0/-/U/E.
+> Ondas seguintes (demais mecânicas recomendadas) ainda não.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção

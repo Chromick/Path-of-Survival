@@ -342,11 +342,13 @@ export function PhaseSelect({ch,onStart,refresh}){
               {sel.kind==='map'&&<div className="mt-2 min-w-0">
                 <p className="text-muted text-sm text-center"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · o item de mapa é <b>consumido</b> ao entrar</p>
                 <div className="flex flex-col gap-1.5 mt-2 max-h-[220px] overflow-y-auto">
-                  {(save.shared.maps||[]).filter(m=>m.tier===sel.tier).map(m=>(
+                  {[...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(save.shared.maps||[])]
+                    .filter((m,i,a)=>m.tier===sel.tier&&a.findIndex(x=>x.id===m.id)===i).map(m=>(
                     <button key={m.id} onClick={()=>setSel({kind:'map',tier:m.tier,mapId:m.id})}
-                      className={`min-w-0 border-2 px-3 py-2 text-left bg-black/55 ${rarityBorder(m.rarity)} ${sel.mapId===m.id?'!border-white':'hover:!border-gold-600'}`}>
-                      <span className={m.rarity==='rare'?'text-[#f3d27a]':m.rarity==='magic'?'text-[#7fb2ff]':'text-parchment'}>{m.name} ({m.rarity})</span>
+                      className={`min-w-0 border-2 px-3 py-2 text-left bg-black/55 ${m.blighted?'!border-[#9fe870]':rarityBorder(m.rarity)} ${sel.mapId===m.id?'!border-white':'hover:!border-gold-600'}`}>
+                      <span className={m.blighted?'text-[#c9f27a]':m.rarity==='rare'?'text-[#f3d27a]':m.rarity==='magic'?'text-[#7fb2ff]':'text-parchment'}>{m.blighted?'🍄 ':''}{m.name} ({m.rarity})</span>
                       <span className="text-muted text-sm"> · quantidade +{m.quantity||0}% · raridade +{m.rarityBonus||0}%</span>
+                      {m.blighted&&<span className="block text-[13px] text-[#c9f27a] break-words">Defesa da bomba de Cassia: 6 ondas pelas veias, torres com recurso da praga, recompensa ×3 (óleos + baús). Vencer banca 100% como chefe; bomba caída banca 75%.</span>}
                       {mapModLabels(m).length?<span className="block text-[13px] text-[#e8a49a] break-words">{mapModLabels(m).join(' · ')}</span>
                         :<span className="block text-[13px] text-muted">Sem modificadores (mapa branco)</span>}
                     </button>))}

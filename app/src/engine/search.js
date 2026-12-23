@@ -200,6 +200,7 @@ export function itemSearchFields(item,{slotLabel='',desc='',gemFields=[]}={}){
 export function mapSearchFields(map,modLabels=[]){
   if(!map)return[];
   return[map.name,'map mapa',`tier ${map.tier}`,map.rarity,
+    map.blighted?'blighted blight praga cassia defesa torre oleo':'',
     map.rarity==='rare'?'raro':map.rarity==='magic'?'magico':'normal comum',
     map.mods,modLabels,map.quantity?`quantidade quantity ${map.quantity}`:'',
     map.rarityBonus?`raridade rarity ${map.rarityBonus}`:''];

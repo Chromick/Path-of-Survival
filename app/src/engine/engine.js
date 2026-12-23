@@ -199,6 +199,13 @@ function rollMapItem(tier,forceRarity){
   return{id:uid(),tier,rarity,mods,quantity:fx.quantity||0,rarityBonus:fx.rarity||0,
     name:'Mapa Tier '+tier};
 }
+/* 3B: Mapa Blighted — item raro (dropa da defesa 3A e do chefe de mapa);
+   a run inteira vira a defesa da bomba, recompensa multiplicada. */
+function rollBlightedMap(tier){
+  const m=rollMapItem(tier);
+  m.blighted=true;m.name='Mapa Blighted Tier '+m.tier;
+  return m;
+}
 function mapFx(mods){
   const fx={enemyLife:0,enemyDmg:0,enemySpeed:0,minusRes:0,extraElement:null,enemyCrit:0,
     enemyRegen:0,pack:0,bossLife:0,bossDmg:0,quantity:0,rarity:0,currency:0,gems:0,danger:0};
@@ -1747,7 +1754,7 @@ const CLASS_LORE={
   'Que a horda venha. Seu exército está esperando.']};
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
-export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
+export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,rollBlightedMap,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
  loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,normalizeLinkGroups,rollLinkGroups,linkGroupLabel,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR,
  JEWEL_TYPES,rollJewel,normalizeJewel,jewelDesc,normalizeJewels,socketJewel,unsocketJewel,

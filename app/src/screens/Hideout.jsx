@@ -305,7 +305,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     </div>;};
   const entryTitle=e=>e.kind==='currency'?e.name+' ×'+e.count+' — clique seleciona pra aplicar · arraste pro baú pra depositar'
     :e.kind==='gem'?e.name+(e.quality?' q'+e.quality+'%':'')+' (nv.1 na run)'+' — arraste pro soquete do item'
-    :e.kind==='map'?(e.map.name||'Mapa Tier '+e.map.tier)+' — arraste pro baú ou entre pelo hub'
+    :e.kind==='map'?(e.map.blighted?'🍄 ':'')+(e.map.name||'Mapa Tier '+e.map.tier)+(e.map.blighted?' — defesa da bomba de Cassia, recompensa ×3':'')+' — arraste pro baú ou entre pelo hub'
     :e.kind==='card'?'Carta do Destino ×'+e.count+' — arraste pro baú (Divinação)'
     :e.kind==='quality'?'Melhoria de quality +'+e.amount+'% — clique pra aplicar na gema soquetada de menor quality (definitivo)'
     :e.kind==='jewel'?e.name+' ('+e.rarity+') — soquete num soquete de joia alocado na árvore · Ctrl+clique guarda no baú'
@@ -348,7 +348,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {entry.kind==='flask'&&<img src={`/sprites/flask-${entry.sprite||'life'}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='flask'&&entry.quality>0&&<span className="absolute top-0 right-[3px] text-[10px] text-[#7fe0c8] pointer-events-none">{entry.quality}%</span>}
       {(entry.count>1||entry.kind==='currency')&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0] [text-shadow:0_1px_2px_#000,0_0_4px_#000] pointer-events-none">{entry.count}</span>}
-      {entry.kind==='map'&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0] pointer-events-none">T{entry.map.tier}</span>}
+      {entry.kind==='map'&&<span className={`absolute bottom-0 right-[3px] text-[11px] pointer-events-none ${entry.map.blighted?'text-[#c9f27a] font-bold':'text-[#e8e2d0]'}`}>{entry.map.blighted?'🍄':''}T{entry.map.tier}</span>}
       {entry.kind==='gem'&&entry.quality>0&&<span className="absolute bottom-0 right-[3px] text-[10px] text-[#7fe0c8] pointer-events-none">{entry.quality}%</span>}
     </div>;};
   const itemCell=(it,i,onClick)=>(

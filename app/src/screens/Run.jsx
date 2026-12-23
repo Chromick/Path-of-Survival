@@ -13,13 +13,13 @@ export default function Run({sel,onExit}){
   const [paused,setPaused]=useState(false);
   const [pickDest,setPickDest]=useState(null); // gema escolhida aguardando destino
   const [gemTip,setGemTip]=useState(null);
-  const pausedRef=useRef(false);const joyOrigin=useRef(null);
+  const pausedRef=useRef(false);const joyOrigin=useRef(null);const hudRef=useRef(null);
   useEffect(()=>{
     startAmbient();const cv=canvasRef.current;
     const ar=window.innerWidth/window.innerHeight;
     if(ar<1){cv.width=720;cv.height=Math.round(720/ar);}else{cv.width=1280;cv.height=720;}
     R.initRun(cv,{
-      onHud:h=>setHud(h),
+      onHud:h=>{hudRef.current=h;setHud(h);},
       onToast:m=>{setToast(m);setTimeout(()=>setToast(''),3400);},
       onEvent:e=>{setEvent(e);if(e?.type==='levelup')sfx('levelup');if(e?.type==='boss')sfx('boss');},
     });
@@ -44,7 +44,15 @@ export default function Run({sel,onExit}){
       if(e.key===' '){e.preventDefault();R.dash();}
       if(['1','2','3','4','5'].includes(e.key))R.useFlask(+e.key-1);
       if(e.key.toLowerCase()==='v')R.portal();
-      if(e.key.toLowerCase()==='e')R.openStrongbox();
+      if(e.key.toLowerCase()==='e'){
+        const bl=hudRef.current?.events?.blight;
+        if(bl&&bl.phase!=='wave')R.blightStartWave(); // 3A: E começa onda / banca vitória 3B
+        else R.openStrongbox();}
+      // 3A Blight: Tab troca ponto marcado, 6–0/- constroem, U melhora
+      if(e.key==='Tab'){e.preventDefault();R.blightCycleSpot(e.shiftKey?-1:1);}
+      const towerKeys={'6':'flame','7':'ice','8':'lightning','9':'minion','0':'buff','-':'debuff'};
+      if(towerKeys[e.key]&&hudRef.current?.events?.blight)R.blightBuild(towerKeys[e.key]);
+      if(e.key.toLowerCase()==='u'&&hudRef.current?.events?.blight)R.blightUpgrade();
       if(e.key.toLowerCase()==='z')R.cycleLootFilter(); // S24
       if(e.key.toLowerCase()==='q')R.strongboxCurrency('reroll');
       if(e.key.toLowerCase()==='f')R.strongboxCurrency('upgrade');
@@ -57,7 +65,11 @@ export default function Run({sel,onExit}){
   const P=hud?.P;
   return <div className="fixed inset-0 bg-ink-950 overflow-hidden select-none">
     <canvas ref={canvasRef} width={1280} height={720} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 touch-none" style={{width:"100vw",height:"100dvh"}}
-      onPointerDown={e=>{if(e.pointerType==='mouse')return;const r=e.currentTarget.getBoundingClientRect();
+      onPointerDown={e=>{const r0=e.currentTarget.getBoundingClientRect();
+        if(e.pointerType==='mouse'){ // 3A: clique seleciona ponto marcado de torre
+          R.blightClick((e.clientX-r0.left)*e.currentTarget.width/r0.width,
+            (e.clientY-r0.top)*e.currentTarget.height/r0.height);return;}
+        const r=r0;
         const x=(e.clientX-r.left)*e.currentTarget.width/r.width,y=(e.clientY-r.top)*e.currentTarget.height/r.height;
         if(x<e.currentTarget.width/2){joyOrigin.current=[x,y];R.setJoy({sx:x,sy:y,x,y});}}}
       onPointerMove={e=>{if(e.pointerType==='mouse')return;const r=e.currentTarget.getBoundingClientRect();
@@ -72,7 +84,7 @@ export default function Run({sel,onExit}){
       <span title="XP de personagem acumulada na run (banca no fim)">XP <b>{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
-      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar · Z filtro de loot<br/>Perto de baú: E abrir · Q/F currency</div>
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar · Z filtro de loot<br/>Perto de baú: E abrir · Q/F currency<br/>🍄 Blight: Tab ponto · 6–0/- torre · U melhorar · E onda</div>
     {/* build */}
     <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
@@ -111,6 +123,11 @@ export default function Run({sel,onExit}){
       {hud?.events?.legion&&<div className="bg-black/60 border border-[#d8b13c] text-[#f3d27a] px-2 py-1">
         🗿 Legião {hud.events.legion.factions} · quebre! {hud.events.legion.t}s
         {' '}· {hud.events.legion.broken}/{hud.events.legion.total} quebrados</div>}
+      {hud?.events?.blight&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.blight.pumpPct<25?'border-red-500 text-red-300 animate-pulse':'border-[#9fe870] text-[#c9f27a]'}`}>
+        🍄 {hud.events.blight.blighted?'Mapa Blighted':'Praga'} · bomba {hud.events.blight.pumpPct}%
+        {' '}· onda {Math.max(1,hud.events.blight.wave)}/{hud.events.blight.waves}
+        {' '}· recurso {hud.events.blight.resource}
+        {hud.events.blight.dist>520?' · VOLTE PRA BOMBA ('+hud.events.blight.dist+'m)!':''}</div>}
       {hud?.lootFilter&&<button onClick={()=>R.cycleLootFilter()}
         title="Filtro de loot (tecla Z alterna): esconde o comum, destaca o prêmio"
         className="pointer-events-auto bg-black/60 border border-gold-800 text-[#cbbd97] px-2 py-1 text-left">
@@ -119,6 +136,43 @@ export default function Run({sel,onExit}){
         <div key={i} className="bg-black/45 border border-white/15 px-2 py-0.5 text-[#cbbd97]">
           <span style={{color:m.color}}>{m.icon} {m.label}</span> · {m.dist}m — siga a seta</div>))}
     </div>
+    {/* Onda 3: painel da defesa Blight — construir/melhorar com mouse ou teclas */}
+    {hud?.events?.blight&&!event&&(()=>{const bl=hud.events.blight;const sel=bl.sel;
+      const keyOf={flame:'6',ice:'7',lightning:'8',minion:'9',buff:'0',debuff:'-'};
+      return <div className="absolute bottom-[196px] lg:bottom-[92px] left-1/2 -translate-x-1/2 bg-black/88 border-2 border-[#5a8a3a] px-3 py-2 z-10 w-[min(720px,97vw)]">
+      <div className="flex items-center gap-2 flex-wrap justify-center text-[13px]">
+        <b className="text-[#c9f27a]">🍄 {bl.blighted?'MAPA BLIGHTED':'PRAGA'} · bomba de Cassia</b>
+        <span className="flex-1 min-w-[110px] h-[12px] bg-black/80 border border-[#5a8a3a] relative" title={`Vida da bomba ${bl.pumpHp}/${bl.pumpMax}`}>
+          <span className="absolute inset-y-0 left-0" style={{width:bl.pumpPct+'%',background:bl.pumpPct<25?'#ff5a3c':bl.pumpPct<50?'#ffb03c':'#7ac74f'}}/>
+          <span className="absolute inset-0 text-center text-[10px] leading-[12px] text-white [text-shadow:0_1px_2px_#000]">{bl.pumpPct}%</span></span>
+        <span title="Recurso da mecânica: sai dos monstros da praga mortos">🍄 recurso <b className="text-[#c9f27a]">{bl.resource}</b></span>
+        <span>onda <b>{Math.max(1,bl.wave)}/{bl.waves}</b>{bl.phase==='wave'?` · fila ${bl.spawnLeft} · vivos ${bl.alive}`:bl.phase==='loot'?` · VITÓRIA, cate o loot (${bl.t}s)`:` · começa em ${bl.t}s`}</span>
+        <span className="text-muted">{bl.veins} veia(s) · {bl.towers}/{bl.spots} torres</span>
+      </div>
+      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap justify-center">
+        <button onClick={()=>R.blightCycleSpot(1)} title="Trocar ponto marcado (Tab; Shift+Tab volta). Clique no ponto no mapa também seleciona."
+          className="border border-[#9fe870] text-[#c9f27a] bg-black/60 px-2 py-1.5 text-[12px]">
+          📍 Ponto {sel?sel.index+1:'-'}/{bl.spots}{sel?(sel.tower?` · ${sel.tower.icon} ${sel.tower.name} nv.${sel.tower.level} (${sel.tower.hpPct}%)`:' · vazio')+` · ${sel.dist}m${sel.inRange?'':' · LONGE'}`:''} (Tab)</button>
+        {bl.options.map(o=>(
+          <button key={o.id} onClick={()=>R.blightBuild(o.id)} disabled={!!sel?.tower||!o.afford||!sel?.inRange}
+            title={`${o.name} — ${o.desc} · custo ${o.cost} de recurso · tecla ${keyOf[o.id]}${sel?.tower?' · ponto ocupado (U melhora)':!sel?.inRange?' · chegue perto do ponto':!o.afford?' · recurso insuficiente':''}`}
+            className={`border px-2 py-1.5 text-[12px] ${sel?.tower||!o.afford||!sel?.inRange?'border-gold-900 text-muted opacity-55':'bg-black/60 text-parchment hover:!border-white'}`}
+            style={sel?.tower||!o.afford||!sel?.inRange?{}:{borderColor:o.color}}>
+            {o.icon} {o.name.replace('Torre ','')} <span className="text-[#c9f27a]">{o.cost}</span> <span className="text-muted">[{keyOf[o.id]}]</span></button>))}
+        <button onClick={()=>R.blightUpgrade()} disabled={!sel?.tower||sel.tower.upgradeCost==null||bl.resource<(sel.tower.upgradeCost||0)||!sel?.inRange}
+          title={sel?.tower?(sel.tower.upgradeCost==null?'Torre no nível máximo':'Melhorar pra nv.'+(sel.tower.level+1)+' e reparar · tecla U'):'Ponto vazio — construa primeiro'}
+          className={`border px-2 py-1.5 text-[12px] ${!sel?.tower||sel.tower.upgradeCost==null||bl.resource<(sel.tower.upgradeCost||0)||!sel?.inRange?'border-gold-900 text-muted opacity-55':'border-[#ffd94d] text-[#ffe9a8] bg-black/60'}`}>
+          ⬆ Melhorar{sel?.tower?.upgradeCost!=null?` (${sel.tower.upgradeCost})`:''} [U]</button>
+        {bl.phase!=='wave'&&<button onClick={()=>R.blightStartWave()}
+          title={bl.phase==='loot'?'Encerrar bancando 100% como chefe (E)':'Começar a onda agora (E)'}
+          className="border-2 border-[#9fe870] text-black bg-[#9fe870] px-3 py-1.5 text-[13px] font-bold">
+          {bl.phase==='loot'?'🏆 Bancar 100% (E)':`▶ Onda ${bl.wave+1} agora (E)`}</button>}
+      </div>
+      <div className="text-center text-[11px] text-muted mt-1">
+        {bl.phase==='loot'?'Loot no chão vai pro inventário ao encostar — óleos ungem amuleto na bancada (aba Praga).'
+          :'Monstros marcham pelas veias pra bomba — torre/minion/jogador no caminho bloqueia. P pause pra pensar.'}
+      </div>
+    </div>;})()}
     {hud?.events?.prompt&&!event&&<div className="absolute bottom-[196px] lg:bottom-[128px] left-1/2 -translate-x-1/2 bg-black/85 border-2 px-4 py-3 text-center max-w-[92vw] z-10"
       style={{borderColor:hud.events.prompt.color}}>
       <div className="text-gold-200 font-bold">{hud.events.prompt.icon} {hud.events.prompt.name} <span className="text-muted text-sm">({hud.events.prompt.rarity} · {hud.events.prompt.desc})</span></div>
