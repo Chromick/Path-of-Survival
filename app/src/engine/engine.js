@@ -542,6 +542,48 @@ function resistances(ch){
   return{raw,eff,penalty,cap:75};
 }
 
+/* ---------- Dificuldade (Bruno jogou: "muito fácil, segurando muito dano") ----------
+   Antes: dano do monstro NÃO escalava com ato/mapa e havia um gate global de
+   0,5s entre golpes no jogador — cercado por 20, tomava 2 golpes/s. Agora:
+   dano escala com a dificuldade (ato/mapa), cada monstro ataca no seu ritmo
+   (sem gate global), elite/boss têm crítico próprio. */
+const ENEMY_TUNING={
+  chaser:{hp:25,speed:[84,112],dmg:10.5,atkCd:1.0},
+  fast:{hp:16,speed:[142,174],dmg:7.5,atkCd:0.7},
+  tank:{hp:100,speed:56,dmg:17,atkCd:1.15},
+  elite:{hp:360,speed:84,dmg:24,atkCd:0.9,crit:8},
+  boss:{hp:1600,speed:68,dmg:40,atkCd:0.85,crit:12}};
+// diff: Ato 1..10 = 1..10 · Mapa T1=10.7, T11=17.7, T16=21.2 · Lab 3..12.6
+function enemyDamageMul(diff,depth){return (1+(diff-1)*0.38)*(1+(depth||0)*0.45);}
+function enemySpeedMul(diff){return 1+Math.min(0.30,(diff-1)*0.02);}
+function enemyHpMul(diff,depth,time){return (1+time/80)*(1+(diff-1)*0.62)*(1+(depth||0)*0.6);}
+/* Simulação: tempo pra morrer parado cercado (sem frasco/leech).
+   globalGate>0 = modelo antigo (1 golpe a cada gate, venha de quem vier). */
+function timeToDieSurrounded({hp,hitDamage,attackers,atkCd,globalGate}){
+  const hitsPerSec=globalGate?1/globalGate:attackers/atkCd;
+  return hp/(hitDamage*hitsPerSec);}
+
+/* ---------- Spatial grid (performance da run) ----------
+   Antes: projétil×inimigo, AoE e nearest eram scans O(n) por chamada e o
+   alvo de cada inimigo fazia spread de arrays. Grid de células com arrays
+   reaproveitados (pool) — query só visita células no raio. */
+function createSpatialGrid(cellSize){
+  const cell=cellSize||128;const map=new Map();const pool=[];
+  const key=(cx,cy)=>cx*100003+cy;
+  return{
+    clear(){for(const arr of map.values()){arr.length=0;pool.push(arr);}map.clear();},
+    insert(e){const k=key(Math.floor(e.x/cell),Math.floor(e.y/cell));
+      let arr=map.get(k);if(!arr){arr=pool.pop()||[];map.set(k,arr);}arr.push(e);},
+    query(x,y,r,cb){const x0=Math.floor((x-r)/cell),x1=Math.floor((x+r)/cell);
+      const y0=Math.floor((y-r)/cell),y1=Math.floor((y+r)/cell);
+      for(let cx=x0;cx<=x1;cx++)for(let cy=y0;cy<=y1;cy++){
+        const arr=map.get(key(cx,cy));if(!arr)continue;
+        for(let i=0;i<arr.length;i++)if(cb(arr[i])===false)return;}},
+    nearest(x,y,maxR,exclude){let best=null,bd=maxR*maxR;
+      this.query(x,y,maxR,e=>{if(e.hp<=0||(exclude&&exclude.has(e)))return;
+        const d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<bd){bd=d;best=e;}});
+      return best;}};}
+
 /* ---------- Defesas (fórmulas do PoE) ---------- */
 function armorReduction(armor,physDmg){ // redução = armadura/(armadura+5*dano), cap 90%
   if(physDmg<=0)return 0;return clamp(armor/(armor+5*physDmg),0,0.90);}
@@ -860,6 +902,6 @@ const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
 export {TREE_NODES,TREE_EDGES,TREE_STARTS,canAllocate,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
 
-export {defenses,armorReduction,evadeChance,FLASK_DEFS,AURAS,auraInfo,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem};
+export {defenses,armorReduction,evadeChance,FLASK_DEFS,AURAS,auraInfo,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,timeToDieSurrounded,createSpatialGrid};
 export function groupCapacity(ch,g){const it=ch.gear[g.piece];if(!it||!it.links)return 1;return Math.max(1,it.links);}
 export {CLASS_ICON};

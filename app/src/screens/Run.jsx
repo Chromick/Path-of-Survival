@@ -20,12 +20,17 @@ export default function Run({sel,onExit}){
       onEvent:e=>{setEvent(e);if(e?.type==='levelup')sfx('levelup');if(e?.type==='boss')sfx('boss');},
     });
     R.newRun(sel);
-    let raf,last=performance.now();
+    let raf,last=performance.now(),acc=0;
+    const STEP=1/60; // timestep fixo com teto: frame lento não vira espiral
     const loop=now=>{
       raf=requestAnimationFrame(loop);
-      const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+      acc+=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
       try{
-        if(R.getMode()==='playing'&&!pausedRef.current)R.update(dt);
+        let steps=0;
+        while(acc>=STEP&&steps<3){
+          if(R.getMode()==='playing'&&!pausedRef.current)R.update(STEP);
+          acc-=STEP;steps++;}
+        if(steps===3)acc=0; // descarta backlog: desacelera em vez de travar
         R.draw();
       }catch(e){console.error(e);}
     };

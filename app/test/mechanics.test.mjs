@@ -94,3 +94,35 @@ test('vendor: receitas RGB/qualidade/3 iguais/conjunto e compra',()=>{
   const buy=buyVendor(shared,{actUnlocked:11,inventory:[]},'map1');
   assert.ok(buy.ok&&shared.maps.length===1&&shared.currency['Chaos Orb']===1);
 });
+
+import {ENEMY_TUNING,enemyDamageMul,enemySpeedMul,timeToDieSurrounded,createSpatialGrid} from '../src/engine/engine.js';
+test('dificuldade: dano escala com ato/mapa (antes não escalava)',()=>{
+  assert.equal(enemyDamageMul(1,0),1); // Ato 1
+  assert.ok(Math.abs(enemyDamageMul(5,0)-2.52)<1e-9); // Ato 5
+  assert.ok(Math.abs(enemyDamageMul(10,0)-4.42)<1e-9); // Ato 10
+  assert.ok(enemyDamageMul(17.7,0)>7); // Mapa T11
+  assert.ok(ENEMY_TUNING.boss.dmg*enemyDamageMul(17.7,0)>280); // chefe T11 bate ~294 bruto
+  assert.ok(enemySpeedMul(10)>enemySpeedMul(1));
+});
+test('cercado parado morre rápido (antes: gate global de 0,5s salvava)',()=>{
+  // Ato 1, char novo: 130 HP, armadura 60, res 0, 8 chasers em contato
+  const hit=(raw,share,armor,res)=>{const phys=raw*(1-share);
+    return phys*(1-armorReduction(armor,phys))+raw*share*(1-res/100);};
+  const antes=timeToDieSurrounded({hp:130,hitDamage:hit(9,0.25,60,0),attackers:8,atkCd:1,globalGate:0.5});
+  const agora=timeToDieSurrounded({hp:130,hitDamage:hit(ENEMY_TUNING.chaser.dmg,0.25,60,0),attackers:8,atkCd:ENEMY_TUNING.chaser.atkCd});
+  assert.ok(antes>10,`antes ${antes}s`); // tankava parado
+  assert.ok(agora>1.5&&agora<4,`agora ${agora}s`); // desafiador, justo se mexer/matar
+  // Ato 5 pós-Kitava, res baixa (10%): pune como no PoE
+  const ato5=timeToDieSurrounded({hp:380,hitDamage:hit(ENEMY_TUNING.chaser.dmg*enemyDamageMul(5,0),0.45,300,10),attackers:8,atkCd:1});
+  assert.ok(ato5<5,`ato5 ${ato5}s`);
+});
+test('spatial grid: query e nearest só no raio',()=>{
+  const g=createSpatialGrid(128);
+  const es=Array.from({length:290},(_,i)=>({x:(i%29)*90-1200,y:Math.floor(i/29)*110-500,r:15,hp:10}));
+  es.forEach(e=>g.insert(e));
+  let n=0;g.query(0,0,150,()=>n++);
+  assert.ok(n>0&&n<40,`query visitou ${n} de 290`);
+  const near=g.nearest(0,0,600);
+  assert.ok(near&&Math.hypot(near.x,near.y)<200);
+  g.clear();let m=0;g.query(0,0,5000,()=>m++);assert.equal(m,0);
+});
