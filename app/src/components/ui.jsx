@@ -17,23 +17,93 @@ export const ClassIcon=({cls,asc,size=54})=>(
       className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)] [image-rendering:pixelated]"/>
     {asc&&<span className="absolute -right-1.5 -bottom-1.5 bg-gradient-to-b from-bronze-500 to-bronze-900 border border-gold-500 text-gold-300 text-[10px] px-1.5 rounded-full">★ {asc.split(' ')[0]}</span>}
   </span>);
-const RING={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#f2f2f2'};
-export const SocketGrid=({item,group,zoom=1})=>{
-  if(!item?.sockets?.length)return <span className="text-sm text-muted">sem soquetes</span>;
-  const order=[0,1,3,2,4,5].filter(i=>i<item.sockets.length);
-  return <span className="inline-grid grid-cols-[repeat(2,25px)] gap-x-[15px] gap-y-[9px] justify-center p-1" style={{zoom}}>
-    {order.map((idx,pos)=>{
-      const next=order[pos+1];
-      const linked=next!==undefined&&idx<item.links&&next<item.links;
-      const linkCls=linked?(pos%2===0?'after:content-[""] after:absolute after:-right-4 after:top-1/2 after:-translate-y-1/2 after:w-[15px] after:h-[6px] after:rounded after:bg-gradient-to-b after:from-gold-300 after:to-gold-600'
-        :(pos===1||pos===3)?'after:content-[""] after:absolute after:left-1/2 after:-bottom-[11px] after:-translate-x-1/2 after:w-[6px] after:h-[10px] after:rounded after:bg-gold-500':''):'';
-      const hasGem=group&&(idx===0||group.supports?.[idx-1]);
-      return <span key={idx} title={`soquete ${item.sockets[idx]}`}
-        className={`relative w-[27px] h-[27px] rounded-full flex items-center justify-center bg-cover bg-center drop-shadow-[0_2px_3px_rgba(0,0,0,.8)] ${linkCls}`}
-        style={{backgroundImage:`url(/sprites/socket-${item.sockets[idx]}.png)`}}>
-        {hasGem&&<span className="w-[15px] h-[15px] rounded-full bg-[radial-gradient(circle_at_38%_32%,#e6d4ff,#6a2fd6_72%)]"/>}
-      </span>;})}
+/* ===== Soquetes como OVERLAY (igual PoE, refs-ui/socket.png) =====
+   A arte do item é limpa, sem soquete desenhado. Por cima dela:
+   - soquete vazio: anel metálico dourado ornado + buraco escuro com aro
+     interno da cor do soquete (vermelho/verde/azul/branco);
+   - link: barra/corrente dourada curta com nós ligando soquetes ligados
+     (sem link = soquete solto, nenhuma linha);
+   - gema colocada: joia facetada brilhante da cor da gema preenchendo
+     o buraco dentro do anel.
+   Disposição 2 colunas em serpente: 0-1 / 3-2 / 4-5 (corrente contínua). */
+const SOCK_POS=[[0,0],[1,0],[1,1],[0,1],[0,2],[1,2]]; // idx -> [col,row]
+const GEM_COL={red:['#ffb0a0','#e5484d','#7a1408'],green:['#b8ffc8','#35c759','#0d5a24'],
+  blue:['#a8d8ff','#2f7fe0','#0d2f6e'],white:['#ffffff','#e8e8f0','#8a8a9a']};
+const SOCK_ARO={red:'#c23a2e',green:'#2ea84e',blue:'#2f6fd0',white:'#d8d8e2'};
+export const SocketVisual=({color,gem,gemColor,size=26})=>{
+  const uid=React.useId().replace(/[:]/g,'');
+  const c=GEM_COL[gemColor||color]||GEM_COL.blue, aro=SOCK_ARO[color]||SOCK_ARO.white;
+  const R=50; // viewBox 100
+  return <svg width={size} height={size} viewBox="0 0 100 100" className="block pointer-events-none drop-shadow-[0_2px_3px_rgba(0,0,0,.85)]" aria-hidden="true">
+    <defs>
+      <radialGradient id={`g${uid}`} cx="38%" cy="32%" r="80%">
+        <stop offset="0%" stopColor="#f0d492"/><stop offset="55%" stopColor="#a8843c"/><stop offset="100%" stopColor="#4a3410"/>
+      </radialGradient>
+      <radialGradient id={`j${uid}`} cx="36%" cy="30%" r="85%">
+        <stop offset="0%" stopColor={c[0]}/><stop offset="45%" stopColor={c[1]}/><stop offset="100%" stopColor={c[2]}/>
+      </radialGradient>
+      <radialGradient id={`h${uid}`} cx="50%" cy="42%" r="70%">
+        <stop offset="0%" stopColor="#1a1d24"/><stop offset="78%" stopColor="#05060a"/><stop offset="100%" stopColor="#000"/>
+      </radialGradient>
+    </defs>
+    {/* anel metálico dourado ornado */}
+    <circle cx={R} cy={R} r="47" fill={`url(#g${uid})`} stroke="#241a08" strokeWidth="3"/>
+    <circle cx={R} cy={R} r="41" fill="none" stroke="#ffe9b0" strokeOpacity=".55" strokeWidth="2"/>
+    {[45,135,225,315].map(a=>{const t=a*Math.PI/180;
+      return <circle key={a} cx={R+43*Math.cos(t)} cy={R+43*Math.sin(t)} r="4.5" fill="#6a521f" stroke="#ffe9b0" strokeOpacity=".6"/>;})}
+    {/* buraco escuro + aro interno da cor do soquete */}
+    <circle cx={R} cy={R} r="36" fill={`url(#h${uid})`} stroke={aro} strokeWidth="6"/>
+    <circle cx={R} cy={R} r="33" fill="none" stroke="#000" strokeOpacity=".65" strokeWidth="2"/>
+    {gem&&<>
+      {/* joia facetada preenchendo o soquete */}
+      <polygon points="50,15 78,34 72,72 50,86 28,72 22,34" fill={`url(#j${uid})`} stroke={c[2]} strokeWidth="2.5"/>
+      <polygon points="50,15 78,34 50,44 22,34" fill="#fff" fillOpacity=".34"/>
+      <polygon points="50,44 72,72 50,86 28,72" fill="#000" fillOpacity=".22"/>
+      <polyline points="22,34 50,44 78,34" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="2"/>
+      <line x1="50" y1="44" x2="50" y2="86" stroke="#fff" strokeOpacity=".28" strokeWidth="2"/>
+      <ellipse cx="38" cy="30" rx="9" ry="5.5" fill="#fff" fillOpacity=".85" transform="rotate(-24 38 30)"/>
+    </>}
+    {!gem&&<ellipse cx="38" cy="30" rx="11" ry="6" fill="#fff" fillOpacity=".10" transform="rotate(-24 38 30)"/>}
+  </svg>;};
+/* Overlay completo: links SVG atrás + soquetes posicionados.
+   renderSocket(idx, visual, style) permite ao chamador pendurar
+   hover/clique/drag com hit-test circular preciso em cada soquete. */
+export const SocketOverlay=({item,size=26,gems,gemColorOf,renderSocket,className=''})=>{
+  const n=item?.sockets?.length||0; if(!n)return null;
+  const cols=n===1?1:2, rows=Math.ceil(n/2);
+  const gapX=Math.round(size*.62), gapY=Math.round(size*.42);
+  const W=cols*size+(cols-1)*gapX, H=rows*size+(rows-1)*gapY;
+  const center=idx=>{const[col,row]=SOCK_POS[idx];
+    return [col*(size+gapX)+size/2,row*(size+gapY)+size/2];};
+  const linked=Math.max(1,item.links||1);
+  const links=[]; for(let i=0;i+1<n;i++) if(i<linked&&i+1<linked) links.push([i,i+1]);
+  const gemAt=idx=>gems?gems[idx]:(item.gems&&item.gems[idx]);
+  return <span className={`relative inline-block ${className}`} style={{width:W,height:H}}>
+    <svg className="absolute inset-0 pointer-events-none" width={W} height={H} aria-hidden="true">
+      {links.map(([a,b])=>{const[x1,y1]=center(a),[x2,y2]=center(b);return <g key={a+'-'+b}>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#241a08" strokeWidth={Math.max(5,size*.30)} strokeLinecap="round"/>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#c9a44e" strokeWidth={Math.max(3,size*.19)} strokeLinecap="round"/>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ffe9b0" strokeWidth={Math.max(1,size*.06)} strokeLinecap="round" strokeOpacity=".8"/>
+        <circle cx={(x1+x2)/2} cy={(y1+y2)/2} r={Math.max(2.5,size*.13)} fill="#a8843c" stroke="#ffe9b0" strokeOpacity=".7"/>
+      </g>;})}
+    </svg>
+    {item.sockets.map((color,idx)=>{
+      const g=gemAt(idx);
+      const visual=<SocketVisual color={color} gem={g} size={size}
+        gemColor={g?(gemColorOf?gemColorOf(g,idx):color):color}/>;
+      const[col,row]=SOCK_POS[idx];
+      const style={position:'absolute',left:col*(size+gapX),top:row*(size+gapY),width:size,height:size};
+      return renderSocket?renderSocket(idx,visual,style)
+        :<span key={idx} title={`soquete ${color}${g?' — '+g.name:''}`} style={style}>{visual}</span>;
+    })}
   </span>;};
+export const SocketGrid=({item,group,zoom=1,gemColorOf})=>{
+  if(!item?.sockets?.length)return <span className="text-sm text-muted">sem soquetes</span>;
+  const gems=item.gems&&item.gems.some(Boolean)?item.gems
+    :item.sockets.map((_,i)=>i===0&&group?{name:group.active}
+      :(group?.supports?.[i-1]?{name:group.supports[i-1]}:null));
+  return <span className="inline-block p-1" style={{zoom}}>
+    <SocketOverlay item={item} size={30} gems={gems} gemColorOf={gemColorOf}/></span>;};
 export const Orb=({kind,value,max})=>(
   <div className="relative p-[7px] rounded-full bg-[conic-gradient(from_210deg,#6b5626,#d9b96a_18%,#3a2c12_36%,#a8843c_52%,#241a08_68%,#c9a44e_84%,#6b5626)] shadow-[0_0_0_2px_#120d05,0_10px_30px_rgba(0,0,0,.9)]">
   <div className={`relative w-24 h-24 lg:w-32 lg:h-32 rounded-full border-2 border-black/80 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>

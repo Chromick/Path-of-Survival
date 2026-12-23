@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {Plaque,PoeButton} from '../components/ui.jsx';
+import {Plaque,PoeButton,SocketOverlay} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 // Doll na grade da ref-inventario (8x6): arma/offhand 2x4 laterais, I/II internos
 // no topo, elmo 2x2, armadura 2x3, amuleto/anel direita, anel esquerda,
@@ -15,10 +15,6 @@ const itemIcon=(it)=>{const n=it?.name||'';
   if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';
   if(/Aljava/.test(n))return 'quiver';
   return it.slot.replace(/\d$/,'');};
-const socketDots=(it,size=15)=>it.sockets?.length>0&&(
-  <span className="absolute inset-0 flex flex-wrap items-center justify-center content-center gap-[2px] px-1 pointer-events-none">
-    {it.sockets.map((c,j)=><img key={j} src={`/sprites/socket-${c}.png`} alt="" style={{width:size,height:size}}
-      className="drop-shadow-[0_1px_2px_#000]"/>)}</span>);
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
 const curCell=(name,effect,n,sel,onClick,dragProps)=>(
   <button key={name} title={`${name} — ${effect}`} onClick={()=>onClick(name)} {...(dragProps||{})}
@@ -117,9 +113,12 @@ export default function Hideout({save,ch,onBack,refresh}){
   // (+2px): hover/clique/drag são da gema. Fora (canto do quadrado): o
   // evento segue pro item (mover/equipar), como se o soquete não estivesse ali.
   const COLOR_PT={red:'vermelho',green:'verde',blue:'azul',white:'branco (qualquer gema)'};
+  // Overlay de soquetes por cima da arte limpa do item (anel colorido,
+  // link dourado só entre ligados, gema facetada quando ocupada).
   const socketOverlay=(it,size=24,parentPayload=null,ctx='')=>it?.sockets?.length>0&&(
-    <span className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 inline-grid grid-cols-[repeat(2,auto)] gap-x-[10px] gap-y-[5px] justify-center">
-      {[0,1,3,2,4,5].filter(i=>i<it.sockets.length).map(idx=>{
+    <span className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+      <SocketOverlay item={it} size={size} gemColorOf={g=>E.gemColor(g.name)}
+        renderSocket={(idx,visual,style)=>{
         const g=it.gems&&it.gems[idx];const linked=idx<Math.max(1,it.links||1);
         const key='sock'+ctx+(it.id||it.name)+idx;
         const inside=e=>E.socketHitTest(e.clientX,e.clientY,e.currentTarget.getBoundingClientRect());
@@ -160,14 +159,13 @@ export default function Hideout({save,ch,onBack,refresh}){
             const d=drag;setDrag(null);if(!d)return;
             if(verdict==='bad'){setMsg('Cor não combina: soquete '+COLOR_PT[it.sockets[idx]]+'.');return;}
             if(verdict==='ok')socketFromDrag(d,it,idx);}}
-          className={`relative rounded-full flex items-center justify-center bg-cover bg-center transition-shadow ${linked?'':'opacity-55'}`}
-          style={{width:size,height:size,backgroundImage:`url(/sprites/socket-${it.sockets[idx]}.png)`,
+          className="rounded-full flex items-center justify-center transition-shadow"
+          style={{...style,
             cursor:isHover?'pointer':undefined,
             boxShadow:isOver?(verdict==='bad'?'0 0 0 2px #e5484d,0 0 10px #e5484d':'0 0 0 2px #46c26a,0 0 10px #46c26a')
               :isHover?'0 0 0 2px #d8b978,0 0 8px rgba(216,185,120,.8)':undefined}}>
-          {g&&<img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt=""
-            className="w-[72%] h-[72%] object-contain pointer-events-none drop-shadow-[0_1px_2px_#000]"/>}
-        </span>;})}
+          {visual}
+        </span>;}}/>
     </span>);
   const dollSlot=(slot)=>{
     const it=ch.gear[slot];
@@ -477,6 +475,14 @@ export default function Hideout({save,ch,onBack,refresh}){
       style={{left:Math.min(sockTip.x+14,innerWidth-340),top:Math.max(8,sockTip.y-34)}}>{sockTip.text}</div>}
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
       style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
-      dangerouslySetInnerHTML={{__html:`<div style="background:${tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':'#222'};margin:-12px -12px 8px;padding:6px"><b class="text-gold-200">${E.itemTitle(tip.item)}</b></div>${E.itemDesc(tip.item)}`}}/>}
+      >
+      <div style={{background:tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':'#222',margin:'-12px -12px 8px',padding:6}}><b className="text-gold-200">{E.itemTitle(tip.item)}</b></div>
+      {tip.item.sockets?.length>0&&<div className="relative mx-auto mb-2 w-[92px] h-[92px]">
+        <img src={`/sprites/item-${itemIcon(tip.item)}.webp`} alt="" className="absolute inset-0 w-full h-full object-contain opacity-90" onError={e=>{e.currentTarget.style.display='none';}}/>
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <SocketOverlay item={tip.item} size={27} gemColorOf={g=>E.gemColor(g.name)}/></span>
+      </div>}
+      <div dangerouslySetInnerHTML={{__html:E.itemDesc(tip.item)}}/>
+    </div>}
   </div>;
 }
