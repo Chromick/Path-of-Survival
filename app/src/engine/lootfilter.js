@@ -40,6 +40,9 @@ export function currencyValue(name){
   if(/Essence of/.test(name))return /Deafening|Shrieking|Insanity|Horror|Delirium|Hysteria/.test(name)?2:1;
   if(/Oil$/.test(name))return /Golden|Silver|Opalescent|Black|Crimson/.test(name)?2:1;
   if(/Splinter$|Scarab$|Incubator$/.test(name))return 1;
+  if(/^(Ancient|Harbinger's|Engineer's) Shard$/.test(name))return 2; // 13A shards
+  if(/^Tainted /.test(name))return 2; // 24A currency maculada
+  if(/^Blessing of /.test(name))return 2; // 4A blessing do lord
   return CURRENCY_VALUE[name]??1;
 }
 
@@ -54,7 +57,7 @@ export function evaluateLoot(loot,presetId,ctx){
   if(!loot)return hide('sem loot');
   if(preset==='off'){
     const r=loot.kind==='item'?loot.item.rarity:null;
-    return show(r==='rare'||r==='unique'||loot.kind==='map','sem filtro');
+    return show(r==='rare'||r==='unique'||loot.kind==='map'||loot.kind==='card','sem filtro');
   }
   const strict=preset==='estrito',uber=preset==='uber';
   switch(loot.kind){
@@ -78,6 +81,7 @@ export function evaluateLoot(loot,presetId,ctx){
       if(strict&&v===0)return hide('currency comum escondida');
       return show(false,'currency');
     }
+    case 'card':return show(true,'carta de divinação'); // 28A: nunca esconde
     case 'map':return show(true,loot.map&&loot.map.blighted?'mapa blighted (defesa da bomba)':'mapa');
     case 'quality':{
       const a=loot.amount||0;

@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {loadingTip} from './engine/events.js'; // V9 dica por ato
 import Login from './screens/Login.jsx';
 import Creation from './screens/Creation.jsx';
 import {Select,Menu,Options,PhaseSelect} from './screens/Menu.jsx';
@@ -11,6 +12,10 @@ import {BackButton} from './components/ui.jsx';
 export default function App(){
   const [screen,setScreen]=useState('login');
   const [runSel,setRunSel]=useState({kind:'act',act:1});const [menuMsg,setMenuMsg]=useState('');
+  const [loading,setLoading]=useState(null); // V9: tela de loading da run
+  useEffect(()=>{if(!loading)return;
+    const t=setTimeout(()=>{setRunSel(loading);setLoading(null);setScreen('run');},1150);
+    return ()=>clearTimeout(t);},[loading]);
   const [hideoutPanel,setHideoutPanel]=useState(null);
   const [account,setAccount]=useState(null);
   const [,force]=useState(0);
@@ -44,11 +49,32 @@ export default function App(){
   if(screen==='sheet')return <><BackButton onClick={()=>setScreen('menu')}/><Sheet save={save} ch={E.cur()} refresh={refresh}/></>;
   if(screen==='hideout')return <><BackButton onClick={()=>setScreen('menu')}/><Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh} initialPanel={hideoutPanel}/></>;
   if(screen==='phases')return <><BackButton onClick={()=>setScreen('menu')} title="Voltar pro personagem"/><PhaseSelect ch={E.cur()} refresh={refresh}
-    onStart={sel=>{setRunSel(sel);setScreen('run');}}/></>;
+    onStart={sel=>setLoading(sel)}/></>;
   if(screen==='ascension')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='tree')return <><BackButton onClick={()=>setScreen('menu')}/><Tree ch={E.cur()} save={save} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='loadout')return <><BackButton onClick={()=>setScreen('menu')}/><Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='ascendancy')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/></>;
+  if(loading){const sel=loading;
+    const art=sel.kind==='act'?'/ground-act'+sel.act+'.webp':'/ground-map.webp';
+    const title=sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
+    const sub=sel.kind==='act'?E.actInfo(sel.act).theme+' · chefe: '+E.actInfo(sel.act).boss
+      :sel.kind==='map'?'Monstros nível '+(67+sel.tier)+' · o medidor Beyond enche com kills agrupadas'
+      :'Izaro, o Imperador, espera no altar';
+    return <div className="fixed inset-0 bg-black overflow-hidden select-none">
+      <img src={art} alt="" className="absolute inset-0 w-full h-full object-cover opacity-55"/>
+      <div className="absolute inset-0" style={{background:'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.92) 100%)'}}/>
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        <img src="/logo.webp" alt="Path of Survivor" className="h-24 lg:h-32 object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,.9)]"/>
+        <h2 className="text-gold-300 tracking-[.3em] text-2xl lg:text-3xl mt-4">{title.toUpperCase()}</h2>
+        <p className="text-[#cbbd97] mt-2">{sub}</p>
+        <div className="w-[min(420px,80vw)] h-[10px] mt-8 border border-gold-800 bg-black/70 overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-gold-700 via-gold-400 to-gold-200"
+            style={{animation:'pos-loading 1.1s ease-out forwards'}}/></div>
+        <style>{'@keyframes pos-loading{from{width:4%}to{width:100%}}'}</style>
+        <p className="text-muted text-sm mt-5 max-w-[560px]">💡 {loadingTip(sel)}</p>
+        <p className="text-[12px] text-[#8a7a52] mt-2 tracking-[.25em]">CARREGANDO…</p>
+      </div>
+    </div>;}
   if(screen==='run')return <Run sel={runSel} onExit={m=>{if(m==='__ascendancy__'){setScreen('ascension');}else{setMenuMsg(m||'');setScreen('menu');}refresh();}}/>;
   if(screen==='menu')return <><BackButton onClick={()=>setScreen('select')} title="Voltar pra seleção de personagem"/><Menu ch={E.cur()} msg={menuMsg}
     onPlayPhase={()=>setScreen('phases')}

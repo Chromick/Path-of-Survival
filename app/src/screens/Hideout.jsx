@@ -180,7 +180,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     :e.kind==='gem'?gemFields(e)
     :e.kind==='currency'?currencyFields(currencyByName(e.name)||[e.name,'basic',''])
     :e.kind==='map'?mapFields(e.map)
-    :e.kind==='card'?['Carta do Destino card divinacao stacked deck']
+    :e.kind==='card'?['Carta do Destino card divinacao stacked deck',e.name]
     :e.kind==='quality'?['quality qualidade gema gemcutter melhoria',e.amount]
     :e.kind==='jewel'?jewelSearchFields(e)
     :e.kind==='flask'?flaskSearchFields(e):[e.name,e.kind];
@@ -306,7 +306,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const entryTitle=e=>e.kind==='currency'?e.name+' ×'+e.count+' — clique seleciona pra aplicar · arraste pro baú pra depositar'
     :e.kind==='gem'?e.name+(e.quality?' q'+e.quality+'%':'')+' (nv.1 na run)'+' — arraste pro soquete do item'
     :e.kind==='map'?(e.map.blighted?'🍄 ':'')+(e.map.name||'Mapa Tier '+e.map.tier)+(e.map.blighted?' — defesa da bomba de Cassia, recompensa ×3':'')+' — arraste pro baú ou entre pelo hub'
-    :e.kind==='card'?'Carta do Destino ×'+e.count+' — arraste pro baú (Divinação)'
+    :e.kind==='card'?'🃏 '+(e.name||'Carta do Destino')+' ×'+e.count+' — conjunto completo troca no mercador · arraste pro baú (Divinação)'
     :e.kind==='quality'?'Melhoria de quality +'+e.amount+'% — clique pra aplicar na gema soquetada de menor quality (definitivo)'
     :e.kind==='jewel'?e.name+' ('+e.rarity+') — soquete num soquete de joia alocado na árvore · Ctrl+clique guarda no baú'
     :e.kind==='flask'?e.name+' ('+e.rarity+(e.quality?' q'+e.quality+'%':'')+') — clique equipa no slot '+(flaskSlot!==null?flaskSlot+1:'do mesmo tipo')+' · arraste pro slot · Ctrl+clique guarda no baú'
@@ -494,13 +494,23 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           </>}
           {tab==='Fragment'&&[['Breach',['breach']],['Legion',['legion']],['Incursion',['incursion']],['Ritual',['ritual']],['Expedition',['expedition']],['Endgame / Convites',['endgame']]].map(([t,cats])=>(
             <Section hideEmpty={!!search.trim()} key={t} title={t}>{byCat(cats).map(cell)}</Section>))}
-          {tab==='Divination'&&(matchesSearch(search,'Carta do Destino card divinacao stacked deck')?<div className="grid grid-cols-8 gap-2 content-start">
-            {Array.from({length:24},(_,i)=>(
-              <div key={i} className={`relative aspect-[2/3] border ${i===0&&(save.shared.cards||0)>0?'border-gold-500':'border-[#3d3423]'} bg-[linear-gradient(180deg,#1a140d,#07090d)] flex flex-col items-center justify-center gap-1`}>
-                <img src="/sprites/cur/stacked-deck.png" onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" className={`h-10 object-contain ${i===0&&(save.shared.cards||0)>0?'':'grayscale opacity-25'}`}/>
-                <span className="text-[10px] text-[#a8905e]">{i===0?`Cartas do Destino ×${save.shared.cards||0}`:'—'}</span>
-              </div>))}
-          </div>:<p className="text-muted text-sm">Nenhuma carta com “{search.trim()}”.</p>)}
+          {tab==='Divination'&&<div>
+            <p className="text-[12px] text-muted mb-2">Cartas caem de monstros temáticos (elemento manda; chefe sempre larga). Conjunto completo troca <b className="text-gold-200">no mercador</b> pelo prêmio da carta.
+              {(save.shared.cards||0)>0&&<> Você tem <b className="text-gold-200">{save.shared.cards}</b> carta(s) antiga(s) sem nome — converta no mercador.</>}</p>
+            <div className="grid grid-cols-4 gap-2 content-start">
+              {E.divinationCollection(save.shared,ch).filter(c=>matchesSearch(search,'Carta do Destino card divinacao '+c.name+' '+c.desc)).map(c=>(
+                <div key={c.id} title={`${c.name} — ${c.have}/${c.stack} · ${c.desc}${c.complete?' · CONJUNTO COMPLETO: troque no mercador!':''}`}
+                  className={`relative aspect-[2/3] border-2 ${c.complete?'border-gold-300 shadow-[0_0_14px_rgba(243,210,122,.45)]':c.have?'border-[#6a5a34]':'border-[#241c10] opacity-55'} bg-[linear-gradient(180deg,#1a140d,#07090d)] flex flex-col items-center justify-center gap-1 p-1 text-center`}>
+                  <span className="text-3xl">{c.icon}</span>
+                  <span className="text-[11px] leading-tight" style={{color:c.color}}>{c.name}</span>
+                  <span className="text-[12px] text-[#e8e2d0]">{c.have}/{c.stack}{c.complete?' ✓':''}</span>
+                  <span className="block w-full h-[6px] bg-black/80 border border-[#3d3423] relative">
+                    <span className="absolute inset-y-0 left-0" style={{width:Math.min(100,c.have/c.stack*100)+'%',background:c.color}}/></span>
+                  <span className="text-[10px] text-muted leading-tight">{c.desc}</span>
+                </div>))}
+            </div>
+            <PoeButton className="mt-3" onClick={()=>setPanel('vendor')}>🃏 Trocar conjuntos no mercador</PoeButton>
+          </div>}
           {tab==='Map'&&<>
             <div className="grid grid-cols-9 gap-1.5 mb-3">
               {['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','U'].map((r,i)=>{
@@ -812,6 +822,57 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               </div>;})()}
           </div>
         </div>}
+        {/* F12: gemas do mercador por ato + refresh */}
+        <div className="mt-4 border-t border-gold-900 pt-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h3 className="text-gold-300 tracking-[.18em]">GEMAS DO ATO {Math.min(10,ch.actUnlocked||1)} — clique pra comprar</h3>
+            <button onClick={()=>act(()=>{const r=E.refreshVendorStock(save.shared,ch);setMsg(r.msg);})}
+              title="Gira o estoque de gemas (custa Orb of Alteration ×1). Estoque também muda ao desbloquear ato novo."
+              className="border border-[#7fe0c8] text-[#bff5e4] bg-black/60 px-3 py-1 text-[13px]">
+              🔄 Refresh do estoque (Orb of Alteration ×1 · você tem {E.curCount('Orb of Alteration')})</button>
+            <span className="text-[12px] text-muted">Preço pelo requisito da gema, como nos vendors do PoE. Comprada sai do estoque até o refresh.</span>
+          </div>
+          <div className="grid grid-cols-5 lg:grid-cols-10 gap-[3px] mt-2">
+            {E.vendorGemStock(ch).filter(g=>matchesSearch(vendorSearch,g.name+' gema '+(g.gemKind==='support'?'suporte support':'ativa skill')+' '+(g.tags||''))).map(g=>{
+              const afford=Object.entries(g.cost).every(([n,v])=>E.curCount(n)>=v);
+              const price=Object.entries(g.cost).map(([n,v])=>n+' ×'+v).join(' + ');
+              return <button key={g.gemKind+g.name} disabled={g.sold||!afford}
+                title={`${g.name} (${g.gemKind==='support'?'suporte':'ativa'} · requer nível ${g.req}) — custo: ${price}${g.sold?' · já comprada neste estoque':afford?' · clique compra':' · sem currency'}`}
+                onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.name,gemKind:g.gemKind,quality:0},extra:'Mercador · requer nível '+g.req+' · custo '+price})}
+                onMouseLeave={()=>setGemTip(null)}
+                onClick={()=>act(()=>{const r=E.buyVendorGem(save.shared,ch,g.name,g.gemKind);setMsg(r.msg);setGemTip(null);})}
+                className={`relative aspect-square border-2 ${gemBorder(E.gemColor(g.name))} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${g.sold||!afford?'opacity-45 cursor-not-allowed':'hover:!border-gold-300 cursor-pointer'}`}>
+                <img src={gemImg(g.name,g.gemKind)} onError={e=>{e.currentTarget.style.display='none';}} alt="" draggable={false}
+                  className="absolute inset-0 w-full h-full object-contain p-1.5 pointer-events-none"/>
+                <span className="absolute top-0 right-1 text-[10px] text-[#e8e2d0] [text-shadow:0_1px_2px_#000]">{g.sold?'vendida':'nv.'+g.req}</span>
+                <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[9px] leading-tight text-gold-200 px-0.5 py-[2px] pointer-events-none truncate">{g.name}</span>
+              </button>;})}
+          </div>
+        </div>
+        {/* 28A: troca de conjuntos de Divination no mercador */}
+        <div className="mt-4 border-t border-gold-900 pt-3">
+          <h3 className="text-gold-300 tracking-[.18em]">🃏 CARTAS DE DIVINAÇÃO — troque o conjunto completo</h3>
+          {(save.shared.cards||0)>0&&<button onClick={()=>act(()=>{const r=E.convertLegacyCards(save.shared,ch);setMsg(r.msg);})}
+            className="mt-2 border border-[#c9a0ff] text-[#e2d4ff] bg-black/60 px-3 py-1.5 text-[13px]">
+            Converter {save.shared.cards} carta(s) antiga(s) sem nome em cartas nomeadas</button>}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-2">
+            {E.divinationCollection(save.shared,ch).filter(c=>c.have>0&&matchesSearch(vendorSearch,c.name+' carta divinacao '+c.desc)).map(c=>(
+              <div key={c.id} className={`border-2 p-2.5 text-center bg-black/50 ${c.complete?'border-gold-300':'border-[#3d3423]'}`}>
+                <div className="text-2xl">{c.icon}</div>
+                <div className="text-[13px]" style={{color:c.color}}>{c.name}</div>
+                <div className="text-[12px] text-[#e8e2d0]">{c.have}/{c.stack} cartas</div>
+                <span className="block h-[6px] mt-1 bg-black/80 border border-[#3d3423] relative">
+                  <span className="absolute inset-y-0 left-0" style={{width:Math.min(100,c.have/c.stack*100)+'%',background:c.color}}/></span>
+                <p className="text-[11px] text-muted mt-1">{c.desc}</p>
+                <button disabled={!c.complete}
+                  onClick={()=>act(()=>{const r=E.exchangeDivination(save.shared,ch,c.id);setMsg(r.msg);})}
+                  className={`mt-2 border px-3 py-1.5 text-[13px] ${c.complete?'border-gold-400 text-gold-100 bg-bronze-900/80':'border-gold-900 text-muted opacity-55 cursor-not-allowed'}`}>
+                  {c.complete?'Trocar conjunto':'Faltam '+(c.stack-c.have)}</button>
+              </div>))}
+            {!E.divinationCollection(save.shared,ch).some(c=>c.have>0)&&
+              <p className="text-muted text-sm col-span-full">Nenhuma carta ainda — caem de monstros temáticos (o elemento manda; chefe sempre larga uma). A coleção fica na aba Divinação do baú.</p>}
+          </div>
+        </div>
         {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
       </div>
     </div>}

@@ -17,9 +17,13 @@ export function eventEligible(kind,sel){
   if(kind==='ultimatum')return act>=4;                  // 16A: atos 4+
   if(kind==='legion')return act>=6;                     // 5A: atos 6+
   if(kind==='blight')return act>=4;                     // 3A: atos 4+ e mapas
+  if(kind==='rogue')return act>=3;                      // 22A: exilado renegado
+  if(kind==='breach')return act>=5;                     // 4A: atos 5+ e mapas
+  if(kind==='abyss')return act>=6;                      // 12A: atos 6+ e mapas
+  if(kind==='harbinger')return act>=6;                  // 13A: atos 6+ e mapas
   return false;
 }
-export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight'];
+export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight','rogue','breach','abyss','harbinger'];
 /* Primeiro aparecimento escalonado (o jogador conhece um por vez; ritual
    aos 100s pra caber os 40s dele antes do chefe ~140s, que ainda espera
    se o ritual estiver ativo) e intervalo entre repetições. */
@@ -32,6 +36,10 @@ export const EVENT_SCHEDULE={
   legion:   {first:125,min:220,max:320},   // 5A: encontro grande, raro
   ultimatum:{first:155,min:240,max:340},   // 16A: idem (5 rodadas)
   blight:   {first:95, min:270,max:400},   // 3A: defesa longa, a mais rara
+  rogue:    {first:72, min:230,max:340},   // 22A: caçada rara
+  breach:   {first:102,min:240,max:350},   // 4A: círculo de 20s
+  abyss:    {first:128,min:260,max:380},   // 12A: seguir a fenda leva tempo
+  harbinger:{first:150,min:280,max:400},   // 13A: 3 packs + vulnerável
 };
 export const EVENT_META={
   strongbox:{icon:'🧰',label:'Baú Forte',color:'#f3d27a'},
@@ -42,6 +50,11 @@ export const EVENT_META={
   legion:   {icon:'🗿',label:'Monólito da Legião',color:'#d8b13c'},
   ultimatum:{icon:'🔺',label:'Círculo do Ultimato',color:'#ff3c5a'},
   blight:   {icon:'🍄',label:'Bomba de Cassia (Praga)',color:'#9fe870'},
+  rogue:    {icon:'🗡',label:'Exilado Renegado',color:'#ff9a5c'},
+  breach:   {icon:'🖐',label:'Mão da Fenda (Breach)',color:'#b78bff'},
+  abyss:    {icon:'🕳',label:'Fenda do Abismo',color:'#7fe08a'},
+  harbinger:{icon:'🛸',label:'Harbinger',color:'#7fd8ff'},
+  beyond:   {icon:'👹',label:'Portal do Além (Beyond)',color:'#ff5a3c'},
 };
 
 /* ---------- 21A Shrine ---------- */
@@ -561,3 +574,207 @@ export const CASSIA_LINES={
   victory:'Cassia: “A praga recuou! Pega os óleos — servem pra ungir amuleto na bancada (aba Praga).”',
   fail:'Cassia: “A bomba caiu… a praga tomou conta. Sem baú dessa vez.”',
 };
+
+/* ---------- Onda 4: Breach 4A · Abyss 12A · Harbinger 13A ·
+   Beyond 24A (mapas) · Rogue Exile 22A · Divination 28A ----------
+   Mesma regra das ondas anteriores: lógica pura aqui (catálogos,
+   planos, recompensas em descritores), run.js instancia/desenha. */
+
+/* 4A Breach: mão toca a fenda, círculo expande ~20s spawnando monstros
+   de outra dimensão; matar DENTRO rende fragmentos (splinters) do lord. */
+export const BREACH_DURATION=20;
+export const BREACH_TYPES=[
+  {id:'xoph',lord:'Xoph',element:'fire',color:'#ff7a2a',splinter:'Splinter of Xoph',blessing:'Blessing of Xoph'},
+  {id:'tul',lord:'Tul',element:'cold',color:'#7fd8ff',splinter:'Splinter of Tul',blessing:'Blessing of Tul'},
+  {id:'esh',lord:'Esh',element:'lightning',color:'#a8d8ff',splinter:'Splinter of Esh',blessing:'Blessing of Esh'},
+  {id:'uul',lord:'Uul-Netol',element:'physical',color:'#d8c9a3',splinter:'Splinter of Uul-Netol',blessing:'Blessing of Uul-Netol'},
+  {id:'chayula',lord:'Chayula',element:'chaos',color:'#b78bff',splinter:'Splinter of Chayula',blessing:'Blessing of Chayula'},
+];
+export function rollBreach(sel,rng=Math.random){
+  // Chayula (caos) é a rara: só mapa alto / ato 10, como no PoE
+  const chayulaOk=sel&&(sel.kind==='map'?sel.tier>=6:sel.act>=10);
+  const pool=BREACH_TYPES.filter(t=>t.id!=='chayula'||chayulaOk);
+  const weights=pool.map(t=>t.id==='chayula'?0.35:1);
+  let r=rng()*weights.reduce((a,w)=>a+w,0);
+  for(let i=0;i<pool.length;i++){r-=weights[i];if(r<=0)return pool[i];}
+  return pool[0];
+}
+/* Raio do círculo conforme o tempo decorrido (expande e fecha no fim). */
+export function breachRadius(elapsed){
+  const t=Math.max(0,Math.min(BREACH_DURATION,elapsed||0));
+  const grow=Math.min(1,t/7),shrink=t>BREACH_DURATION-3?(BREACH_DURATION-t)/3:1;
+  return Math.round((175+265*grow)*Math.max(0.25,shrink));
+}
+export function breachReward(type,killsInside,rng=Math.random){
+  const out=[];
+  const splinters=Math.max(1,Math.min(9,1+Math.floor((killsInside||0)/6)));
+  for(let i=0;i<splinters;i++)out.push({kind:'currency',name:type.splinter});
+  const curN=killsInside>=24?3:killsInside>=12?2:1;
+  for(let i=0;i<curN;i++)out.push({kind:'currency',name:pickR(rng,BOX_CURRENCY)});
+  if(killsInside>=18&&rng()<0.30)out.push({kind:'currency',name:type.blessing});
+  if(killsInside>=10)out.push({kind:'item',rarity:killsInside>=26&&rng()<0.4?'unique':'rare'});
+  return out;
+}
+
+/* 12A Abyss: fenda rasteja pelo chão; seguir perto abre 2–3 buracos com
+   monstros; no fim, baú do abismo ou Abyssal Depths com lich. */
+export function abyssPlan(sel,rng=Math.random){
+  const holes=2+(rng()<0.55?1:0);
+  const depthsChance=sel&&sel.kind==='map'?0.38:0.28;
+  return{holes,depths:rng()<depthsChance,
+    packSize:6+Math.floor(rng()*4)}; // 6–9 por buraco
+}
+export const ABYSS_EYES=['Murderous Eye Jewel','Searching Eye Jewel',
+  'Hypnotic Eye Jewel','Ghastly Eye Jewel'];
+export function abyssReward(depths,rng=Math.random){
+  const out=[{kind:'abyssjewel',eye:pickR(rng,ABYSS_EYES)}];
+  out.push({kind:'currency',name:pickR(rng,['Chaos Orb','Orb of Alchemy','Regal Orb','Vaal Orb'])});
+  if(depths){ // lich dos Depths paga melhor
+    out.push({kind:'abyssjewel',eye:pickR(rng,ABYSS_EYES)});
+    out.push({kind:'item',rarity:rng()<0.45?'unique':'rare'});
+    out.push({kind:'quality',amount:8+Math.floor(rng()*9)});
+  }else if(rng()<0.5)out.push({kind:'item',rarity:'rare'});
+  return out;
+}
+
+/* 13A Harbinger: flutua invulnerável invocando packs; matar os packs
+   enfraquece até ficar vulnerável; dropa shards que juntam currency. */
+export const HARBINGER_PACKS=3;
+export const HARBINGER_SHARDS=['Ancient Shard',"Harbinger's Shard","Engineer's Shard"];
+export function harbingerReward(rng=Math.random){
+  const out=[];
+  const n=3+Math.floor(rng()*3); // 3–5 shards
+  for(let i=0;i<n;i++)out.push({kind:'currency',name:pickR(rng,HARBINGER_SHARDS)});
+  if(rng()<0.35)out.push({kind:'currency',name:pickR(rng,['Ancient Orb',"Harbinger's Orb","Engineer's Orb"])});
+  out.push({kind:'item',rarity:'rare'});
+  return out;
+}
+
+/* 24A Beyond (só mapas): kills agrupadas enchem o medidor; ao encher,
+   portal abre com pack de demônios e chance de boss Beyond. */
+export const BEYOND_THRESHOLD=100;
+export function beyondGain(e){
+  if(!e||e.beyondMon)return 0;
+  if(e.boss)return 0; // chefe do mapa não alimenta o portal
+  if(e.elite)return 16;
+  if(e.kind==='tank')return 4;
+  return 2;
+}
+export function beyondPackPlan(sel,rng=Math.random){
+  const tier=sel&&sel.kind==='map'?sel.tier:1;
+  return{count:7+Math.min(5,Math.floor(tier/3))+Math.floor(rng()*3),
+    boss:rng()<0.22+Math.min(0.18,tier*0.012)};
+}
+export const BEYOND_TAINTED=['Tainted Chaos Orb','Tainted Orb of Fusing',
+  "Tainted Jeweller's Orb",'Tainted Chromatic Orb',"Tainted Armourer's Scrap",
+  "Tainted Blacksmith's Whetstone",'Tainted Catalyst'];
+export function beyondReward(boss,rng=Math.random){
+  const out=[{kind:'currency',name:pickR(rng,BEYOND_TAINTED)}];
+  if(boss){out.push({kind:'currency',name:pickR(rng,BEYOND_TAINTED)});
+    out.push({kind:'item',rarity:rng()<0.4?'unique':'rare'});}
+  return out;
+}
+
+/* 22A Rogue Exile: exilado nomeado com classe/skill própria caça você,
+   foge quando apanha, dropa 2–3 itens. */
+export const ROGUE_EXILES=[
+  {name:'Igna Phoenix',cls:'Witch',skill:'Fireball',element:'fire',color:'#ff7a2a'},
+  {name:'Xandro Blooddrinker',cls:'Marauder',skill:'Ground Slam',element:'physical',color:'#d63a3a'},
+  {name:'Orra Greengate',cls:'Ranger',skill:'Rain of Arrows',element:'physical',color:'#7fe08a'},
+  {name:'Antalie Napora',cls:'Ranger',skill:'Ice Shot',element:'cold',color:'#7fd8ff'},
+  {name:'Thena Moga',cls:'Duelist',skill:'Cyclone',element:'physical',color:'#e8c987'},
+  {name:'Wilorin Demondrive',cls:'Templar',skill:'Arc',element:'lightning',color:'#a8d8ff'},
+  {name:'Ash Lessard',cls:'Shadow',skill:'Blade Vortex',element:'physical',color:'#c9a0ff'},
+  {name:'Augustina Solaria',cls:'Templar',skill:'Flameblast',element:'fire',color:'#ffb03c'},
+];
+export function rollRogue(rng=Math.random){return pickR(rng,ROGUE_EXILES);}
+export function rogueReward(rng=Math.random){
+  const out=[{kind:'item',rarity:'rare'},{kind:'item',rarity:rng()<0.5?'rare':'magic'}];
+  if(rng()<0.55)out.push({kind:'item',rarity:rng()<0.3?'unique':'rare'});
+  out.push({kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Orb of Alchemy','Vaal Orb'])});
+  return out;
+}
+
+/* 28A Divination Cards: cartas nomeadas caem de monstros temáticos
+   (elemento/tipo) e o conjunto completo troca no mercador pelo prêmio.
+   reward = descritor que engine.js materializa (currency/item/quality/
+   mapa/gema). stack = quantas cartas completam o conjunto. */
+export const DIVINATION_CARDS=[
+  {id:'rain-of-chaos',name:'Rain of Chaos',stack:8,theme:'chaos',icon:'🌧',color:'#b78bff',
+   desc:'Troca por Chaos Orb ×3',reward:{kind:'currency',name:'Chaos Orb',count:3}},
+  {id:'three-faces',name:'Three Faces in the Dark',stack:7,theme:'chaos',icon:'🎭',color:'#8a7aff',
+   desc:'Troca por Chaos Orb ×2',reward:{kind:'currency',name:'Chaos Orb',count:2}},
+  {id:'the-hoarder',name:'The Hoarder',stack:12,theme:'any',icon:'💰',color:'#ffd94d',
+   desc:'Troca por Exalted Orb',reward:{kind:'currency',name:'Exalted Orb',count:1}},
+  {id:'saints-treasure',name:"The Saint's Treasure",stack:10,theme:'fire',icon:'👑',color:'#ffb03c',
+   desc:'Troca por Chaos Orb ×5',reward:{kind:'currency',name:'Chaos Orb',count:5}},
+  {id:'the-doctor',name:'The Doctor',stack:8,theme:'map',icon:'🩺',color:'#ff5a3c',
+   desc:'Troca por item único nomeado (o Headhunter do PoE)',reward:{kind:'item',rarity:'unique'}},
+  {id:'humility',name:'Humility',stack:9,theme:'any',icon:'🕊',color:'#d8dee8',
+   desc:'Troca por melhoria de quality +20% (a Tabula Rasa do PoE, adaptada)',
+   reward:{kind:'quality',amount:20}},
+  {id:'floras-gift',name:"The Flora's Gift",stack:5,theme:'cold',icon:'🌸',color:'#7fe0a8',
+   desc:'Troca por arma rara',reward:{kind:'item',slot:'weapon',rarity:'rare'}},
+  {id:'chains-that-bind',name:'The Chains that Bind',stack:11,theme:'physical',icon:'⛓',color:'#c8bfa8',
+   desc:'Troca por armadura rara',reward:{kind:'item',slot:'armor',rarity:'rare'}},
+  {id:'the-wind',name:'The Wind',stack:7,theme:'cold',icon:'🌬',color:'#7fd8ff',
+   desc:'Troca por botas raras',reward:{kind:'item',slot:'boots',rarity:'rare'}},
+  {id:'brittle-emperor',name:'The Brittle Emperor',stack:8,theme:'cold',icon:'🧊',color:'#a8e6ff',
+   desc:'Troca por Vaal Orb ×2',reward:{kind:'currency',name:'Vaal Orb',count:2}},
+  {id:'the-wretched',name:'The Wretched',stack:6,theme:'physical',icon:'💀',color:'#9a8a68',
+   desc:'Troca por item raro',reward:{kind:'item',rarity:'rare'}},
+  {id:'the-scholar',name:'The Scholar',stack:3,theme:'lightning',icon:'📚',color:'#a8d8ff',
+   desc:'Troca pela gema ativa Arc',reward:{kind:'gem',name:'Arc',gemKind:'active'}},
+  {id:'the-summoner',name:'The Summoner',stack:6,theme:'chaos',icon:'🧟',color:'#9fe870',
+   desc:'Troca pela gema ativa Raise Zombie',reward:{kind:'gem',name:'Raise Zombie',gemKind:'active'}},
+  {id:'the-trial',name:'The Trial',stack:9,theme:'lightning',icon:'🗺',color:'#d8b13c',
+   desc:'Troca por mapa +1 tier',reward:{kind:'map',tierUp:1}},
+];
+export const DIVINATION_MAP=Object.fromEntries(DIVINATION_CARDS.map(c=>[c.id,c]));
+export function divinationByName(name){
+  return DIVINATION_CARDS.find(c=>c.name===name)||null;
+}
+/* Carta temática: elemento do monstro manda; 'map' só em mapa; 'any'
+   cai de qualquer um (mais rara). Retorna a carta ou null. */
+export function rollDivinationCard(sel,element,rng=Math.random){
+  const inMap=sel&&sel.kind==='map';
+  const pool=DIVINATION_CARDS.filter(c=>
+    c.theme===element||c.theme==='any'||(c.theme==='map'&&inMap));
+  if(!pool.length)return null;
+  const weights=pool.map(c=>c.theme==='any'?0.5:c.theme==='map'?0.35:1);
+  let r=rng()*weights.reduce((a,w)=>a+w,0);
+  for(let i=0;i<pool.length;i++){r-=weights[i];if(r<=0)return pool[i];}
+  return pool[0];
+}
+/* Chance de carta cair de um monstro (temática, não spam). */
+export function divinationDropChance(e){
+  if(!e)return 0;
+  if(e.boss)return 1;          // chefe sempre larga carta
+  if(e.elite)return 0.20;
+  if(e.rogue||e.beyondBoss||e.abyssLich)return 0.5;
+  return 0.0016;               // comum: raríssima, mas temática
+}
+
+/* V9: dica da tela de loading por ato/mapa/labirinto. */
+export const LOADING_TIPS={
+  act:[
+    'Ato 1: encoste nos Santuários — o buff dura 25s e pode salvar a run.',
+    'Ato 2: Cristais de Essência prendem um monstro buffado; a essência crafta afixo garantido.',
+    'Ato 3: no Ritual, só morte DENTRO do círculo gera tributo.',
+    'Ato 4: a Praga de Cassia paga em óleos — óleo unge amuleto na bancada.',
+    'Ato 5: a Mão da Fenda abre um círculo que expande; mate dentro pra render fragmentos.',
+    'Ato 6: siga a fenda do Abismo de perto — longe, ela não abre buracos.',
+    'Ato 7: Harbinger é invulnerável enquanto os packs dele vivem. Mate os packs primeiro.',
+    'Ato 8: Exilado Renegado foge quando apanha — encurrale antes que escape.',
+    'Ato 9: cartas de Divinação completas trocam no mercador pelo prêmio da carta.',
+    'Ato 10: depois de Kitava, mapas liberam o medidor Beyond — kills juntas abrem portal de demônios.',
+  ],
+  map:'Mapa: kills agrupadas enchem o medidor Beyond. Portal aberto = demônios e currency maculada (tainted).',
+  lab:'Labirinto: Izaro espera no fim — o altar libera ascendência e encantamento.',
+};
+export function loadingTip(sel){
+  if(!sel)return LOADING_TIPS.act[0];
+  if(sel.kind==='map')return LOADING_TIPS.map;
+  if(sel.kind==='lab')return LOADING_TIPS.lab;
+  return LOADING_TIPS.act[Math.max(0,Math.min(9,(sel.act||1)-1))];
+}

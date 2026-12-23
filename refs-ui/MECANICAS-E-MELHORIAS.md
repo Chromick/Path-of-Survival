@@ -27,6 +27,22 @@
 > chance de Mapa Blighted) e 3B Mapa Blighted como item (run inteira é a
 > defesa, 6 ondas, recompensa ×3, vitória banca 100% como chefe, bomba
 > caída banca 75%). Painel de construção com mouse + Tab/6–0/-/U/E.
+"> **Onda 4 implementada e publicada:** Breach 4A (ato 5+/mapas; mão abre
+> círculo expansivo de 20s por lord — Xoph/Tul/Esh/Uul-Netol/Chayula
+> endgame —, morte dentro rende splinter/blessing), Abyss 12A (ato 6+/
+> mapas; fenda rastejante segue de perto, 2–3 buracos, fim em baú ou
+> Abyssal Depths com lich, joias do abismo), Harbinger 13A (ato 6+/mapas;
+> invulnerável invocando 3 packs, vulnerável quando caem, shards),
+> Beyond 24A (só mapas; kills agrupadas enchem medidor no HUD, portal com
+> demônios e chance de boss, currency tainted), Rogue Exile 22A (ato 3+/
+> mapas; 8 exilados nomeados com skill própria, foge ferido, dropa 2–3
+> itens), Divination 28A (14 cartas nomeadas por tema/elemento, coleção na
+> aba Divinação, troca do conjunto no mercador; cartas antigas sem nome
+> convertem). Melhorias rápidas: F2 aura soquetada no meio da run
+> liga/reserva na hora, F12 mercador vende gemas do ato + refresh de
+> estoque, V9 tela de loading com arte e dica por ato, V11 level-up com
+> pilar/anel/som e feixe de drop por raridade com som, V16 tela de morte
+> estilo PoE ("VOCÊ MORREU / You have died").
 > Ondas seguintes (demais mecânicas recomendadas) ainda não.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os

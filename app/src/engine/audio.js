@@ -18,7 +18,7 @@ export function sfx(kind){const s=settings();if(s.sfx===false)return;
   if(kind.startsWith('impact-')&&now-(_lastSfx[kind]||0)<95)return; // impacto por família, sem metralhadora
   _lastSfx[kind]=now;ensure();ctx.resume();
   const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(master);
-  const conf={hit:[220,90,.08,'square',.05],levelup:[523,1046,.5,'sine',.12],loot:[880,1320,.18,'sine',.08],
+  const conf={hit:[220,90,.08,'square',.05],levelup:[523,1046,.5,'sine',.12],loot:[880,1320,.18,'sine',.08],'loot-rare':[1046,1568,.28,'sine',.1],'loot-unique':[784,1568,.5,'triangle',.13],'loot-card':[659,1318,.4,'sine',.11],death:[220,40,1.1,'sawtooth',.14],
     hurt:[140,60,.15,'sawtooth',.1],dash:[300,700,.12,'sine',.05],boss:[80,40,1,'sawtooth',.14],
     'cast-fire':[320,90,.16,'sawtooth',.035],'cast-cold':[1150,1700,.13,'sine',.03],
     'cast-lightning':[1500,240,.09,'square',.028],'cast-chaos':[210,70,.2,'triangle',.04],

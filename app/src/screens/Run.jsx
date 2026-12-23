@@ -21,7 +21,7 @@ export default function Run({sel,onExit}){
     R.initRun(cv,{
       onHud:h=>{hudRef.current=h;setHud(h);},
       onToast:m=>{setToast(m);setTimeout(()=>setToast(''),3400);},
-      onEvent:e=>{setEvent(e);if(e?.type==='levelup')sfx('levelup');if(e?.type==='boss')sfx('boss');},
+      onEvent:e=>{setEvent(e);if(e?.type==='levelup')sfx('levelup');if(e?.type==='boss')sfx('boss');if(e?.type==='end'&&!e.alive)sfx('death');},
     });
     R.newRun(sel);
     let raf,last=performance.now(),acc=0;
@@ -128,6 +128,23 @@ export default function Run({sel,onExit}){
         {' '}· onda {Math.max(1,hud.events.blight.wave)}/{hud.events.blight.waves}
         {' '}· recurso {hud.events.blight.resource}
         {hud.events.blight.dist>520?' · VOLTE PRA BOMBA ('+hud.events.blight.dist+'m)!':''}</div>}
+      {hud?.events?.breach&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.breach.inside?'text-parchment':'border-red-500 text-red-300 animate-pulse'}`}
+        style={hud.events.breach.inside?{borderColor:hud.events.breach.color,color:hud.events.breach.color}:{}}
+        title={'Mate dentro do círculo pra render '+hud.events.breach.splinter}>
+        🖐 Fenda de {hud.events.breach.lord} · {hud.events.breach.t}s · {hud.events.breach.killsInside} mortes dentro{hud.events.breach.inside?'':' · ENTRE NO CÍRCULO!'}</div>}
+      {hud?.events?.abyss&&<div className="bg-black/60 border border-[#7fe08a] text-[#a8e6a1] px-2 py-1">
+        🕳 {hud.events.abyss.phase==='lich'?`Lich dos Depths · ${hud.events.abyss.lichHpPct}%`:`Abismo · siga a fenda (${hud.events.abyss.dist}m) · buracos restantes ${hud.events.abyss.holesLeft}`}</div>}
+      {hud?.events?.harbinger&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.harbinger.vulnerable?'border-[#ffd94d] text-[#ffe9a8]':'border-[#7fd8ff] text-[#a8e6ff]'}`}>
+        🛸 Harbinger {hud.events.harbinger.vulnerable?`VULNERÁVEL · ${hud.events.harbinger.hpPct}%`:`invulnerável · mate os packs (${hud.events.harbinger.minions} vivos, ${hud.events.harbinger.packsLeft} por vir)`}</div>}
+      {hud?.events?.rogue&&<div className="bg-black/60 border border-[#ff9a5c] text-[#ffb98a] px-2 py-1">
+        🗡 {hud.events.rogue.name} · {hud.events.rogue.skill} · {hud.events.rogue.hpPct}% · {hud.events.rogue.dist}m{hud.events.rogue.hpPct<35?' · fugindo!':''}</div>}
+      {hud?.events?.beyond&&<div className="bg-black/60 border border-[#6e2434] px-2 py-1 w-[230px]"
+        title="Beyond: kills agrupadas enchem o medidor e abrem portal de demônios (só em mapas). Parar de matar esfria o medidor.">
+        <span className="text-[#ff9a7a]">👹 Beyond</span>
+        <span className="block h-[9px] mt-1 bg-black/80 border border-[#6e2434] relative">
+          <span className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#8a1f1f] to-[#ff5a3c] transition-all"
+            style={{width:hud.events.beyond.pct+'%'}}/></span>
+        <span className="text-[11px] text-muted">{hud.events.beyond.cooldown>0?`portal recente · recarrega em ${hud.events.beyond.cooldown}s`:`${hud.events.beyond.pct}% — mate junto pra abrir o portal`}</span></div>}
       {hud?.lootFilter&&<button onClick={()=>R.cycleLootFilter()}
         title="Filtro de loot (tecla Z alterna): esconde o comum, destaca o prêmio"
         className="pointer-events-auto bg-black/60 border border-gold-800 text-[#cbbd97] px-2 py-1 text-left">
@@ -363,7 +380,17 @@ export default function Run({sel,onExit}){
           🏃 Sair com o acumulado ({event.accumulated.length} recompensa(s))</PoeButton>
       </div>
     </Overlay>}
-    {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
+    {event?.type==='end'&&!event.alive&&<div className="absolute inset-0 z-30 pointer-events-none"
+      style={{background:'radial-gradient(ellipse at center, rgba(60,0,0,.25) 0%, rgba(20,0,0,.88) 78%, #000 100%)'}}>
+      <div className="absolute top-[13%] left-0 right-0 text-center">
+        <div className="text-[13px] tracking-[.55em] text-[#a8905e]">PATH OF SURVIVOR</div>
+        <h2 className="text-[#c0392b] text-6xl lg:text-7xl font-bold tracking-[.18em] mt-2"
+          style={{textShadow:'0 0 34px rgba(192,57,43,.75), 0 4px 0 #2a0505'}}>VOCÊ MORREU</h2>
+        <p className="text-[#cbbd97] mt-3 text-sm">“You have died” — {event.runLabel||''} · sobreviveu {fmtT(event.time)} · {event.kills} abates</p>
+        <p className="text-[#e8a49a] mt-1 text-sm">Bancou +{event.banked.toLocaleString('pt-BR')} XP (50%){event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}{event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP (10%, sem descer de nível)`:''}</p>
+      </div>
+    </div>}
+    {event?.type==='end'&&<div className={event.alive?'':'mt-[190px]'}><Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
       sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${(event.runCharXP||0).toLocaleString('pt-BR')} XP de personagem (score ${event.runScore.toLocaleString('pt-BR')}) → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>
       <div className="w-full text-center">
         <h3 className="text-gold-300">Gemas pegas na run já estão no seu inventário</h3>
@@ -394,7 +421,7 @@ export default function Run({sel,onExit}){
           ✦ {event.ascChoice?'ALTAR DE IZARO — ESCOLHER ASCENDÊNCIA':'ALTAR DE IZARO — TROCAR ASCENDÊNCIA'}</PoeButton>
         <p className="text-muted text-sm mt-1">Como no jogo: a escolha é no altar, ao fim do labirinto. Depois, aloque pelo medalhão no centro da árvore de passivas.</p></div>}
       <div className="w-full text-center"><PoeButton onClick={()=>onExit()}>Voltar ao esconderijo</PoeButton></div>
-    </Overlay>}
+    </Overlay></div>}
     <GemTooltip tip={gemTip}/>
   </div>;
 }
