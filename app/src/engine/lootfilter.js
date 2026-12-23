@@ -43,6 +43,10 @@ export function currencyValue(name){
   if(/^(Ancient|Harbinger's|Engineer's) Shard$/.test(name))return 2; // 13A shards
   if(/^Tainted /.test(name))return 2; // 24A currency maculada
   if(/^Blessing of /.test(name))return 2; // 4A blessing do lord
+  if(/Crystallised Lifeforce$/.test(name))return 2; // 10A lifeforce
+  if(/Delirium Orb$/.test(name)||name==='Simulacrum Splinter')return 2; // 15A
+  if(/ Artifact$/.test(name))return 2; // 8C artefato de Expedição
+  if(['Scrap Metal','Exotic Coinage','Astragali','Burial Medallion'].includes(name))return 2; // 8C moedas
   return CURRENCY_VALUE[name]??1;
 }
 
@@ -57,13 +61,14 @@ export function evaluateLoot(loot,presetId,ctx){
   if(!loot)return hide('sem loot');
   if(preset==='off'){
     const r=loot.kind==='item'?loot.item.rarity:null;
-    return show(r==='rare'||r==='unique'||loot.kind==='map'||loot.kind==='card','sem filtro');
+    return show(r==='rare'||r==='unique'||loot.kind==='map'||loot.kind==='card'||loot.kind==='organ','sem filtro');
   }
   const strict=preset==='estrito',uber=preset==='uber';
   switch(loot.kind){
     case 'item':{
       const it=loot.item,rank=RARITY_RANK[it.rarity]??0;
       if(it.rarity==='unique')return show(true,'único nomeado');
+      if(it.veiled)return show(true,'item com afixo velado (Sindicato)');
       if(it.rarity==='rare')return show(true,'item raro');
       if(it.rarity==='normal')return hide('item comum escondido pelo filtro');
       // mágico: estrito esconde ilvl baixo; uber esconde todo mágico
@@ -82,6 +87,7 @@ export function evaluateLoot(loot,presetId,ctx){
       return show(false,'currency');
     }
     case 'card':return show(true,'carta de divinação'); // 28A: nunca esconde
+    case 'organ':return show(true,'parte do Metamorph'); // 14A: nunca esconde
     case 'map':return show(true,loot.map&&loot.map.blighted?'mapa blighted (defesa da bomba)':'mapa');
     case 'quality':{
       const a=loot.amount||0;

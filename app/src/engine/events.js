@@ -21,9 +21,13 @@ export function eventEligible(kind,sel){
   if(kind==='breach')return act>=5;                     // 4A: atos 5+ e mapas
   if(kind==='abyss')return act>=6;                      // 12A: atos 6+ e mapas
   if(kind==='harbinger')return act>=6;                  // 13A: atos 6+ e mapas
+  if(kind==='betrayal')return act>=4;                   // 11B: sindicato, atos 4+
+  if(kind==='metamorph')return act>=5;                  // 14A: tanque de Tane, atos 5+
+  if(kind==='harvest')return act>=6;                    // 10A: Sacred Grove, atos 6+
+  if(kind==='delirium')return act>=8;                   // 15A: espelho, atos 8+ e mapas
   return false;
 }
-export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight','rogue','breach','abyss','harbinger'];
+export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight','rogue','breach','abyss','harbinger','betrayal','metamorph','harvest','delirium'];
 /* Primeiro aparecimento escalonado (o jogador conhece um por vez; ritual
    aos 100s pra caber os 40s dele antes do chefe ~140s, que ainda espera
    se o ritual estiver ativo) e intervalo entre repetições. */
@@ -40,6 +44,10 @@ export const EVENT_SCHEDULE={
   breach:   {first:102,min:240,max:350},   // 4A: círculo de 20s
   abyss:    {first:128,min:260,max:380},   // 12A: seguir a fenda leva tempo
   harbinger:{first:150,min:280,max:400},   // 13A: 3 packs + vulnerável
+  betrayal: {first:88, min:240,max:360},   // 11B: elite nomeado do sindicato
+  metamorph:{first:118,min:300,max:430},   // 14A: tanque (precisa de 3+ partes)
+  harvest:  {first:142,min:300,max:430},   // 10A: 3 canteiros em sequência
+  delirium: {first:168,min:320,max:460},   // 15A: névoa de 45s, a mais rara
 };
 export const EVENT_META={
   strongbox:{icon:'🧰',label:'Baú Forte',color:'#f3d27a'},
@@ -55,6 +63,10 @@ export const EVENT_META={
   abyss:    {icon:'🕳',label:'Fenda do Abismo',color:'#7fe08a'},
   harbinger:{icon:'🛸',label:'Harbinger',color:'#7fd8ff'},
   beyond:   {icon:'👹',label:'Portal do Além (Beyond)',color:'#ff5a3c'},
+  betrayal: {icon:'🎭',label:'Sindicato (Betrayal)',color:'#c9a0ff'},
+  metamorph:{icon:'🧪',label:'Tanque de Tane (Metamorph)',color:'#7fe08a'},
+  harvest:  {icon:'🌱',label:'Sacred Grove (Harvest)',color:'#ffd94d'},
+  delirium: {icon:'🪞',label:'Espelho de Delirium',color:'#d8dee8'},
 };
 
 /* ---------- 21A Shrine ---------- */
@@ -755,17 +767,225 @@ export function divinationDropChance(e){
   return 0.0016;               // comum: raríssima, mas temática
 }
 
+/* ---------- Onda 5: Harvest 10A · Delirium 15A · Metamorph 14A ·
+   Betrayal 11B · Expedition 8C (comerciantes) ----------
+   Mesma regra: lógica pura aqui; run.js instancia/desenha, engine.js
+   aplica craft/veiled/comércio sobre inventário/save. */
+
+/* 10A Harvest: canteiro com 3 plots (um de cada cor); ativar um spawna
+   o pack da cor; matar gera lifeforce da cor; craft direcionado na
+   bancada gasta lifeforce e reforja garantindo afixo do tema. */
+export const HARVEST_PLOTS=[
+  {id:'vivid',name:'Canteiro Vivid',icon:'🌻',color:'#ffd94d',element:'fire',
+   lifeforce:'Vivid Crystallised Lifeforce',
+   desc:'Monstros de fogo/vida — lifeforce amarela (craft de fogo e vida)'},
+  {id:'wild',name:'Canteiro Wild',icon:'🪻',color:'#c9a0ff',element:'chaos',
+   lifeforce:'Wild Crystallised Lifeforce',
+   desc:'Monstros de caos/raio — lifeforce roxa (craft de raio e caos)'},
+  {id:'primal',name:'Canteiro Primal',icon:'🪷',color:'#7fd8ff',element:'cold',
+   lifeforce:'Primal Crystallised Lifeforce',
+   desc:'Monstros de gelo/defesa — lifeforce azul (craft de gelo e defesa)'},
+];
+export const HARVEST_PLOT_MAP=Object.fromEntries(HARVEST_PLOTS.map(p=>[p.id,p]));
+export const HARVEST_ALIVE_CAP=18; // teto de monstros do grove vivos (perf)
+export function harvestPlan(sel,rng=Math.random){
+  const order=[...HARVEST_PLOTS];
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  return{plots:order.map(p=>({id:p.id,count:10+Math.floor(rng()*5), // 10–14 por canteiro
+    elite:rng()<0.65}))}; // elite da colheita paga lifeforce gorda
+}
+export function harvestLifeforceFor(e){
+  if(!e)return 0;
+  if(e.elite)return 14;
+  if(e.kind==='tank')return 5;
+  return 3;
+}
+export const HARVEST_CRAFTS=[
+  {id:'vivid-fire',label:'🌻 Reforge com afixo de FOGO',lifeforce:'Vivid Crystallised Lifeforce',cost:35,
+   affixes:['resFire','dmg'],desc:'Reforja o item (mágico/raro) garantindo resistência a fogo ou dano'},
+  {id:'vivid-life',label:'🌻 Reforge com afixo de VIDA',lifeforce:'Vivid Crystallised Lifeforce',cost:35,
+   affixes:['life','regen'],desc:'Reforja garantindo vida ou regeneração'},
+  {id:'wild-lightning',label:'🪻 Reforge com afixo de RAIO',lifeforce:'Wild Crystallised Lifeforce',cost:35,
+   affixes:['resLightning','crit'],desc:'Reforja garantindo resistência a raio ou crítico'},
+  {id:'wild-chaos',label:'🪻 Reforge com afixo de CAOS',lifeforce:'Wild Crystallised Lifeforce',cost:40,
+   affixes:['resChaos','leech'],desc:'Reforja garantindo resistência a caos ou roubo de vida'},
+  {id:'primal-cold',label:'🪷 Reforge com afixo de GELO',lifeforce:'Primal Crystallised Lifeforce',cost:35,
+   affixes:['resCold','es'],desc:'Reforja garantindo resistência a gelo ou escudo de energia'},
+  {id:'primal-defence',label:'🪷 Reforge com afixo de DEFESA',lifeforce:'Primal Crystallised Lifeforce',cost:40,
+   affixes:['armor','evasion','es','block'],desc:'Reforja garantindo armadura, evasão, ES ou bloqueio'},
+];
+export const HARVEST_CRAFT_MAP=Object.fromEntries(HARVEST_CRAFTS.map(c=>[c.id,c]));
+
+/* 15A Delirium: espelho cobre a arena de névoa que recua; contador de
+   recompensa sobe com kills DENTRO da névoa; monstros de delírio
+   misturam e escalam com o contador. Recompensa: orbs/cluster/splinter. */
+export const DELIRIUM_DURATION=45;
+export const DELIRIUM_ALIVE_CAP=16; // teto de monstros de delírio vivos (perf)
+export const DELIRIUM_TIERS=[0,15,30,50,75,110]; // kills dentro -> nível de recompensa
+export function deliriumTier(killsInside){
+  let t=0;for(let i=0;i<DELIRIUM_TIERS.length;i++)if((killsInside||0)>=DELIRIUM_TIERS[i])t=i;
+  return t; // 0..5
+}
+export function deliriumNextTierAt(killsInside){
+  const t=deliriumTier(killsInside);
+  return t>=DELIRIUM_TIERS.length-1?null:DELIRIUM_TIERS[t+1];
+}
+/* Raio da névoa: começa grande e recua — acompanhar a borda é o jogo. */
+export function deliriumRadius(elapsed){
+  const t=Math.max(0,Math.min(DELIRIUM_DURATION,elapsed||0));
+  return Math.round(640-380*(t/DELIRIUM_DURATION)); // 640 -> 260
+}
+export const DELIRIUM_ORBS=['Fine Delirium Orb','Singular Delirium Orb',
+  "Thaumaturge's Delirium Orb",'Blacksmith\'s Delirium Orb','Armoursmith\'s Delirium Orb',
+  "Jeweller's Delirium Orb",'Cartographer\'s Delirium Orb','Diviner\'s Delirium Orb',
+  'Skittering Delirium Orb','Abyssal Delirium Orb','Blighted Delirium Orb',
+  'Fossilised Delirium Orb','Fragmented Delirium Orb','Timeless Delirium Orb',
+  'Whispering Delirium Orb','Foreboding Delirium Orb'];
+export function deliriumReward(killsInside,rng=Math.random){
+  const tier=deliriumTier(killsInside),out=[];
+  for(let i=0;i<tier;i++)out.push({kind:'currency',name:pickR(rng,DELIRIUM_ORBS)});
+  const splinters=tier*3+Math.floor(rng()*4);
+  if(splinters>0)out.push({kind:'currency',name:'Simulacrum Splinter',count:splinters});
+  if(tier>=3&&rng()<0.55)out.push({kind:'clusterjewel'});
+  if(tier>=4)out.push({kind:'item',rarity:rng()<0.3?'unique':'rare'});
+  if(tier>=2&&rng()<0.6)out.push({kind:'quality',amount:8+Math.floor(rng()*9)});
+  return out;
+}
+
+/* 14A Metamorph: elites dropam partes; no tanque de Tane você monta o
+   boss escolhendo 3–5 partes — cada uma dá mod de perigo E recompensa. */
+export const METAMORPH_PARTS=[
+  {id:'heart',name:'Coração',icon:'🫀',color:'#ff5a3c',
+   desc:'Boss com +80% de vida',fx:{hpMul:1.8},
+   rewardLabel:'currency valiosa',reward:rng=>({kind:'currency',
+     name:pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb','Exalted Orb'])})},
+  {id:'brain',name:'Cérebro',icon:'🧠',color:'#c9a0ff',
+   desc:'Boss conjura projéteis de caos',fx:{shoots:true,element:'chaos'},
+   rewardLabel:'joia cluster',reward:()=>({kind:'clusterjewel'})},
+  {id:'lung',name:'Pulmão',icon:'🫁',color:'#7fd8ff',
+   desc:'Boss 35% mais rápido e bate 20% mais',fx:{speedMul:1.35,dmgMul:1.2},
+   rewardLabel:'quality alta',reward:rng=>({kind:'quality',amount:10+Math.floor(rng()*9)})},
+  {id:'liver',name:'Fígado',icon:'🟤',color:'#9fe870',
+   desc:'Boss regenera 1,2% da vida/s',fx:{regenPct:1.2},
+   rewardLabel:'item raro',reward:()=>({kind:'item',rarity:'rare'})},
+  {id:'eye',name:'Olho',icon:'👁',color:'#ffd94d',
+   desc:'Boss crítico e telegrafa explosões',fx:{crit:30,telegraphs:true},
+   rewardLabel:'artefato de Expedição',reward:(rng,sel)=>expeditionDrop(sel,rng)[0]},
+];
+export const METAMORPH_PART_MAP=Object.fromEntries(METAMORPH_PARTS.map(p=>[p.id,p]));
+export const METAMORPH_MIN_PARTS=3,METAMORPH_MAX_PARTS=5;
+export function rollMetamorphPart(rng=Math.random){return pickR(rng,METAMORPH_PARTS);}
+/* Parte cai de elite (e chefe garante) a partir do Ato 5. */
+export function metamorphPartChance(e,sel){
+  if(!e)return 0;
+  const ok=sel&&(sel.kind==='map'||(sel.kind==='act'&&sel.act>=5));
+  if(!ok)return 0;
+  if(e.boss)return 1;
+  if(e.elite&&!e.metamorphBoss)return 0.45;
+  return 0;
+}
+export function metamorphFx(partIds){
+  const fx={hpMul:2.6,dmgMul:1.25,speedMul:0.92,regenPct:0,crit:0,
+    shoots:false,telegraphs:false,element:null};
+  for(const id of partIds||[]){
+    const p=METAMORPH_PART_MAP[id];if(!p)continue;
+    if(p.fx.hpMul)fx.hpMul*=p.fx.hpMul;
+    if(p.fx.dmgMul)fx.dmgMul*=p.fx.dmgMul;
+    if(p.fx.speedMul)fx.speedMul*=p.fx.speedMul;
+    if(p.fx.regenPct)fx.regenPct+=p.fx.regenPct;
+    if(p.fx.crit)fx.crit+=p.fx.crit;
+    if(p.fx.shoots)fx.shoots=true;
+    if(p.fx.telegraphs)fx.telegraphs=true;
+    if(p.fx.element)fx.element=p.fx.element;
+  }
+  return fx;
+}
+export function metamorphReward(partIds,sel,rng=Math.random){
+  const out=[];
+  for(const id of partIds||[]){
+    const p=METAMORPH_PART_MAP[id];if(p)out.push(p.reward(rng,sel));
+  }
+  if((partIds||[]).length>=5)out.push({kind:'item',rarity:rng()<0.35?'unique':'rare'});
+  return out;
+}
+
+/* 11B Betrayal: membro do sindicato como elite nomeado; dropa item com
+   afixo VELADO (veiled) pra revelar na bancada escolhendo 1 de 3. */
+export const BETRAYAL_MEMBERS=[
+  {name:'Aisling Laffrey',branch:'Research',branchPt:'Pesquisa',skill:'Blade Flurry',element:'physical',color:'#c9a0ff',veiled:['crit','critMulti','cast']},
+  {name:'Cameria the Coldblooded',branch:'Transportation',branchPt:'Transporte',skill:'Ice Shot',element:'cold',color:'#7fd8ff',veiled:['resCold','dex','speed']},
+  {name:'Elreon, Light\'s Judge',branch:'Research',branchPt:'Pesquisa',skill:'Arc',element:'lightning',color:'#a8d8ff',veiled:['resLightning','int','es']},
+  {name:'Gravicius',branch:'Fortification',branchPt:'Fortificação',skill:'Fireball',element:'fire',color:'#ff8a3c',veiled:['resFire','life','armor']},
+  {name:'Haku, Armourmaster',branch:'Fortification',branchPt:'Fortificação',skill:'Ground Slam',element:'physical',color:'#d8c9a3',veiled:['armor','life','str']},
+  {name:'Hillock, the Blacksmith',branch:'Transportation',branchPt:'Transporte',skill:'Cleave',element:'physical',color:'#e8c987',veiled:['dmg','armor','life']},
+  {name:'It That Fled',branch:'Research',branchPt:'Pesquisa',skill:'Essence Drain',element:'chaos',color:'#9fe870',veiled:['resChaos','minion','leech']},
+  {name:'Janus Perandus',branch:'Intervention',branchPt:'Intervenção',skill:'Cyclone',element:'physical',color:'#ffd94d',veiled:['speed','crit','dex']},
+  {name:'Korell Goya',branch:'Transportation',branchPt:'Transporte',skill:'Flameblast',element:'fire',color:'#ffb03c',veiled:['dmg','cast','resFire']},
+  {name:'Leo, Wolf of the Pits',branch:'Fortification',branchPt:'Fortificação',skill:'Heavy Strike',element:'physical',color:'#d63a3a',veiled:['str','life','regen']},
+  {name:'Riker Maloney',branch:'Intervention',branchPt:'Intervenção',skill:'Rain of Arrows',element:'physical',color:'#7fe08a',veiled:['dex','speed','evasion']},
+  {name:'Rin Yuushu',branch:'Intervention',branchPt:'Intervenção',skill:'Frost Blades',element:'cold',color:'#a8e6ff',veiled:['crit','speed','resCold']},
+  {name:'Tora',branch:'Research',branchPt:'Pesquisa',skill:'Toxic Rain',element:'chaos',color:'#5ae08a',veiled:['dex','leech','resChaos']},
+  {name:'Vagan, Victory\'s Herald',branch:'Intervention',branchPt:'Intervenção',skill:'Double Strike',element:'physical',color:'#f3d27a',veiled:['crit','dmg','speed']},
+  {name:'Vorici, Silent Brother',branch:'Research',branchPt:'Pesquisa',skill:'Blade Vortex',element:'physical',color:'#8fb7ff',veiled:['cast','int','critMulti']},
+];
+export function rollBetrayalMember(rng=Math.random){return pickR(rng,BETRAYAL_MEMBERS);}
+export function betrayalReward(member,rng=Math.random){
+  return[{kind:'veileditem',member:member?member.name:null},
+    {kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Orb of Alchemy','Vaal Orb'])}];
+}
+
+/* 8C Expedition (só comerciantes, sem evento): artefatos + moedas dos
+   comerciantes caem de elite/chefe (Ato 5+); Rog crafta com escolhas,
+   Tujen troca currency (com pechincha), Gwennen gamble, Dannig vende
+   logbook e renova o estoque. Lógica de comércio em engine.js. */
+export const EXPEDITION_MERCHANTS=[
+  {id:'rog',name:'Rog',icon:'🔨',color:'#ffb03c',currency:'Scrap Metal',
+   artifactFamily:'Broken Circle',desc:'Crafta equipamento com escolhas de melhoria'},
+  {id:'tujen',name:'Tujen',icon:'🪙',color:'#ffd94d',currency:'Exotic Coinage',
+   artifactFamily:'Black Scythe',desc:'Troca currency — dá pra pechinchar'},
+  {id:'gwennen',name:'Gwennen',icon:'🎲',color:'#c9a0ff',currency:'Astragali',
+   artifactFamily:'Order',desc:'Gamble: base à escolha, raridade na sorte'},
+  {id:'dannig',name:'Dannig',icon:'📖',color:'#7fd8ff',currency:'Burial Medallion',
+   artifactFamily:'Sun',desc:'Vende logbook e renova o estoque dos comerciantes'},
+];
+export const EXPEDITION_MERCHANT_MAP=Object.fromEntries(EXPEDITION_MERCHANTS.map(m=>[m.id,m]));
+export const ARTIFACT_TIERS=['Lesser','Greater','Grand','Exceptional'];
+export function artifactName(family,tierIdx){
+  return ARTIFACT_TIERS[Math.max(0,Math.min(3,tierIdx||0))]+' '+family+' Artifact';
+}
+export function artifactTierFor(sel,rng=Math.random){
+  if(sel&&sel.kind==='map')return sel.tier>=11?(rng()<0.4?3:2):sel.tier>=6?2:1;
+  const act=(sel&&sel.act)||5;
+  return act<=6?0:act<=8?1:2;
+}
+/* Drop de elite/chefe: artefato da família de um comerciante + moeda
+   dele (é o que alimenta os 4 balcões sem evento próprio). */
+export function expeditionDrop(sel,rng=Math.random){
+  const m=pickR(rng,EXPEDITION_MERCHANTS);
+  const out=[{kind:'currency',name:artifactName(m.artifactFamily,artifactTierFor(sel,rng))}];
+  out.push({kind:'currency',name:m.currency,count:1+Math.floor(rng()*2)});
+  return out;
+}
+export function expeditionDropChance(e,sel){
+  if(!e)return 0;
+  const ok=sel&&(sel.kind==='map'||(sel.kind==='act'&&sel.act>=5));
+  if(!ok||e.metamorphBoss)return 0;
+  if(e.boss)return 1;
+  if(e.elite)return 0.35;
+  return 0;
+}
+
 /* V9: dica da tela de loading por ato/mapa/labirinto. */
 export const LOADING_TIPS={
   act:[
     'Ato 1: encoste nos Santuários — o buff dura 25s e pode salvar a run.',
     'Ato 2: Cristais de Essência prendem um monstro buffado; a essência crafta afixo garantido.',
     'Ato 3: no Ritual, só morte DENTRO do círculo gera tributo.',
-    'Ato 4: a Praga de Cassia paga em óleos — óleo unge amuleto na bancada.',
-    'Ato 5: a Mão da Fenda abre um círculo que expande; mate dentro pra render fragmentos.',
-    'Ato 6: siga a fenda do Abismo de perto — longe, ela não abre buracos.',
+    'Ato 4: a Praga de Cassia paga em óleos; o Sindicato dropa item velado pra revelar na bancada.',
+    'Ato 5: a Mão da Fenda abre um círculo; elites largam partes do Metamorph e artefatos pros comerciantes da Expedição no mercador.',
+    'Ato 6: siga a fenda do Abismo; no Sacred Grove, cada canteiro paga lifeforce da cor pra craft direcionado.',
     'Ato 7: Harbinger é invulnerável enquanto os packs dele vivem. Mate os packs primeiro.',
-    'Ato 8: Exilado Renegado foge quando apanha — encurrale antes que escape.',
+    'Ato 8: o Espelho de Delirium cobre a arena de névoa — mate dentro dela pra encher o contador de recompensa.',
     'Ato 9: cartas de Divinação completas trocam no mercador pelo prêmio da carta.',
     'Ato 10: depois de Kitava, mapas liberam o medidor Beyond — kills juntas abrem portal de demônios.',
   ],

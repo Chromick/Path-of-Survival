@@ -145,6 +145,17 @@ export default function Run({sel,onExit}){
           <span className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#8a1f1f] to-[#ff5a3c] transition-all"
             style={{width:hud.events.beyond.pct+'%'}}/></span>
         <span className="text-[11px] text-muted">{hud.events.beyond.cooldown>0?`portal recente · recarrega em ${hud.events.beyond.cooldown}s`:`${hud.events.beyond.pct}% — mate junto pra abrir o portal`}</span></div>}
+      {hud?.events?.harvest&&<div className="bg-black/60 border border-[#ffd94d] text-[#ffe9a8] px-2 py-1">
+        🌱 Sacred Grove · {hud.events.harvest.plots.map(pl=>pl.done?pl.icon+'✓':pl.active?pl.icon+' '+pl.lifeforce+' lifeforce':pl.icon+' '+pl.dist+'m').join(' · ')} · {hud.events.harvest.t}s</div>}
+      {hud?.events?.delirium&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.delirium.inside?'border-[#d8dee8] text-[#e8edf5]':'border-red-500 text-red-300 animate-pulse'}`}>
+        🪞 Delirium nível <b>{hud.events.delirium.tier}/5</b> · {hud.events.delirium.killsInside} mortes dentro
+        {hud.events.delirium.nextAt?' · próximo nível em '+hud.events.delirium.nextAt:''} · {hud.events.delirium.t}s{hud.events.delirium.inside?'':' · VOLTE PRA NÉVOA!'}</div>}
+      {hud?.events?.metamorph&&<div className="bg-black/60 border border-[#7fe08a] text-[#a8e6a1] px-2 py-1">
+        🧪 Metamorph · {hud.events.metamorph.hpPct}% · {hud.events.metamorph.parts.join(' · ')}</div>}
+      {hud?.events?.betrayal&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.betrayal.color,color:hud.events.betrayal.color}}>
+        🎭 {hud.events.betrayal.name} · {hud.events.betrayal.skill} · {hud.events.betrayal.hpPct}% · dropa item velado</div>}
+      {hud?.events?.organs>0&&<div className="bg-black/45 border border-[#3f6e5a] px-2 py-0.5 text-[#a8e6a1]" title="Partes do Metamorph no inventário — monte o boss no tanque de Tane">
+        🧪 Partes do Metamorph: {hud.events.organs}</div>}
       {hud?.lootFilter&&<button onClick={()=>R.cycleLootFilter()}
         title="Filtro de loot (tecla Z alterna): esconde o comum, destaca o prêmio"
         className="pointer-events-auto bg-black/60 border border-gold-800 text-[#cbbd97] px-2 py-1 text-left">
@@ -363,6 +374,24 @@ export default function Run({sel,onExit}){
           className={`border px-4 py-2 text-sm ${event.tribute<event.rerollCost?'border-gold-900 text-muted opacity-55':'border-gold-500 text-gold-200 bg-black/60'}`}>
           🎲 Rerrolar recompensas ({event.rerollCost} tributo)</button>
         <PoeButton big onClick={()=>{setEvent(null);R.ritualClose();}}>Fechar e voltar pra luta</PoeButton>
+      </div>
+    </Overlay>}
+    {event?.type==='metamorph'&&<Overlay title="🧪 TANQUE DE TANE — MONTE O METAMORPH 🧪"
+      sub={`Escolha ${event.min}–${event.max} partes (cada uma é consumida). Cada parte dá um mod de perigo e uma recompensa ao matar. Selecionadas: ${event.selected.length} · vida ×${event.fx.hpMul} · dano ×${event.fx.dmgMul} · velocidade ×${event.fx.speedMul}${event.fx.regenPct?' · regenera '+event.fx.regenPct+'%/s':''}${event.fx.crit?' · crítico '+event.fx.crit+'%':''}`}>
+      {event.parts.map(p=>{const on=event.selected.includes(p.id);
+        return <button key={p.id} disabled={!on&&p.have<1} onClick={()=>R.metamorphToggle(p.id)}
+          className={`poe-panel w-[210px] p-4 text-center ${on?'!border-[#7fe08a] brightness-125':p.have<1?'opacity-45':''}`}>
+          <div className="text-4xl">{p.icon}</div>
+          <h3 className="mt-1" style={{color:p.color}}>{p.name} <span className="text-muted text-xs">×{p.have}</span></h3>
+          <p className="text-sm text-muted mt-1">{p.desc}</p>
+          <p className="text-xs text-gold-200 mt-2">Recompensa: {p.rewardLabel}</p>
+          <p className="text-xs mt-1" style={{color:on?'#a8e6a1':'#9a8a68'}}>{on?'✓ no tanque — clique pra tirar':p.have<1?'sem parte (elite dropa)':'clique pra colocar'}</p>
+        </button>;})}
+      <div className="w-full flex gap-3 justify-center flex-wrap">
+        <PoeButton big disabled={event.selected.length<event.min}
+          onClick={()=>{setEvent(null);R.metamorphBuild();}}>
+          🧪 Despertar o Metamorph ({event.selected.length}/{event.max} partes)</PoeButton>
+        <PoeButton onClick={()=>{setEvent(null);R.metamorphClose();}}>Fechar tanque</PoeButton>
       </div>
     </Overlay>}
     {event?.type==='ultimatum'&&<Overlay title="🔺 ULTIMATO 🔺"

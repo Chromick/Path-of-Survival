@@ -43,6 +43,25 @@
 > estoque, V9 tela de loading com arte e dica por ato, V11 level-up com
 > pilar/anel/som e feixe de drop por raridade com som, V16 tela de morte
 > estilo PoE ("VOCÊ MORREU / You have died").
+> **Onda 5 implementada e publicada:** Harvest 10A (ato 6+/mapas; Sacred
+> Grove com 3 canteiros Vivid/Wild/Primal em sequência, lifeforce da cor
+> por kill, 6 crafts direcionados na bancada — reforge com afixo garantido
+> de fogo/vida/raio/caos/gelo/defesa), Delirium 15A (ato 8+/mapas; espelho
+> cobre a arena de névoa que recua por 45s, contador de recompensa por
+> kills dentro em 6 níveis, monstros de delírio escalando com teto de
+> vivos, recompensa em orbs de Delirium — aplicáveis como implícito —,
+> Simulacrum Splinters e joia cluster), Metamorph 14A (ato 5+/mapas;
+> elites dropam partes coração/cérebro/pulmão/fígado/olho pro inventário,
+> tanque de Tane monta o boss com escolha de 3–5 partes, cada uma com mod
+> de perigo e recompensa próprios), Betrayal 11B (ato 4+/mapas; 15 membros
+> do sindicato nomeados por ramo com guardas, drop de item raro com afixo
+> velado pra revelar na bancada escolhendo 1 de 3) e Expedition 8C (sem
+> evento: artefatos das 4 famílias + moedas caem de elite/chefe no ato 5+;
+> no mercador, Rog vende peça rara com escolha de craft, Tujen troca
+> currency com pechincha, Gwennen gamble por categoria de base, Dannig
+> vende logbook — elite/chefe largam artefato garantido dentro dele — e
+> renova o estoque). Save compatível (campos novos opcionais: órgãos no
+> inventário, estoque da Expedição, veiled/implícito no item).
 > Ondas seguintes (demais mecânicas recomendadas) ainda não.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os

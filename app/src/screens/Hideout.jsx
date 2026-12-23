@@ -164,7 +164,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     blight:'praga oleo anoint',ultimatum:'ultimato catalisador',delirium:'delirio simulacrum',breach:'breach fragmento',
     legion:'legion fragmento',incursion:'incursion fragmento',ritual:'ritual fragmento',expedition:'expedition fragmento',
     endgame:'endgame fragmento convite',tainted:'maculada tainted',harbinger:'harbinger',heist:'heist',
-    sentinel:'sentinel',bestiary:'bestiary',kalandra:'kalandra espelho mirror'};
+    sentinel:'sentinel',bestiary:'bestiary',kalandra:'kalandra espelho mirror',harvest:'harvest colheita lifeforce grove'};
   const currencyFields=c=>currencySearchFields(c,CAT_PT[c?.[1]]||c?.[1]||'');
   const currencyByName=name=>E.CURRENCIES.find(c=>c[0]===name);
   const gemFields=(g)=>{
@@ -183,7 +183,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     :e.kind==='card'?['Carta do Destino card divinacao stacked deck',e.name]
     :e.kind==='quality'?['quality qualidade gema gemcutter melhoria',e.amount]
     :e.kind==='jewel'?jewelSearchFields(e)
-    :e.kind==='flask'?flaskSearchFields(e):[e.name,e.kind];
+    :e.kind==='flask'?flaskSearchFields(e)
+    :e.kind==='organ'?['metamorph parte organ tanque tane',e.name,e.partId]:[e.name,e.kind];
   const byCat=(cats)=>filterSearch(E.CURRENCIES.filter(c=>cats.includes(c[1])),search,currencyFields);
   const cell=([name,,effect])=>curCell(name,effect+' · baú '+E.stashCount(name)+' · inventário '+E.invCurrencyCount(ch,name)+' · Ctrl+clique retira · botão direito arma · Shift+clique metade',E.curCount(name),currency===name&&armed,stashCurrencyClick,{draggable:E.stashCount(name)>0,onDragStart:dragStart({type:'stashCurrency',name})});
   const generic=['Unique',"Merchant's"].includes(tab);
@@ -191,7 +192,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const stored=filterSearch(storedAll,search,itemFields);
   const TAB_CATS={Currency:['basic','shard','tainted','harbinger','heist','sentinel','bestiary','kalandra'],
     Essence:['essence'],Delve:['delve'],Blight:['blight'],Ultimatum:['ultimatum'],Delirium:['delirium'],
-    Fragment:['breach','legion','incursion','ritual','expedition','endgame']};
+    Fragment:['breach','legion','incursion','ritual','expedition','endgame','harvest']};
   const allGems=[...ch.inventory.filter(e=>e.kind==='gem'),...(save.shared.gemStash||[]),
     ...Object.values(ch.gear).flatMap(it=>(it?.gems||[]).filter(Boolean))];
   const stashSearchCount=(name=tab)=>{
@@ -310,6 +311,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     :e.kind==='quality'?'Melhoria de quality +'+e.amount+'% — clique pra aplicar na gema soquetada de menor quality (definitivo)'
     :e.kind==='jewel'?e.name+' ('+e.rarity+') — soquete num soquete de joia alocado na árvore · Ctrl+clique guarda no baú'
     :e.kind==='flask'?e.name+' ('+e.rarity+(e.quality?' q'+e.quality+'%':'')+') — clique equipa no slot '+(flaskSlot!==null?flaskSlot+1:'do mesmo tipo')+' · arraste pro slot · Ctrl+clique guarda no baú'
+    :e.kind==='organ'?(e.icon||'🧪')+' Parte do Metamorph: '+e.name+' ×'+e.count+' — monte o boss no tanque de Tane durante a run (3–5 partes)'
     :E.itemTitle(e)+' — Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes';
   const entryCell=(entry,i)=>{
     if(!entry)return <div key={i} className="relative min-h-0 border border-[#1d2431] bg-[radial-gradient(ellipse_at_50%_40%,#101623,#05070d_82%)]"
@@ -345,6 +347,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {entry.kind==='card'&&<img src="/sprites/cur/stacked-deck.png" onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='quality'&&<span className="absolute inset-0 flex items-center justify-center text-[#7fe0c8] text-[15px] pointer-events-none">✦+{entry.amount}%</span>}
       {entry.kind==='jewel'&&<span className="absolute inset-0 flex items-center justify-center text-[22px] pointer-events-none" style={{color:entry.color,textShadow:'0 2px 6px #000'}}>{entry.icon}</span>}
+      {entry.kind==='organ'&&<span className="absolute inset-0 flex items-center justify-center text-[22px] pointer-events-none" style={{color:entry.color||'#7fe08a',textShadow:'0 2px 6px #000'}}>{entry.icon||'🧪'}</span>}
       {entry.kind==='flask'&&<img src={`/sprites/flask-${entry.sprite||'life'}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='flask'&&entry.quality>0&&<span className="absolute top-0 right-[3px] text-[10px] text-[#7fe0c8] pointer-events-none">{entry.quality}%</span>}
       {(entry.count>1||entry.kind==='currency')&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0] [text-shadow:0_1px_2px_#000,0_0_4px_#000] pointer-events-none">{entry.count}</span>}
@@ -412,6 +415,34 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               </button>;})}
             {benchSearch.trim()&&!filterSearch(E.BENCH_CRAFTS,benchSearch,c=>benchSearchFields(c,{slotLabels:(c.slots||[]).map(x=>E.SLOT_LABEL[x]),currencyFields:Object.keys(c.cost).map(n=>currencyFields(currencyByName(n)||[n,'basic','']))})).length&&
               <p className="text-muted text-sm text-center py-3">Nenhum craft com “{benchSearch.trim()}” — tente nome, tag ou efeito (minion, fogo, vida…).</p>}
+          </div>
+          {/* 11B: revelar afixo velado do Sindicato (1 de 3) */}
+          {sel?.item?.veiled&&<div className="mt-4 border-2 border-[#c9a0ff] bg-black/50 p-3">
+            <h3 className="text-[#e2d4ff] tracking-[.14em] text-sm">🎭 AFIXO VELADO{sel.item.veiled.member?' DE '+sel.item.veiled.member.toUpperCase():''} — escolha 1 de 3</h3>
+            <p className="text-muted text-[12px] mt-1">Revelar é definitivo: o afixo escolhido entra no item, os outros somem.</p>
+            <div className="grid gap-1.5 mt-2">
+              {sel.item.veiled.options.map((o,i)=>(
+                <button key={i} onClick={()=>act(()=>{const r=E.revealVeiled(sel.item,i);setMsg(r.msg);})}
+                  className="border border-[#c9a0ff] text-[#e2d4ff] bg-black/60 px-3 py-2 text-left text-sm hover:!border-white">
+                  🎭 {o.label}</button>))}
+            </div>
+          </div>}
+          {/* 10A: craft direcionado de Harvest (lifeforce) */}
+          <div className="mt-4 border-t border-gold-900 pt-3">
+            <h3 className="text-gold-300 tracking-[.18em] text-sm">🌱 HARVEST — reforge direcionado</h3>
+            <p className="text-muted text-[12px] mt-1">Reforja o item mágico/raro garantindo afixo do tema. Lifeforce cai dos canteiros do Sacred Grove (Ato 6+): 🌻 Vivid {E.curCount('Vivid Crystallised Lifeforce')} · 🪻 Wild {E.curCount('Wild Crystallised Lifeforce')} · 🪷 Primal {E.curCount('Primal Crystallised Lifeforce')}.</p>
+            <div className="grid gap-1.5 mt-2">
+              {E.HARVEST_CRAFTS.filter(c=>matchesSearch(benchSearch,'harvest colheita lifeforce '+c.label+' '+c.desc)).map(c=>{
+                const afford=E.curCount(c.lifeforce)>=c.cost;
+                const fits=sel?.item&&['magic','rare'].includes(sel.item.rarity)&&!sel.item.corrupted;
+                return <button key={c.id} disabled={!fits||!afford}
+                  title={c.desc+' · custo '+c.lifeforce+' ×'+c.cost+' (você tem '+E.curCount(c.lifeforce)+')'+(sel?.item&&!fits?' · precisa de item mágico/raro não corrompido':'')}
+                  onClick={()=>act(()=>{const r=E.applyHarvestCraft(sel.item,c.id,{count:n=>E.curCount(n),spend:(n,v)=>E.spendCurrency(save.shared,ch,n,v)});setMsg(r.msg);})}
+                  className={`border px-3 py-2 text-left text-sm ${fits&&afford?'border-[#9fe870] text-parchment bg-black/50 hover:!border-white':'border-[#2a2114] text-muted opacity-50'}`}>
+                  <b className="text-[#c9f27a]">{c.label}</b>
+                  <span className="block text-[12px] text-muted">{c.desc} · custo: {c.lifeforce} ×{c.cost} (tem {E.curCount(c.lifeforce)})</span>
+                </button>;})}
+            </div>
           </div>
         </div>
       </section>}
@@ -873,6 +904,67 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               <p className="text-muted text-sm col-span-full">Nenhuma carta ainda — caem de monstros temáticos (o elemento manda; chefe sempre larga uma). A coleção fica na aba Divinação do baú.</p>}
           </div>
         </div>
+        {/* 8C: comerciantes da Expedição — Rog/Tujen/Gwennen/Dannig */}
+        {matchesSearch(vendorSearch,'expedition expedicao rog tujen gwennen dannig artefato artifact logbook gamble pechincha craft')&&(()=>{const stock=E.ensureExpeditionStock(save.shared,ch);
+          const art=(family,minTier)=>E.artifactCount(save.shared,ch,family,minTier||0);
+          const card=(m,children)=>(
+            <div key={m.id} className="border-2 p-3 bg-black/50" style={{borderColor:m.color}}>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">{m.icon}</span>
+                <div><b style={{color:m.color}}>{m.name}</b>
+                  <span className="block text-[11px] text-muted">{m.desc}</span></div>
+                <span className="ml-auto text-right text-[11px] text-muted">
+                  {m.currency} ×{E.curCount(m.currency)}<br/>{m.artifactFamily} Artifact ×{art(m.artifactFamily)}</span>
+              </div>
+              <div className="mt-2 grid gap-1.5">{children}</div>
+            </div>);
+          const btn=(label,onClick,disabled,title)=>(
+            <button onClick={()=>act(()=>{const r=onClick();setMsg(r.msg);})} disabled={disabled} title={title}
+              className={`border px-2.5 py-1.5 text-[12px] text-left ${disabled?'border-gold-900 text-muted opacity-55':'border-gold-500 text-gold-100 bg-black/60 hover:!border-white'}`}>{label}</button>);
+          return <div className="mt-4 border-t border-gold-900 pt-3">
+          <h3 className="text-gold-300 tracking-[.18em]">🧭 EXPEDIÇÃO — Rog · Tujen · Gwennen · Dannig</h3>
+          <p className="text-muted text-[12px] mt-1">Artefatos e moedas dos comerciantes caem de elite/chefe (Ato 5+). Artefato aceita tier igual ou maior. Dannig renova o estoque de Rog/Tujen por Burial Medallion ×1.</p>
+          <div className="grid md:grid-cols-2 gap-3 mt-2">
+            {card(E.EXPEDITION_MERCHANTS[0],stock.rogOffers.map(o=>(
+              <div key={o.id} className={`border border-gold-900 p-2 ${o.sold?'opacity-45':''}`}>
+                <b className="text-[#f3d27a] text-sm">{o.item.name}</b>
+                <span className="text-muted text-[11px]"> · {E.SLOT_LABEL[o.item.slot]} raro ilvl {o.item.ilvl}{o.item.quality?' q'+o.item.quality+'%':''}</span>
+                <div className="text-[11px] text-muted" dangerouslySetInnerHTML={{__html:E.itemDesc(o.item)}}/>
+                <div className="flex gap-1 flex-wrap mt-1.5">
+                  {Object.entries(E.ROG_CHOICES).map(([choice,c])=>{
+                    const scrap=(o.cost['Scrap Metal']||0)+c.extra;
+                    const afford=!o.sold&&E.curCount('Scrap Metal')>=scrap&&art('Broken Circle',o.artifact.minTier)>=1;
+                    return <span key={choice}>{btn(c.label+' · Scrap ×'+scrap,
+                      ()=>E.buyRog(save.shared,ch,o.id,choice),!afford,
+                      'Custo total: '+E.expeditionCostLabel({'Scrap Metal':scrap},o.artifact))}</span>;})}
+                </div>
+                {o.sold&&<span className="text-[11px] text-muted">comprada — Dannig renova</span>}
+              </div>)))}
+            {card(E.EXPEDITION_MERCHANTS[1],stock.tujenOffers.map(o=>{
+              const price=Math.ceil((o.cost['Exotic Coinage']||0)*(o.priceMul||1));
+              const afford=!o.sold&&E.curCount('Exotic Coinage')>=price&&art('Black Scythe',o.artifact.minTier)>=1;
+              return <div key={o.id} className={`flex items-center gap-1.5 flex-wrap ${o.sold?'opacity-45':''}`}>
+                <span className="text-sm text-parchment flex-1">{Object.entries(o.give).map(([n,v])=>n+' ×'+v).join(', ')}
+                  <span className="block text-[11px] text-muted">{E.expeditionCostLabel({'Exotic Coinage':price},o.artifact)}{o.haggled?' · pechincha já tentada':''}</span></span>
+                {!o.sold&&!o.haggled&&btn('🪙 Pechinchar',()=>E.buyTujen(save.shared,ch,o.id,{haggle:true}),false,'55% de chance de pagar 70%; se falhar, o preço sobe 20%')}
+                {btn(o.sold?'trocado':'Trocar',()=>E.buyTujen(save.shared,ch,o.id),!afford,'Pagar o preço cheio')}
+              </div>;}))}
+            {card(E.EXPEDITION_MERCHANTS[2],Object.entries(E.GWENNEN_CATEGORIES).map(([cat,c])=>{
+              const afford=E.curCount('Astragali')>=2&&art('Order')>=1;
+              return <span key={cat}>{btn('🎲 Gamble de '+c.label+' · Astragali ×2 + Order Artifact',
+                ()=>E.buyGwennen(save.shared,ch,cat),!afford,
+                'Base à escolha, raridade na sorte: 12% único, 45% raro, resto mágico (ilvl do seu ato)')}</span>;}))}
+            {card(E.EXPEDITION_MERCHANTS[3],[
+              <span key="logbook">{btn('📖 Comprar Logbook de Dannig · Burial Medallion ×2 + Sun Artifact ×2',
+                ()=>E.buyDannigLogbook(save.shared,ch),
+                !(E.curCount('Burial Medallion')>=2&&art('Sun')>=2),
+                'Mapa logbook: entre por ele na escolha de fase; elite/chefe largam artefato garantido')}</span>,
+              <span key="refresh">{btn('🔄 Renovar estoque de Rog/Tujen · Burial Medallion ×1',
+                ()=>E.refreshExpeditionStock(save.shared,ch),
+                E.curCount('Burial Medallion')<1,'Gira as peças do Rog e as trocas do Tujen')}</span>,
+            ])}
+          </div>
+        </div>;})()}
         {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
       </div>
     </div>}
