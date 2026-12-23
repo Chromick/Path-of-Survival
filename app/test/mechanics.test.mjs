@@ -468,3 +468,52 @@ test('atalhos: Alt mostra tier e faixa do afixo',()=>{
   assert.ok(!itemDesc(it).includes('T1'));
   assert.ok(itemDesc(it,true).includes('[T1 · 10–45]'));
 });
+
+import {monsterBaseXP,charXpForKill,charXpMultiplier,gemDestinations} from '../src/engine/engine.js';
+test('XP personagem estilo PoE: base por nível do monstro, raridade, penalidade overlevel, taper',()=>{
+  // tabela PoE (aprox. da fórmula): L13=297, L23=1013, L33=2235, L45=4415
+  assert.ok(Math.abs(monsterBaseXP(13)-297)<20);
+  assert.ok(Math.abs(monsterBaseXP(23)-1013)<20);
+  assert.ok(Math.abs(monsterBaseXP(33)-2235)<20);
+  assert.ok(Math.abs(monsterBaseXP(45)-4415)<20);
+  // raridade: elite/boss rendem mais que comum no mesmo nível
+  assert.ok(charXpForKill('elite',33,20)>charXpForKill('chaser',33,20)*3);
+  assert.ok(charXpForKill('boss',33,20)>charXpForKill('elite',33,20)*3);
+  // farmar ato baixo sendo nível alto quase não rende (penalidade PoE)
+  assert.ok(charXpMultiplier(50,13)<0.05);
+  assert.equal(charXpMultiplier(10,13),1); // dentro da zona segura / underlevel: cheio
+  // taper endgame: mesmo monstro rende menos pra personagem 90 que pra 50
+  assert.ok(charXpForKill('chaser',83,90)<charXpForKill('chaser',83,50)/5);
+  // ritmo: Ato 1 inteiro (~400 kills ml13) não passa de ~400 XP (nível 2-3, não 6+)
+  assert.ok(400*charXpForKill('chaser',13,1)<420);
+});
+test('destinos de gema no level-up: suporte mostra ativas afetadas, ativa mostra soquetes',()=>{
+  const gem=(name,kind)=>({name,gemKind:kind,level:1,quality:0});
+  const ch={cls:'Witch',inventory:[],overflow:[],discoveredGems:[],gear:{
+    // 3L: 2 ativas + 1 soquete livre — suporte ali afeta as duas
+    weapon:{slot:'weapon',name:'Cajado',sockets:['blue','blue','white'],links:3,
+      gems:[gem('Fireball','active'),gem('Arc','active'),null]},
+    // soquete solto azul: ativa cabe, suporte não (sem link com ativa)
+    armor:{slot:'armor',name:'Manto',sockets:['blue'],links:1,gems:[null]},
+  }};
+  const sup=gemDestinations(ch,'Added Fire Damage Support','support',()=>true);
+  assert.equal(sup.length,1);assert.equal(sup[0].slot,'weapon');
+  assert.deepEqual(sup[0].affected,['Fireball','Arc']); // afeta as duas ativas do grupo
+  const act=gemDestinations(ch,'Frostbolt','active',null);
+  assert.deepEqual(act.map(d=>d.slot).sort(),['armor','weapon']);
+  // destino escolhido pelo jogador é respeitado (armadura, não o primeiro que couber)
+  const e=addToInventory(ch,{kind:'gem',name:'Frostbolt',gemKind:'active',level:1,quality:0,count:1}).entry;
+  const r=trySocketGemInRun(ch,e,null,{slot:'armor',socketIndex:0});
+  assert.ok(r.ok);assert.equal(r.piece,'armor');
+  // destino inválido (suporte em soquete solto) recusa e gema fica no inventário
+  const e2=addToInventory(ch,{kind:'gem',name:'Added Cold Damage Support',gemKind:'support',level:1,quality:0,count:1}).entry;
+  const r2=trySocketGemInRun(ch,e2,()=>true,{slot:'armor',socketIndex:0});
+  assert.ok(!r2.ok);
+  assert.ok(ch.inventory.some(x=>x.kind==='gem'&&x.name==='Added Cold Damage Support'));
+  // suporte no grupo de 2 ativas entra no loadout das duas
+  const e3=addToInventory(ch,{kind:'gem',name:'Added Fire Damage Support',gemKind:'support',level:1,quality:0,count:1}).entry;
+  assert.ok(trySocketGemInRun(ch,e3,()=>true,{slot:'weapon',socketIndex:2}).ok);
+  const lo=syncLoadout(ch);
+  assert.deepEqual(lo.find(g=>g.active==='Fireball').supports,['Added Fire Damage Support']);
+  assert.deepEqual(lo.find(g=>g.active==='Arc').supports,['Added Fire Damage Support']);
+});

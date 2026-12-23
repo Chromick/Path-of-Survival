@@ -381,7 +381,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               </div>))}
             </div>
             {!ch.inventory.some(e=>e.kind==='gem')&&!(save.shared.gemStash||[]).length&&
-              <p className="text-[12px] text-muted mt-2">Nenhuma gema solta — drops de gema caem no inventário.</p>}
+              <p className="text-[12px] text-muted mt-2">Nenhuma gema solta — gema vem da escolha de level-up da run e cai no inventário.</p>}
           </div>}
           {tab==='Flask'&&<>
             {[['Vida',0],['Mana',1],['Utilitários',2]].map(([t,idx])=>(

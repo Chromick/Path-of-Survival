@@ -2,7 +2,7 @@
    UI/HUD vivem em React; aqui só callbacks. */
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
- ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,
+ ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,charXpForKill,
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
@@ -14,7 +14,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
   armor:Math.round(P.armor+(P.buffs.granite>0?900:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.45:1)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
-  time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
+  time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
@@ -95,6 +95,7 @@ function supportCompatible(spName,group){
 let P=null,enemies=[],projs=[],gems=[],loots=[],parts=[],floaters=[],minions=[],lines=[],totems=[],traps=[],zones=[],ghosts=[],dissolves=[];
 let groups=[],runFound=[],time=0,kills=0,spawnT=0,eliteT=0,bossT=0,shake=0,toastT=0,runTier=1,runEnded=false;
 let runScore=0,runDepth=0,bossesKilled=0,scoreFrac=0,labTrapT=7;
+let runCharXP=0,bossActive=false,bossAddT=0; // XP de personagem acumulado na run; boss em campo trava spawn comum
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
 /* Performance: teto de inimigos simultâneos com fila de spawn (elite/boss
    furam a fila), grid espacial p/ colisão/AoE/nearest, HUD a 10Hz (antes:
@@ -303,7 +304,7 @@ function newRun(sel){
   if(atlasFx.lessTaken)P.lessTaken=(P.lessTaken||0)+atlasFx.lessTaken;
   ch.flasks.forEach(f=>f.charges=f.max); // começa a run com frascos cheios, como ao sair da cidade
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];ghosts=[];dissolves=[];spawnQueue=0;hudT=0;allies=[];grid.clear();
-  time=0;kills=0;spawnT=0;eliteT=38;bossT=runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;
+  time=0;kills=0;spawnT=0;eliteT=38;bossT=runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
   mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
 }
@@ -368,12 +369,14 @@ function hurtEnemy(e,dmg,crit,opts){
       if(hn&&P.herald!=='purity'&&P.herald!=='agony')hurtEnemy(hn,14*(1+kills*0.001),false,
         {element:{ash:'fire',ice:'cold',thunder:'lightning'}[P.herald]});}
     addScore((e.boss?320:e.elite?65:e.r>=24?5:2)*(e.boss&&runSel.kind==='map'?1+(atlasFx.bossScore||0)/100:1));
+    // XP de personagem: fixa por monstro (base PoE/divisor de densidade), separada do score e do nível da run
+    runCharXP+=charXpForKill(e.boss?'boss':e.elite?'elite':e.kind,monsterLevelFor(runSel),charLevelOf(cur()))*(1+runDepth*0.4);
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
     if(dissolves.length<40)dissolves.push({x:e.x,y:e.y,r:e.r,boss:e.boss,elite:e.elite,kind:e.kind,seed:e.seed||0,face:e.face||1,life:e.boss?0.9:0.45,lifeMax:e.boss?0.9:0.45,color:e.color});
     if(gems.length<GEM_CAP)gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});else gems[0].v+=e.xp; // merge: sem teto de entidades
     const ch=cur();const fc=(e.boss?10:e.elite?3:0.5)*(1+((P.pantheon&&P.pantheon.flaskGain)||0)/100);ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+fc));
     dropRoll(e);
-    if(e.boss){shake=8;bossesKilled++;setTimeout(()=>{if(mode==='playing'&&!runEnded)bossChoice();},650);}
+    if(e.boss){shake=8;bossesKilled++;bossActive=false;spawnQueue=0;setTimeout(()=>{if(mode==='playing'&&!runEnded)bossChoice();},650);}
   }
 }
 const CURRENCY_DROPS=[['Scroll of Wisdom',16],['Portal Scroll',4],['Orb of Transmutation',10],['Orb of Augmentation',8],
@@ -413,19 +416,17 @@ function dropRoll(e){
       loots.push({x:e.x+52,y:e.y-30,kind:'map',map:rollMapItem(Math.min(16,runSel.tier+(up?1:0))),bob:0});
       if(atlasFx.bossCurrency)loots.push({x:e.x+52,y:e.y,kind:'currency',name:weightedDrop(),bob:0});}dropQuality(e,runSel.kind==='map'||runSel.act>=8?2:1);
     loots.push({x:e.x+30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
-    loots.push({x:e.x-30,y:e.y,kind:'gem',gemKind:'active',name:randomActiveName(),bob:0});}
+    loots.push({x:e.x-30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});} // gema NUNCA cai no chão: só escolha de level-up
   else if(e.elite){
     if(runSel.kind==='map'&&Math.random()<0.22*(1+(atlasFx.maps||0)/100))
       loots.push({x:e.x,y:e.y-34,kind:'map',map:rollMapItem(clamp(runSel.tier+(Math.random()<0.3+(atlasFx.mapTierUp||0)/100?1:0),1,16)),bob:0});
     if(Math.random()<0.4)dropQuality(e,0);
     loots.push({x:e.x+24,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
-    if(Math.random()<0.65)loots.push({x:e.x-24,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
-      name:Math.random()<0.5?randomActiveName():randomSupportName(),bob:0});
+    if(Math.random()<0.65)loots.push({x:e.x-24,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
   }
   else if(Math.random()<0.028*(1+((mapFxNow.quantity||0)+(atlasFx.quantity||0)+(mapFxNow.currency||0)+(atlasFx.currency||0))/100))loots.push({x:e.x,y:e.y,kind:'currency',name:weightedDrop(),bob:rnd(0,6)});
   else if(Math.random()<0.006)dropQuality(e,0);
-  else if(Math.random()<0.004*(1+((mapFxNow.gems||0)+(atlasFx.gems||0))/100))loots.push({x:e.x,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
-    name:Math.random()<0.5?randomActiveName():randomSupportName(),bob:rnd(0,6)});
+  else if(Math.random()<0.004*(1+((mapFxNow.gems||0)+(atlasFx.gems||0))/100))dropQuality(e,0); // bônus de gemas do Atlas/mapa vira quality no chão
 }
 function activePool(){
   const cap=gemCapFor(runSel); // teto do ato (mapa: sem teto)
@@ -607,19 +608,67 @@ function castGroup(g,origin){
 }
 
 /* ---------- Level up na run ---------- */
+const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
+const TAG_PT={Spell:'magia',Attack:'ataque',Melee:'corpo a corpo',Projectile:'projétil',Bow:'arco',AoE:'área',
+  Fire:'fogo',Cold:'gelo',Lightning:'raio',Chaos:'caos',Physical:'físico',Minion:'minion',Totem:'totem',
+  Trap:'armadilha',Mine:'mina',Aura:'aura',Herald:'arauto',Curse:'maldição',Hex:'maldição',Mark:'marca',
+  Warcry:'grito de guerra',Movement:'movimento',Travel:'movimento',Nova:'nova',Channelling:'canalizada',
+  Duration:'duração',Strike:'golpe',Slam:'impacto',Chaining:'encadeia',Critical:'crítico',Guard:'guarda',
+  Brand:'marca rúnica',Trigger:'gatilho',Stance:'postura',Banner:'estandarte'};
+function activeDesc(name){
+  const meta=ACTIVE_MAP[name];if(!meta)return'';
+  const beh={projectile:'Dispara projéteis no inimigo mais próximo',melee:'Golpeia inimigos ao redor',
+    nova:'Explode em nova ao redor de você',beam:'Feixe contínuo no alvo',meteor:'Chuva de impacto em área',
+    minion:'Invoca aliados que lutam por você',totem:'Planta um totem que usa a habilidade',
+    trap:'Arma armadilhas que disparam ao pisar',aura:'Aura permanente (reserva mana)',
+    curse:'Amaldiçoa inimigos ao redor',warcry:'Grito que concede charges/buff',
+    movement:'Habilidade de movimento',bloodrage:'Buff de frenesi ao matar'}[gemBehavior(meta)]||'Habilidade ativa';
+  const tags=meta.tags.map(t=>TAG_PT[t]).filter(Boolean);
+  return beh+(tags.length?' · '+[...new Set(tags)].join(', '):'')+' · requer nível '+meta.req+'.';}
+function supportDesc(name){
+  const sp=SUPPORT_MAP[name];const n=name;
+  const fx=/Greater Multiple Projectiles|Multiple Projectiles|Volley/.test(n)?'Mais projéteis (dano um pouco menor)'
+    :/Fork/.test(n)?'Projéteis bifurcam ao acertar':/Chain/.test(n)?'Projéteis encadeiam pra outro inimigo'
+    :/Pierce/.test(n)?'Projéteis perfuram inimigos':/Spell Echo|Unleash|Multistrike/.test(n)?'Repete a habilidade'
+    :/Faster|Swift|Momentum/.test(n)?'Mais velocidade de ataque/conjuração'
+    :/Increased Area|Pulverise|Ancestral Call|Melee Splash|Spell Cascade/.test(n)?'Área de efeito maior'
+    :/Concentrated/.test(n)?'Área menor, dano bem maior'
+    :/Minion Damage|Predator|Feeding Frenzy/.test(n)?'Minions com muito mais dano'
+    :/Minion Life|Meat Shield/.test(n)?'Minions bem mais resistentes'
+    :/Minion Speed/.test(n)?'Minions mais rápidos'
+    :/Multiple Totems|Cluster Traps|Multiple Traps|Minefield|Summon Phantasm/.test(n)?'Mais entidades invocadas'
+    :/Trap|Totem/.test(n)?'Converte/fortalece a habilidade como entidade'
+    :/Increased Critical Damage/.test(n)?'Críticos muito mais fortes'
+    :/Critical/.test(n)?'Muito mais chance de crítico'
+    :/Leech|Life Gain/.test(n)?'Rouba vida ao acertar'
+    :/Chance to Poison|Chance to Bleed|Proliferation/.test(n)?'Aplica aflições (veneno/sangramento/queimadura)'
+    :/Power Charge/.test(n)?'Gera Power Charges no crítico'
+    :/Endurance Charge/.test(n)?'Gera Endurance Charges'
+    :/Burning|Bleed|Poison|Deadly Ailments|Swift Affliction|Ignite|Corrupting/.test(n)?'Dano ao longo do tempo bem maior'
+    :/Duration|Efficacy/.test(n)?'Efeitos duram mais'
+    :/Penetration/.test(n)?'Penetra resistência elemental'
+    :'Mais dano na habilidade ligada';
+  return fx+(sp?' · requer nível '+sp.req+(sp.kind!=='normal'?' · '+sp.kind:''):'')+'.';}
 function levelUp(){
   P.lvl++;P.xp-=P.xpNext;P.xpNext=Math.round(6+P.lvl*4.2);
-  const choices=[];
+  const ch=cur();const choices=[];
   const newActive=randomActiveName();
-  choices.push({icon:'◆',tag:'Gema ativa',name:newActive,
-    desc:(ACTIVE_MAP[newActive].tags.join(', '))+' — soqueta e entra na run se houver soquete livre da cor no gear; senão vai pro inventário.',
-    apply:()=>{const r=addToInventory(cur(),{kind:'gem',name:newActive,gemKind:'active',level:1,quality:0,count:1});discoverGem(cur(),newActive);socketGemFromRun(r.entry);}});
+  const destA=gemDestinations(ch,newActive,'active',null)
+    .map(d=>({...d,slotLabel:SLOT_LABEL[d.slot]||d.slot}));
+  choices.push({icon:'◆',img:'/sprites/skill-'+slug(newActive)+'.png',tag:'Gema ativa · '+COLOR_PT[gemColor(newActive)],
+    name:newActive,desc:activeDesc(newActive),gemKind:'active',destinations:destA,
+    apply:target=>{const r=addToInventory(cur(),{kind:'gem',name:newActive,gemKind:'active',level:1,quality:0,count:1});
+      discoverGem(cur(),newActive);socketGemFromRun(r.entry,target);}});
   const supName=randomSupportName();const sp=SUPPORT_MAP[supName];
-  choices.push({icon:'◆',tag:'Suporte '+({red:'vermelho',green:'verde',blue:'azul'}[sp?.color]||''),name:supName,
-    desc:'Soqueta se houver soquete livre da cor ligado a uma ativa compatível no gear; senão vai pro inventário.',
-    apply:()=>{const r=addToInventory(cur(),{kind:'gem',name:supName,gemKind:'support',level:1,quality:0,count:1});discoverGem(cur(),supName);socketGemFromRun(r.entry);}});
+  const destS=gemDestinations(ch,supName,'support',a=>supportCompatible(supName,a))
+    .map(d=>({...d,slotLabel:SLOT_LABEL[d.slot]||d.slot}));
+  choices.push({icon:'◆',img:'/sprites/support-'+slug(supName)+'.png',
+    tag:'Suporte '+({red:'vermelho (Força)',green:'verde (Destreza)',blue:'azul (Inteligência)'}[sp?.color]||''),
+    name:supName,desc:supportDesc(supName),gemKind:'support',destinations:destS,
+    apply:target=>{const r=addToInventory(cur(),{kind:'gem',name:supName,gemKind:'support',level:1,quality:0,count:1});
+      discoverGem(cur(),supName);socketGemFromRun(r.entry,target);}});
   const g=pick(groups);
-  choices.push({icon:'▲',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
+  if(g)choices.push({icon:'▲',img:'/sprites/skill-'+slug(g.active)+'.png',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
     desc:'Mais dano e efeito nessa ativa.',
     apply:()=>{g.level++;const it=cur().gear[g.piece];const gem=it&&it.gems&&it.gems[g.socketIndex];
       if(gem&&gem.name===g.active)gem.level=g.level;syncLoadout(cur());}});
@@ -627,19 +676,24 @@ function levelUp(){
     apply:()=>{P.maxhp+=28;P.hp=Math.min(P.maxhp,P.hp+28);}});
   choices.push({icon:'◆',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
     apply:()=>{P.speed*=1.08;P.magnet+=32;}});
-  const picks=[];const copy=[...choices];
+  // Gema sempre entre as 3 escolhas (é a única fonte de gema na run)
+  const gemPicks=choices.filter(c=>c.gemKind);
+  const picks=[gemPicks[irnd(0,gemPicks.length-1)]];
+  const copy=choices.filter(c=>c!==picks[0]);
   while(picks.length<3&&copy.length)picks.push(copy.splice(irnd(0,copy.length-1),1)[0]);
+  picks.sort(()=>Math.random()-0.5);
   mode='levelup';cb.onEvent&&cb.onEvent({type:'levelup',level:P.lvl,picks});
 }
 /* Gema pegada/escolhida na run: já caiu no inventário; só entra na build se
    couber no gear atual (soquete livre da cor; suporte exige link com ativa
    compatível). Sem lugar, fica no inventário — como no PoE. */
-function socketGemFromRun(entry){
+function socketGemFromRun(entry,target){
   if(!entry)return;
   if(!runFound.includes(entry.name))runFound.push(entry.name);
   save.shared.gemsSeen[entry.name]=1;discoverGem(cur(),entry.name);
+  if(target==='inventory'){toast('◆ '+entry.name+' guardada no inventário.');persist();updateBuild();return;}
   const r=trySocketGemInRun(cur(),entry,
-    entry.gemKind==='support'?a=>supportCompatible(entry.name,a):null);
+    entry.gemKind==='support'?a=>supportCompatible(entry.name,a):null,target);
   if(r.ok){refreshGroupsFromGear();toast('◆ '+r.msg+' — já valendo na run.');}
   else toast('◆ '+entry.name+': '+r.msg);
   persist();updateBuild();
@@ -693,13 +747,15 @@ function update(dt){
   P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+(P.manaRegen||14)*dt);
   spawnT-=dt;
   const interval=clamp(0.95-time/140-(runDiff()-1)*0.04,0.12,0.95)/(1+(mapFxNow.pack||0)/100);
-  if(spawnT<=0){spawnT=interval;
+  if(bossActive){spawnQueue=0; // boss final em campo: PARA spawn comum/elite, só adds raros do boss
+    bossAddT-=dt;if(bossAddT<=0){bossAddT=18;spawnEnemy('chaser');spawnEnemy('fast');}}
+  else if(spawnT<=0){spawnT=interval;
     const want=1+(time>45&&Math.random()<0.5?1:0)+(time>150&&Math.random()<0.4?1:0);
     for(let i=0;i<want;i++){
       if(enemies.length<ENEMY_CAP){const r=Math.random();
         spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');}
       else spawnQueue=Math.min(140,spawnQueue+1);}} // fila: pressão sem explodir entidades
-  {let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
+  if(!bossActive){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
      spawnQueue--;const r=Math.random();
      spawnEnemy(r<0.12?'tank':r<0.32?'fast':'chaser');}}
   rebuildGrid(); // posições atuais p/ casts/projéteis deste frame
@@ -707,8 +763,8 @@ function update(dt){
     if(labTrapT<=0){labTrapT=9;const a=rnd(0,6.28),d=rnd(90,260);
       zones.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,r:105,life:3.2,tick:0,group:groups[0],color:'#c9a227',labTrap:true});
       toast('⚙ Armadilha do Labirinto! Saia da zona dourada.');}}
-  eliteT-=dt;if(eliteT<=0){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento, currency e gema!');}
-  bossT-=dt;if(bossT<=0){bossT=150;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
+  eliteT-=dt;if(eliteT<=0&&!bossActive){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
+  bossT-=dt;if(bossT<=0&&!bossActive){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
       const m=modsOf(g);if(m.repeat>0&&!['minion','aura','totem','trap'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
@@ -860,12 +916,7 @@ function pickup(l){
     toast(l.name+' → '+where(r)+' (×'+curCount(l.name)+' no total; deposite no baú quando quiser)');}
   else if(l.kind==='map'){const r=addToInventory(ch,{kind:'map',map:l.map});
     toast('🗺 '+(l.map.name||'Mapa Tier '+l.map.tier)+' → '+where(r));}
-  else if(l.kind==='gem'){
-    save.shared.gemsSeen[l.name]=1;discoverGem(ch,l.name);
-    const r=addToInventory(ch,{kind:'gem',name:l.name,gemKind:l.gemKind,level:1,quality:0,count:1});
-    toast('◆ '+l.name+' → '+where(r));
-    socketGemFromRun(r.entry);
-  }else if(l.kind==='item'){
+  else if(l.kind==='item'){
     const it=l.item;
     if(it.rarity==='unique'&&!save.shared.uniques.includes(it.name))save.shared.uniques.push(it.name);
     const r=addToInventory(ch,it);
@@ -878,15 +929,15 @@ function bossChoice(){
   const penalty=xp.level>=MAX_LEVEL?0:Math.min(xp.into,Math.round(xp.span*0.10));
   const curse=runSel.kind==='act'&&runSel.act===5&&!ch.kitava1?'☠ Ao bancar, a Maldição de Kitava cai: −30% em todas as resistências (fogo/gelo/raio/caos), como no PoE.'
     :runSel.kind==='act'&&runSel.act>=10&&!ch.kitava2?'☠ Ao bancar, a Maldição de Kitava aperta: −60% em todas as resistências no total, como no PoE.':'';
-  cb.onEvent&&cb.onEvent({type:'boss',runScore,penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss});
+  cb.onEvent&&cb.onEvent({type:'boss',runScore,runCharXP:Math.round(runCharXP),penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss});
 }
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
   const ch=cur();const before=charLevelOf(ch);ch.level=before;
   reason=reason||(alive?'portal':'death');
   const bankPct=reason==='boss'?1:reason==='portal'?0.75:0.5;
-  const banked=Math.round(runScore*bankPct);
-  const lost=runScore-banked;
+  const banked=Math.round(runCharXP*bankPct); // banca XP de personagem (score é só placar)
+  const lost=Math.round(runCharXP)-banked;
   let penalty=0;
   if(reason==='death'&&before<MAX_LEVEL){
     const xp=xpProgress(ch);
@@ -938,7 +989,7 @@ function endRun(alive,reason){
     return{name,tags:ACTIVE_MAP[name].tags.slice(0,3),level:g?g.level:1,quality:g?g.quality||0:0,
       already:ch.loadout.some(x=>x.active===name)};});
   cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,unlockMsg,runDepth,kills,bossesKilled,
-    runScore,banked,lost,penalty,level:ch.level,before,ascUnlocked,ascPoints:ch.ascPoints,
+    runScore,runCharXP:Math.round(runCharXP),banked,lost,penalty,level:ch.level,before,ascUnlocked,ascPoints:ch.ascPoints,
     xpInto:xp.into,xpSpan:xp.span,xpPct:xp.pct,candidates,ascChoice:!ch.asc&&ascPointsOf(ch)>=2,ascChange:!!ch.asc&&!!ch.ascAltar&&!(ch.ascNodes||[]).length,
     loadout:ch.loadout.map(g=>g.active)});
 }
@@ -1089,8 +1140,8 @@ function draw(){
 }
 
 export {newRun,update,draw,useFlask,dash,doCarry,endRun,keys};
-export function chooseLevel(c){c.apply();mode='playing';updateBuild();}
-export function bossContinue(){runDepth++;bossT=120;mode='playing';toast('Profundidade '+(runDepth+1)+' — score +40%, monstros mais fortes. Sobreviva!');}
+export function chooseLevel(c,target){c.apply(target);mode='playing';updateBuild();}
+export function bossContinue(){runDepth++;bossT=120;bossActive=false;mode='playing';toast('Profundidade '+(runDepth+1)+' — score +40%, monstros mais fortes. Sobreviva!');}
 export function bossEnd(){endRun(true,'boss');}
 export function portal(){if(mode==='playing')endRun(true,'portal');}
 export function setJoy(j){joy=j;}

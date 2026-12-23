@@ -9,6 +9,7 @@ export default function Run({sel,onExit}){
   const [toast,setToast]=useState('');
   const [event,setEvent]=useState(null);
   const [paused,setPaused]=useState(false);
+  const [pickDest,setPickDest]=useState(null); // gema escolhida aguardando destino
   const pausedRef=useRef(false);const joyOrigin=useRef(null);
   useEffect(()=>{
     startAmbient();const cv=canvasRef.current;
@@ -61,7 +62,7 @@ export default function Run({sel,onExit}){
     <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
       <span><b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
       <span><b>{hud?.kills||0}</b></span><span><b>{hud?.runLabel||''}</b>{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</span>
-      <span>Experiência <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
+      <span title="XP de personagem acumulada na run (banca no fim)">XP <b>{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
       WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar</div>
@@ -134,26 +135,57 @@ export default function Run({sel,onExit}){
       <PoeButton big onClick={()=>{pausedRef.current=false;setPaused(false);}}>Continuar</PoeButton>
       <PoeButton onClick={()=>R.portal()}>Portal (banca 75%)</PoeButton>
     </Overlay>}
-    {event?.type==='levelup'&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub="Escolha uma pedra">
+    {event?.type==='levelup'&&!pickDest&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub="Escolha uma pedra — gema só vem daqui, não cai no chão">
       {event.picks.map((c,i)=>(
-        <button key={i} onClick={()=>{R.chooseLevel(c);setEvent(null);}}
-          className="poe-panel w-[240px] p-5 text-center hover:!border-gold-400">
-          <div className="text-4xl">{c.icon}</div>
-          <div className="text-muted text-xs mt-1">{c.tag} · tecla {i+1}</div>
+        <button key={i} onClick={()=>{if(c.gemKind){setPickDest(c);}else{R.chooseLevel(c);setEvent(null);}}}
+          className="poe-panel w-[260px] p-5 text-center hover:!border-gold-400">
+          {c.img?<img src={c.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-16 w-16 mx-auto object-contain"/>:<div className="text-4xl">{c.icon}</div>}
+          <div className="text-muted text-xs mt-1">{c.tag}</div>
           <h3 className="text-gold-300 mt-1">{c.name}</h3><p className="text-sm text-muted mt-1">{c.desc}</p>
+          {c.gemKind&&<p className="text-xs mt-2 text-gold-200">{c.destinations?.length
+            ?(c.gemKind==='support'
+              ?'Tem efeito em: '+[...new Set(c.destinations.flatMap(d=>d.affected))].join(', ')+' — clique pra escolher onde linkar'
+              :c.destinations.length+' soquete(s) livre(s) da cor no gear — clique pra escolher onde colocar')
+            :'Sem soquete válido no gear — vai pro inventário'}</p>}
         </button>))}
     </Overlay>}
+    {event?.type==='levelup'&&pickDest&&<Overlay title={pickDest.name}
+      sub={pickDest.gemKind==='support'
+        ?'Escolha em qual grupo linkar — o suporte afeta as ativas ligadas a ele (2 ativas no mesmo item = afeta as duas)'
+        :'Escolha em qual item/soquete colocar — suporte já ligado no grupo passa a afetá-la'}>
+      <div className="w-full flex items-center justify-center gap-3">
+        {pickDest.img&&<img src={pickDest.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-14 w-14 object-contain"/>}
+        <p className="text-sm text-muted max-w-[520px] text-left">{pickDest.desc}</p></div>
+      {(pickDest.destinations||[]).map((d,i)=>(
+        <button key={i} onClick={()=>{R.chooseLevel(pickDest,{slot:d.slot,socketIndex:d.socketIndex});setPickDest(null);setEvent(null);}}
+          className="poe-panel w-[280px] p-4 text-left hover:!border-gold-400">
+          <h3 className="text-gold-300">{d.itemName} <span className="text-muted text-xs">({d.slotLabel})</span></h3>
+          <p className="text-sm text-muted mt-1">
+            <span className="inline-block w-3 h-3 rounded-full border border-gold-500 align-middle mr-1"
+              style={{background:{red:'#c0392b',green:'#27ae60',blue:'#2471a3',white:'#ecf0f1'}[d.socketColor]||'#888'}}/>
+            Soquete {d.socketIndex+1} · grupo de {d.groupSize} ligado(s)</p>
+          <p className="text-sm mt-1">Ativas no grupo: <b className="text-parchment">{d.groupActives.join(', ')||'nenhuma ainda'}</b></p>
+          {d.groupSupports.length>0&&<p className="text-sm text-muted">Suportes no grupo: {d.groupSupports.join(', ')}</p>}
+          {pickDest.gemKind==='support'&&<p className="text-sm text-gold-200 mt-1">Vai afetar: {d.affected.join(', ')}</p>}
+          {pickDest.gemKind==='active'&&d.groupSupports.length>0&&<p className="text-sm text-gold-200 mt-1">Recebe o efeito de: {d.groupSupports.join(', ')}</p>}
+        </button>))}
+      {!pickDest.destinations?.length&&<p className="text-muted w-full text-center">Nenhum destino válido no gear atual.</p>}
+      <div className="w-full flex gap-3 justify-center">
+        <PoeButton onClick={()=>{R.chooseLevel(pickDest,'inventory');setPickDest(null);setEvent(null);}}>Guardar no inventário</PoeButton>
+        <PoeButton onClick={()=>setPickDest(null)}>← Voltar às escolhas</PoeButton>
+      </div>
+    </Overlay>}
     {event?.type==='boss'&&<Overlay title="CHEFE DERROTADO ☠"
-      sub={`${event.bossName||'Chefe'} caiu! Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)${event.curse?' · '+event.curse:''}`}>
+      sub={`${event.bossName||'Chefe'} caiu! XP de personagem até aqui: ${(event.runCharXP||0).toLocaleString('pt-BR')} · score ${event.runScore.toLocaleString('pt-BR')} · nível ${event.level} (${event.pct}% pro próximo)${event.curse?' · '+event.curse:''}`}>
       <button onClick={()=>{setEvent(null);R.bossEnd();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100%</h3>
         <p className="text-sm text-muted mt-1">Leva o XP inteiro e volta seguro — o loot já caiu no seu inventário.</p></button>
       <button onClick={()=>{setEvent(null);R.bossContinue();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🔥</div><h3 className="text-gold-300 mt-1">Arriscar por mais</h3>
-        <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% do score e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
+        <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% da XP da run e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
     </Overlay>}
     {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
-      sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>
+      sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${(event.runCharXP||0).toLocaleString('pt-BR')} XP de personagem (score ${event.runScore.toLocaleString('pt-BR')}) → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>
       <div className="w-full text-center">
         <h3 className="text-gold-300">Gemas pegas na run já estão no seu inventário</h3>
         <p className="text-muted text-sm">Arraste pro soquete do item no inventário. Soquetadas no gear ({event.loadout.length}): {event.loadout.join(', ')||'nenhuma'}</p>

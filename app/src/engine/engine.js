@@ -213,8 +213,8 @@ const ATLAS_NODES=[
  {id:'r2',name:'Raridade II',desc:'+25% raridade de itens em mapas',req:'r1',fx:{rarity:25}},
  {id:'c1',name:'Currency I',desc:'+25% chance de currency em mapas',fx:{currency:25}},
  {id:'c2',name:'Currency II',desc:'+40% chance de currency em mapas',req:'c1',fx:{currency:40}},
- {id:'g1',name:'Gemas I',desc:'+35% chance de gema em mapas',fx:{gems:35}},
- {id:'g2',name:'Gemas II',desc:'+55% chance de gema em mapas',req:'g1',fx:{gems:55}},
+ {id:'g1',name:'Gemas I',desc:'+35% chance de melhoria de quality em mapas (gema só no level-up)',fx:{gems:35}},
+ {id:'g2',name:'Gemas II',desc:'+55% chance de melhoria de quality em mapas',req:'g1',fx:{gems:55}},
  {id:'m1',name:'Sustentação I',desc:'+25% chance de dropar mapa',fx:{maps:25}},
  {id:'m2',name:'Sustentação II',desc:'Mapas dropam +1 tier com mais frequência',req:'m1',fx:{maps:35,mapTierUp:25}},
  {id:'b1',name:'Chefes I',desc:'Chefe de mapa dropa currency extra',fx:{bossCurrency:1}},
@@ -589,9 +589,42 @@ function equippedActiveCount(ch){
    soquete livre da cor num grupo ligado que já tenha ativa (predicate opcional
    filtra compatibilidade com as ativas do grupo). Sem lugar = não soqueta,
    a gema fica no inventário — nada de ativa fantasma nem suporte grátis. */
-function trySocketGemInRun(ch,gemEntry,groupOk){
+/* Destinos válidos pra uma gema no gear equipado (tela de level-up):
+   ativa -> todo soquete livre da cor; suporte -> soquete livre da cor num
+   grupo ligado com pelo menos uma ativa que ele realmente afeta (groupOk
+   recebe {active,supports} e diz se o suporte tem efeito naquela ativa).
+   Grupo com 2 ativas + suporte: o suporte vale pras duas (syncLoadout). */
+function gemDestinations(ch,gemName,gemKind,groupOk){
+  const out=[];const isSupport=gemKind==='support';
+  for(const slot of GEAR_SLOTS){
+    const it=ch.gear&&ch.gear[slot];if(!it||!it.sockets||!it.sockets.length)continue;
+    const gems=Array.isArray(it.gems)?it.gems:[];
+    for(const group of linkGroups(it)){
+      const actives=group.filter(i=>gems[i]&&gems[i].gemKind==='active').map(i=>gems[i].name);
+      const supports=group.filter(i=>gems[i]&&gems[i].gemKind==='support').map(i=>gems[i].name);
+      const affected=isSupport?actives.filter(a=>!groupOk||groupOk({active:a,supports})):actives;
+      if(isSupport&&!affected.length)continue;
+      for(const i of group){
+        if(gems[i]||!socketFits(it.sockets[i],gemName))continue;
+        out.push({slot,itemName:it.name,socketIndex:i,socketColor:it.sockets[i],
+          groupSize:group.length,groupActives:actives,groupSupports:supports,affected});}}}
+  return out;}
+function trySocketGemInRun(ch,gemEntry,groupOk,target){
   if(!gemEntry||gemEntry.kind!=='gem')return{ok:false,msg:'Isso não é uma gema.'};
   const isSupport=gemEntry.gemKind==='support';
+  if(target){ // destino escolhido pelo jogador na tela de level-up
+    const valid=gemDestinations(ch,gemEntry.name,gemEntry.gemKind,groupOk)
+      .some(d=>d.slot===target.slot&&d.socketIndex===target.socketIndex);
+    if(!valid)return{ok:false,msg:'Esse destino não serve pra '+gemEntry.name+' — foi pro inventário.'};
+    const it=ch.gear[target.slot];it.gems=Array.isArray(it.gems)?it.gems:[];
+    const one=removeEntry(ch,gemEntry,1);
+    if(!one)return{ok:false,msg:'Gema não está no inventário.'};
+    it.gems[target.socketIndex]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
+    discoverGem(ch,gemEntry.name);syncLoadout(ch);
+    const group=linkGroups(it).find(g=>g.includes(target.socketIndex))||[];
+    const actives=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='active').map(i=>it.gems[i].name);
+    return{ok:true,piece:target.slot,socketIndex:target.socketIndex,item:it,
+      msg:gemEntry.name+' soquetada em '+it.name+(isSupport?' (ligada a '+actives.join(', ')+')':'')};}
   for(const slot of GEAR_SLOTS){
     const it=ch.gear&&ch.gear[slot];if(!it||!it.sockets||!it.sockets.length)continue;
     it.gems=Array.isArray(it.gems)?it.gems:[];
@@ -812,6 +845,31 @@ function importSaveCode(code){
   }catch(e){return{ok:false,msg:'Não consegui ler esse código — confere se copiou ele inteiro.'};}
 }
 const MAX_LEVEL=100;
+/* XP de PERSONAGEM (passiva) estilo PoE — ver refs-ui/XP.md.
+   Curva própria comprimida (total ~1,09M até o 100; PoE real: 4,25 BILHÕES),
+   mas o ganho por monstro segue a lógica do jogo: XP base pelo nível do
+   monstro (~1,02*L^2,2, bate com a tabela: L13=297, L23=1013, L33=2235,
+   L45=4415), multiplicador por raridade, penalidade PoE quando o personagem
+   está muito ACIMA do monstro (farmar ato baixo não rende) e um divisor de
+   densidade: no survival mata-se centenas por run de ~3 min, então cada
+   monstro rende base/340. Acima do nível 50 um taper quadrático segura o
+   endgame (inspirado na penalidade extra 95+ do PoE). O nível DA RUN
+   (escolhas) não usa isto — ritmo dele continua o mesmo. */
+const CHAR_XP_DIVISOR=340;
+function monsterBaseXP(monsterLevel){const L=clamp(monsterLevel||1,1,100);return Math.round(1.02*Math.pow(L,2.2));}
+function effectiveMonsterLevel(ml){ // PoE: área acima de 70 conta menos p/ penalidade
+  if(ml<=70)return ml;const table={71:70.94,72:71.82,73:72.64,74:73.40,75:74.10,76:74.74,77:75.32,78:75.84,79:76.30,80:76.70,81:77.04,82:77.32,83:77.54,84:77.70};
+  return table[Math.min(84,Math.round(ml))]||77.7;}
+function charXpMultiplier(charLevel,monsterLevel){
+  const safe=Math.floor(3+charLevel/16); // zona segura PoE
+  const diff=Math.max(0,(charLevel-effectiveMonsterLevel(monsterLevel))-safe); // só overlevel penaliza
+  let m=diff>0?Math.max(Math.pow((charLevel+5)/(charLevel+5+Math.pow(diff,2.5)),1.5),0.01):1;
+  if(charLevel>50)m/=1+Math.pow((charLevel-50)/12,2); // taper de densidade endgame
+  return m;}
+const CHAR_XP_RARITY={chaser:1,fast:1,tank:1.6,elite:4,boss:15};
+function charXpForKill(kind,monsterLevel,charLevel){
+  const base=monsterBaseXP(monsterLevel)*(CHAR_XP_RARITY[kind]||1);
+  return base/CHAR_XP_DIVISOR*charXpMultiplier(charLevel||1,monsterLevel);}
 function xpForLevel(l){if(l<=1)return 0;const n=Math.min(l,MAX_LEVEL)-1;return Math.round(90*Math.pow(n,1.9)+2.2*Math.pow(n,2.7));}
 function levelFromXP(xp){let l=1;while(l<MAX_LEVEL&&xp>=xpForLevel(l+1))l++;return l;}
 function charLevelOf(ch){return levelFromXP(ch.charXP||0);}
@@ -1260,7 +1318,7 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,equippedActiveCount};
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,gemDestinations,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}
