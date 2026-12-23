@@ -275,3 +275,20 @@ test('gema na run respeita soquete/cor/link; sem lugar fica no inventário',()=>
   assert.equal(syncLoadout(ch).length,2);
   assert.deepEqual(linkGroups({sockets:['red','red','red','red'],links:3}),[[0,1,2],[3]]);
 });
+import {TREE_NODES,TREE_STARTS,canAllocate} from '../src/engine/engine.js';
+test('árvore 3.30: proxy/maestria não alocam, caminho atravessa proxy',()=>{
+  const kinds={};for(const id in TREE_NODES)kinds[TREE_NODES[id].kind]=(kinds[TREE_NODES[id].kind]||0)+1;
+  assert.equal(kinds.mastery,315);assert.equal(kinds.proxy,114);
+  assert.equal(Object.keys(TREE_NODES).length-kinds.mastery,2156);
+  const ch={cls:'Witch',passives:[],points:99};
+  const proxy=Object.values(TREE_NODES).find(n=>n.kind==='proxy');
+  const mastery=Object.values(TREE_NODES).find(n=>n.kind==='mastery');
+  assert.ok(!canAllocate(ch,proxy.id));assert.ok(!canAllocate(ch,mastery.id));
+  const start=TREE_STARTS.Witch;
+  const first=TREE_NODES[start].adj.find(a=>TREE_NODES[a].kind!=='proxy');
+  assert.ok(canAllocate(ch,first));
+  // nó real além de um proxy conectado ao caminho aloca sem gastar ponto no proxy
+  const beyond=Object.values(TREE_NODES).find(n=>n.kind!=='proxy'&&n.kind!=='mastery'&&n.kind!=='start'
+    &&n.adj.some(a=>TREE_NODES[a].kind==='proxy'&&TREE_NODES[a].adj.includes(first)));
+  if(beyond){ch.passives=[first];assert.ok(canAllocate(ch,beyond.id));}
+});

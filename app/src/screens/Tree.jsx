@@ -22,140 +22,193 @@ export function Ascendancy({ch,onBack,refresh}){
     </div>
   </div>;
 }
-/* Árvore de passivas — aparência PoE1: fundo escuro azul-esverdeado com as
-   três regiões de atributo (vermelho Força / verde Destreza / azul
-   Inteligência) e a arte da classe esmaecida, nós em medalhão de bronze
-   (pequeno < notável < keystone, soquete de joia vazado), conexões finas
-   apagadas e caminho alocado aceso em dourado, busca com destaque.
-   Dados/alocação: exatos do patch 3.30, sem mudança de regra. */
-const ATTR_COLOR={str:'#c0453a',dex:'#4fae5a',int:'#4a7fd6',center:'#c9b48a'};
-const KIND_PT={small:'Passiva',notable:'Notável',keystone:'Keystone',jewel:'Soquete de joia',start:'Início da classe'};
+/* Árvore de passivas renderizada como PoB/PoE de verdade:
+   - posições orbitais exatas 3.30 (ângulos oficiais órbita 2/3), grupos com
+     fundo PSGroupBackground, conectores em arco quando mesmo grupo+órbita
+     e retos nos demais (como o BuildConnector do PoB);
+   - ícone real de cada nó (atlas tree-icons, colorido alocado / apagado não),
+     frame por tipo e estado, tamanhos small<notable<keystone, mastery grande
+     no centro do cluster, proxy invisível, SEM label flutuante (só tooltip);
+   - fundo escuro limpo, painel/busca discretos. Dados: tools/build-tree-data.py */
+import TREE_ICONS from '../data/tree-icons.json';
+const KIND_PT={small:'Passiva',notable:'Notável',keystone:'Keystone',jewel:'Soquete de joia',mastery:'Maestria',start:'Início da classe'};
+const NODE_R={small:1.75,notable:2.9,keystone:4.3,jewel:2.6,mastery:6.2,start:6.5};
+const BG_R={1:14,2:20,3:27};
+const FALLBACK_ICON={str:'plusstrength',dex:'plusdexterity',int:'plusintelligence'};
 export function Tree({ch,onBack,refresh}){
   const ref=useRef(null);
   const view=useRef(null);
   const drawRef=useRef(null);
-  const [info,setInfo]=useState('Arraste pra navegar, roda do mouse pra zoom. Clique num nó conectado pra alocar.');
+  const [info,setInfo]=useState('');
   const [tip,setTip]=useState(null);const [query,setQuery]=useState('');
   const [ascOpen,setAscOpen]=useState(false);
   const queryRef=useRef('');queryRef.current=query.trim().toLowerCase();
   useEffect(()=>{drawRef.current&&drawRef.current();},[query]);
   useEffect(()=>{
+    // saves antigos podem ter proxy/maestria alocados: devolve o ponto
+    const clean=ch.passives.filter(id=>{const n=E.TREE_NODES[id];return n&&n.kind!=='proxy'&&n.kind!=='mastery';});
+    if(clean.length!==ch.passives.length){ch.passives=clean;E.persist();}
     const cv=ref.current,ctx=cv.getContext('2d');
     const fit=()=>{const dpr=Math.min(devicePixelRatio||1,1.5);
       cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);};
     fit();
     const start=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
-    if(!view.current)view.current={x:start.x,y:start.y,scale:1.55};
-    const NODE_ICONS=['sword','shield','flame','lightning','heart','skull','bow','star'].map(n=>{const i=new Image();i.onload=()=>draw();i.src='/sprites/node-'+n+'.webp';return i;});
+    if(!view.current)view.current={x:start.x,y:start.y,scale:3.4};
+    const sheets={color:[],dim:[]};
+    for(const variant of['color','dim'])for(let s=0;s<2;s++){
+      const i=new Image();i.onload=()=>draw();
+      i.src='/sprites/tree-icons'+(variant==='dim'?'-dim':'')+'-'+s+'.webp';sheets[variant].push(i);}
     const CLASS_ART={};for(const c of['Marauder','Ranger','Witch','Duelist','Templar','Shadow','Scion']){
       const i=new Image();i.onload=()=>draw();i.src='/sprites/player-'+c.toLowerCase()+'-v5.webp';CLASS_ART[c]=i;}
     const allocSet=new Set(ch.passives);
     const canAlloc=new Set();
-    if(ch.passives.length<ch.points)for(const id in E.TREE_NODES){
-      const n=E.TREE_NODES[id];if(n.kind==='start'||allocSet.has(id))continue;
-      if(n.adj.includes(E.TREE_STARTS[ch.cls])||n.adj.some(a=>allocSet.has(a)))canAlloc.add(id);}
+    if(ch.passives.length<ch.points)for(const id in E.TREE_NODES)
+      if(E.canAllocate(ch,id))canAlloc.add(id);
+    // conectores pré-computados: arco (mesmo grupo+órbita) ou reta
+    const connectors=E.TREE_EDGES.map(([a,b])=>{
+      const na=E.TREE_NODES[a],nb=E.TREE_NODES[b];
+      if(na.group===nb.group&&na.orbit===nb.orbit&&na.orbit>0){
+        const[gx,gy]=E.TREE_GROUPS[na.group];
+        const r=Math.hypot(na.x-gx,na.y-gy);
+        let a1=Math.atan2(na.y-gy,na.x-gx),a2=Math.atan2(nb.y-gy,nb.x-gx);
+        let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+        return{a,b,arc:[gx,gy,r,a1,a1+d,d<0]};
+      }
+      return{a,b,line:[na.x,na.y,nb.x,nb.y]};
+    });
     const draw=()=>{
-      const v=view.current,W=cv.width,H=cv.height,q=queryRef.current;
-      const px=n=>[W/2+(n.x-v.x)*v.scale,H/2+(n.y-v.y)*v.scale];
-      // fundo: preto azul-esverdeado + vinheta
-      ctx.fillStyle='#05090b';ctx.fillRect(0,0,W,H);
-      const regionGlow=(wx,wy,r,color)=>{const[x,y]=px({x:wx,y:wy});
-        const g=ctx.createRadialGradient(x,y,0,x,y,r*v.scale);
-        g.addColorStop(0,color);g.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.fillStyle=g;ctx.fillRect(0,0,W,H);};
-      regionGlow(-560,260,760,'rgba(120,32,24,.20)');   // Força
-      regionGlow(560,260,760,'rgba(28,96,40,.18)');     // Destreza
-      regionGlow(0,-560,780,'rgba(30,52,130,.22)');     // Inteligência
-      // arte das classes esmaecida nos inícios, como o fundo do jogo
+      const v=view.current,W=cv.width,H=cv.height,q=queryRef.current,s=v.scale;
+      const px=(x,y)=>[W/2+(x-v.x)*s,H/2+(y-v.y)*s];
+      ctx.fillStyle='#060809';ctx.fillRect(0,0,W,H);
+      // fundo dos grupos (PSGroupBackground): disco ornado bem escuro
+      for(const[gx,gy,bg]of E.TREE_GROUPS){
+        if(!bg)continue;const[x,y]=px(gx,gy),r=BG_R[bg]*s;
+        if(x<-r||x>W+r||y<-r||y>H+r)continue;
+        const g=ctx.createRadialGradient(x,y,r*.1,x,y,r);
+        g.addColorStop(0,'rgba(46,40,30,.20)');g.addColorStop(.75,'rgba(30,26,20,.12)');
+        g.addColorStop(1,'rgba(20,18,14,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+        ctx.strokeStyle='rgba(122,102,64,.16)';ctx.lineWidth=Math.max(1,.22*s);
+        ctx.beginPath();ctx.arc(x,y,r*.82,0,7);ctx.stroke();
+        ctx.strokeStyle='rgba(122,102,64,.12)';
+        ctx.beginPath();ctx.arc(x,y,r*.55,0,7);ctx.stroke();
+      }
+      // arte da classe bem esmaecida nos inícios, como o fundo do jogo
       for(const c in E.TREE_STARTS){const n=E.TREE_NODES[E.TREE_STARTS[c]];const img=CLASS_ART[c];
         if(!img||!img.complete||!img.naturalWidth)continue;
-        const[x,y]=px(n),h=430*v.scale,w=h*img.naturalWidth/img.naturalHeight;
+        const[x,y]=px(n.x,n.y),h=120*s,w=h*img.naturalWidth/img.naturalHeight;
         if(x<-w||x>W+w||y<-h||y>H+h)continue;
-        ctx.save();ctx.globalAlpha=c===ch.cls?.16:.09;
-        ctx.drawImage(img,x-w/2,y-h/2,w,h);ctx.restore();}
-      // conexões: apagadas; meio-caminho mais claro; alocado aceso dourado
-      const edgePass=(test,style,width)=>{ctx.strokeStyle=style;ctx.lineWidth=width;ctx.beginPath();
-        for(const[a,b]of E.TREE_EDGES){const na=E.TREE_NODES[a],nb=E.TREE_NODES[b];if(!na||!nb)continue;
-          const aOn=allocSet.has(a)||na.kind==='start',bOn=allocSet.has(b)||nb.kind==='start';
+        ctx.save();ctx.globalAlpha=.07;ctx.drawImage(img,x-w/2,y-h/2,w,h);ctx.restore();}
+      // conectores: apagado / meio-caminho / alocado aceso
+      const edgePass=(test,style,width)=>{
+        ctx.strokeStyle=style;ctx.lineWidth=width;ctx.beginPath();
+        for(const c of connectors){
+          const na=E.TREE_NODES[c.a],nb=E.TREE_NODES[c.b];
+          const aOn=allocSet.has(c.a)||na.kind==='start',bOn=allocSet.has(c.b)||nb.kind==='start';
           if(!test(aOn,bOn))continue;
-          const[x1,y1]=px(na),[x2,y2]=px(nb);
-          if(x1<-60&&x2<-60||x1>W+60&&x2>W+60||y1<-60&&y2<-60||y1>H+60&&y2>H+60)continue;
-          ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
+          if(c.arc){const[gx,gy,r,a1,a2,ccw]=c.arc;const[x,y]=px(gx,gy);
+            if(x<-r*s||x>W+r*s||y<-r*s||y>H+r*s)continue;
+            ctx.moveTo(x+Math.cos(a1)*r*s,y+Math.sin(a1)*r*s);
+            ctx.arc(x,y,r*s,a1,a2,ccw);}
+          else{const[x1,y1]=px(c.line[0],c.line[1]),[x2,y2]=px(c.line[2],c.line[3]);
+            if(x1<-40&&x2<-40||x1>W+40&&x2>W+40||y1<-40&&y2<-40||y1>H+40&&y2>H+40)continue;
+            ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
+        }
         ctx.stroke();};
-      const lw=Math.max(1,1.7*v.scale);
-      edgePass((a,b)=>!a&&!b,'rgba(112,96,66,.42)',lw);
-      edgePass((a,b)=>a!==b,'rgba(178,150,92,.75)',lw);
-      edgePass((a,b)=>a&&b,'rgba(243,210,122,.28)',lw*3.2); // brilho do caminho
-      edgePass((a,b)=>a&&b,'#f3d27a',lw*1.5);
-      // nós
-      const zs=Math.max(.34,Math.min(2.1,v.scale));
-      for(const id in E.TREE_NODES){const n=E.TREE_NODES[id];const[x,y]=px(n);
-        if(x<-50||x>W+50||y<-50||y>H+50)continue;
+      const lw=Math.max(1,.34*s);
+      edgePass((a,b)=>!a&&!b,'rgba(96,80,54,.55)',lw);
+      edgePass((a,b)=>a!==b,'rgba(168,138,80,.85)',lw);
+      edgePass((a,b)=>a&&b,'rgba(243,210,122,.25)',lw*3);
+      edgePass((a,b)=>a&&b,'#ecca7d',lw*1.4);
+      // maestrias primeiro (círculo grande atrás do cluster), depois o resto
+      const drawNode=(id)=>{
+        const n=E.TREE_NODES[id];if(n.kind==='proxy')return;
+        const[x,y]=px(n.x,n.y),r=NODE_R[n.kind]*s;
+        if(x<-r-8||x>W+r+8||y<-r-8||y>H+r+8)return;
         const alloc=allocSet.has(id),isStart=n.kind==='start',can=canAlloc.has(id);
-        const match=q&&(n.name+' '+n.effect).toLowerCase().includes(q);
-        const dim=q&&!match;
-        const r=(n.kind==='keystone'?21:n.kind==='notable'?13.5:n.kind==='jewel'?11.5:isStart?16:7)*zs;
-        ctx.save();if(dim)ctx.globalAlpha=.28;
-        if(match){ctx.beginPath();ctx.arc(x,y,r+7*zs,0,7);
-          ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2.4;ctx.stroke();
-          ctx.beginPath();ctx.arc(x,y,r+11*zs,0,7);
-          ctx.strokeStyle='rgba(255,233,168,.35)';ctx.lineWidth=5;ctx.stroke();}
-        if(alloc||isStart){const g=ctx.createRadialGradient(x,y,0,x,y,r*2.1);
-          g.addColorStop(0,'rgba(243,210,122,.34)');g.addColorStop(1,'rgba(243,210,122,0)');
-          ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.1,0,7);ctx.fill();}
-        // disco interno escuro
-        ctx.beginPath();ctx.arc(x,y,r,0,7);
-        const disc=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
-        disc.addColorStop(0,alloc||isStart?'#3d2f16':'#1c1a16');
-        disc.addColorStop(1,'#070605');
-        ctx.fillStyle=disc;ctx.fill();
-        // ícone / cor do atributo
-        if(n.kind==='notable'||n.kind==='keystone'){
-          const ic=NODE_ICONS[Math.abs([...id].reduce((a,c)=>a+c.charCodeAt(0),0))%8];
-          if(ic.complete&&ic.naturalWidth){ctx.save();
-            ctx.beginPath();ctx.arc(x,y,r*.86,0,7);ctx.clip();
-            if(!alloc)ctx.globalAlpha*=.55;
-            ctx.drawImage(ic,x-r*.86,y-r*.86,r*1.72,r*1.72);ctx.restore();}}
-        else if(isStart){const img=CLASS_ART[ch.cls];
-          if(img&&img.complete&&img.naturalWidth){ctx.save();
-            ctx.beginPath();ctx.arc(x,y,r*.9,0,7);ctx.clip();
-            ctx.drawImage(img,x-r*.9,y-r*1.25,r*1.8,r*2.7);ctx.restore();}}
-        else if(n.kind==='jewel'){ // soquete vazado com garras
-          ctx.beginPath();ctx.arc(x,y,r*.52,0,7);ctx.fillStyle='#0a0d10';ctx.fill();
-          ctx.strokeStyle=alloc?'#ffe9bb':'#7a6a44';ctx.lineWidth=Math.max(1,1.6*zs);ctx.stroke();
-          ctx.fillStyle=alloc?'#f3d27a':'#8a743f';
-          for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;
-            ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8,Math.max(1.2,2*zs),0,7);ctx.fill();}}
-        else{ctx.beginPath();ctx.arc(x,y,r*.46,0,7);
-          ctx.fillStyle=ATTR_COLOR[n.attr]||ATTR_COLOR[n.region]||ATTR_COLOR.center;
-          ctx.globalAlpha*=(alloc?1:.5);ctx.fill();ctx.globalAlpha=dim?.28:1;}
-        // aro de bronze (medalhão): duplo em notável/keystone, espinhos na keystone
+        const match=q&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(q);
+        const dim=q&&!match&&n.kind!=='mastery';
+        ctx.save();if(dim)ctx.globalAlpha=.22;
+        if(match){ctx.beginPath();ctx.arc(x,y,r+4,0,7);
+          ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2;ctx.stroke();
+          ctx.beginPath();ctx.arc(x,y,r+8,0,7);
+          ctx.strokeStyle='rgba(255,233,168,.3)';ctx.lineWidth=4;ctx.stroke();}
+        if(alloc||isStart){const g=ctx.createRadialGradient(x,y,0,x,y,r*1.9);
+          g.addColorStop(0,'rgba(243,210,122,.30)');g.addColorStop(1,'rgba(243,210,122,0)');
+          ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*1.9,0,7);ctx.fill();}
+        // ícone real do nó, mascarado em círculo
+        const slug=TREE_ICONS.icons[n.icon]?n.icon:(FALLBACK_ICON[n.attr]||'damage');
+        const cell=TREE_ICONS.icons[slug];
+        const variant=(alloc||can||isStart||n.kind==='mastery')?'color':'dim';
+        const sheet=cell&&sheets[variant][cell[0]];
+        const ir=n.kind==='mastery'?r*.96:r*.84;
+        ctx.beginPath();ctx.arc(x,y,ir,0,7);
+        ctx.fillStyle='#0b0a09';ctx.fill();
+        const startArt=isStart?CLASS_ART[ch.cls]:null;
+        if(startArt&&startArt.complete&&startArt.naturalWidth){
+          ctx.save();ctx.beginPath();ctx.arc(x,y,ir,0,7);ctx.clip();
+          ctx.drawImage(startArt,x-ir,y-ir*1.45,ir*2,ir*3);ctx.restore();}
+        else if(sheet&&sheet.complete&&sheet.naturalWidth){
+          ctx.save();ctx.beginPath();ctx.arc(x,y,ir,0,7);ctx.clip();
+          if(n.kind==='mastery')ctx.globalAlpha*=.75;
+          else if(!alloc&&!isStart)ctx.globalAlpha*=.85;
+          ctx.drawImage(sheet,cell[1],cell[2],TREE_ICONS.cell,TREE_ICONS.cell,
+            x-ir,y-ir,ir*2,ir*2);ctx.restore();}
+        // frame por tipo/estado, como PSSkillFrame/Allocated/Highlighted
+        const frame=alloc||isStart?'#e8c877':can?'#c9a44e':'#5d4c2e';
         const ring=(rr,width,style)=>{ctx.beginPath();ctx.arc(x,y,rr,0,7);
           ctx.strokeStyle=style;ctx.lineWidth=width;ctx.stroke();};
-        const bronze=alloc||isStart?'#f0cf82':can?'#c9a44e':'#6e5a33';
-        if(n.kind==='keystone'){
-          ctx.fillStyle=bronze;
-          for(let k=0;k<8;k++){const a=k*Math.PI/4;
-            ctx.save();ctx.translate(x+Math.cos(a)*r*1.08,y+Math.sin(a)*r*1.08);ctx.rotate(a);
-            ctx.beginPath();ctx.moveTo(0,-3.4*zs);ctx.lineTo(6*zs,0);ctx.lineTo(0,3.4*zs);ctx.closePath();ctx.fill();ctx.restore();}
-          ring(r,Math.max(2,3.4*zs),bronze);ring(r*.84,Math.max(1,1.6*zs),alloc?'#ffe9bb':'#4a3a1e');}
-        else if(n.kind==='notable'||isStart){
-          ring(r,Math.max(1.6,2.8*zs),bronze);ring(r*.82,Math.max(1,1.3*zs),alloc||isStart?'#ffe9bb':'#4a3a1e');
-          ctx.fillStyle=bronze;
+        if(n.kind==='mastery'){
+          ring(r,Math.max(1.4,.4*s),'rgba(160,132,78,.75)');
+          ring(r*.9,Math.max(1,.22*s),'rgba(90,74,44,.8)');
+          ctx.fillStyle='rgba(200,168,102,.8)';
+          for(let k=0;k<12;k++){const a=k*Math.PI/6;
+            ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,Math.max(1,.16*s),0,7);ctx.fill();}
+        }else if(n.kind==='keystone'){
+          ctx.fillStyle=frame;
+          for(let k=0;k<12;k++){const a=k*Math.PI/6;
+            ctx.save();ctx.translate(x+Math.cos(a)*r,y+Math.sin(a)*r);ctx.rotate(a);
+            ctx.beginPath();ctx.moveTo(-.5*s,-.55*s);ctx.lineTo(.75*s,0);ctx.lineTo(-.5*s,.55*s);
+            ctx.closePath();ctx.fill();ctx.restore();}
+          ring(r*.94,Math.max(1.6,.5*s),frame);
+          ring(r*.8,Math.max(1,.26*s),alloc?'#ffe9bb':'#3d3018');
+        }else if(n.kind==='jewel'){
+          ring(r,Math.max(1.4,.42*s),frame);
+          ctx.beginPath();ctx.arc(x,y,r*.42,0,7);ctx.fillStyle='#05070a';ctx.fill();
+          ring(r*.42,Math.max(1,.26*s),alloc?'#ffe9bb':'#7a6a44');
+          ctx.fillStyle=frame;
           for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;
-            ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,Math.max(1.2,2*zs),0,7);ctx.fill();}}
-        else ring(r,Math.max(1.2,2*zs),bronze);
-        if(can&&!alloc)ring(r+3.2*zs,Math.max(1,1.4*zs),'rgba(255,233,168,.75)');
+            ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.78,y+Math.sin(a)*r*.78,Math.max(1.2,.3*s),0,7);ctx.fill();}
+        }else if(n.kind==='notable'||isStart){
+          ring(r,Math.max(1.4,.44*s),frame);
+          ring(r*.86,Math.max(1,.24*s),alloc||isStart?'#ffe9bb':'#3d3018');
+          ctx.fillStyle=frame;
+          for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;
+            ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,Math.max(1.1,.26*s),0,7);ctx.fill();}
+        }else{
+          ring(r,Math.max(1.1,.36*s),frame);
+        }
+        if(can&&!alloc)ring(r+Math.max(2,.5*s),Math.max(1,.24*s),'rgba(255,233,168,.8)');
         ctx.restore();
-        // rótulos como no jogo: keystone sempre, notável com zoom
-        if(!dim&&(isStart||n.kind==='keystone'&&v.scale>0.42||n.kind==='notable'&&v.scale>1.05)){
-          ctx.save();ctx.font=`${Math.round(12*Math.max(.8,Math.min(1.3,zs)))}px Georgia`;
-          ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=5;
-          ctx.fillStyle=alloc?'#ffe9bb':'#d8cdb2';
-          ctx.fillText(isStart?ch.cls:n.name,x,y-r-6*zs);ctx.restore();}}
-      // vinheta final
-      const vg=ctx.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.98);
-      vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.66)');
+      };
+      for(const id in E.TREE_NODES)if(E.TREE_NODES[id].kind==='mastery')drawNode(id);
+      for(const id in E.TREE_NODES)if(E.TREE_NODES[id].kind!=='mastery')drawNode(id);
+      // medalhão de ascendência no centro, como no jogo
+      const[cx,cy]=px(0,0),cr=13*s;
+      if(cx>-cr&&cx<W+cr&&cy>-cr&&cy<H+cr){
+        const g=ctx.createRadialGradient(cx,cy,cr*.1,cx,cy,cr);
+        g.addColorStop(0,'rgba(52,42,26,.9)');g.addColorStop(1,'rgba(12,10,8,.95)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.fill();
+        ctx.strokeStyle='#a8843e';ctx.lineWidth=Math.max(1.6,.5*s);
+        ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.stroke();
+        ctx.strokeStyle='rgba(232,200,119,.5)';ctx.lineWidth=Math.max(1,.26*s);
+        ctx.beginPath();ctx.arc(cx,cy,cr*.82,0,7);ctx.stroke();
+        ctx.fillStyle='#e8c877';ctx.font=`${Math.round(cr*.9)}px Georgia`;
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('✦',cx,cy+1);
+      }
+      const vg=ctx.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*1.05);
+      vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');
       ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
     };
     drawRef.current=draw;draw();
@@ -165,78 +218,81 @@ export function Tree({ch,onBack,refresh}){
     const nearestNode=(hx,hy)=>{const v=view.current;
       const wx=v.x+(hx-cv.width/2)/v.scale,wy=v.y+(hy-cv.height/2)/v.scale;
       let best=null,bd=1e18;
-      for(const id in E.TREE_NODES){const n=E.TREE_NODES[id];const d=(n.x-wx)**2+(n.y-wy)**2;
+      for(const id in E.TREE_NODES){const n=E.TREE_NODES[id];
+        if(n.kind==='proxy')continue;
+        const d=(n.x-wx)**2+(n.y-wy)**2;
         if(d<bd){bd=d;best=n;}}
-      return{best,bd,v};};
+      const hitR=best?Math.max(NODE_R[best.kind]+.7,14/v.scale):0;
+      return{best,hit:best&&bd<hitR*hitR,v};};
     cv.onpointerdown=e=>{drag=pos(e);moved=false;cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);};
     cv.onpointermove=e=>{const[hx,hy]=pos(e);
-      if(!drag){const{best,bd,v}=nearestNode(hx,hy);
-        const hit=best&&bd<(30/v.scale)**2;
+      if(!drag){const{best,hit}=nearestNode(hx,hy);
         setTip(hit?{x:e.clientX,y:e.clientY,name:best.kind==='start'?ch.cls:best.name,
           effect:best.effect,kind:best.kind,alloc:allocSet.has(best.id),can:canAlloc.has(best.id)}:null);
         cv.style.cursor=hit&&canAlloc.has(best.id)?'pointer':'grab';return;}
       const[x,y]=pos(e),v=view.current;
       if(Math.abs(x-drag[0])+Math.abs(y-drag[1])>3)moved=true;
       v.x-=(x-drag[0])/v.scale;v.y-=(y-drag[1])/v.scale;
-      v.x=Math.max(-1150,Math.min(1150,v.x));v.y=Math.max(-1100,Math.min(1100,v.y));
+      v.x=Math.max(-1250,Math.min(1250,v.x));v.y=Math.max(-1150,Math.min(1150,v.y));
       drag=[x,y];setTip(null);draw();};
     cv.onpointerup=e=>{const wasDrag=moved;drag=null;if(wasDrag)return;
-      const[x,y]=pos(e);const{best,bd,v}=nearestNode(x,y);
-      if(!best||bd>(26/v.scale)**2)return;
+      const[x,y]=pos(e);const{best,hit}=nearestNode(x,y);
+      if(!hit)return;
       if(E.canAllocate(ch,best.id)){ch.passives.push(best.id);E.persist();refresh();
-        setInfo(`Alocado: ${best.name} — ${best.effect}`);}
-      else setInfo(`${best.name} — ${best.effect}${allocSet.has(best.id)?' (alocado)':''}`);
+        setInfo(`Alocado: ${best.name}`);}
+      else if(best.kind==='mastery')setInfo(`${best.name}: maestria ainda não alocável nesta versão.`);
+      else setInfo(`${best.name}${allocSet.has(best.id)?' (alocado)':''}`);
       draw();};
     cv.onwheel=e=>{e.preventDefault();const v=view.current;
-      const[hx,hy]=pos(e); // zoom no cursor, como no jogo
+      const[hx,hy]=pos(e);
       const wx=v.x+(hx-cv.width/2)/v.scale,wy=v.y+(hy-cv.height/2)/v.scale;
-      v.scale=Math.max(.28,Math.min(3.4,v.scale*(e.deltaY<0?1.13:0.885)));
+      v.scale=Math.max(.32,Math.min(10,v.scale*(e.deltaY<0?1.13:0.885)));
       v.x=wx-(hx-cv.width/2)/v.scale;v.y=wy-(hy-cv.height/2)/v.scale;draw();};
     return ()=>removeEventListener('resize',onResize);
   },[ch,ch.passives.length]);
   const zoomBy=f=>{const v=view.current;if(!v)return;
-    v.scale=Math.max(.28,Math.min(3.4,v.scale*f));drawRef.current&&drawRef.current();};
+    v.scale=Math.max(.32,Math.min(10,v.scale*f));drawRef.current&&drawRef.current();};
   const centerStart=()=>{const n=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
-    view.current={x:n.x,y:n.y,scale:1.55};drawRef.current&&drawRef.current();};
+    view.current={x:n.x,y:n.y,scale:3.4};drawRef.current&&drawRef.current();};
   const gotoMatch=()=>{const q=query.trim().toLowerCase();if(!q)return;
-    const hit=Object.values(E.TREE_NODES).find(n=>(n.name+' '+n.effect).toLowerCase().includes(q));
-    if(hit){view.current={x:hit.x,y:hit.y,scale:Math.max(view.current?.scale||1.55,1.4)};
-      drawRef.current&&drawRef.current();setInfo(`${hit.name} — ${hit.effect}`);}
+    const hit=Object.values(E.TREE_NODES).find(n=>n.kind!=='proxy'&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(q));
+    if(hit){view.current={x:hit.x,y:hit.y,scale:Math.max(view.current?.scale||3.4,3.2)};
+      drawRef.current&&drawRef.current();setInfo(hit.name);}
     else setInfo('Nenhum nó com "'+query+'".');};
   const matchCount=query.trim()?Object.values(E.TREE_NODES)
-    .filter(n=>(n.name+' '+n.effect).toLowerCase().includes(query.trim().toLowerCase())).length:0;
-  return <div className="fixed inset-0 overflow-hidden bg-[#05090b] text-center">
+    .filter(n=>n.kind!=='proxy'&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(query.trim().toLowerCase())).length:0;
+  return <div className="fixed inset-0 overflow-hidden bg-[#060809] text-center">
     <canvas ref={ref} className="absolute inset-0 w-full h-full cursor-grab touch-none"/>
-    {/* painel superior esquerdo, como no jogo */}
-    <div className="absolute top-[68px] left-3 z-10 text-left">
-      <Plaque>ÁRVORE DE PASSIVAS</Plaque>
-      <div className="poe-panel mt-2 px-3 py-2 w-[248px]">
-        <p className="text-parchment text-sm">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
-        <p className="text-muted text-sm">Pontos de passiva: <b className="text-gold-300">{ch.points-ch.passives.length}</b> livres de {ch.points}
-          {' '}· ascendência <b className="text-gold-300">{ch.ascPoints||0}/8</b></p>
-        <input value={query} onChange={e=>setQuery(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Enter')gotoMatch();}}
-          placeholder="Buscar nó… (Enter centraliza)" className="poe-input mt-2 w-full"/>
-        {query.trim()&&<p className="text-[12px] text-muted mt-1">{matchCount} nó(s) destacado(s)
-          <button className="text-gold-300 ml-2 underline" onClick={()=>setQuery('')}>limpar</button></p>}
-        <div className="flex gap-1.5 mt-2">
-          <PoeButton onClick={()=>zoomBy(1.25)}>＋ Zoom</PoeButton>
-          <PoeButton onClick={()=>zoomBy(0.8)}>－</PoeButton>
-          <PoeButton onClick={centerStart}>⌖ Início</PoeButton>
-        </div>
-      </div>
+    {/* painel discreto superior esquerdo */}
+    <div className="absolute top-[68px] left-3 z-10 text-left bg-black/55 border border-gold-900/70 px-3 py-2 w-[230px]">
+      <div className="text-gold-200 tracking-[.22em] text-[13px]">ÁRVORE DE PASSIVAS</div>
+      <p className="text-parchment text-[13px] mt-1">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
+      <p className="text-muted text-[13px]">Pontos: <b className="text-gold-300">{ch.points-ch.passives.length}</b> livres de {ch.points}
+        {' '}· ascendência <b className="text-gold-300">{ch.ascPoints||0}/8</b></p>
+      <input value={query} onChange={e=>setQuery(e.target.value)}
+        onKeyDown={e=>{if(e.key==='Enter')gotoMatch();}}
+        placeholder="Buscar nó… (Enter centraliza)" className="poe-input mt-2 w-full text-sm"/>
+      {query.trim()&&<p className="text-[12px] text-muted mt-1">{matchCount} nó(s) destacado(s)
+        <button className="text-gold-300 ml-2 underline" onClick={()=>setQuery('')}>limpar</button></p>}
+      <p className="text-[11px] text-muted mt-1.5">Arraste pra navegar · roda do mouse zoom · clique num nó conectado pra alocar</p>
     </div>
-    <p className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 text-gold-300 bg-black/60 px-3 max-w-[92vw]">{info}</p>
-    {tip&&<div className="fixed z-50 pointer-events-none w-[290px] border border-gold-700 bg-[linear-gradient(180deg,#14100a,#05070b)] shadow-[0_10px_30px_rgba(0,0,0,.9)] text-left"
-      style={{left:Math.min(tip.x+16,innerWidth-306),top:Math.min(tip.y+16,innerHeight-150)}}>
+    <div className="absolute bottom-3 right-3 z-10 flex gap-1.5">
+      <PoeButton onClick={()=>zoomBy(1.3)}>＋</PoeButton>
+      <PoeButton onClick={()=>zoomBy(0.77)}>－</PoeButton>
+      <PoeButton onClick={centerStart}>⌖ Início</PoeButton>
+      <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
+    </div>
+    {info&&<p className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 text-gold-300 bg-black/60 px-3 py-0.5 text-sm max-w-[92vw]">{info}</p>}
+    {tip&&<div className="fixed z-50 pointer-events-none w-[300px] border border-[#6b5322] bg-[linear-gradient(180deg,rgba(20,16,10,.97),rgba(5,7,11,.97))] shadow-[0_10px_30px_rgba(0,0,0,.9)] text-left"
+      style={{left:Math.min(tip.x+16,innerWidth-316),top:Math.min(tip.y+16,innerHeight-190)}}>
       <div className="px-3 py-1.5 border-b border-gold-900 bg-black/50 text-center">
-        <div className="text-gold-200 tracking-[.12em]">{tip.name}</div>
-        <div className="text-[11px] text-muted tracking-[.2em]">{(KIND_PT[tip.kind]||'Passiva').toUpperCase()}</div></div>
+        <div className="text-gold-200 tracking-[.1em]">{tip.name}</div>
+        <div className="text-[10px] text-muted tracking-[.24em]">{(KIND_PT[tip.kind]||'Passiva').toUpperCase()}</div></div>
       <div className="px-3 py-2">
-        {tip.effect&&<div className="text-sm text-[#a8c8ff]">{tip.effect}</div>}
-        <div className="text-[12px] mt-1 text-muted">{tip.alloc?'Alocado':tip.can?'Clique para alocar (1 ponto)':tip.kind==='start'?'Seu ponto de partida':'Conecte um caminho até aqui'}</div>
+        {tip.effect&&tip.effect.split(tip.kind==='mastery'?' · ':'; ').slice(0,8).map((line,i)=>
+          <div key={i} className="text-sm text-[#a8c8ff]">{line}</div>)}
+        <div className="text-[12px] mt-1 text-muted">{tip.alloc?'Alocado':tip.can?'Clique para alocar (1 ponto)':tip.kind==='start'?'Seu ponto de partida':tip.kind==='mastery'?'Maestria: alocação ainda não disponível':'Conecte um caminho até aqui'}</div>
       </div></div>}
-    {/* medalhão de ascendência, como o painel redondo do jogo */}
     <button onClick={()=>setAscOpen(o=>!o)} title="Ascendência"
       className="absolute bottom-3 left-3 z-10 flex items-center gap-2 border border-gold-700 bg-black/70 rounded-full pl-1 pr-3 py-1 hover:border-gold-400">
       {ch.asc
@@ -254,9 +310,6 @@ export function Tree({ch,onBack,refresh}){
       <div className="flex gap-1.5 mt-2">{[0,1,2,3].map(i=>
         <span key={i} className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[11px] ${(ch.ascPoints||0)>=(i+1)*2?'border-gold-400 text-gold-200 bg-[#2a1f0e]':'border-[#4a3a1e] text-muted bg-black/60'}`}>{(i+1)*2}</span>)}</div>
     </div>}
-    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-2.5 justify-center">
-      <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
-    </div>
   </div>;
 }
 export function Loadout({ch,onBack,refresh}){
