@@ -418,8 +418,8 @@ function starterGear(cls){
   return g;
 }
 const GEM_QUALITY_MAX=20; // limite de quality das gemas, como no PoE
-function addGemToBag(ch,name,level,quality){
-  const r=addToInventory(ch,{kind:'gem',name,gemKind:SUPPORT_MAP[name]?'support':'active',level:level||1,quality:clamp(quality||0,0,GEM_QUALITY_MAX),count:1});
+function addGemToBag(ch,name,level,quality){ // nível NÃO persiste: gema sempre começa nv.1 na run; só quality é definitiva
+  const r=addToInventory(ch,{kind:'gem',name,gemKind:SUPPORT_MAP[name]?'support':'active',level:1,quality:clamp(quality||0,0,GEM_QUALITY_MAX),count:1});
   return r.entry;
 }
 /* ---------- Inventário unificado (loot cai AQUI; baú é decisão do jogador) ----------
@@ -435,14 +435,14 @@ function normalizeEntry(e){
   if(!e.id)e.id=uid();
   if(e.kind==='currency'){e.count=Math.max(1,Math.round(e.count||1));}
   if(e.kind==='gem'){e.name=e.name||e.active;e.gemKind=e.gemKind||(SUPPORT_MAP[e.name]?'support':'active');
-    e.level=e.level||1;e.quality=clamp(e.quality||0,0,GEM_QUALITY_MAX);e.count=Math.max(1,Math.round(e.count||1));}
-  if(e.kind==='item'){e.gems=Array.isArray(e.gems)?e.gems:[];}
+    e.level=1;e.quality=clamp(e.quality||0,0,GEM_QUALITY_MAX);e.count=Math.max(1,Math.round(e.count||1));} // instância: nível reseta, quality fica
+  if(e.kind==='item'){e.gems=Array.isArray(e.gems)?e.gems:[];for(const g of e.gems)if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}}
   return e;
 }
 function stackKey(e){
   const split=e.splitId?'|split:'+e.splitId:''; // pilha dividida (Shift+clique) não re-funde sozinha
   if(e.kind==='currency')return 'cur:'+e.name+split;
-  if(e.kind==='gem')return 'gem:'+e.name+'|'+e.level+'|'+e.quality+split;
+  if(e.kind==='gem')return 'gem:'+e.name+'|q'+e.quality+split; // stack por nome+quality (nível não existe fora da run)
   if(e.kind==='quality')return 'quality:'+e.amount+split;
   if(e.kind==='card')return 'card'+split;
   return null;
@@ -573,10 +573,11 @@ function syncLoadout(ch){
     const it=ch.gear&&ch.gear[slot];if(!it||!Array.isArray(it.gems))continue;
     for(const group of linkGroups(it)){
       const supports=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='support').map(i=>it.gems[i].name);
-      for(const i of group){const g=it.gems[i];
-        if(g&&g.gemKind==='active')
-          out.push({piece:slot,active:g.name,level:g.level||1,quality:g.quality||0,
-            supports:[...supports],socketIndex:i,groupSize:group.length});}}}
+      const supportQuality=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='support').reduce((a,i)=>a+(it.gems[i].quality||0),0);
+      for(const i of group){const g=it.gems[i];if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}
+        if(g&&g.gemKind==='active') // liberdade total: 6 soquetes = 6 ativas se quiser
+          out.push({piece:slot,active:g.name,level:1,quality:g.quality||0,
+            supports:[...supports],supportQuality,socketIndex:i,groupSize:group.length});}}}
   ch.loadout=out;return out;
 }
 function equippedActiveCount(ch){
@@ -590,10 +591,9 @@ function equippedActiveCount(ch){
    filtra compatibilidade com as ativas do grupo). Sem lugar = não soqueta,
    a gema fica no inventário — nada de ativa fantasma nem suporte grátis. */
 /* Destinos válidos pra uma gema no gear equipado (tela de level-up):
-   ativa -> todo soquete livre da cor; suporte -> soquete livre da cor num
-   grupo ligado com pelo menos uma ativa que ele realmente afeta (groupOk
-   recebe {active,supports} e diz se o suporte tem efeito naquela ativa).
-   Grupo com 2 ativas + suporte: o suporte vale pras duas (syncLoadout). */
+   QUALQUER gema -> todo soquete livre da cor, sem trava de ativa/suporte
+   (6 ativas num item pode; suporte sozinho pode, fica inerte até linkar
+   com ativa). `affected` só informa quais ativas o suporte afetaria. */
 function gemDestinations(ch,gemName,gemKind,groupOk){
   const out=[];const isSupport=gemKind==='support';
   for(const slot of GEAR_SLOTS){
@@ -603,7 +603,7 @@ function gemDestinations(ch,gemName,gemKind,groupOk){
       const actives=group.filter(i=>gems[i]&&gems[i].gemKind==='active').map(i=>gems[i].name);
       const supports=group.filter(i=>gems[i]&&gems[i].gemKind==='support').map(i=>gems[i].name);
       const affected=isSupport?actives.filter(a=>!groupOk||groupOk({active:a,supports})):actives;
-      if(isSupport&&!affected.length)continue;
+      // liberdade PoE: suporte sem ativa PODE soquetar (inerte, só pra melhorar quality)
       for(const i of group){
         if(gems[i]||!socketFits(it.sockets[i],gemName))continue;
         out.push({slot,itemName:it.name,socketIndex:i,socketColor:it.sockets[i],
@@ -619,31 +619,29 @@ function trySocketGemInRun(ch,gemEntry,groupOk,target){
     const it=ch.gear[target.slot];it.gems=Array.isArray(it.gems)?it.gems:[];
     const one=removeEntry(ch,gemEntry,1);
     if(!one)return{ok:false,msg:'Gema não está no inventário.'};
-    it.gems[target.socketIndex]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
+    it.gems[target.socketIndex]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:1,quality:clamp(gemEntry.quality||0,0,GEM_QUALITY_MAX)};
     discoverGem(ch,gemEntry.name);syncLoadout(ch);
     const group=linkGroups(it).find(g=>g.includes(target.socketIndex))||[];
     const actives=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='active').map(i=>it.gems[i].name);
     return{ok:true,piece:target.slot,socketIndex:target.socketIndex,item:it,
-      msg:gemEntry.name+' soquetada em '+it.name+(isSupport?' (ligada a '+actives.join(', ')+')':'')};}
+      msg:gemEntry.name+' soquetada em '+it.name+(isSupport?(actives.length?' (ligada a '+actives.join(', ')+')':' (inerte por enquanto — sem ativa ligada)'):'')};}
   for(const slot of GEAR_SLOTS){
     const it=ch.gear&&ch.gear[slot];if(!it||!it.sockets||!it.sockets.length)continue;
     it.gems=Array.isArray(it.gems)?it.gems:[];
     for(const group of linkGroups(it)){
       const actives=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='active')
         .map(i=>({active:it.gems[i].name,supports:group.filter(j=>it.gems[j]&&it.gems[j].gemKind==='support').map(j=>it.gems[j].name)}));
-      if(isSupport&&(!actives.length||(groupOk&&!actives.some(a=>groupOk(a)))))continue;
+      // sem trava: suporte sozinho soqueta inerte; prefere grupo com ativa compatível via ordem natural
       const idx=group.find(i=>!it.gems[i]&&socketFits(it.sockets[i],gemEntry.name));
       if(idx===undefined)continue;
       const one=removeEntry(ch,gemEntry,1);
       if(!one)return{ok:false,msg:'Gema não está no inventário.'};
-      it.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
+      it.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:1,quality:clamp(gemEntry.quality||0,0,GEM_QUALITY_MAX)};
       discoverGem(ch,gemEntry.name);syncLoadout(ch);
       return{ok:true,piece:slot,socketIndex:idx,item:it,
         msg:gemEntry.name+' soquetada em '+it.name+(isSupport?' (ligada a '+actives.map(a=>a.active).join(', ')+')':'')};}
   }
-  return{ok:false,msg:isSupport
-    ?'Sem soquete livre da cor de '+gemEntry.name+' ligado a uma ativa no gear — foi pro inventário.'
-    :'Sem soquete livre da cor de '+gemEntry.name+' no gear — foi pro inventário.'};
+  return{ok:false,msg:'Sem soquete livre da cor de '+gemEntry.name+' no gear — foi pro inventário.'};
 }
 function equipItem(ch,item){
   if(!item||entryKind(item)!=='item')return{ok:false,msg:'Só equipamento equipa.'};
@@ -683,7 +681,7 @@ function socketGem(ch,gemEntry,item,socketIndex){
   const displaced=item.gems[idx]||null; // sem teto: soquete livre = pode
   const one=removeEntry(ch,gemEntry,1);
   if(!one)return{ok:false,msg:'Gema não está no inventário.'};
-  item.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
+  item.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:1,quality:clamp(gemEntry.quality||0,0,GEM_QUALITY_MAX)};
   if(displaced)addToInventory(ch,{kind:'gem',...displaced,count:1});
   discoverGem(ch,gemEntry.name);syncLoadout(ch);
   return{ok:true,msg:gemEntry.name+' soquetada em '+item.name+(displaced?' (trocou com '+displaced.name+')':'')};
@@ -729,7 +727,7 @@ function newCharacter(name,cls){
    abrem só pela migração — precisa vencer o boss do Ato 10 no sistema novo. */
 const ACT_LEVEL_THRESHOLDS=[13,23,33,40,45,51,57,63,68];
 function migrateChar(c){
-  c.gemBag=(c.gemBag||[]).map(g=>({active:g.active||g.name,level:g.level||1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)})).filter(g=>g.active);
+  c.gemBag=(c.gemBag||[]).map(g=>({active:g.active||g.name,level:1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)})).filter(g=>g.active); // nível reseta, quality fica
   c.level=charLevelOf(c);
   c.passives=Array.isArray(c.passives)?[...new Set(c.passives.map(String))]:[];
   c.masteries=c.masteries&&typeof c.masteries==='object'&&!Array.isArray(c.masteries)?c.masteries:{};
@@ -767,12 +765,12 @@ function migrateChar(c){
   for(const g of c.loadout||[]){const it=c.gear&&c.gear[g.piece];if(!it||itemActiveGem(it))continue;
     it.gems=Array.isArray(it.gems)?it.gems:[];
     const idx=(it.sockets||[]).findIndex((col,i)=>i<Math.max(1,it.links||1)&&!it.gems[i]&&socketFits(col,g.active));
-    if(idx>=0){it.gems[idx]={name:g.active,gemKind:'active',level:g.level||1,quality:g.quality||0};
+    if(idx>=0){it.gems[idx]={name:g.active,gemKind:'active',level:1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)};
       (g.supports||[]).forEach(sp=>{const j=(it.sockets||[]).findIndex((col,k)=>k<Math.max(1,it.links||1)&&!it.gems[k]&&socketFits(col,sp));
         if(j>=0)it.gems[j]={name:sp,gemKind:'support',level:1,quality:0};});}
-    else addToInventory(c,{kind:'gem',name:g.active,gemKind:'active',level:g.level||1,quality:g.quality||0,count:1});}
+    else addToInventory(c,{kind:'gem',name:g.active,gemKind:'active',level:1,quality:g.quality||0,count:1});}
   // bolsa de gemas antiga -> inventário (loot mora no inventário agora)
-  for(const g of c.gemBag||[])addToInventory(c,{kind:'gem',name:g.active,gemKind:SUPPORT_MAP[g.active]?'support':'active',level:g.level||1,quality:g.quality||0,count:1});
+  for(const g of c.gemBag||[])addToInventory(c,{kind:'gem',name:g.active,gemKind:SUPPORT_MAP[g.active]?'support':'active',level:1,quality:g.quality||0,count:1});
   c.gemBag=[];
   // Personagem criado antes do suporte inicial e que ainda não jogou:
   // completa a dupla ativa+suporte na arma (quem já jogou não ganha loot).
@@ -798,11 +796,14 @@ function normalizeMaps(){
   save.shared.maps=(Array.isArray(save.shared.maps)?save.shared.maps:[]).map(m=>
     m&&m.id&&Array.isArray(m.mods)?m:{id:uid(),tier:clamp((m&&m.tier)||1,1,16),rarity:'normal',mods:[],quantity:0,rarityBonus:0,name:'Mapa Tier '+clamp((m&&m.tier)||1,1,16)});
 }
+function normalizeSharedGems(){ // baú: nível reseta, quality fica
+  for(const g of save.shared.gemStash||[])if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}
+  for(const it of save.shared.stashItems||[])for(const g of it.gems||[])if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}}
 function loadSave(){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
-    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();save.characters.forEach(migrateChar);
+    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();normalizeSharedGems();save.characters.forEach(migrateChar);
       if(Array.isArray(save.shared.gemBag)&&save.shared.gemBag.length){const ch0=cur();
-        if(ch0)for(const g of save.shared.gemBag)addToInventory(ch0,{kind:'gem',name:g.active||g.name,gemKind:'active',level:g.level||1,quality:g.quality||0,count:1});
+        if(ch0)for(const g of save.shared.gemBag)addToInventory(ch0,{kind:'gem',name:g.active||g.name,gemKind:'active',level:1,quality:g.quality||0,count:1});
         delete save.shared.gemBag;}
       persist();return;}
     if(s&&s.gear){ // migra v0.1: vira um personagem com o equipamento guardado
@@ -832,7 +833,7 @@ function importSaveCode(code){
     const s=JSON.parse(raw);
     if(s&&s.v===2&&Array.isArray(s.characters)&&s.shared){
       save=s;
-      save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();save.characters.forEach(migrateChar);
+      save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();normalizeSharedGems();save.characters.forEach(migrateChar);
       if(!save.characters.find(c=>c.id===save.currentId))save.currentId=save.characters[0]?save.characters[0].id:null;
       persist();
       return{ok:true,msg:'Save importado: '+save.characters.length+' personagem(ns). Bom jogo!'};

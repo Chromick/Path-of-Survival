@@ -190,7 +190,8 @@ test('migração: bolsa antiga e loadout viram inventário/soquete',()=>{
     gear:{weapon:{slot:'weapon',name:'Varinha do Vazio',rarity:'magic',ilvl:1,identified:true,affixes:{},sockets:['blue','white'],links:2}},
     loadout:[{piece:'weapon',active:'Fireball',level:4,quality:7,supports:[]}],
     gemBag:[{active:'Arc',level:2,quality:3}],inventory:[{slot:'boots',name:'Botas do Andarilho',rarity:'normal',ilvl:1,identified:true,affixes:{},sockets:[],links:0}]});
-  assert.equal(ch.loadout[0].active,'Fireball');assert.equal(ch.loadout[0].level,4);
+  assert.equal(ch.loadout[0].active,'Fireball');assert.equal(ch.loadout[0].level,1); // nível reseta
+  assert.equal(ch.loadout[0].quality,7); // quality é definitiva
   assert.ok(ch.gear.weapon.gems[0].name==='Fireball');
   assert.ok(ch.inventory.some(e=>e.kind==='gem'&&e.name==='Arc'));
   assert.ok(ch.inventory.some(e=>e.kind==='item'&&e.slot==='boots'));
@@ -505,7 +506,7 @@ test('destinos de gema no level-up: suporte mostra ativas afetadas, ativa mostra
   const e=addToInventory(ch,{kind:'gem',name:'Frostbolt',gemKind:'active',level:1,quality:0,count:1}).entry;
   const r=trySocketGemInRun(ch,e,null,{slot:'armor',socketIndex:0});
   assert.ok(r.ok);assert.equal(r.piece,'armor');
-  // destino inválido (suporte em soquete solto) recusa e gema fica no inventário
+  // destino ocupado recusa e gema fica no inventário (suporte sozinho em soquete livre PODE — teste abaixo)
   const e2=addToInventory(ch,{kind:'gem',name:'Added Cold Damage Support',gemKind:'support',level:1,quality:0,count:1}).entry;
   const r2=trySocketGemInRun(ch,e2,()=>true,{slot:'armor',socketIndex:0});
   assert.ok(!r2.ok);
@@ -516,4 +517,30 @@ test('destinos de gema no level-up: suporte mostra ativas afetadas, ativa mostra
   const lo=syncLoadout(ch);
   assert.deepEqual(lo.find(g=>g.active==='Fireball').supports,['Added Fire Damage Support']);
   assert.deepEqual(lo.find(g=>g.active==='Arc').supports,['Added Fire Damage Support']);
+});
+
+test('liberdade PoE: 6 soquetes = 6 ativas sem suporte; suporte sozinho inerte',()=>{
+  const gem=(name,kind,q=0)=>({name,gemKind:kind,level:9,quality:q});
+  const ch={inventory:[],overflow:[],discoveredGems:[],gear:{
+    weapon:{slot:'weapon',name:'Seis Soquetes',sockets:['white','white','white','white','white','white'],links:6,
+      gems:[gem('Fireball','active',20),gem('Arc','active'),gem('Frostbolt','active'),gem('Spark','active'),gem('Ice Nova','active'),gem('Storm Brand','active')]},
+    armor:{slot:'armor',name:'Manto',sockets:['white','white'],links:2,gems:[null,null]}}};
+  const lo=syncLoadout(ch);
+  assert.equal(lo.length,6); // nenhuma trava de ativa por item/grupo
+  assert.ok(lo.every(g=>g.level===1&&g.supports.length===0)); // nível reseta, sem suporte pode
+  assert.equal(lo[0].quality,20); // quality fica
+  // suporte sem ativa: destino existe e soqueta inerte
+  const dest=gemDestinations(ch,'Added Fire Damage Support','support',()=>true);
+  assert.ok(dest.some(d=>d.slot==='armor'&&d.affected.length===0));
+  const e=addToInventory(ch,{kind:'gem',name:'Added Fire Damage Support',gemKind:'support',level:5,quality:12,count:1}).entry;
+  assert.equal(e.level,1);assert.equal(e.quality,12); // instância: nível 1, quality definitiva
+  const r=trySocketGemInRun(ch,e,()=>true,{slot:'armor',socketIndex:0});
+  assert.ok(r.ok);assert.match(r.msg,/inerte/);
+  assert.equal(ch.gear.armor.gems[0].quality,12);
+  assert.equal(syncLoadout(ch).length,6); // suporte sozinho não vira ativa nem bloqueia
+  // stack por nome+quality, nível ignorado
+  addToInventory(ch,{kind:'gem',name:'Arc',gemKind:'active',level:7,quality:3,count:1});
+  addToInventory(ch,{kind:'gem',name:'Arc',gemKind:'active',level:2,quality:3,count:1});
+  const arcs=ch.inventory.filter(x=>x.kind==='gem'&&x.name==='Arc');
+  assert.equal(arcs.length,1);assert.equal(arcs[0].count,2);assert.equal(arcs[0].level,1);
 });

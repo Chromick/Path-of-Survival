@@ -144,14 +144,16 @@ export default function Run({sel,onExit}){
           <h3 className="text-gold-300 mt-1">{c.name}</h3><p className="text-sm text-muted mt-1">{c.desc}</p>
           {c.gemKind&&<p className="text-xs mt-2 text-gold-200">{c.destinations?.length
             ?(c.gemKind==='support'
-              ?'Tem efeito em: '+[...new Set(c.destinations.flatMap(d=>d.affected))].join(', ')+' — clique pra escolher onde linkar'
+              ?([...new Set(c.destinations.flatMap(d=>d.affected))].length
+                ?'Tem efeito em: '+[...new Set(c.destinations.flatMap(d=>d.affected))].join(', ')+' — clique pra escolher onde linkar (ou soquetar sozinho, inerte)'
+                :c.destinations.length+' soquete(s) livre(s) — pode soquetar sozinho (inerte até linkar com ativa)')
               :c.destinations.length+' soquete(s) livre(s) da cor no gear — clique pra escolher onde colocar')
             :'Sem soquete válido no gear — vai pro inventário'}</p>}
         </button>))}
     </Overlay>}
     {event?.type==='levelup'&&pickDest&&<Overlay title={pickDest.name}
       sub={pickDest.gemKind==='support'
-        ?'Escolha em qual grupo linkar — o suporte afeta as ativas ligadas a ele (2 ativas no mesmo item = afeta as duas)'
+        ?'Escolha onde colocar — afeta as ativas ligadas; sem ativa no grupo fica inerte (só pra melhorar quality), igual ao PoE'
         :'Escolha em qual item/soquete colocar — suporte já ligado no grupo passa a afetá-la'}>
       <div className="w-full flex items-center justify-center gap-3">
         {pickDest.img&&<img src={pickDest.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-14 w-14 object-contain"/>}
@@ -166,7 +168,7 @@ export default function Run({sel,onExit}){
             Soquete {d.socketIndex+1} · grupo de {d.groupSize} ligado(s)</p>
           <p className="text-sm mt-1">Ativas no grupo: <b className="text-parchment">{d.groupActives.join(', ')||'nenhuma ainda'}</b></p>
           {d.groupSupports.length>0&&<p className="text-sm text-muted">Suportes no grupo: {d.groupSupports.join(', ')}</p>}
-          {pickDest.gemKind==='support'&&<p className="text-sm text-gold-200 mt-1">Vai afetar: {d.affected.join(', ')}</p>}
+          {pickDest.gemKind==='support'&&<p className="text-sm text-gold-200 mt-1">{d.affected.length?'Vai afetar: '+d.affected.join(', '):'Inerte aqui por enquanto — sem ativa ligada (pode, igual ao PoE)'}</p>}
           {pickDest.gemKind==='active'&&d.groupSupports.length>0&&<p className="text-sm text-gold-200 mt-1">Recebe o efeito de: {d.groupSupports.join(', ')}</p>}
         </button>))}
       {!pickDest.destinations?.length&&<p className="text-muted w-full text-center">Nenhum destino válido no gear atual.</p>}
@@ -195,7 +197,7 @@ export default function Run({sel,onExit}){
           className="poe-panel w-[240px] p-5 text-center hover:!border-gold-400">
           <img src="/sprites/orb-chromatic.webp" alt="" className="h-12 mx-auto"/><div className="text-muted text-xs">{c.tags.join(', ')}</div>
           <h3 className="text-gold-300">{c.name}</h3>
-          <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada; sobe nível/quality.':' — no inventário.'}</p>
+          <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada.':' — no inventário.'}</p>
         </button>))}
       {!event.candidates.length&&<p className="text-muted w-full text-center">Você não pegou nenhuma ativa nova nesta run.</p>}
       {(event.ascChoice||event.ascChange)&&<div className="w-full text-center">

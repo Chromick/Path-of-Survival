@@ -233,9 +233,9 @@ function vignette(){const k=W+'x'+H;
   const vg=g.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.62)');
   g.fillStyle=vg;g.fillRect(0,0,W,H);return _vignette=c;}
-function makeGroup(active,level,quality,piece,supports,socketIndex,groupSize){
+function makeGroup(active,level,quality,piece,supports,socketIndex,groupSize,supportQuality){ // gema SEMPRE começa nv.1 na run; quality é o bônus definitivo
   const meta=ACTIVE_MAP[active]||{name:active,tags:[],req:1};
-  return{active,level:level||1,quality:quality||0,piece:piece||null,supports:supports||[],
+  return{active,level:1,quality:quality||0,supportQuality:supportQuality||0,piece:piece||null,supports:supports||[],
     socketIndex:socketIndex??null,groupSize:groupSize||1,
     meta,behavior:gemBehavior(meta),element:gemElement(meta),cd:rnd(0.1,0.5)};
 }
@@ -247,8 +247,8 @@ function refreshGroupsFromGear(){
   const old=new Map(groups.map(g=>[g.piece+':'+g.socketIndex,g]));
   groups=ch.loadout.map(g=>{
     const prev=old.get(g.piece+':'+g.socketIndex);
-    if(prev&&prev.active===g.active){prev.supports=[...g.supports];prev.groupSize=g.groupSize;prev._mods=null;return prev;}
-    return makeGroup(g.active,g.level,g.quality,g.piece,[...g.supports],g.socketIndex,g.groupSize);});
+    if(prev&&prev.active===g.active){prev.supports=[...g.supports];prev.supportQuality=g.supportQuality||0;prev.groupSize=g.groupSize;prev._mods=null;return prev;} // nível ganho NA run preservado só dentro dela
+    return makeGroup(g.active,1,g.quality,g.piece,[...g.supports],g.socketIndex,g.groupSize,g.supportQuality);});
 }
 function newRun(sel){
   const ch=cur();if(!ch)return;
@@ -271,7 +271,7 @@ function newRun(sel){
   }
   runTier=runSel.kind==='map'?runSel.tier:runSel.act;runEnded=false;
   const b=bonuses(ch);
-  syncLoadout(ch);groups=ch.loadout.map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[...(g.supports||[])],g.socketIndex,g.groupSize)); // build inteira do gear, sem teto
+  syncLoadout(ch);groups=ch.loadout.map(g=>makeGroup(g.active,1,g.quality,g.piece,[...(g.supports||[])],g.socketIndex,g.groupSize,g.supportQuality)); // build inteira do gear, sem teto; toda gema nv.1, quality fica
   runFound=[];
   let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,cast:0,regen:0,critInc:0,dot:0,mana:0,manaRegen:0};
   const aurasAtivas=[];let herald=null,pride=0,lessTaken=0;
@@ -318,7 +318,7 @@ function gainCharge(kind,n){if(!P)return;
 function critChanceNow(m){return clamp(P.crit*(1+((m?m.crit:0)+P.charges.power*40)/100),0,100);}
 function groupDamage(g,base){
   const m=supportMods(g);
-  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04);
+  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*(1+(g.supportQuality||0)*0.0075)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04); // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
 }
 function applyAilment(e,element,dmg,crit,chanceBonus){
   // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
@@ -669,9 +669,8 @@ function levelUp(){
       discoverGem(cur(),supName);socketGemFromRun(r.entry,target);}});
   const g=pick(groups);
   if(g)choices.push({icon:'▲',img:'/sprites/skill-'+slug(g.active)+'.png',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
-    desc:'Mais dano e efeito nessa ativa.',
-    apply:()=>{g.level++;const it=cur().gear[g.piece];const gem=it&&it.gems&&it.gems[g.socketIndex];
-      if(gem&&gem.name===g.active)gem.level=g.level;syncLoadout(cur());}});
+    desc:'Mais dano e efeito nessa ativa — só nesta run (nível reseta; quality é o que fica).',
+    apply:()=>{g.level++;}}); // nível é da run, NÃO grava na instância da gema
   choices.push({icon:'♥',tag:'Atributo',name:'Vitalidade',desc:'+28 de vida máxima e cura 28.',
     apply:()=>{P.maxhp+=28;P.hp=Math.min(P.maxhp,P.hp+28);}});
   choices.push({icon:'◆',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
@@ -981,7 +980,7 @@ function endRun(alive,reason){
         ch.mapTierUnlocked=runSel.tier+1;ch.tierUnlocked=ch.mapTierUnlocked;
         unlockMsg=[unlockMsg,'🔓 Mapa Tier '+ch.mapTierUnlocked+' desbloqueado!'].filter(Boolean).join(' ');}}}
   for(const g of groups){const it=ch.gear[g.piece];const gem=it&&it.gems&&it.gems[g.socketIndex];
-    if(gem&&gem.name===g.active){gem.level=Math.max(gem.level||1,g.level);gem.quality=Math.max(gem.quality||0,g.quality);}}
+    if(gem&&gem.name===g.active){gem.level=1;gem.quality=Math.max(gem.quality||0,g.quality);}} // fim da run: nível reseta, quality fica
   syncLoadout(ch);
   persist();
   mode='carry';const xp=xpProgress(ch);

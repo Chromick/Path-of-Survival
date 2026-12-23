@@ -91,13 +91,14 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     if(armed&&currency){applyTo(item,false);return;}
     if(!item.identified){identify(item);return;}
     setSel({item,where});};
-  const useQuality=entry=>act(()=>{
-    const actives=ch.loadout;if(!actives.length){setMsg('Equipe uma gema ativa primeiro.');return;}
-    const g=[...actives].sort((a,b)=>(a.quality||0)-(b.quality||0))[0];
-    if((g.quality||0)>=20){setMsg('Quality já no máximo nas ativas equipadas.');return;}
-    const piece=ch.gear[g.piece];const found=E.itemActiveGem(piece);
-    if(found)found.gem.quality=Math.min(20,(found.gem.quality||0)+entry.amount);
-    E.removeEntry(ch,entry,1);setMsg('Quality +'+entry.amount+'% → '+g.active);});
+  const useQuality=entry=>act(()=>{ // quality é definitiva: vale pra QUALQUER gema soquetada, inclusive suporte sozinho
+    const socketed=[];for(const slot in ch.gear||{}){const it=ch.gear[slot];
+      for(const g of it?.gems||[])if(g)socketed.push(g);}
+    if(!socketed.length){setMsg('Soquete uma gema primeiro.');return;}
+    const g=[...socketed].sort((a,b)=>(a.quality||0)-(b.quality||0))[0];
+    if((g.quality||0)>=20){setMsg('Quality já no máximo nas gemas soquetadas.');return;}
+    g.quality=Math.min(20,(g.quality||0)+entry.amount);E.syncLoadout(ch);
+    E.removeEntry(ch,entry,1);setMsg('Quality +'+entry.amount+'% → '+g.name+' (definitivo)');});
   // ---- drag & drop (HTML5) + clique esquerdo como alternativa ----
   const dragStart=(payload)=>e=>{setDrag(payload);setTip(null);setSockTip(null);
     e.dataTransfer.effectAllowed='move';
@@ -226,10 +227,10 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?25:19,{type:'gear',slot,item:it},'doll'+slot)}
     </div>;};
   const entryTitle=e=>e.kind==='currency'?e.name+' ×'+e.count+' — clique seleciona pra aplicar · arraste pro baú pra depositar'
-    :e.kind==='gem'?e.name+' nv.'+e.level+(e.quality?' q'+e.quality+'%':'')+' — arraste pro soquete do item'
+    :e.kind==='gem'?e.name+(e.quality?' q'+e.quality+'%':'')+' (nv.1 na run)'+' — arraste pro soquete do item'
     :e.kind==='map'?(e.map.name||'Mapa Tier '+e.map.tier)+' — arraste pro baú ou entre pelo hub'
     :e.kind==='card'?'Carta do Destino ×'+e.count+' — arraste pro baú (Divinação)'
-    :e.kind==='quality'?'Melhoria de quality +'+e.amount+'% — clique pra aplicar na ativa equipada de menor quality'
+    :e.kind==='quality'?'Melhoria de quality +'+e.amount+'% — clique pra aplicar na gema soquetada de menor quality (definitivo)'
     :E.itemTitle(e)+' — Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes';
   const entryCell=(entry,i)=>{
     if(!entry)return <div key={i} className="relative min-h-0 border border-[#1d2431] bg-[radial-gradient(ellipse_at_50%_40%,#101623,#05070d_82%)]"
@@ -356,7 +357,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               <div key={g.id} draggable onDragStart={dragStart({type:'gem',entry:g})}
                 onClick={e=>{if(e.ctrlKey||e.metaKey)transferEntry(g);
                   else if(e.shiftKey&&(g.count||1)>1)act(()=>say(E.splitStack(ch,g)));}}
-                title={`${g.name} nv.${g.level}${g.quality?' q'+g.quality+'%':''} — no inventário · arraste pro soquete · Ctrl+clique guarda no baú`}
+                title={`${g.name}${g.quality?' q'+g.quality+'%':''} — nv.1 na run · no inventário · arraste pro soquete · Ctrl+clique guarda no baú`}
                 className="relative aspect-square cursor-grab border border-[#2c3442] bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
                 <img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
                 {g.count>1&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0]">{g.count}</span>}
