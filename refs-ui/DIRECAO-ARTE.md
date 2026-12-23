@@ -53,3 +53,31 @@ O conteúdo continua PoE (classes, roupa/arma, atos, bosses, UI); muda a linguag
   cópias deslocadas de meio tile; espelho foi testado e virou caleidoscópio).
   Pattern escala 1.35 + manchas suaves e props (pedra/osso/planta/poça) por
   hash de mundo quebrando repetição. Teste 1920x1080 sem faixa/costura.
+
+## Estudo do trailer Death Must Die (referência do Bruno, 2026-12-22)
+Fonte: GIF trailer (moddb, via share.google) + gameplay/reviews. Frames descritos:
+horda de esqueletos em arena top-down escura azul-cinza, herói pequeno no
+centro cercado, raios/fogo luminosos saturados cortando a tela, loot brilhando
+sobre chão quase preto, HUD mínimo nas bordas.
+- **Herói**: ~1/12 da altura da tela na run, proporção adulta ~6 cabeças,
+  pixel art HD detalhada (clusters de pixel, NÃO chibi/anime, NÃO cel
+  chapado), cores contidas/dessaturadas, contorno escuro fino, um acento
+  luminoso (arma/magia). Silhueta lê pelo contraste com o chão, não pelo tamanho.
+- **Inimigos**: mesmo pixel detalhado, osso/cinza/ferrugem dessaturados,
+  olhos brilhantes como único acento; elite/boss maiores e mais escuros.
+- **Chão/arena**: muito escuro, textura fina de pedra/terra em escala pequena,
+  props esparsos, vinheta forte; nada de laje grande clara competindo.
+- **Efeitos**: o elemento mais saturado da tela — glow aditivo branco no
+  núcleo + cor do elemento, trilhas luminosas; dano/loot legíveis no caos.
+- **HUD**: mínimo, bordas; o mundo domina.
+
+### O que estava fora no v3 e correção v4
+- v3 era chibi anime (~4 cabeças, rosto fofo, cel shading) e herói de 126px
+  na run — grande e fofo demais. v4: 7 jogáveis pixel HD ~6 cabeças, cores
+  contidas, acento luminoso; herói na run 126→88px.
+- Inimigos antigos eram render pintado claro (brightness 1.7). Novos
+  enemy-*-v2 pixel detalhado dessaturado, olhos brilhantes, aspecto
+  preservado (sem achatar), elite/boss maiores.
+- Chão: escala do tile 1.35→0.92 (textura mais fina) e véu escuro
+  .28→.44, aproximando do chão quase preto do trailer.
+- Efeitos: projétil com glow aditivo ('lighter') 44→60px, núcleo branco.
