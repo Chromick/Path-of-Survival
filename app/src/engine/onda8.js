@@ -278,6 +278,10 @@ export const ACT_MUSIC=[
 ];
 export function musicSpecFor(sel){
   if(!sel||sel.kind==='act')return{...ACT_MUSIC[clamp((sel?.act||1)-1,0,9)],kind:'act'};
+  if(sel.kind==='delve')return{root:41.2,scale:[0,3,6,10],wave:'sine',tempo:52,
+    ambience:'carrinho no trilho, gotas na pedra',label:'mina de azurita — escuro e trilho',kind:'delve'};
+  if(sel.kind==='invitation')return{root:49,scale:[0,1,6,10],wave:'sawtooth',tempo:78,
+    ambience:'olhos da Maven',label:'convite da Maven — julgamento',kind:'invitation'};
   if(sel.kind==='lab')return{root:52,scale:[0,3,7,10],wave:'triangle',tempo:72,
     ambience:'armadilhas do labirinto',label:'labirinto — engrenagem e eco',kind:'lab'};
   const t=clamp(sel.tier||1,1,16);
@@ -408,7 +412,7 @@ export function ascPortraitSpec(asc,cls){
     filter:v?'saturate(1.15) contrast(1.06)':'none',
     label:asc?'retrato de '+asc:'retrato de '+(cls||'classe')};}
 export function sceneDepthSpec(sel,quality='alta'){
-  const act=sel?.kind==='act'?sel.act:sel?.kind==='lab'?3:((sel?.tier||1)-1)%10+1;
+  const act=sel?.kind==='act'?sel.act:sel?.kind==='lab'?3:sel?.kind==='delve'?4:((sel?.tier||1)-1)%10+1;
   const q=quality==='baixa'?0.4:quality==='media'?0.7:1;
   return{act,parallax:0.35,edgeTiles:Math.round(14*q),shadowAlpha:0.32,
     silhouetteAlpha:0.16,propShadow:true,

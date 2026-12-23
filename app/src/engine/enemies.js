@@ -78,11 +78,13 @@ export const MAP_BOSS_KITS=[
  B('tsoagoth','Chefe do Mapa — Rei da Salmoura','caranguejo de mapa',['wave','slam','spikes'])];
 export function enemiesFor(sel){
   if(sel.kind==='lab')return LAB_ENEMIES;
+  if(sel.kind==='delve')return ACT_ENEMIES[4]; // moradores da mina (Ato 4)
   const act=sel.kind==='act'?sel.act:((sel.tier-1)%10)+1;
   return ACT_ENEMIES[act];}
 export function bossKitFor(sel){
   if(sel.kind==='lab')return BOSS_KITS.lab;
-  if(sel.kind==='map')return MAP_BOSS_KITS[(sel.tier-1)%MAP_BOSS_KITS.length];
+  if(sel.kind==='map'||sel.kind==='invitation')return MAP_BOSS_KITS[((sel.tier||14)-1)%MAP_BOSS_KITS.length];
+  if(sel.kind==='delve')return BOSS_KITS[4];
   return BOSS_KITS[sel.act];}
 export function bossPhase(hp,maxhp){const f=maxhp?hp/maxhp:1;return f<=.33?3:f<=.66?2:1;}
 export function pickEnemySpec(sel,r=Math.random()){

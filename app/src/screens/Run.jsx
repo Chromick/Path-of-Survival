@@ -54,6 +54,7 @@ export default function Run({sel,onExit}){
       if(towerKeys[e.key]&&hudRef.current?.events?.blight)R.blightBuild(towerKeys[e.key]);
       if(e.key.toLowerCase()==='u'&&hudRef.current?.events?.blight)R.blightUpgrade();
       if(e.key.toLowerCase()==='z')R.cycleLootFilter(); // S24
+      if(e.key.toLowerCase()==='g')R.useFlare(); // 2A flare da mina
       if(e.key.toLowerCase()==='q')R.strongboxCurrency('reroll');
       if(e.key.toLowerCase()==='f')R.strongboxCurrency('upgrade');
       if(e.key.toLowerCase()==='p'||e.key==='Escape'){pausedRef.current=!pausedRef.current;setPaused(pausedRef.current);}
@@ -84,7 +85,7 @@ export default function Run({sel,onExit}){
       <span title="XP de personagem acumulada na run (banca no fim)">XP <b>{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
-      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar · Z filtro de loot<br/>Perto de baú: E abrir · Q/F currency<br/>🍄 Blight: Tab ponto · 6–0/- torre · U melhorar · E onda</div>
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar · Z filtro de loot<br/>⛏ Mina: siga o carrinho · G flare · escuridão machuca<br/>Perto de baú: E abrir · Q/F currency<br/>🍄 Blight: Tab ponto · 6–0/- torre · U melhorar · E onda</div>
     {/* build */}
     <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
@@ -158,6 +159,25 @@ export default function Run({sel,onExit}){
         title={hud.events.prophecy.desc}>🔮 Profecia: {hud.events.prophecy.icon} {hud.events.prophecy.name}</div>}
       {hud?.events?.delve&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.delve.veinPct<35?'border-red-500 text-red-300 animate-pulse':'border-[#7fd8ff] text-[#a8e6ff]'}`}>
         ⛏ Veia de Azurita (prof. {hud.events.delve.depth}) · <b>{hud.events.delve.veinPct}%</b> · {hud.events.delve.t}s · defenda a veia!</div>}
+      {hud?.events?.mine&&<div className={`bg-black/70 border px-2 py-1.5 pointer-events-auto ${hud.events.mine.darkStacks>=3?'border-[#b78bff] text-[#e2d4ff] animate-pulse':hud.events.mine.waiting?'border-[#ffb03c] text-[#ffd9a8]':'border-[#2a6a8a] text-[#a8e6ff]'}`}>
+        <span>⛏ <b>Mina prof. {hud.events.mine.depth}</b> · {hud.events.mine.nodeIcon} {hud.events.mine.nodeName} · nv.{hud.events.mine.monsterLevel}</span>
+        <span className="block text-[12px]">{hud.events.mine.phase==='travel'
+          ?`🛒 trilho ${hud.events.mine.progress}% · carrinho a ${hud.events.mine.cartDist}m${hud.events.mine.waiting?' · ESPERANDO VOCÊ':''}`
+          :hud.events.mine.phase==='encounter'
+          ?`⚔ defenda o nó: ${hud.events.mine.kills}/${hud.events.mine.quota} mortos${hud.events.mine.guardian?' · GUARDIÃO '+hud.events.mine.guardianHpPct+'%':''}`
+          :`🧰 baú aberto — cate o loot (${hud.events.mine.lootT}s)`}</span>
+        <span className="block text-[12px]">{hud.events.mine.inLight
+          ?'🔦 na luz do carrinho/flare'
+          :`☾ ESCURIDÃO ×${hud.events.mine.darkStacks} — volte pra luz!`}</span>
+        <button onClick={()=>R.useFlare()} disabled={hud.events.mine.flareCharges<1}
+          title="Jogar flare nos seus pés (tecla G): cria um círculo de luz temporário"
+          className={`mt-1 border px-2 py-1 text-[12px] ${hud.events.mine.flareCharges>0?'border-[#7fd8ff] text-[#c9f2ff] bg-black/60 hover:!border-white':'border-gold-900 text-muted opacity-55'}`}>
+          ✦ Flare (G) · {hud.events.mine.flareCharges}/{hud.events.mine.flareMax}</button>
+      </div>}
+      {hud?.events?.invitation&&<div className="bg-black/70 border border-[#c9a0ff] text-[#e2d4ff] px-2 py-1">
+        ☾ Convite da Maven · {hud.events.invitation.spawned
+          ?`${hud.events.invitation.killed}/${hud.events.invitation.bosses.length} chefes caídos · ${hud.events.invitation.alive} vivos`
+          :'os testemunhados chegam juntos…'}</div>}
       {hud?.events?.incursion&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.incursion.color,color:hud.events.incursion.color}}>
         🌀 {hud.events.incursion.name} · {hud.events.incursion.skill} · {hud.events.incursion.hpPct}%</div>}
       {hud?.events?.heist&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.heist.near?'border-[#c9a0ff] text-[#e2d4ff]':'border-red-500 text-red-300 animate-pulse'}`}>
@@ -383,6 +403,17 @@ export default function Run({sel,onExit}){
       <button onClick={()=>{setEvent(null);R.bossContinue();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🔥</div><h3 className="text-gold-300 mt-1">Arriscar por mais</h3>
         <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% da XP da run e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
+    </Overlay>}
+    {event?.type==='delveNode'&&<Overlay title="⛏ NÓ COMPLETO ⛏"
+      sub={`${event.nodeName} da profundidade ${event.depth} aberto! XP de personagem até aqui: ${(event.runCharXP||0).toLocaleString('pt-BR')} · score ${event.runScore.toLocaleString('pt-BR')} · nível ${event.level} (${event.pct}% pro próximo). O loot do baú já caiu no inventário ao catar.`}>
+      <button onClick={()=>{setEvent(null);R.mineBank();}} className="poe-panel w-[280px] p-5 text-center hover:!border-[#7fd8ff]">
+        <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100% e subir</h3>
+        <p className="text-sm text-muted mt-1">Volta seguro com o XP inteiro. A prof. {event.depth+1} fica desbloqueada.</p></button>
+      <button disabled={!event.canContinue}
+        onClick={()=>{if(R.mineContinue())setEvent(null);}}
+        className={`poe-panel w-[280px] p-5 text-center ${event.canContinue?'hover:!border-[#7fd8ff]':'opacity-55'}`}>
+        <div className="text-4xl">⛏</div><h3 className="text-gold-300 mt-1">Descer pra prof. {event.depth+1}</h3>
+        <p className="text-sm text-muted mt-1">Custa {event.nextCost} enxofre (você tem {event.sulphite}). Monstros mais fortes, baú melhor — morrer perde 50% da XP da run. Loot não catado fica pra trás.</p></button>
     </Overlay>}
     {event?.type==='ritual'&&<Overlay title="🕯 RECOMPENSAS DO RITUAL 🕯"
       sub={`Tributo: ${event.tribute} · ${event.kills} mortes dentro do círculo. Compre quantas couberem — tributo não gasto se perde ao fechar. Adiar guarda a recompensa pro próximo Ritual, mais barata (persiste entre runs).`}>

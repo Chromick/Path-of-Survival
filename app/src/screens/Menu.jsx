@@ -2,7 +2,6 @@ import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {whiteMapWarning} from '../engine/onda7.js'; // F15
-import {atlasLayout} from '../engine/onda8.js'; // F10
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
@@ -291,7 +290,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
       </section>
       {/* direita */}
       <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
-        <NavBtn icon="/sprites/maps/academy-map.png" label="Atlas" sub={ch&&mapsUnlocked(ch)?`${ch.atlas?.allocated?.length||0}/${ch.atlas?.points||0} pontos`:'após o Ato 10'} onClick={onPlayPhase}/>
+        <NavBtn icon="/sprites/maps/academy-map.png" label="Atlas" sub={ch&&mapsUnlocked(ch)?`${ch.atlas?.allocated?.length||0}/${ch.atlas?.points||0} pontos · ◆ ${ch.atlas?.socketedVoidstones?.length||0}/4 voidstones`:'após o Ato 10'} onClick={onPlayPhase}/>
         <NavBtn icon="/sprites/orb-chaos.webp" label="Mercador" sub="vender e comprar" onClick={()=>onNav('merchant')}/>
         <NavBtn icon="/sprites/orb-fusing.webp" label="Opções" sub="gráficos, som, atalhos" onClick={onOptions}/>
         <NavBtn icon="/sprites/item-boots.webp" label="Trocar personagem" sub="voltar à seleção" onClick={onSwitchChar}/>
@@ -309,10 +308,19 @@ const PhaseSection=({title,children})=>(
 export function PhaseSelect({ch,onStart,refresh}){
   const [,forceMenu]=useState(0);const [pantheonMsg,setPantheonMsg]=useState('');const save=E.getSave();
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
+  const [atlasView,setAtlasView]=useState({x:0,y:0,k:1});
+  const [atlasDrag,setAtlasDrag]=useState(null);
+  const [atlasSel,setAtlasSel]=useState(null);
+  const [atlasSearch,setAtlasSearch]=useState('');
+  const [delveDepth,setDelveDepth]=useState(()=>ch?.delve?.depth||1);
   if(!ch)return null;
   const summary=sel.kind==='act'?`Ato ${sel.act} — ${actInfo(sel.act).name} · boss ${actInfo(sel.act).boss}`
     :sel.kind==='map'?`Mapa Tier ${sel.tier} · monstros nível ${67+sel.tier}`
+    :sel.kind==='delve'?`⛏ Mina de Azurita · prof. ${sel.depth} · ${E.delveNodeForDepth(sel.depth).name} · monstros nível ${E.delveMonsterLevel(sel.depth)} · custo ${E.delveSulphiteCost(sel.depth)} enxofre`
+    :sel.kind==='invitation'?`☾ Convite da Maven · ${(ch.atlas?.witnesses||[]).map(w=>w.name).join(' · ')}`
     :`Labirinto ${LABS[sel.lab].name} · Izaro`;
+  const startBlocked=(sel.kind==='delve'&&(ch.delve?.sulphite||0)<E.delveSulphiteCost(sel.depth))
+    ||(sel.kind==='invitation'&&!E.invitationReady(ch.atlas));
   return <div className="fixed inset-0 h-[100dvh] overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center">
     <div className="mx-auto w-full max-w-[1240px] px-3 lg:px-6 pt-[76px] pb-28">
       <header className="text-center">
@@ -383,39 +391,67 @@ export function PhaseSelect({ch,onStart,refresh}){
               </div>}
             </>:<p className="text-muted text-sm mt-2 text-center">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
           </PhaseSection>
-          <PhaseSection title="🧭 ATLAS">
-            {mapsUnlocked(ch)?<>
-              <p className="text-center text-sm text-muted mt-1">Pontos {ch.atlas?.allocated?.length||0}/{ch.atlas?.points||0} usados
-                <span> (1 ponto ao vencer chefe de tier novo)</span></p>
-              {/* F10: árvore do atlas em SVG leve (layout onda8), sem gráfico pesado */}
-              <svg viewBox="0 0 100 100" className="w-full max-w-[420px] mx-auto mt-2 border border-gold-900 bg-black/60" role="img" aria-label="Árvore do Atlas">
-                {atlasLayout(ATLAS_NODES).filter(n=>n.req).map(n=>{const r=atlasLayout(ATLAS_NODES).find(x=>x.id===n.req);
-                  const on=(ch.atlas?.allocated||[]).includes(n.id);
-                  return <line key={'l'+n.id} x1={r.x} y1={r.y} x2={n.x} y2={n.y} stroke={on?'#e8c877':'#5d4c2e'} strokeWidth={on?1.1:0.6}/>;})}
-                {atlasLayout(ATLAS_NODES).map(n=>{const on=(ch.atlas?.allocated||[]).includes(n.id);
-                  const can=canAllocateAtlas(ch,n.id);const node=ATLAS_NODES.find(x=>x.id===n.id);
-                  return <g key={n.id} onClick={()=>{if(can&&E.allocateAtlas(ch,n.id)){E.persist();forceMenu(x=>x+1);refresh&&refresh();}}}
-                    style={{cursor:can?'pointer':'default'}}>
-                    <title>{node.name} — {node.desc}</title>
-                    <circle cx={n.x} cy={n.y} r={on?3.4:2.8} fill={on?'#e8c877':can?'#8a6f34':'#241a0e'} stroke={can?'#ffe9b0':'#5d4c2e'} strokeWidth="0.7"/></g>;})}
-              </svg>
-              <div className="flex flex-wrap gap-1.5 justify-center mt-2">
-                {ATLAS_NODES.map(n=>{const on=(ch.atlas?.allocated||[]).includes(n.id);const can=canAllocateAtlas(ch,n.id);
-                  return <button key={n.id} disabled={!on&&!can} title={n.desc+(n.req?' · requer '+n.req:'')}
-                    onClick={()=>{if(can){ch.atlas.allocated.push(n.id);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}}
-                    className={`border px-2 py-1 text-[12px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':can?'border-gold-700 text-parchment hover:border-gold-400':'border-[#2a2114] text-muted opacity-45'}`}>{on?'◆ ':'◇ '}{n.name}</button>;})}
-              </div>
-              {(ch.atlas?.allocated?.length||0)>0&&<div className="text-center mt-2.5">
-                <PoeButton disabled={E.currencyTotal(save.shared,ch,'Orb of Unmaking')<1}
-                  title="Orb of Unmaking refunde 1 ponto (nó folha) — cai em mapas"
-                  onClick={()=>{const r=E.applyCurrency('Orb of Unmaking',null);
-                    if(r.ok)E.spendCurrency(save.shared,ch,'Orb of Unmaking',1);
-                    setPantheonMsg(r.msg);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}>
-                  🧭 Refundir 1 ponto · Orb of Unmaking ×1 (tem {E.currencyTotal(save.shared,ch,'Orb of Unmaking')})</PoeButton></div>}
-            </>:<p className="text-muted text-sm mt-2 text-center">🔒 O Atlas abre junto com os mapas, após o Ato 10.</p>}
-          </PhaseSection>
         </div>
         <div className="min-w-0 flex flex-col gap-3 lg:gap-4">
+          <PhaseSection title="⛏ MINA DE AZURITA — Delve do Niko">
+            {E.delveUnlocked(ch)?(()=>{const d=ch.delve||{depth:1,bestDepth:0,sulphite:0,upgrades:{}};
+              const depth=Math.min(Math.max(1,delveDepth),d.depth||1);
+              const node=E.delveNodeForDepth(depth);
+              const cost=E.delveSulphiteCost(depth);
+              const cap=E.delveSulphiteCap(d.upgrades);
+              const azurite=E.currencyTotal(save.shared,ch,'Azurite');
+              const refreshAll=()=>{E.persist();forceMenu(x=>x+1);refresh&&refresh();};
+              return <>
+              <p className="text-muted text-sm mt-1 text-center break-words">
+                O carrinho segue o trilho no escuro — fique na luz dele (a escuridão empilha degeneração),
+                jogue <b className="text-[#a8e6ff]">flare com G</b> e abra o baú do nó:
+                fósseis, resonadores e azurita. Enxofre paga cada descida e enche em chefe/elite de mapa e na veia de azurita.</p>
+              <div className="flex items-center justify-center gap-2 mt-2.5 flex-wrap">
+                <PoeButton disabled={depth<=1} onClick={()=>setDelveDepth(depth-1)}>− prof.</PoeButton>
+                <span className="text-center min-w-[190px]">
+                  <b className="text-[#a8e6ff] text-lg">Profundidade {depth}</b>
+                  <span className="block text-[12px] text-muted">melhor {d.bestDepth||0} · próxima desbloqueada {d.depth||1} · {d.nodesCompleted||0} nós completos</span>
+                </span>
+                <PoeButton disabled={depth>=(d.depth||1)} onClick={()=>setDelveDepth(depth+1)}>＋ prof.</PoeButton>
+              </div>
+              <div className="border border-[#2a4a5a] bg-black/50 px-3 py-2 mt-2 text-center">
+                <span style={{color:node.color}}>{node.icon} <b>{node.name}</b></span>
+                <span className="text-muted text-sm"> · {node.desc} · monstros nível {node.monsterLevel}
+                {node.guardian?' · ⚠ GUARDIÃO DA MINA neste nó':''}</span>
+                <span className="block text-sm mt-1">⛽ Enxofre <b className={(d.sulphite||0)>=cost?'text-gold-200':'text-red-300'}>{d.sulphite||0}/{cap}</b>
+                  <span className="text-muted"> · custo desta descida {cost}</span>
+                  <span className="text-muted"> · ⛏ azurita {azurite}</span></span>
+                <span className="block h-[9px] mt-1.5 bg-black/80 border border-[#2a4a5a] relative max-w-[420px] mx-auto">
+                  <span className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#2a6a8a] to-[#7fd8ff]"
+                    style={{width:Math.min(100,(d.sulphite||0)/cap*100)+'%'}}/></span>
+              </div>
+              <div className="text-center mt-2">
+                <PoeButton disabled={(d.sulphite||0)<cost}
+                  title={(d.sulphite||0)<cost?'Enxofre insuficiente — chefe/elite de mapa e veia de azurita enchem o tanque':'Selecionar a mina na barra de baixo'}
+                  onClick={()=>setSel({kind:'delve',depth})}
+                  className={sel.kind==='delve'&&sel.depth===depth?'!border-white':''}>
+                  ⛏ Descer à prof. {depth} ({cost} enxofre)
+                </PoeButton>
+                {sel.kind==='delve'&&<p className="text-[12px] text-[#a8e6ff] mt-1">Selecionado na barra de baixo — o enxofre é gasto ao entrar.</p>}
+              </div>
+              <h3 className="text-gold-300 text-sm tracking-widest text-center mt-3">UPGRADES DO NIKO (azurita)</h3>
+              <div className="grid sm:grid-cols-2 gap-1.5 mt-1.5">
+                {E.DELVE_UPGRADES.map(u=>{const level=(d.upgrades&&d.upgrades[u.id])||0;
+                  const price=E.delveUpgradeCost(level);
+                  const maxed=level>=u.max;
+                  return <button key={u.id} disabled={maxed||azurite<price}
+                    title={u.desc}
+                    onClick={()=>{const r=E.buyDelveUpgrade(save.shared,ch,u.id);
+                      setPantheonMsg(r.msg);refreshAll();}}
+                    className={`min-w-0 border px-2.5 py-2 text-left text-[13px] ${maxed?'border-[#3a5a3a] text-[#a8d8a8]':azurite>=price?'border-[#2a6a8a] text-parchment bg-black/50 hover:border-[#7fd8ff]':'border-[#2a2114] text-muted opacity-55'}`}>
+                    {u.icon} <b>{u.name}</b> <span className="text-muted">nv.{level}/{u.max}</span>
+                    <span className="block text-[12px] text-muted break-words">{u.desc}</span>
+                    <span className="block text-[12px] text-[#a8e6ff]">{maxed?'nível máximo':'⛏ '+price+' azurita'}</span>
+                  </button>;})}
+              </div>
+              </>;})()
+            :<p className="text-muted text-sm mt-2 text-center">🔒 Niko libera a Mina de Azurita no Ato 4 (vença o Ato 3). A veia de azurita dos atos/mapas já alimenta o tanque de enxofre.</p>}
+          </PhaseSection>
           <PhaseSection title="🏛 LABIRINTO — ascendência">
             <div className="flex gap-1.5 justify-center flex-wrap mt-2.5">
               {LABS.map((l,i)=>{const locked=!labUnlocked(ch,i);const done=(ch.labDone||[])[i];
@@ -458,6 +494,177 @@ export function PhaseSelect({ch,onStart,refresh}){
           </PhaseSection>
         </div>
       </div>
+      <div className="mt-3 lg:mt-4">
+          <PhaseSection title="🧭 ATLAS — árvore, voidstones, favoritos e Maven">
+            {mapsUnlocked(ch)?(()=>{const graph=E.atlasGraph();
+              const alloc=new Set(ch.atlas?.allocated||[]);
+              const byId=Object.fromEntries(graph.nodes.map(n=>[n.id,n]));
+              const q=atlasSearch.trim().toLowerCase();
+              const selNode=atlasSel?byId[atlasSel]:null;
+              const socketed=ch.atlas?.socketedVoidstones||[];
+              const witnesses=ch.atlas?.witnesses||[];
+              const refreshAll=()=>{E.persist();forceMenu(x=>x+1);refresh&&refresh();};
+              return <>
+              <p className="text-center text-sm text-muted mt-1">
+                Pontos <b className="text-gold-200">{alloc.size}/{ch.atlas?.points||0}</b> usados
+                <span> · 1 por tier completado ({ch.atlas?.completedTiers?.length||0}/16)
+                + 1 por tier em mapa raro ({ch.atlas?.completedRareTiers?.length||0}/16)
+                + 1 por voidstone ({ch.atlas?.voidstones?.length||0}/4)</span>
+                <span className="block text-[12px]">Arraste pra mover · botões +/− zoom · clique num nó pra ver/alocar · refundir folha custa Orb of Unmaking ×1 (tem {E.currencyTotal(save.shared,ch,'Orb of Unmaking')})</span></p>
+              <div className="flex items-center justify-center gap-1.5 mt-2 flex-wrap">
+                <input value={atlasSearch} onChange={e=>setAtlasSearch(e.target.value)}
+                  placeholder="Buscar nó (ex.: quantidade, delve, maven)"
+                  className="bg-black/70 border border-gold-900 px-2.5 py-1.5 text-sm text-parchment w-[280px] max-w-[80vw]"/>
+                <PoeButton onClick={()=>setAtlasView(v=>({...v,k:Math.min(2.6,v.k*1.25)}))}>＋ zoom</PoeButton>
+                <PoeButton onClick={()=>setAtlasView(v=>({...v,k:Math.max(0.55,v.k/1.25)}))}>− zoom</PoeButton>
+                <PoeButton onClick={()=>setAtlasView({x:0,y:0,k:1})}>Centralizar</PoeButton>
+              </div>
+              <svg viewBox="0 0 1000 700" role="img" aria-label="Árvore do Atlas"
+                className="w-full max-w-[980px] mx-auto mt-2 border border-gold-900 bg-[radial-gradient(ellipse_at_50%_50%,#1a1430_0%,#070510_62%,#030208_100%)] touch-none select-none"
+                style={{height:'clamp(320px,58dvh,560px)',cursor:atlasDrag?'grabbing':'grab'}}
+                onPointerDown={e=>setAtlasDrag({x:e.clientX,y:e.clientY,vx:atlasView.x,vy:atlasView.y})}
+                onPointerMove={e=>{if(atlasDrag)setAtlasView(v=>({...v,
+                  x:atlasDrag.vx+(e.clientX-atlasDrag.x)*1.6/v.k,
+                  y:atlasDrag.vy+(e.clientY-atlasDrag.y)*1.6/v.k}));}}
+                onPointerUp={()=>setAtlasDrag(null)} onPointerLeave={()=>setAtlasDrag(null)}>
+                <defs>
+                  <radialGradient id="atlasCore" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#3a2a5a"/><stop offset="70%" stopColor="#17102a"/>
+                    <stop offset="100%" stopColor="#070510"/>
+                  </radialGradient>
+                </defs>
+                <g transform={`translate(${500+atlasView.x} ${350+atlasView.y}) scale(${atlasView.k}) translate(-500 -350)`}>
+                  {[150,235,320,405].map(r=><ellipse key={r} cx="500" cy="350" rx={r} ry={r*0.8}
+                    fill="none" stroke="#3a2f18" strokeWidth="1" strokeDasharray="3 7" opacity="0.65"/>)}
+                  {graph.branches.map(b=><text key={b.id} x={b.x} y={b.y} textAnchor="middle"
+                    fontSize="17" fill={b.color} opacity="0.85" style={{letterSpacing:2}}>
+                    {b.icon} {b.label.toUpperCase()}</text>)}
+                  {graph.edges.map(ed=>{const a=byId[ed.from],b=byId[ed.to];
+                    const on=alloc.has(ed.to);
+                    return <line key={ed.from+ed.to} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                      stroke={on?'#e8c877':'#4d3f24'} strokeWidth={on?4:2.2}
+                      opacity={on?0.95:0.75}/>;})}
+                  {graph.nodes.filter(n=>!n.req).map(n=><line key={'root'+n.id}
+                    x1="500" y1="350" x2={n.x} y2={n.y} stroke={alloc.has(n.id)?'#e8c877':'#3a2f18'}
+                    strokeWidth={alloc.has(n.id)?3.4:1.8} strokeDasharray={alloc.has(n.id)?'':'5 6'}/>)}
+                  <circle cx="500" cy="350" r="76" fill="url(#atlasCore)" stroke="#8a6f34" strokeWidth="2.4"/>
+                  <text x="500" y="330" textAnchor="middle" fontSize="19" fill="#f3d27a">🧭 ATLAS</text>
+                  <text x="500" y="354" textAnchor="middle" fontSize="14" fill="#cbbd97">
+                    {alloc.size}/{ch.atlas?.points||0} pontos</text>
+                  <text x="500" y="376" textAnchor="middle" fontSize="13" fill="#9a8a68">
+                    mapas dropados ≥ Tier {E.voidstoneFloor(socketed.length)}</text>
+                  {E.VOIDSTONES.map((v,i)=>{const a=i/4*Math.PI*2-Math.PI/4;
+                    const x=500+Math.cos(a)*58,y=350+Math.sin(a)*46;
+                    const owned=(ch.atlas?.voidstones||[]).includes(v.id);
+                    const on=socketed.includes(v.id);
+                    return <g key={v.id} style={{cursor:owned?'pointer':'default'}}
+                      onClick={e=>{e.stopPropagation();if(owned){
+                        const r=E.toggleVoidstone(ch,v.id);setPantheonMsg(r.msg);refreshAll();}}}>
+                      <title>{v.name} — {owned?v.desc:'🔒 '+v.unlock}</title>
+                      <polygon points={`${x},${y-17} ${x+13},${y} ${x},${y+17} ${x-13},${y}`}
+                        fill={on?v.color:owned?'#2a2114':'#120e08'}
+                        stroke={owned?v.color:'#4d3f24'} strokeWidth={on?3:1.8}
+                        opacity={owned?1:0.55}/>
+                      <text x={x} y={y+5} textAnchor="middle" fontSize="14"
+                        fill={on?'#120e08':'#9a8a68'}>{owned?'◆':'🔒'}</text></g>;})}
+                  {graph.nodes.map(n=>{const on=alloc.has(n.id);
+                    const can=canAllocateAtlas(ch,n.id);
+                    const hit=!q||(n.name+' '+n.desc+' '+n.branch).toLowerCase().includes(q);
+                    const r=n.kind==='keystone'?27:n.kind==='notable'?22:16;
+                    return <g key={n.id} opacity={hit?1:0.22}
+                      style={{cursor:'pointer'}}
+                      onClick={e=>{e.stopPropagation();setAtlasSel(n.id);}}>
+                      <title>{n.name} — {n.desc}{n.req?' · requer '+byId[n.req].name:''}</title>
+                      {can&&<circle cx={n.x} cy={n.y} r={r+7} fill="none"
+                        stroke="#ffe9b0" strokeWidth="1.6" opacity="0.75">
+                        <animate attributeName="r" values={`${r+4};${r+10};${r+4}`} dur="1.6s" repeatCount="indefinite"/>
+                        <animate attributeName="opacity" values="0.85;0.25;0.85" dur="1.6s" repeatCount="indefinite"/>
+                      </circle>}
+                      <circle cx={n.x} cy={n.y} r={r}
+                        fill={on?n.color:can?'#4a3418':'#171208'}
+                        stroke={atlasSel===n.id?'#ffffff':on?'#ffe9b0':can?'#c9a44e':'#4d3f24'}
+                        strokeWidth={atlasSel===n.id?3.4:n.kind==='keystone'?3:2}/>
+                      <text x={n.x} y={n.y+6} textAnchor="middle"
+                        fontSize={n.kind==='small'?15:19}
+                        fill={on?'#171208':'#e8dfc9'}>{on?'◆':n.icon}</text>
+                      {(n.kind!=='small'||atlasSel===n.id)&&<text x={n.x} y={n.y<350?n.y-r-9:n.y+r+17}
+                        textAnchor="middle" fontSize="13.5"
+                        fill={on?'#f3d27a':'#cbbd97'}>{n.name}</text>}
+                    </g>;})}
+                </g>
+              </svg>
+              <div className="grid lg:grid-cols-3 gap-2 mt-2 text-left">
+                <div className="min-w-0 border border-gold-900 bg-black/45 p-2.5">
+                  <h3 className="text-gold-300 text-sm tracking-widest">NÓ SELECIONADO</h3>
+                  {selNode?<>
+                    <p className="mt-1" style={{color:selNode.color}}>{selNode.icon} <b>{selNode.name}</b>
+                      <span className="text-muted text-[12px]"> · {selNode.kind==='keystone'?'keystone':selNode.kind==='notable'?'notável':'pequeno'}
+                      {selNode.req?' · requer '+byId[selNode.req].name:' · raiz do ramo'}</span></p>
+                    <p className="text-sm text-muted break-words">{selNode.desc}</p>
+                    <div className="flex gap-1.5 mt-2 flex-wrap">
+                      {alloc.has(selNode.id)
+                        ?<PoeButton disabled={E.currencyTotal(save.shared,ch,'Orb of Unmaking')<1}
+                            title="Refundir este nó folha (outro nó não pode depender dele)"
+                            onClick={()=>{const r=E.refundAtlasPoint(ch,selNode.id);
+                              if(r.ok)E.spendCurrency(save.shared,ch,'Orb of Unmaking',1);
+                              setPantheonMsg(r.msg);refreshAll();}}>
+                            🧭 Refundir · Unmaking ×1</PoeButton>
+                        :<PoeButton disabled={!canAllocateAtlas(ch,selNode.id)}
+                            onClick={()=>{if(E.allocateAtlas(ch,selNode.id))refreshAll();}}>
+                            ◆ Alocar (1 ponto)</PoeButton>}
+                    </div>
+                    {!alloc.has(selNode.id)&&!canAllocateAtlas(ch,selNode.id)&&
+                      <p className="text-[12px] text-muted mt-1">{alloc.size>=(ch.atlas?.points||0)
+                        ?'Sem ponto livre — complete tier novo, tier em mapa raro ou conquiste voidstone.'
+                        :'Aloque o nó anterior do ramo primeiro.'}</p>}
+                  </>:<p className="text-sm text-muted mt-1">Clique num nó da árvore. Nós pulsantes podem ser alocados agora.</p>}
+                </div>
+                <div className="min-w-0 border border-gold-900 bg-black/45 p-2.5">
+                  <h3 className="text-gold-300 text-sm tracking-widest">◆ VOIDSTONES ({socketed.length}/4 soquetadas)</h3>
+                  <div className="flex flex-col gap-1.5 mt-1.5">
+                    {E.VOIDSTONES.map(v=>{const owned=(ch.atlas?.voidstones||[]).includes(v.id);
+                      const on=socketed.includes(v.id);
+                      return <button key={v.id} disabled={!owned} title={owned?v.desc:v.unlock}
+                        onClick={()=>{const r=E.toggleVoidstone(ch,v.id);setPantheonMsg(r.msg);refreshAll();}}
+                        className={`min-w-0 border px-2 py-1.5 text-left text-[13px] ${on?'bg-[#2a2114]':owned?'border-gold-900 text-parchment hover:border-gold-500':'border-[#2a2114] text-muted opacity-55'}`}
+                        style={on?{borderColor:v.color,color:v.color}:{}}>
+                        {owned?(on?'◆ ':'◇ '):'🔒 '}<b>{v.name}</b> <span className="text-muted">({v.source})</span>
+                        <span className="block text-[12px] text-muted break-words">{owned?v.desc:v.unlock}</span>
+                      </button>;})}
+                  </div>
+                  <p className="text-[12px] text-muted mt-1.5">Piso atual dos mapas dropados: <b className="text-gold-200">Tier {E.voidstoneFloor(socketed.length)}</b> (0→T1 · 1→T5 · 2→T9 · 3→T13 · 4→T16).</p>
+                </div>
+                <div className="min-w-0 border border-gold-900 bg-black/45 p-2.5">
+                  <h3 className="text-gold-300 text-sm tracking-widest">★ MAPAS FAVORITOS + ☾ MAVEN</h3>
+                  <p className="text-[12px] text-muted mt-1">Slots {(ch.atlas?.favourites||[]).length}/{E.favouriteSlots(ch.atlas)} (1 + voidstones soquetadas). Drop de mapa pode virar favorito.</p>
+                  <div className="flex gap-1 flex-wrap mt-1.5">
+                    {Array.from({length:16},(_,i)=>i+1).map(t=>{const on=(ch.atlas?.favourites||[]).includes(t);
+                      const locked=t>(ch.mapTierUnlocked||1);
+                      return <button key={t} disabled={locked&&!on}
+                        title={locked?'Tier não desbloqueado':'Alternar favorito Tier '+t}
+                        onClick={()=>{const r=E.toggleFavouriteMap(ch,t);setPantheonMsg(r.msg);refreshAll();}}
+                        className={`border px-1.5 py-1 text-[12px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':locked?'border-[#2a2114] text-muted opacity-40':'border-gold-900 text-parchment hover:border-gold-500'}`}>
+                        {on?'★':'☆'} T{t}</button>;})}
+                  </div>
+                  <p className="text-sm mt-2.5 text-[#c9a0ff]">☾ Testemunhas da Maven: <b>{witnesses.length}/3</b></p>
+                  <p className="text-[12px] text-muted break-words">{witnesses.length
+                    ?witnesses.map(w=>w.name+' (T'+w.tier+')').join(' · ')
+                    :'Vença chefes de mapa com nomes diferentes — ela testemunha cada um.'}</p>
+                  <div className="mt-1.5">
+                    <PoeButton disabled={!E.invitationReady(ch.atlas)}
+                      title="Os chefes testemunhados lutam juntos; as testemunhas são consumidas ao entrar"
+                      onClick={()=>setSel({kind:'invitation'})}
+                      className={sel.kind==='invitation'?'!border-white':''}>
+                      ☾ Convite da Maven {E.invitationReady(ch.atlas)?'— selecionar':'('+witnesses.length+'/3)'}
+                    </PoeButton>
+                  </div>
+                  {sel.kind==='invitation'&&<p className="text-[12px] text-[#c9a0ff] mt-1">Selecionado na barra de baixo: aceite o convite pra lutar. Bancar completa e concede a Ceremonial Voidstone (1ª vez).</p>}
+                </div>
+              </div>
+              </>;})()
+            :<p className="text-muted text-sm mt-2 text-center">🔒 O Atlas abre junto com os mapas, após o Ato 10.</p>}
+          </PhaseSection>
+      </div>
     </div>
     {/* barra fixa: fase escolhida + entrar */}
     <div className="fixed bottom-0 inset-x-0 z-[150] border-t border-gold-800 bg-[linear-gradient(rgba(23,15,5,.94),rgba(10,6,2,.97))] px-3 py-2.5">
@@ -465,9 +672,10 @@ export function PhaseSelect({ch,onStart,refresh}){
         <p className="min-w-0 text-center text-sm lg:text-base text-[#d8c9a3] break-words">{summary}
           {whiteMapWarning(sel,[...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(E.isSSF(ch)?[]:(save.shared.maps||[]))])&&
           <span className="block text-[13px] text-[#ffb03c]">{whiteMapWarning(sel,[...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(E.isSSF(ch)?[]:(save.shared.maps||[]))])}</span>}</p>
-        <PoeButton big onClick={()=>onStart(sel)}
+        <PoeButton big disabled={startBlocked} onClick={()=>onStart(sel)}
+          title={startBlocked?'Enxofre/testemunhas insuficientes pra essa fase':''}
           className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
-          ▶ &nbsp;ENTRAR NA HORDA</PoeButton>
+          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':'ENTRAR NA HORDA'}</PoeButton>
       </div>
     </div>
   </div>;

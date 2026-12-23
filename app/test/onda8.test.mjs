@@ -192,7 +192,7 @@ test('F10 atlas: layout SVG, pontos por tier, unmaking refunde folha',()=>{
   assert.equal(E.refundAtlasPoint(ch,'q1').ok,false);
   const r=E.applyCurrency('Orb of Unmaking',null);
   assert.equal(r.ok,true);assert.deepEqual(ch.atlas.allocated,['q1']);
-  assert.match(src('screens/Menu.jsx'),/atlasLayout/);
+  assert.match(src('screens/Menu.jsx'),/atlasGraph/); // Onda 9: gráfico completo substituiu o SVG simples
   assert.doesNotMatch(src('screens/Menu.jsx'),/Respec do Atlas \(grátis\)/);
 });
 

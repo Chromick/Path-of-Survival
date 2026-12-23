@@ -8,6 +8,7 @@
 // sel: {kind:'act',act} | {kind:'map',tier} | {kind:'lab',lab}
 export function eventEligible(kind,sel){
   if(!sel)return false;
+  if(sel.kind==='delve'||sel.kind==='invitation')return false; // modos próprios, sem evento solto
   if(sel.kind==='map')return true; // mapa = pós-campanha: tudo liberado
   if(sel.kind==='lab')return kind==='shrine'||kind==='strongbox';
   const act=sel.act||1;
@@ -1040,7 +1041,7 @@ export function delveReward(sel,rng=Math.random,opts={}){
   const resIdx=sel&&sel.kind==='map'&&sel.tier>=11?4:sel&&sel.kind==='map'&&sel.tier>=6?2:0;
   out.push({kind:'currency',name:DELVE_RESONATORS[resIdx+Math.floor(rng()*2)]});
   const azurite=Math.round((90+((sel&&sel.kind==='map')?sel.tier*22:((sel&&sel.act)||4)*14))
-    *(0.5+veinPct*0.5));
+    *(0.5+veinPct*0.5)*(1+(opts.delveAzurite||0)/100));
   out.push({kind:'currency',name:'Azurite',count:azurite});
   if(veinPct>=0.5&&rng()<0.45)out.push({kind:'item',rarity:'rare'});
   return out;
@@ -1354,6 +1355,8 @@ export const LOADING_TIPS={
 export function loadingTip(sel){
   if(!sel)return LOADING_TIPS.act[0];
   if(sel.kind==='map')return LOADING_TIPS.map;
+  if(sel.kind==='delve')return 'Mina de Azurita: fique na luz do carrinho — a escuridão empilha dano. Tecla G joga flare; o baú do nó paga fósseis, resonadores e azurita.';
+  if(sel.kind==='invitation')return 'Convite da Maven: os chefes testemunhados lutam juntos. Derrube todos e banque pra conquistar a Ceremonial Voidstone.';
   if(sel.kind==='lab')return LOADING_TIPS.lab;
   return LOADING_TIPS.act[Math.max(0,Math.min(9,(sel.act||1)-1))];
 }

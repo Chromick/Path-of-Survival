@@ -243,6 +243,7 @@ const WEATHER={
  lab:{kind:'dust',label:'poeira do labirinto',color:'rgba(220,200,150,.4)',n:26}};
 export function weatherFor(sel){
   if(!sel)return WEATHER[1];
+  if(sel.kind==='delve'||sel.kind==='invitation')return{kind:'none',label:'escuridão da mina',color:'rgba(0,0,0,0)',n:0};
   if(sel.kind==='lab')return WEATHER.lab;
   const act=sel.kind==='map'?((sel.tier-1)%10)+1:clamp(sel.act||1,1,10);
   return WEATHER[act];}
