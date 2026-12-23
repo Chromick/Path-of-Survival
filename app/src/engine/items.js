@@ -242,7 +242,8 @@ export function iconForItem(it){
   const slot=(it.slot||'weapon').replace(/\d$/,'');
   const u=it.rarity==='unique'?uniqueByName(it.name):null;
   const base=baseByName(u?u.base:(it.baseName||it.name));
-  const icon=(base&&base.icon)||slot;
+  const KNOWN=['weapon','offhand','helmet','armor','gloves','boots','amulet','ring','belt','bow','wand','quiver'];
+  const icon=(base&&base.icon)||(KNOWN.includes(slot)?slot:'weapon');
   return{src:'/sprites/item-'+icon+'.webp',
     tint:u?'#ffb03c':(base?base.tint:null),
     label:u?u.name:(base?base.name:it.name||'')};

@@ -61,13 +61,21 @@ export const GemTooltip=({tip})=>{
    pra bases diferentes não parecerem o mesmo item. */
 export const ItemIcon=({item,className='',style})=>{
   const ic=iconForItem(item);
-  return <span className={`relative block ${className}`} style={style} title={ic.label||undefined}>
+  /* NÃO juntar `relative` com `absolute` do chamador: as duas classes de
+     posição colidem, o span colapsa pra altura 0 e o ícone some (bug do
+     print do Bruno: só soquete/borda). Quem chama com absolute inset-0
+     já posiciona; quem chama com tamanho fixo ganha relative aqui. */
+  const positioned=/(^|\s)(absolute|fixed)(\s|$)/.test(className);
+  const slot=(item?.slot||'weapon').replace(/\d$/,'');
+  return <span className={`block ${positioned?'':'relative'} ${className}`} style={style} title={ic.label||undefined}>
     <img src={ic.src} alt="" draggable={false}
-      onError={e=>{e.currentTarget.style.display='none';}}
-      className="absolute inset-0 h-full w-full object-contain pointer-events-none"
-      style={ic.tint?{filter:`drop-shadow(0 0 6px ${ic.tint}) saturate(1.15)`}:undefined}/>
-    {ic.tint&&<span className="absolute inset-0 pointer-events-none mix-blend-overlay"
-      style={{background:`radial-gradient(ellipse at 50% 42%, ${ic.tint}55, transparent 72%)`}}/>}
+      onError={e=>{const el=e.currentTarget;
+        if(!el.dataset.fb){el.dataset.fb='1';el.src=`/sprites/item-${slot}.webp`;}
+        else if(el.dataset.fb==='1'){el.dataset.fb='2';el.src='/sprites/item-weapon.webp';}}}
+      className="absolute inset-0 h-full w-full object-contain p-[3%] pointer-events-none"
+      style={{filter:`brightness(1.45) contrast(1.08) saturate(1.2)${ic.tint?` drop-shadow(0 0 5px ${ic.tint})`:''}`}}/>
+    {ic.tint&&<span className="absolute inset-0 pointer-events-none mix-blend-screen opacity-60"
+      style={{background:`radial-gradient(ellipse at 50% 42%, ${ic.tint}33, transparent 72%)`}}/>}
   </span>;};
 export const Plaque=({children,className=''})=>(
   <span className={`inline-block px-9 py-1.5 text-gold-200 tracking-plaque text-lg bg-gradient-to-b from-gold-700 via-bronze-700 to-bronze-900 border border-gold-500 [clip-path:polygon(4%_0,96%_0,100%_50%,96%_100%,4%_100%,0_50%)] [text-shadow:0_2px_4px_#000] ${className}`}>{children}</span>);
