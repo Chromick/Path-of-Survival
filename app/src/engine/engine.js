@@ -586,7 +586,7 @@ function normalizeFlasks(ch){
 }
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
-  return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
+  return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],masteries:{},ascPoints:0,
     gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls],STARTER_SUPPORT[cls]],
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0,supports:[STARTER_SUPPORT[cls]],socketIndex:0,groupSize:2}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
     flasks:defaultFlasks()};
@@ -599,6 +599,8 @@ const ACT_LEVEL_THRESHOLDS=[13,23,33,40,45,51,57,63,68];
 function migrateChar(c){
   c.gemBag=(c.gemBag||[]).map(g=>({active:g.active||g.name,level:g.level||1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)})).filter(g=>g.active);
   c.level=charLevelOf(c);
+  c.passives=Array.isArray(c.passives)?[...new Set(c.passives.map(String))]:[];
+  c.masteries=c.masteries&&typeof c.masteries==='object'&&!Array.isArray(c.masteries)?c.masteries:{};
   // Labirinto concede ascendência (não é mais só nível): quem já tinha pontos
   // pelo sistema antigo mantém — labDone é inferido dos pontos/nível antigos.
   if(!Array.isArray(c.labDone)){
@@ -778,6 +780,14 @@ function parseEffectBonus(text,b){
   if(/área|area/.test(t))b.aoe+=8;
   if(/projétil|projetil|projectile/.test(t))b.proj+=1;
   if(/dano|damage|fogo|gelo|raio|caos|físico|elemental/.test(t))b.dmg+=7;
+  {const num=re=>{const m=re.exec(t);return m?+m[1]:0;};
+   b.life+=num(/(\d+)% increased maximum life/)*2.2;
+   b.dmg+=num(/(\d+)% increased (?:[a-z ]* )?damage(?![a-z])/)*0.35;
+   b.speed+=num(/(\d+)% increased movement speed/);
+   b.cast=(b.cast||0)+num(/(\d+)% increased (?:attack and )?cast(?:ing)? speed/);
+   b.aoe+=num(/(\d+)% increased area of effect/)*0.5;
+   b.minion+=num(/(\d+)% increased minion (?:maximum )?life/)*0.8;
+   b.flaskCharges=(b.flaskCharges||0)+num(/(\d+)% increased flask charges gained/);}
   if(/mana/.test(t))b.mana+=14;
   return b;
 }
@@ -792,6 +802,8 @@ function bonuses(ch){
     if(n.attr){const m=/\+(\d+) to (Strength|Dexterity|Intelligence)/.exec(n.effect||'');
       if(m)b[n.attr]+= +m[1];}
     parseEffectBonus(n.effect,b);}
+  for(const mid in ch.masteries||{}){const n=TREE_NODES[mid];if(!n||n.kind!=='mastery')continue;
+    const opt=masteryOptions(mid)[ch.masteries[mid]];if(opt)parseEffectBonus(opt,b);}
   const asc=cls.ascendancies.find(a=>a.name===ch.asc);
   if(asc)for(let i=0;i<Math.floor((ch.ascPoints||0)/2);i++)parseEffectBonus(asc.theme,b); // 2 pontos = 1 camada do tema, até 8
   {const pf=pantheonFx(ch);
@@ -1166,7 +1178,7 @@ function canAllocate(ch,id){
   const n=TREE_NODES[id];
   if(!n||n.kind==='start'||n.kind==='proxy'||n.kind==='mastery')return false;
   if(ch.passives.includes(id))return false;
-  if(ch.passives.length>=ch.points)return false;
+  if(pointsFree(ch)<=0)return false;
   const start=TREE_STARTS[ch.cls],alloc=new Set(ch.passives);
   // proxy é invisível e não consome ponto: caminho atravessa proxy
   const seen=new Set(),q=[...n.adj];
@@ -1175,6 +1187,32 @@ function canAllocate(ch,id){
     const an=TREE_NODES[a];if(an&&an.kind==='proxy')q.push(...an.adj);}
   return false;
 }
+
+/* Maestria igual PoE: cluster com notável alocado libera a maestria do
+   centro; escolher 1 efeito da lista real custa 1 ponto. Trocar o efeito
+   não custa outro ponto; remover devolve o ponto (respec da maestria). */
+function pointsSpent(ch){return (ch.passives||[]).length+Object.keys(ch.masteries||{}).length;}
+function pointsFree(ch){return Math.max(0,(ch.points||0)-pointsSpent(ch));}
+function masteryOptions(id){const n=TREE_NODES[id];
+  return n&&n.kind==='mastery'?(n.effect||'').split(' · ').filter(Boolean):[];}
+function masteryUnlocked(ch,id){const n=TREE_NODES[id];if(!n||n.kind!=='mastery')return false;
+  const alloc=new Set(ch.passives||[]);
+  return Object.values(TREE_NODES).some(o=>o.group===n.group&&o.kind==='notable'&&alloc.has(o.id));}
+function canAllocateMastery(ch,id){const n=TREE_NODES[id];
+  return !!(n&&n.kind==='mastery'&&masteryUnlocked(ch,id)
+    &&(pointsFree(ch)>0||(ch.masteries&&id in ch.masteries)));}
+function allocatePassive(ch,id){if(!canAllocate(ch,id))return false;
+  ch.passives.push(id);return true;}
+function allocateMastery(ch,id,idx){const opts=masteryOptions(id);
+  if(!canAllocateMastery(ch,id)||!opts[idx])return false;
+  ch.masteries=ch.masteries||{};ch.masteries[id]=idx;return true;}
+function removeMastery(ch,id){if(!ch.masteries||!(id in ch.masteries))return false;
+  delete ch.masteries[id];return true;}
+function normalizeMasteries(ch){ch.masteries=ch.masteries&&typeof ch.masteries==='object'?ch.masteries:{};
+  for(const id of Object.keys(ch.masteries)){
+    if(!masteryOptions(id)[ch.masteries[id]]||!masteryUnlocked(ch,id))delete ch.masteries[id];}
+  return ch.masteries;}
+function respecTree(ch){ch.passives=[];ch.masteries={};}
 
 /* ---------- UI ---------- */
 let mode='menu'; // menu|creation|hideout|loadout|tree|playing|levelup|dead|carry|paused
@@ -1187,7 +1225,7 @@ function hideScreen(){$('screen').classList.add('hidden');}
 function backBtn(){return '<button class="btn smallbtn" data-act="menu">← Voltar</button>';}
 
 const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
-export {TREE_NODES,TREE_EDGES,TREE_STARTS,TREE_GROUPS,canAllocate,GROUP_PIECES,
+export {TREE_NODES,TREE_EDGES,TREE_STARTS,TREE_GROUPS,canAllocate,pointsSpent,pointsFree,masteryOptions,masteryUnlocked,canAllocateMastery,allocatePassive,allocateMastery,removeMastery,normalizeMasteries,respecTree,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
 
 export {defenses,armorReduction,evadeChance,FLASK_DEFS,AURAS,auraInfo,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,timeToDieSurrounded,createSpatialGrid};

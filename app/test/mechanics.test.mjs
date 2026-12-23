@@ -292,3 +292,62 @@ test('árvore 3.30: proxy/maestria não alocam, caminho atravessa proxy',()=>{
     &&n.adj.some(a=>TREE_NODES[a].kind==='proxy'&&TREE_NODES[a].adj.includes(first)));
   if(beyond){ch.passives=[first];assert.ok(canAllocate(ch,beyond.id));}
 });
+
+import {allocatePassive,pointsFree,pointsSpent,
+  masteryOptions,masteryUnlocked,canAllocateMastery,allocateMastery,removeMastery,
+  normalizeMasteries,respecTree} from '../src/engine/engine.js';
+function treeChar(points){return{cls:'Witch',name:'Teste',level:50,charXP:0,points,
+  passives:[],masteries:{},gear:{},inventory:[],overflow:[],asc:null,ascPoints:0,runs:1};}
+test('confirmação: canAllocate não gasta, allocatePassive gasta 1',()=>{
+  const ch=treeChar(5);
+  const start=TREE_NODES[TREE_STARTS.Witch];
+  const next=start.adj.map(id=>TREE_NODES[id]).find(n=>n.kind!=='proxy'&&n.kind!=='start')
+    ||start.adj.flatMap(id=>TREE_NODES[id].adj).map(id=>TREE_NODES[id])
+      .find(n=>n.kind!=='proxy'&&n.kind!=='start'&&canAllocate(ch,n.id));
+  assert.ok(next&&canAllocate(ch,next.id));
+  assert.equal(pointsFree(ch),5); // só olhar/marcar não gasta
+  assert.ok(allocatePassive(ch,next.id));
+  assert.equal(pointsFree(ch),4);
+  assert.ok(!allocatePassive(ch,next.id)); // já alocado não gasta de novo
+  assert.equal(pointsFree(ch),4);
+});
+test('maestria: exige notável do cluster, custa 1, troca grátis, remover devolve',()=>{
+  const mastery=Object.values(TREE_NODES).find(n=>n.kind==='mastery'
+    &&masteryOptions(n.id).length>=4);
+  const notable=Object.values(TREE_NODES).find(n=>n.group===mastery.group&&n.kind==='notable');
+  assert.ok(mastery&&notable);
+  const ch=treeChar(3);
+  assert.ok(!masteryUnlocked(ch,mastery.id));
+  assert.ok(!allocateMastery(ch,mastery.id,0)); // sem notável não aloca
+  ch.passives.push(notable.id);
+  assert.ok(masteryUnlocked(ch,mastery.id)&&canAllocateMastery(ch,mastery.id));
+  assert.ok(allocateMastery(ch,mastery.id,1));
+  assert.equal(pointsSpent(ch),2);assert.equal(pointsFree(ch),1);
+  assert.ok(allocateMastery(ch,mastery.id,2)); // trocar efeito
+  assert.equal(ch.masteries[mastery.id],2);assert.equal(pointsFree(ch),1);
+  assert.ok(!allocateMastery(ch,mastery.id,99)); // efeito inválido
+  assert.ok(removeMastery(ch,mastery.id));
+  assert.equal(pointsFree(ch),2); // ponto devolvido
+});
+test('maestria aplica efeito nas stats e respec limpa tudo',()=>{
+  const mastery=Object.values(TREE_NODES).find(n=>n.kind==='mastery'
+    &&masteryOptions(n.id).some(o=>/increased maximum life/i.test(o)));
+  const notable=Object.values(TREE_NODES).find(n=>n.group===mastery.group&&n.kind==='notable');
+  const idx=masteryOptions(mastery.id).findIndex(o=>/increased maximum life/i.test(o));
+  const ch=treeChar(5);ch.passives.push(notable.id);
+  const before=bonuses(ch).life;
+  assert.ok(allocateMastery(ch,mastery.id,idx));
+  assert.ok(bonuses(ch).life>before);
+  respecTree(ch);
+  assert.deepEqual(ch.passives,[]);assert.deepEqual(ch.masteries,{});
+  assert.equal(pointsFree(ch),5);
+});
+test('migração/normalização de maestrias inválidas',()=>{
+  const ch=treeChar(5);delete ch.masteries;
+  migrateChar(ch);assert.deepEqual(ch.masteries,{});
+  ch.masteries={'999999999':0};
+  const mastery=Object.values(TREE_NODES).find(n=>n.kind==='mastery');
+  ch.masteries[mastery.id]=0; // sem notável do cluster: cai na normalização
+  normalizeMasteries(ch);
+  assert.deepEqual(ch.masteries,{});
+});

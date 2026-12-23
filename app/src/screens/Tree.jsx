@@ -42,12 +42,18 @@ export function Tree({ch,onBack,refresh}){
   const [info,setInfo]=useState('');
   const [tip,setTip]=useState(null);const [query,setQuery]=useState('');
   const [ascOpen,setAscOpen]=useState(false);
+  const [pending,setPending]=useState(null); // {id,x,y} nó aguardando CONFIRMAR
+  const [masteryPick,setMasteryPick]=useState(null); // {id,x,y,idx} escolha de efeito
+  const pendingRef=useRef(null);pendingRef.current=pending||masteryPick;
+  const masteryKey=JSON.stringify(ch.masteries||{});
   const queryRef=useRef('');queryRef.current=query.trim().toLowerCase();
-  useEffect(()=>{drawRef.current&&drawRef.current();},[query]);
+  useEffect(()=>{drawRef.current&&drawRef.current();},[query,pending,masteryPick]);
   useEffect(()=>{
     // saves antigos podem ter proxy/maestria alocados: devolve o ponto
     const clean=ch.passives.filter(id=>{const n=E.TREE_NODES[id];return n&&n.kind!=='proxy'&&n.kind!=='mastery';});
     if(clean.length!==ch.passives.length){ch.passives=clean;E.persist();}
+    const beforeM=JSON.stringify(ch.masteries||{});E.normalizeMasteries(ch);
+    if(JSON.stringify(ch.masteries)!==beforeM)E.persist();
     const cv=ref.current,ctx=cv.getContext('2d');
     const fit=()=>{const dpr=Math.min(devicePixelRatio||1,1.5);
       cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);};
@@ -60,10 +66,10 @@ export function Tree({ch,onBack,refresh}){
       i.src='/sprites/tree-icons'+(variant==='dim'?'-dim':'')+'-'+s+'.webp';sheets[variant].push(i);}
     const CLASS_ART={};for(const c of['Marauder','Ranger','Witch','Duelist','Templar','Shadow','Scion']){
       const i=new Image();i.onload=()=>draw();i.src='/sprites/player-'+c.toLowerCase()+'-v5.webp';CLASS_ART[c]=i;}
-    const allocSet=new Set(ch.passives);
+    const allocSet=new Set([...ch.passives,...Object.keys(ch.masteries||{})]);
     const canAlloc=new Set();
-    if(ch.passives.length<ch.points)for(const id in E.TREE_NODES)
-      if(E.canAllocate(ch,id))canAlloc.add(id);
+    if(E.pointsFree(ch)>0)for(const id in E.TREE_NODES)
+      if(E.canAllocate(ch,id)||E.canAllocateMastery(ch,id))canAlloc.add(id);
     // conectores pré-computados: arco (mesmo grupo+órbita) ou reta
     const connectors=E.TREE_EDGES.map(([a,b])=>{
       const na=E.TREE_NODES[a],nb=E.TREE_NODES[b];
@@ -189,6 +195,9 @@ export function Tree({ch,onBack,refresh}){
           ring(r,Math.max(1.1,.36*s),frame);
         }
         if(can&&!alloc)ring(r+Math.max(2,.5*s),Math.max(1,.24*s),'rgba(255,233,168,.8)');
+        if(pendingRef.current&&pendingRef.current.id===id){
+          ring(r+Math.max(4,.8*s),Math.max(2,.45*s),'#ffffff');
+          ring(r+Math.max(7,1.15*s),Math.max(1.5,.3*s),'rgba(255,220,120,.9)');}
         ctx.restore();
       };
       for(const id in E.TREE_NODES)if(E.TREE_NODES[id].kind==='mastery')drawNode(id);
@@ -224,11 +233,13 @@ export function Tree({ch,onBack,refresh}){
         if(d<bd){bd=d;best=n;}}
       const hitR=best?Math.max(NODE_R[best.kind]+.7,14/v.scale):0;
       return{best,hit:best&&bd<hitR*hitR,v};};
-    cv.onpointerdown=e=>{drag=pos(e);moved=false;cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);};
+    cv.onpointerdown=e=>{drag=pos(e);moved=false;setPending(null);setMasteryPick(null);cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);};
     cv.onpointermove=e=>{const[hx,hy]=pos(e);
       if(!drag){const{best,hit}=nearestNode(hx,hy);
         setTip(hit?{x:e.clientX,y:e.clientY,name:best.kind==='start'?ch.cls:best.name,
-          effect:best.effect,kind:best.kind,alloc:allocSet.has(best.id),can:canAlloc.has(best.id)}:null);
+          effect:best.effect,kind:best.kind,alloc:allocSet.has(best.id),can:canAlloc.has(best.id),
+          masteryIdx:best.kind==='mastery'?(ch.masteries||{})[best.id]:undefined,
+          masteryUnlocked:best.kind==='mastery'?E.masteryUnlocked(ch,best.id):undefined}:null);
         cv.style.cursor=hit&&canAlloc.has(best.id)?'pointer':'grab';return;}
       const[x,y]=pos(e),v=view.current;
       if(Math.abs(x-drag[0])+Math.abs(y-drag[1])>3)moved=true;
@@ -238,10 +249,19 @@ export function Tree({ch,onBack,refresh}){
     cv.onpointerup=e=>{const wasDrag=moved;drag=null;if(wasDrag)return;
       const[x,y]=pos(e);const{best,hit}=nearestNode(x,y);
       if(!hit)return;
-      if(E.canAllocate(ch,best.id)){ch.passives.push(best.id);E.persist();refresh();
-        setInfo(`Alocado: ${best.name}`);}
-      else if(best.kind==='mastery')setInfo(`${best.name}: maestria ainda não alocável nesta versão.`);
-      else setInfo(`${best.name}${allocSet.has(best.id)?' (alocado)':''}`);
+      setTip(null);
+      if(best.kind==='mastery'){
+        if(E.canAllocateMastery(ch,best.id)||allocSet.has(best.id)){
+          setPending(null);
+          setMasteryPick({id:best.id,x:e.clientX,y:e.clientY,
+            idx:(ch.masteries||{})[best.id]??0});}
+        else if(!E.masteryUnlocked(ch,best.id))
+          setInfo(`${best.name}: aloque um notável deste cluster pra liberar a maestria.`);
+        else setInfo(`${best.name}: sem ponto livre pra maestria.`);
+      }
+      else if(E.canAllocate(ch,best.id)){setMasteryPick(null);
+        setPending({id:best.id,x:e.clientX,y:e.clientY});}
+      else setInfo(`${best.name}${allocSet.has(best.id)?' (alocado)':E.pointsFree(ch)<=0?' — sem ponto livre':' — conecte um caminho até aqui'}`);
       draw();};
     cv.onwheel=e=>{e.preventDefault();const v=view.current;
       const[hx,hy]=pos(e);
@@ -249,7 +269,7 @@ export function Tree({ch,onBack,refresh}){
       v.scale=Math.max(.32,Math.min(10,v.scale*(e.deltaY<0?1.13:0.885)));
       v.x=wx-(hx-cv.width/2)/v.scale;v.y=wy-(hy-cv.height/2)/v.scale;draw();};
     return ()=>removeEventListener('resize',onResize);
-  },[ch,ch.passives.length]);
+  },[ch,ch.passives.length,masteryKey]);
   const zoomBy=f=>{const v=view.current;if(!v)return;
     v.scale=Math.max(.32,Math.min(10,v.scale*f));drawRef.current&&drawRef.current();};
   const centerStart=()=>{const n=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
@@ -261,26 +281,43 @@ export function Tree({ch,onBack,refresh}){
     else setInfo('Nenhum nó com "'+query+'".');};
   const matchCount=query.trim()?Object.values(E.TREE_NODES)
     .filter(n=>n.kind!=='proxy'&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(query.trim().toLowerCase())).length:0;
+  const confirmPending=()=>{if(!pending)return;const n=E.TREE_NODES[pending.id];
+    if(E.allocatePassive(ch,pending.id)){E.persist();setInfo(`Alocado: ${n.name} (−1 ponto, restam ${E.pointsFree(ch)})`);}
+    else setInfo('Não deu pra alocar — ponto ou caminho mudou.');
+    setPending(null);refresh();};
+  const confirmMastery=()=>{if(!masteryPick)return;const n=E.TREE_NODES[masteryPick.id];
+    const had=masteryPick.id in (ch.masteries||{});
+    if(E.allocateMastery(ch,masteryPick.id,masteryPick.idx)){E.persist();
+      setInfo(had?`${n.name}: efeito trocado.`:`${n.name} alocada (−1 ponto, restam ${E.pointsFree(ch)})`);}
+    else setInfo('Não deu pra alocar a maestria — ponto ou notável mudou.');
+    setMasteryPick(null);refresh();};
+  const cancelPick=()=>{setPending(null);setMasteryPick(null);};
+  useEffect(()=>{const onKey=e=>{
+      if(e.key==='Enter'){if(masteryPick)confirmMastery();else confirmPending();}
+      else if(e.key==='Escape')cancelPick();};
+    addEventListener('keydown',onKey);return ()=>removeEventListener('keydown',onKey);});
+  const panelPos=(pick,h=280)=>({left:Math.max(8,Math.min(pick.x+18,innerWidth-348)),
+    top:Math.max(64,Math.min(pick.y+18,innerHeight-h))});
   return <div className="fixed inset-0 overflow-hidden bg-[#060809] text-center">
     <canvas ref={ref} className="absolute inset-0 w-full h-full cursor-grab touch-none"/>
     {/* painel discreto superior esquerdo */}
     <div className="absolute top-[68px] left-3 z-10 text-left bg-black/55 border border-gold-900/70 px-3 py-2 w-[230px]">
       <div className="text-gold-200 tracking-[.22em] text-[13px]">ÁRVORE DE PASSIVAS</div>
       <p className="text-parchment text-[13px] mt-1">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
-      <p className="text-muted text-[13px]">Pontos: <b className="text-gold-300">{ch.points-ch.passives.length}</b> livres de {ch.points}
+      <p className="text-muted text-[13px]">Pontos: <b className="text-gold-300">{E.pointsFree(ch)}</b> livres de {ch.points}
         {' '}· ascendência <b className="text-gold-300">{ch.ascPoints||0}/8</b></p>
       <input value={query} onChange={e=>setQuery(e.target.value)}
         onKeyDown={e=>{if(e.key==='Enter')gotoMatch();}}
         placeholder="Buscar nó… (Enter centraliza)" className="poe-input mt-2 w-full text-sm"/>
       {query.trim()&&<p className="text-[12px] text-muted mt-1">{matchCount} nó(s) destacado(s)
         <button className="text-gold-300 ml-2 underline" onClick={()=>setQuery('')}>limpar</button></p>}
-      <p className="text-[11px] text-muted mt-1.5">Arraste pra navegar · roda do mouse zoom · clique num nó conectado pra alocar</p>
+      <p className="text-[11px] text-muted mt-1.5">Arraste pra navegar · roda do mouse zoom · clique num nó conectado e confirme pra gastar o ponto</p>
     </div>
     <div className="absolute bottom-3 right-3 z-10 flex gap-1.5">
       <PoeButton onClick={()=>zoomBy(1.3)}>＋</PoeButton>
       <PoeButton onClick={()=>zoomBy(0.77)}>－</PoeButton>
       <PoeButton onClick={centerStart}>⌖ Início</PoeButton>
-      <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
+      <PoeButton onClick={()=>{E.respecTree(ch);setPending(null);setMasteryPick(null);E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos (passivas e maestrias).');}}>Respec grátis</PoeButton>
     </div>
     {info&&<p className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 text-gold-300 bg-black/60 px-3 py-0.5 text-sm max-w-[92vw]">{info}</p>}
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] border border-[#6b5322] bg-[linear-gradient(180deg,rgba(20,16,10,.97),rgba(5,7,11,.97))] shadow-[0_10px_30px_rgba(0,0,0,.9)] text-left"
@@ -290,8 +327,40 @@ export function Tree({ch,onBack,refresh}){
         <div className="text-[10px] text-muted tracking-[.24em]">{(KIND_PT[tip.kind]||'Passiva').toUpperCase()}</div></div>
       <div className="px-3 py-2">
         {tip.effect&&tip.effect.split(tip.kind==='mastery'?' · ':'; ').slice(0,8).map((line,i)=>
-          <div key={i} className="text-sm text-[#a8c8ff]">{line}</div>)}
-        <div className="text-[12px] mt-1 text-muted">{tip.alloc?'Alocado':tip.can?'Clique para alocar (1 ponto)':tip.kind==='start'?'Seu ponto de partida':tip.kind==='mastery'?'Maestria: alocação ainda não disponível':'Conecte um caminho até aqui'}</div>
+          <div key={i} className={`text-sm ${tip.kind==='mastery'&&tip.masteryIdx===i?'text-gold-200 font-bold':'text-[#a8c8ff]'}`}>{tip.kind==='mastery'&&tip.masteryIdx===i?'★ ':''}{line}</div>)}
+        <div className="text-[12px] mt-1 text-muted">{tip.kind==='mastery'?(tip.alloc?'Maestria alocada — clique pra trocar o efeito ou remover (devolve o ponto)':tip.masteryUnlocked?'Clique pra escolher 1 efeito (1 ponto)':'Aloque um notável deste cluster pra liberar'):tip.alloc?'Alocado':tip.can?'Clique e confirme pra gastar 1 ponto':tip.kind==='start'?'Seu ponto de partida':'Conecte um caminho até aqui'}</div>
+      </div></div>}
+{pending&&<div className="fixed z-50 w-[330px] border-2 border-gold-400 bg-[linear-gradient(180deg,rgba(26,20,12,.98),rgba(5,7,11,.98))] shadow-[0_14px_40px_rgba(0,0,0,.95)] text-left p-3"
+      style={panelPos(pending)}>
+      <div className="text-gold-200 tracking-[.08em]">{E.TREE_NODES[pending.id].name}</div>
+      <div className="text-[11px] text-muted tracking-[.2em]">{(KIND_PT[E.TREE_NODES[pending.id].kind]||'Passiva').toUpperCase()}</div>
+      {E.TREE_NODES[pending.id].effect.split('; ').map((line,i)=>
+        <div key={i} className="text-sm text-[#a8c8ff]">{line}</div>)}
+      <p className="text-[13px] text-parchment mt-2">Gastar <b className="text-gold-300">1 ponto</b> aqui?
+        Restam {E.pointsFree(ch)} livre(s).</p>
+      <div className="flex gap-2 mt-2">
+        <PoeButton big onClick={confirmPending}>✓ CONFIRMAR (Enter)</PoeButton>
+        <PoeButton big onClick={cancelPick}>✕ Cancelar (Esc)</PoeButton>
+      </div></div>}
+    {masteryPick&&<div className="fixed z-50 w-[340px] max-h-[calc(100dvh-80px)] overflow-y-auto border-2 border-gold-400 bg-[linear-gradient(180deg,rgba(26,20,12,.98),rgba(5,7,11,.98))] shadow-[0_14px_40px_rgba(0,0,0,.95)] text-left p-3"
+      style={panelPos(masteryPick,560)}>
+      <div className="text-gold-200 tracking-[.08em]">{E.TREE_NODES[masteryPick.id].name}</div>
+      <div className="text-[11px] text-muted tracking-[.2em]">MAESTRIA</div>
+      <p className="text-[13px] text-parchment mt-1">{masteryPick.id in (ch.masteries||{})
+        ?'Trocar o efeito não custa outro ponto. Remover devolve o ponto.'
+        :<>Escolha <b className="text-gold-300">1 efeito</b> — custa 1 ponto (restam {E.pointsFree(ch)}).</>}</p>
+      <div className="mt-2 flex flex-col gap-1.5">
+        {E.masteryOptions(masteryPick.id).map((opt,i)=>
+          <button key={i} onClick={()=>setMasteryPick({...masteryPick,idx:i})}
+            className={`text-left text-sm px-2 py-1.5 border ${masteryPick.idx===i?'border-gold-300 bg-[#2a1f0e] text-gold-100':'border-[#4a3a1e] bg-black/50 text-[#a8c8ff] hover:border-gold-600'}`}>
+            {masteryPick.idx===i?'● ':'○ '}{opt}</button>)}
+      </div>
+      <div className="flex gap-2 mt-3 flex-wrap">
+        <PoeButton big onClick={confirmMastery}>✓ CONFIRMAR (Enter)</PoeButton>
+        <PoeButton big onClick={cancelPick}>✕ Cancelar (Esc)</PoeButton>
+        {masteryPick.id in (ch.masteries||{})&&<PoeButton big onClick={()=>{
+          E.removeMastery(ch,masteryPick.id);E.persist();setMasteryPick(null);refresh();
+          setInfo('Maestria removida — ponto devolvido.');}}>Remover (+1 ponto)</PoeButton>}
       </div></div>}
     <button onClick={()=>setAscOpen(o=>!o)} title="Ascendência"
       className="absolute bottom-3 left-3 z-10 flex items-center gap-2 border border-gold-700 bg-black/70 rounded-full pl-1 pr-3 py-1 hover:border-gold-400">

@@ -226,7 +226,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
       {/* esquerda */}
       <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
         <NavBtn icon="/sprites/item-belt.webp" label="Baú e inventário" sub="equipamento e loot" onClick={()=>onNav('hideout')}/>
-        <NavBtn icon="/sprites/orb-vaal.webp" label="Árvore de passivas" sub={ch?`${ch.points-ch.passives.length} pts livres`:''} onClick={()=>onNav('tree')}/>
+        <NavBtn icon="/sprites/orb-vaal.webp" label="Árvore de passivas" sub={ch?`${E.pointsFree(ch)} pts livres`:''} onClick={()=>onNav('tree')}/>
         <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length} ativas no gear`:''} onClick={()=>onNav('loadout')}/>
         <NavBtn icon="/sprites/item-helmet.webp" accent={!!ch&&!ch.asc&&(ch.ascPoints||0)>=2}
           label={ch?.asc?ch.asc:'Ascendência'}
