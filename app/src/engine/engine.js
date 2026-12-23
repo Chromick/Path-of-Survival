@@ -258,6 +258,21 @@ function socketFits(socketColor,gemName){
   const gc=gemColor(gemName);
   return socketColor==='white'||gc==='colorless'||socketColor===gc;
 }
+/* Hit-test preciso do soquete: círculo visual + tolerância pequena (px).
+   Canto do quadrado do elemento NÃO é soquete — ali o clique/drag é do item. */
+function socketHitTest(x,y,rect,tol=2){
+  if(!rect||!(rect.width>0)||!(rect.height>0))return false;
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  const r=Math.min(rect.width,rect.height)/2+tol;
+  const dx=x-cx,dy=y-cy;return dx*dx+dy*dy<=r*r;
+}
+/* Veredito do drop sobre um soquete: 'ok' verde, 'bad' vermelho, null = não é gema. */
+function socketDropState(drag,socketColor){
+  const name=drag&&(drag.type==='gem'||drag.type==='stashGem')?drag.entry?.name
+    :drag&&drag.type==='socketed'?drag.item?.gems?.[drag.index]?.name:null;
+  if(!name)return null;
+  return socketFits(socketColor,name)?'ok':'bad';
+}
 function linkedSockets(it){return it&&it.sockets?it.sockets.slice(0,Math.max(1,it.links||1)):[];}
 function pieceAcceptsGem(it,gemName){
   // A ativa precisa de um soquete da cor dela dentro do grupo ligado.
@@ -1079,7 +1094,7 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem};
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}

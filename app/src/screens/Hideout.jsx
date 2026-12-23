@@ -37,6 +37,7 @@ export default function Hideout({save,ch,onBack,refresh}){
   const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);const [search,setSearch]=useState('');
   const [panel,setPanel]=useState(null);const [sellSel,setSellSel]=useState([]);
   const [drag,setDrag]=useState(null);const [over,setOver]=useState('');
+  const [hoverSock,setHoverSock]=useState('');const [sockTip,setSockTip]=useState(null);
   E.normalizeInventory(ch);E.syncLoadout(ch);
   const act=(fn)=>{fn();E.refillOverflow(ch);E.syncLoadout(ch);E.persist();refresh();};
   const say=r=>{if(r&&r.msg)setMsg(r.msg);return r;};
@@ -57,7 +58,7 @@ export default function Hideout({save,ch,onBack,refresh}){
     if(found)found.gem.quality=Math.min(20,(found.gem.quality||0)+entry.amount);
     E.removeEntry(ch,entry,1);setMsg('Quality +'+entry.amount+'% → '+g.active);});
   // ---- drag & drop (HTML5) + clique esquerdo como alternativa ----
-  const dragStart=(payload)=>e=>{setDrag(payload);setTip(null);
+  const dragStart=(payload)=>e=>{setDrag(payload);setTip(null);setSockTip(null);
     e.dataTransfer.effectAllowed='move';
     try{e.dataTransfer.setData('text/plain',payload.type);}catch(_){}};
   const dropProps=(key,fn)=>({onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='move';setOver(key);},
@@ -66,7 +67,22 @@ export default function Hideout({save,ch,onBack,refresh}){
   const socketFromDrag=(d,item,idx)=>act(()=>{
     if(d.type==='stashGem'){save.shared.gemStash=(save.shared.gemStash||[]).filter(g=>g!==d.entry);
       E.addToInventory(ch,d.entry);say(E.socketGem(ch,d.entry,item,idx));}
-    else if(d.type==='gem')say(E.socketGem(ch,d.entry,item,idx));});
+    else if(d.type==='gem')say(E.socketGem(ch,d.entry,item,idx));
+    else if(d.type==='socketed'){
+      if(d.item===item&&d.index===idx)return;
+      const src=d.item.gems[d.index];if(!src)return;
+      const targetIdx=(idx===undefined||idx===null)
+        ?item.sockets.findIndex((c,i)=>!item.gems?.[i]&&E.socketFits(c,src.name)):idx;
+      if(targetIdx<0||!E.socketFits(item.sockets[targetIdx],src.name)){
+        setMsg('Cor não combina com esse soquete.');return;}
+      const displaced=item.gems?.[targetIdx]||null;
+      say(E.unsocketGem(ch,d.item,d.index));
+      const entry=ch.inventory.find(x=>x.kind==='gem'&&x.name===src.name);
+      if(entry)say(E.socketGem(ch,entry,item,targetIdx));
+      if(displaced&&E.socketFits(d.item.sockets[d.index],displaced.name)){
+        const back=ch.inventory.find(x=>x.kind==='gem'&&x.name===displaced.name);
+        if(back)E.socketGem(ch,back,d.item,d.index);}
+    }});
   const dropOnSlot=(slot,d)=>{
     if(d.type==='entry'&&d.entry.kind==='item'&&d.entry.slot===slot)equipItem(d.entry);
     else if(d.type==='gem'||d.type==='stashGem')socketFromDrag(d,ch.gear[slot]);
@@ -97,24 +113,65 @@ export default function Hideout({save,ch,onBack,refresh}){
     delete it._tab;const r=E.addToInventory(ch,it);setSel(null);
     setMsg(it.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário'));});
   const gemIcon=g=>g.gemKind==='support'?`/sprites/support-${slug(g.name)}.png`:`/sprites/skill-${slug(g.name)}.png`;
-  // Soquetes clicáveis/arrastáveis sobre o item (ordem serpentina PoE)
-  const socketOverlay=(it,size=24)=>it?.sockets?.length>0&&(
-    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-grid grid-cols-[repeat(2,auto)] gap-x-[10px] gap-y-[5px] justify-center">
+  // Soquete = alvo circular próprio ACIMA do item. Dentro do círculo
+  // (+2px): hover/clique/drag são da gema. Fora (canto do quadrado): o
+  // evento segue pro item (mover/equipar), como se o soquete não estivesse ali.
+  const COLOR_PT={red:'vermelho',green:'verde',blue:'azul',white:'branco (qualquer gema)'};
+  const socketOverlay=(it,size=24,parentPayload=null,ctx='')=>it?.sockets?.length>0&&(
+    <span className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 inline-grid grid-cols-[repeat(2,auto)] gap-x-[10px] gap-y-[5px] justify-center">
       {[0,1,3,2,4,5].filter(i=>i<it.sockets.length).map(idx=>{
         const g=it.gems&&it.gems[idx];const linked=idx<Math.max(1,it.links||1);
-        return <span key={idx} title={g?g.name+' — arraste pra fora ou clique pra tirar':('soquete '+it.sockets[idx]+(linked?' ligado':' sem ligação')+' — solte uma gema da cor aqui')}
-          draggable={!!g} onDragStart={g?dragStart({type:'socketed',item:it,index:idx}):undefined}
-          onClick={e=>{e.stopPropagation();if(g)act(()=>say(E.unsocketGem(ch,it,idx)));}}
-          {...dropProps('sock'+(it.id||'')+idx,d=>socketFromDrag(d,it,idx))}
-          className={`relative rounded-full flex items-center justify-center bg-cover bg-center ${g?'cursor-grab':''} ${over==='sock'+(it.id||'')+idx?'outline outline-2 outline-gold-300':''} ${linked?'':'opacity-55'}`}
-          style={{width:size,height:size,backgroundImage:`url(/sprites/socket-${it.sockets[idx]}.png)`}}>
+        const key='sock'+ctx+(it.id||it.name)+idx;
+        const inside=e=>E.socketHitTest(e.clientX,e.clientY,e.currentTarget.getBoundingClientRect());
+        const verdict=E.socketDropState(drag,it.sockets[idx]);
+        const isOver=over===key,isHover=hoverSock===key;
+        const tipText=g?`${g.name} — soquete ${idx+1} ${COLOR_PT[it.sockets[idx]]} · clique remove · arraste a gema`
+          :`Soquete ${idx+1} ${COLOR_PT[it.sockets[idx]]}${linked?' ligado':' sem ligação'} — arraste uma gema aqui`;
+        return <span key={idx} data-socket={idx}
+          draggable={!!g}
+          onMouseMove={e=>{
+            if(!inside(e)){if(isHover){setHoverSock('');setSockTip(null);}return;}
+            e.stopPropagation();setTip(null);
+            if(!isHover)setHoverSock(key);
+            if(!drag)setSockTip({x:e.clientX,y:e.clientY,text:tipText});}}
+          onMouseLeave={()=>{if(isHover)setHoverSock('');setSockTip(null);}}
+          onClick={e=>{
+            if(!inside(e))return; // canto: clique do item (equipa/desequipa)
+            e.stopPropagation();setSockTip(null);
+            if(g)act(()=>say(E.unsocketGem(ch,it,idx)));
+            else setMsg(tipText+'.');}}
+          onDragStart={e=>{
+            e.stopPropagation(); // nunca deixa o pai sobrescrever o payload
+            if(inside(e)&&g){dragStart({type:'socketed',item:it,index:idx})(e);}
+            else if(parentPayload){
+              dragStart(parentPayload)(e);
+              const cell=e.currentTarget.closest('[data-itemcell]');
+              if(cell){try{e.dataTransfer.setDragImage(cell,cell.offsetWidth/2,cell.offsetHeight/2);}catch(_){}}
+            } else if(g)dragStart({type:'socketed',item:it,index:idx})(e);}}
+          onDragOver={e=>{
+            if(!inside(e)){if(isOver)setOver('');return;} // fora: drop é do item
+            e.preventDefault();e.stopPropagation();
+            e.dataTransfer.dropEffect=verdict==='bad'?'none':'move';
+            if(!isOver)setOver(key);}}
+          onDragLeave={()=>{if(isOver)setOver('');}}
+          onDrop={e=>{
+            if(!inside(e))return; // fora do círculo: pai recebe (auto-soquete/mover)
+            e.preventDefault();e.stopPropagation();setOver('');
+            const d=drag;setDrag(null);if(!d)return;
+            if(verdict==='bad'){setMsg('Cor não combina: soquete '+COLOR_PT[it.sockets[idx]]+'.');return;}
+            if(verdict==='ok')socketFromDrag(d,it,idx);}}
+          className={`relative rounded-full flex items-center justify-center bg-cover bg-center transition-shadow ${linked?'':'opacity-55'}`}
+          style={{width:size,height:size,backgroundImage:`url(/sprites/socket-${it.sockets[idx]}.png)`,
+            cursor:isHover?'pointer':undefined,
+            boxShadow:isOver?(verdict==='bad'?'0 0 0 2px #e5484d,0 0 10px #e5484d':'0 0 0 2px #46c26a,0 0 10px #46c26a')
+              :isHover?'0 0 0 2px #d8b978,0 0 8px rgba(216,185,120,.8)':undefined}}>
           {g&&<img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt=""
             className="w-[72%] h-[72%] object-contain pointer-events-none drop-shadow-[0_1px_2px_#000]"/>}
         </span>;})}
     </span>);
   const dollSlot=(slot)=>{
     const it=ch.gear[slot];
-    return <div key={slot} draggable={!!it} onDragStart={it?dragStart({type:'gear',slot,item:it}):undefined}
+    return <div key={slot} data-itemcell draggable={!!it} onDragStart={it?dragStart({type:'gear',slot,item:it}):undefined}
       onClick={e=>{if(!it)return;if(e.shiftKey||e.altKey)setSel({item:it,where:'gear'});else unequipSlot(slot);}}
       onContextMenu={e=>{e.preventDefault();if(it)setSel({item:it,where:'gear'});}}
       onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
@@ -123,7 +180,7 @@ export default function Hideout({save,ch,onBack,refresh}){
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it)+' · clique desequipa · arraste pro inventário/baú · botão direito seleciona':' (vazio) — solte um item aqui')}>
       <img src={`/sprites/item-${it?itemIcon(it):slot.replace(/\d$/,'')}.webp`} alt="" draggable={false}
         className={`absolute inset-0 w-full h-full object-contain p-1 pointer-events-none ${it?'':'opacity-35 grayscale'}`} onError={e=>{e.currentTarget.style.display='none';}}/>
-      {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?25:19)}
+      {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?25:19,{type:'gear',slot,item:it},'doll'+slot)}
     </div>;};
   const entryTitle=e=>e.kind==='currency'?e.name+' ×'+e.count+' — clique seleciona pra aplicar · arraste pro baú pra depositar'
     :e.kind==='gem'?e.name+' nv.'+e.level+(e.quality?' q'+e.quality+'%':'')+' — arraste pro soquete do item'
@@ -135,7 +192,7 @@ export default function Hideout({save,ch,onBack,refresh}){
     if(!entry)return <div key={i} className="relative min-h-0 border border-[#1d2431] bg-[radial-gradient(ellipse_at_50%_40%,#101623,#05070d_82%)]"
       {...dropProps('inv'+i,dropOnInventory)}/>;
     const isItem=entry.kind==='item';
-    return <div key={entry.id||i} draggable onDragStart={dragStart(entry.kind==='gem'?{type:'gem',entry}:{type:'entry',entry})}
+    return <div key={entry.id||i} data-itemcell draggable onDragStart={dragStart(entry.kind==='gem'?{type:'gem',entry}:{type:'entry',entry})}
       onClick={e=>{
         if(isItem){if(e.shiftKey||e.altKey)setSel({item:entry,where:'inventory'});else equipItem(entry);}
         else if(entry.kind==='currency')setCurrency(entry.name);
@@ -146,7 +203,7 @@ export default function Hideout({save,ch,onBack,refresh}){
       {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
       title={entryTitle(entry)}
       className={`relative min-h-0 cursor-grab border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] border-[#3a4356] ${sel?.item===entry?'!border-gold-300':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
-      {isItem&&<><img src={`/sprites/item-${itemIcon(entry)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(entry,15)}</>}
+      {isItem&&<><img src={`/sprites/item-${itemIcon(entry)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(entry,15,{type:'entry',entry},'inv'+i)}</>}
       {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
@@ -157,11 +214,11 @@ export default function Hideout({save,ch,onBack,refresh}){
       {entry.kind==='gem'&&entry.quality>0&&<span className="absolute bottom-0 right-[3px] text-[10px] text-[#7fe0c8] pointer-events-none">{entry.quality}%</span>}
     </div>;};
   const itemCell=(it,i,onClick)=>(
-    <div key={i} draggable={!!it} onDragStart={it?dragStart({type:'stashItem',item:it}):undefined}
+    <div key={i} data-itemcell draggable={!!it} onDragStart={it?dragStart({type:'stashItem',item:it}):undefined}
       onClick={()=>it&&onClick(it)} onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       title={it?E.itemTitle(it)+' — clique/arraste pro inventário':''}
       className={`relative min-h-0 border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab border-[#3a4356]':'border-[#1d2431]'} ${sel?.item===it&&it?'!border-gold-300':''}`}>
-      {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(it,15)}</>}
+      {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
     </div>);
   const header=(center,right)=>(
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-1.5 min-h-[40px] shrink-0">
@@ -242,7 +299,7 @@ export default function Hideout({save,ch,onBack,refresh}){
             </Section>
           </>}
           {tab==='Gem'&&<div>
-            <p className="text-[11px] text-[#9a8a68] mb-1">Arraste a gema pro soquete do item (equipado ou na grade). Clique numa soquetada pra tirar.</p>
+            <p className="text-[11px] text-[#9a8a68] mb-1">Mouse bem em cima do soquete: arraste a gema pra ele (verde combina, vermelho não) ou clique pra tirar. Fora do soquete, arrastar/clique move o item.</p>
             <div className="grid grid-cols-10 gap-[2px] content-start">
             {ch.inventory.filter(e=>e.kind==='gem').map((g,i)=>(
               <div key={g.id} draggable onDragStart={dragStart({type:'gem',entry:g})}
@@ -416,6 +473,8 @@ export default function Hideout({save,ch,onBack,refresh}){
         {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
       </div>
     </div>}
+    {sockTip&&!drag&&<div className="fixed z-[60] pointer-events-none poe-panel px-2.5 py-1.5 text-[12px] text-gold-200 whitespace-nowrap"
+      style={{left:Math.min(sockTip.x+14,innerWidth-340),top:Math.max(8,sockTip.y-34)}}>{sockTip.text}</div>}
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
       style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
       dangerouslySetInnerHTML={{__html:`<div style="background:${tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':'#222'};margin:-12px -12px 8px;padding:6px"><b class="text-gold-200">${E.itemTitle(tip.item)}</b></div>${E.itemDesc(tip.item)}`}}/>}

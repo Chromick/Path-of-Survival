@@ -196,3 +196,23 @@ test('migração: bolsa antiga e loadout viram inventário/soquete',()=>{
   assert.ok(ch.inventory.some(e=>e.kind==='item'&&e.slot==='boots'));
   assert.deepEqual(ch.gemBag,[]);
 });
+import {socketHitTest,socketDropState} from '../src/engine/engine.js';
+test('hit-test soquete: círculo preciso, canto é do item',()=>{
+  const r={left:100,top:100,width:24,height:24}; // centro 112,112 raio 12+2 tol
+  assert.ok(socketHitTest(112,112,r));        // centro
+  assert.ok(socketHitTest(112,98,r));         // borda + tolerância
+  assert.ok(!socketHitTest(112,97,r));        // fora da tolerância
+  assert.ok(!socketHitTest(101,101,r));       // canto do quadrado: item, não soquete
+  assert.ok(!socketHitTest(123,123,r));       // canto oposto
+  assert.ok(socketHitTest(120,104,r));        // dentro do círculo perto da borda
+  assert.ok(!socketHitTest(112,112,null));
+});
+test('drop no soquete: compatível verde, incompatível vermelho, não-gema neutro',()=>{
+  assert.equal(socketDropState({type:'gem',entry:{name:'Fireball'}},'blue'),'ok');
+  assert.equal(socketDropState({type:'gem',entry:{name:'Fireball'}},'red'),'bad');
+  assert.equal(socketDropState({type:'gem',entry:{name:'Fireball'}},'white'),'ok');
+  assert.equal(socketDropState({type:'stashGem',entry:{name:'Ground Slam'}},'red'),'ok');
+  assert.equal(socketDropState({type:'socketed',item:{gems:[{name:'Arc'}]},index:0},'green'),'bad');
+  assert.equal(socketDropState({type:'entry',entry:{kind:'item'}},'blue'),null);
+  assert.equal(socketDropState(null,'blue'),null);
+});
