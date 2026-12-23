@@ -119,12 +119,13 @@ export function Loadout({ch,onBack,refresh}){
             <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVE_MAP[g.active]?.tags||[]).join(' · ')} · req. nível {E.ACTIVE_MAP[g.active]?.req||1}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g}/>}</div>
             <div className="text-sm">Suportes: {g.supports?.length?<span className="inline-flex flex-wrap gap-2 justify-center align-middle">{g.supports.map(sp=><span key={sp} className="inline-flex items-center gap-1"><img src={`/sprites/support-${sp.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-6 w-6 object-contain"/>{sp}</span>)}</span>:'nenhum ainda — caem durante a run'}</div>
-            <PoeButton className="mt-3" onClick={()=>{E.addGemToBag(ch,g.active,g.level,g.quality);
-              ch.loadout.splice(i,1);E.persist();refresh();setMsg(g.active+' voltou pra bolsa de gemas.');}}>Remover pra bolsa</PoeButton>
-          </>:<p className="text-muted">Slot vazio.<br/>No fim de uma run, leve 1 gema ativa encontrada e soquete aqui.</p>}
+            <PoeButton className="mt-3" onClick={()=>{const found=E.itemActiveGem(piece);
+              const r=found?E.unsocketGem(ch,piece,found.index):{msg:'Gema não encontrada no item.'};
+              E.persist();refresh();setMsg(r.msg);}}>Remover pro inventário</PoeButton>
+          </>:<p className="text-muted">Slot vazio.<br/>Pegue gemas na run (caem no inventário) e arraste pro soquete do item no Baú/Inventário.</p>}
         </div>);})}
     </div>
-    <p className="mt-5 text-sm">Bolsa de gemas: {ch.gemBag.length?ch.gemBag.map(g=>`${g.active||g.name} (nv.${g.level}, q${g.quality}%)`).join(' · '):'vazia'}</p>
+    <p className="mt-5 text-sm">Gemas no inventário: {(ch.inventory||[]).filter(e=>e.kind==='gem').length?(ch.inventory||[]).filter(e=>e.kind==='gem').map(g=>`${g.name} (nv.${g.level}, q${g.quality}%${g.count>1?' ×'+g.count:''})`).join(' · '):'nenhuma — arraste da grade do inventário pro soquete do item'}</p>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
     <div className="max-w-[980px] mx-auto mt-7 text-left">
       <h3 className="text-gold-300 tracking-[.2em] text-center">CATÁLOGO DE GEMAS</h3>

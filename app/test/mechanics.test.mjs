@@ -91,8 +91,10 @@ test('vendor: receitas RGB/qualidade/3 iguais/conjunto e compra',()=>{
   assert.ok(r.reward["Blacksmith's Whetstone"]>=1); // 60% qualidade total
   assert.ok(r.reward['Orb of Alchemy']>=1); // 3 iguais mágicos
   const shared={currency:{'Chaos Orb':2},maps:[]};
-  const buy=buyVendor(shared,{actUnlocked:11,inventory:[]},'map1');
-  assert.ok(buy.ok&&shared.maps.length===1&&shared.currency['Chaos Orb']===1);
+  const buyer={actUnlocked:11,inventory:[],overflow:[]};
+  const buy=buyVendor(shared,buyer,'map1');
+  assert.ok(buy.ok&&shared.maps.length===0&&shared.currency['Chaos Orb']===1);
+  assert.equal(buyer.inventory.filter(e=>e.kind==='map').length,1); // compra cai no inventário, não no baú
 });
 
 import {ENEMY_TUNING,enemyDamageMul,enemySpeedMul,timeToDieSurrounded,createSpatialGrid} from '../src/engine/engine.js';
@@ -125,4 +127,72 @@ test('spatial grid: query e nearest só no raio',()=>{
   const near=g.nearest(0,0,600);
   assert.ok(near&&Math.hypot(near.x,near.y)<200);
   g.clear();let m=0;g.query(0,0,5000,()=>m++);assert.equal(m,0);
+});
+
+import {INV_CAP,addToInventory,depositEntry,depositCurrency,withdrawCurrency,spendCurrency,currencyTotal,equipItem,unequipItem,socketGem,unsocketGem,syncLoadout,migrateChar as migrate2} from '../src/engine/engine.js';
+test('inventário: loot empilha, grade cheia vai pra fila e volta ao liberar',()=>{
+  const ch={inventory:[],overflow:[],gear:{}};
+  addToInventory(ch,{kind:'currency',name:'Chaos Orb',count:2});
+  addToInventory(ch,{kind:'currency',name:'Chaos Orb',count:3});
+  assert.equal(ch.inventory.length,1);assert.equal(ch.inventory[0].count,5);
+  for(let i=0;i<INV_CAP-1;i++)addToInventory(ch,{kind:'item',id:'i'+i,slot:'boots',name:'Botas',sockets:[],gems:[]});
+  assert.equal(ch.inventory.length,INV_CAP);
+  const r=addToInventory(ch,{kind:'item',id:'extra',slot:'boots',name:'Botas',sockets:[],gems:[]});
+  assert.equal(r.where,'overflow');assert.equal(ch.overflow.length,1);
+  addToInventory(ch,{kind:'currency',name:'Chaos Orb',count:1}); // stack existente recebe mesmo cheio
+  assert.equal(ch.inventory[0].count,6);
+  const shared={currency:{},maps:[],stashItems:[],gemStash:[]};
+  assert.equal(depositCurrency(shared,ch,'Chaos Orb'),6);
+  assert.equal(shared.currency['Chaos Orb'],6);
+  assert.equal(ch.inventory.length,INV_CAP); // fila entrou sozinha
+  assert.equal(ch.overflow.length,0);
+  assert.equal(withdrawCurrency(shared,ch,'Chaos Orb',2),2);
+  assert.equal(currencyTotal(shared,ch,'Chaos Orb'),6);
+  assert.ok(spendCurrency(shared,ch,'Chaos Orb',3)); // gasta inventário primeiro
+  assert.equal(currencyTotal(shared,ch,'Chaos Orb'),3);
+});
+test('equipar/desequipar e soquetar gema com cor, troca e remoção',()=>{
+  const wand={kind:'item',id:'w1',slot:'weapon',name:'Varinha do Vazio',rarity:'magic',ilvl:5,identified:true,affixes:{},sockets:['blue','white'],links:2,gems:[null,null]};
+  const ch={cls:'Witch',inventory:[wand],overflow:[],gear:{},loadout:[]};
+  addToInventory(ch,{kind:'gem',name:'Fireball',gemKind:'active',level:3,quality:5,count:1});
+  addToInventory(ch,{kind:'gem',name:'Added Fire Damage Support',gemKind:'support',level:1,quality:0,count:1});
+  const fire=ch.inventory.find(e=>e.kind==='gem'&&e.name==='Fireball');
+  assert.ok(socketGem(ch,fire,wand,0).ok); // azul combina
+  const sup=ch.inventory.find(e=>e.kind==='gem');
+  assert.ok(socketGem(ch,sup,wand,1).ok); // branco aceita suporte vermelho
+  assert.ok(equipItem(ch,wand).ok);
+  assert.equal(ch.loadout[0].active,'Fireball');
+  assert.deepEqual(ch.loadout[0].supports,['Added Fire Damage Support']);
+  // cor errada recusada
+  addToInventory(ch,{kind:'gem',name:'Ground Slam',gemKind:'active',level:1,quality:0,count:1});
+  const slam=ch.inventory.find(e=>e.name==='Ground Slam');
+  assert.ok(!socketGem(ch,slam,wand,0).ok);
+  // tirar gema volta pro inventário e loadout limpa
+  assert.ok(unsocketGem(ch,wand,0).ok);
+  assert.equal(ch.loadout.length,0);
+  assert.ok(ch.inventory.some(e=>e.kind==='gem'&&e.name==='Fireball'));
+  assert.ok(unequipItem(ch,'weapon').ok);
+  assert.ok(ch.inventory.includes(wand));
+});
+test('depósito: item/mapa/gema só vão pro baú quando o jogador manda',()=>{
+  const shared={currency:{},maps:[],stashItems:[],gemStash:[],cards:0};
+  const ch={inventory:[],overflow:[],gear:{}};
+  addToInventory(ch,{kind:'map',map:{id:'m1',tier:3,name:'Mapa Tier 3',mods:[]}});
+  addToInventory(ch,{kind:'gem',name:'Arc',gemKind:'active',level:1,quality:0,count:1});
+  assert.equal(shared.maps.length,0);assert.equal(shared.gemStash.length,0);
+  assert.ok(depositEntry(shared,ch,ch.inventory.find(e=>e.kind==='map')).ok);
+  assert.ok(depositEntry(shared,ch,ch.inventory.find(e=>e.kind==='gem')).ok);
+  assert.equal(shared.maps.length,1);assert.equal(shared.gemStash.length,1);
+  assert.equal(ch.inventory.length,0);
+});
+test('migração: bolsa antiga e loadout viram inventário/soquete',()=>{
+  const ch=migrate2({cls:'Witch',charXP:0,level:1,passives:[],flasks:[],labDone:[false,false,false,false],
+    gear:{weapon:{slot:'weapon',name:'Varinha do Vazio',rarity:'magic',ilvl:1,identified:true,affixes:{},sockets:['blue','white'],links:2}},
+    loadout:[{piece:'weapon',active:'Fireball',level:4,quality:7,supports:[]}],
+    gemBag:[{active:'Arc',level:2,quality:3}],inventory:[{slot:'boots',name:'Botas do Andarilho',rarity:'normal',ilvl:1,identified:true,affixes:{},sockets:[],links:0}]});
+  assert.equal(ch.loadout[0].active,'Fireball');assert.equal(ch.loadout[0].level,4);
+  assert.ok(ch.gear.weapon.gems[0].name==='Fireball');
+  assert.ok(ch.inventory.some(e=>e.kind==='gem'&&e.name==='Arc'));
+  assert.ok(ch.inventory.some(e=>e.kind==='item'&&e.slot==='boots'));
+  assert.deepEqual(ch.gemBag,[]);
 });

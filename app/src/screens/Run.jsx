@@ -147,7 +147,7 @@ export default function Run({sel,onExit}){
       sub={`${event.bossName||'Chefe'} caiu! Score até aqui: ${event.runScore.toLocaleString('pt-BR')} de XP · nível ${event.level} (${event.pct}% pro próximo)${event.curse?' · '+event.curse:''}`}>
       <button onClick={()=>{setEvent(null);R.bossEnd();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100%</h3>
-        <p className="text-sm text-muted mt-1">Leva o XP inteiro, escolhe 1 gema ativa e volta seguro.</p></button>
+        <p className="text-sm text-muted mt-1">Leva o XP inteiro e volta seguro — o loot já caiu no seu inventário.</p></button>
       <button onClick={()=>{setEvent(null);R.bossContinue();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🔥</div><h3 className="text-gold-300 mt-1">Arriscar por mais</h3>
         <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% do score e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
@@ -155,18 +155,18 @@ export default function Run({sel,onExit}){
     {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
       sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>
       <div className="w-full text-center">
-        <h3 className="text-gold-300">Leve 1 gema ativa que você pegou nesta run</h3>
-        <p className="text-muted text-sm">Ela vai pra bolsa — arraste pro soquete no inventário. Soquetadas ({event.loadout.length}/3): {event.loadout.join(', ')}</p>
+        <h3 className="text-gold-300">Gemas pegas na run já estão no seu inventário</h3>
+        <p className="text-muted text-sm">Arraste pro soquete do item no inventário. Soquetadas ({event.loadout.length}/3): {event.loadout.join(', ')}</p>
       </div>
       {event.candidates.map(c=>(
         <button key={c.name} onClick={()=>{const m=R.doCarry(c.name);onExit(m);}}
           className="poe-panel w-[240px] p-5 text-center hover:!border-gold-400">
           <img src="/sprites/orb-chromatic.webp" alt="" className="h-12 mx-auto"/><div className="text-muted text-xs">{c.tags.join(', ')}</div>
           <h3 className="text-gold-300">{c.name}</h3>
-          <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada; sobe nível/quality.':' — vai pra bolsa.'}</p>
+          <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada; sobe nível/quality.':' — no inventário.'}</p>
         </button>))}
       {!event.candidates.length&&<p className="text-muted w-full text-center">Você não pegou nenhuma ativa nova nesta run.</p>}
-      <div className="w-full text-center"><PoeButton onClick={()=>onExit()}>Não levar nenhuma</PoeButton></div>
+      <div className="w-full text-center"><PoeButton onClick={()=>onExit()}>Voltar ao esconderijo</PoeButton></div>
     </Overlay>}
   </div>;
 }

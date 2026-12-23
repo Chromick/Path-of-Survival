@@ -309,16 +309,197 @@ function starterGear(cls){
   // Todo personagem começa com 2 itens, cada um com 2 ligações = 1 ativa + 1 suporte.
   const g={};
   const w=rollItem(1,'weapon','magic');w.sockets=[gemColor(STARTER_GEM[cls]),'white'];w.links=2;w.identified=true;g.weapon=w;
-  const a=rollItem(1,'armor','magic');a.sockets=['white','white'];a.links=2;a.identified=true;g.armor=a;
+  w.gems=[{name:STARTER_GEM[cls],gemKind:'active',level:1,quality:0},null];
+  const a=rollItem(1,'armor','magic');a.sockets=['white','white'];a.links=2;a.identified=true;a.gems=[null,null];g.armor=a;
   return g;
 }
 const GEM_QUALITY_MAX=20; // limite de quality das gemas, como no PoE
 function addGemToBag(ch,name,level,quality){
-  ch.gemBag=ch.gemBag||[];
-  const ex=ch.gemBag.find(g=>g.active===name);
-  if(ex){ex.level=Math.max(ex.level,level||1);ex.quality=Math.max(ex.quality||0,quality||0);return ex;}
-  const g={active:name,level:level||1,quality:clamp(quality||0,0,GEM_QUALITY_MAX)};
-  ch.gemBag.push(g);return g;
+  const r=addToInventory(ch,{kind:'gem',name,gemKind:SUPPORT_MAP[name]?'support':'active',level:level||1,quality:clamp(quality||0,0,GEM_QUALITY_MAX),count:1});
+  return r.entry;
+}
+/* ---------- Inventário unificado (loot cai AQUI; baú é decisão do jogador) ----------
+   Grade 12x5=60. Entradas: item (equipamento), currency (stack), gem (stack
+   idêntica), map, card, quality. Grade cheia: stack existente ainda recebe;
+   o resto vai pra fila ch.overflow e entra sozinho quando liberar espaço —
+   nada se perde e nada vai pro baú sem o jogador mandar. */
+const INV_CAP=60;
+function entryKind(e){return e&&e.kind?e.kind:'item';}
+function normalizeEntry(e){
+  if(!e||typeof e!=='object')return null;
+  if(!e.kind)e.kind='item';
+  if(!e.id)e.id=uid();
+  if(e.kind==='currency'){e.count=Math.max(1,Math.round(e.count||1));}
+  if(e.kind==='gem'){e.name=e.name||e.active;e.gemKind=e.gemKind||(SUPPORT_MAP[e.name]?'support':'active');
+    e.level=e.level||1;e.quality=clamp(e.quality||0,0,GEM_QUALITY_MAX);e.count=Math.max(1,Math.round(e.count||1));}
+  if(e.kind==='item'){e.gems=Array.isArray(e.gems)?e.gems:[];}
+  return e;
+}
+function stackKey(e){
+  if(e.kind==='currency')return 'cur:'+e.name;
+  if(e.kind==='gem')return 'gem:'+e.name+'|'+e.level+'|'+e.quality;
+  if(e.kind==='quality')return 'quality:'+e.amount;
+  if(e.kind==='card')return 'card';
+  return null;
+}
+function normalizeInventory(ch){
+  ch.inventory=Array.isArray(ch.inventory)?ch.inventory:[];
+  ch.overflow=Array.isArray(ch.overflow)?ch.overflow:[];
+  const merge=list=>{const out=[];for(const raw of list){const e=normalizeEntry(raw);if(!e)continue;
+    const k=stackKey(e);const ex=k&&out.find(x=>stackKey(x)===k);
+    if(ex)ex.count=(ex.count||1)+(e.count||1);else out.push(e);}return out;};
+  ch.inventory=merge(ch.inventory);ch.overflow=merge(ch.overflow);
+  while(ch.inventory.length>INV_CAP)ch.overflow.push(ch.inventory.pop());
+  refillOverflow(ch);
+  return ch;
+}
+function refillOverflow(ch){
+  if(!ch||!Array.isArray(ch.overflow))return 0;let moved=0;
+  for(let i=ch.overflow.length-1;i>=0;i--){const e=ch.overflow[i];const k=stackKey(e);
+    const ex=k&&ch.inventory.find(x=>stackKey(x)===k);
+    if(ex){ex.count=(ex.count||1)+(e.count||1);ch.overflow.splice(i,1);moved++;}}
+  while(ch.inventory.length<INV_CAP&&ch.overflow.length){ch.inventory.push(ch.overflow.shift());moved++;}
+  return moved;
+}
+function addToInventory(ch,raw){
+  normalizeInventory(ch);
+  const e=normalizeEntry(raw);const k=stackKey(e); // sem cópia: identidade do item importa
+  const ex=k&&ch.inventory.find(x=>stackKey(x)===k);
+  if(ex){ex.count=(ex.count||1)+(e.count||1);return{ok:true,where:'inventory',entry:ex,stacked:true};}
+  if(ch.inventory.length<INV_CAP){ch.inventory.push(e);return{ok:true,where:'inventory',entry:e};}
+  const ox=k&&ch.overflow.find(x=>stackKey(x)===k);
+  if(ox){ox.count=(ox.count||1)+(e.count||1);return{ok:true,where:'overflow',entry:ox,stacked:true};}
+  ch.overflow.push(e);return{ok:true,where:'overflow',entry:e};
+}
+function removeEntry(ch,entry,count){
+  for(const list of [ch.inventory,ch.overflow||[]]){
+    const i=list.indexOf(entry);if(i<0)continue;
+    if(count&&entry.count>count){entry.count-=count;refillOverflow(ch);return{...entry,count};}
+    list.splice(i,1);refillOverflow(ch);return entry;}
+  return null;
+}
+function invCurrencyCount(ch,name){
+  return (ch?.inventory||[]).filter(e=>e.kind==='currency'&&e.name===name).reduce((a,e)=>a+(e.count||1),0)
+    +(ch?.overflow||[]).filter(e=>e.kind==='currency'&&e.name===name).reduce((a,e)=>a+(e.count||1),0);
+}
+function currencyTotal(shared,ch,name){return ((shared&&shared.currency&&shared.currency[name])||0)+invCurrencyCount(ch,name);}
+function spendCurrency(shared,ch,name,n){
+  if(currencyTotal(shared,ch,name)<n)return false;let left=n;
+  for(const list of [ch.inventory,ch.overflow||[]]){
+    for(let i=list.length-1;i>=0&&left>0;i--){const e=list[i];
+      if(e.kind!=='currency'||e.name!==name)continue;
+      const take=Math.min(left,e.count||1);e.count-=take;left-=take;
+      if(e.count<=0)list.splice(i,1);}}
+  if(left>0&&shared&&shared.currency){shared.currency[name]-=left;
+    if(shared.currency[name]<=0)delete shared.currency[name];}
+  refillOverflow(ch);return true;
+}
+function giveCurrency(shared,ch,name,n){ // recompensa/compra: cai no inventário
+  return addToInventory(ch,{kind:'currency',name,count:n});
+}
+function depositCurrency(shared,ch,name){
+  shared.currency=shared.currency||{};let moved=0;
+  for(const list of [ch.inventory,ch.overflow||[]]){
+    for(let i=list.length-1;i>=0;i--){const e=list[i];
+      if(e.kind!=='currency'||(name&&e.name!==name))continue;
+      moved+=e.count||1;shared.currency[e.name]=(shared.currency[e.name]||0)+(e.count||1);list.splice(i,1);}}
+  refillOverflow(ch);return moved;
+}
+function withdrawCurrency(shared,ch,name,count){
+  const have=(shared.currency&&shared.currency[name])||0;const n=Math.min(have,count||have);
+  if(n<=0)return 0;shared.currency[name]-=n;if(shared.currency[name]<=0)delete shared.currency[name];
+  addToInventory(ch,{kind:'currency',name,count:n});return n;
+}
+function depositEntry(shared,ch,entry,tab){
+  if(!entry)return{ok:false,msg:'Nada pra guardar.'};
+  if(entry.kind==='currency'){const n=depositCurrency(shared,ch,entry.name);
+    return{ok:n>0,msg:n?entry.name+' ×'+n+' → baú (Moedas)':'Nada pra depositar.'};}
+  removeEntry(ch,entry);
+  if(entry.kind==='map'){shared.maps=shared.maps||[];shared.maps.push(entry.map);
+    return{ok:true,msg:(entry.map.name||'Mapa')+' → baú (Mapas)'};}
+  if(entry.kind==='gem'){shared.gemStash=shared.gemStash||[];shared.gemStash.push(entry);
+    return{ok:true,msg:entry.name+' → baú (Gemas)'};}
+  if(entry.kind==='card'){shared.cards=(shared.cards||0)+(entry.count||1);
+    return{ok:true,msg:'Carta do Destino → baú (Divinação)'};}
+  if(entry.kind==='quality'){addToInventory(ch,entry);
+    return{ok:false,msg:'Melhoria de quality se usa clicando nela no inventário.'};}
+  entry._tab=tab&&['Unique',"Merchant's"].includes(tab)?tab:(entry.rarity==='unique'?'Unique':"Merchant's");
+  shared.stashItems=shared.stashItems||[];shared.stashItems.push(entry);
+  return{ok:true,msg:entry.name+' → baú ('+entry._tab+')'};
+}
+/* Gemas moram nos soquetes do item (item.gems[i]); loadout é derivado dos
+   itens equipados (máx. 3 ativas ligadas). Equipar/desequipar leva as gemas. */
+function itemActiveGem(it){
+  if(!it||!Array.isArray(it.gems))return null;
+  const linked=Math.max(1,it.links||1);
+  for(let i=0;i<Math.min(linked,it.gems.length);i++)
+    if(it.gems[i]&&it.gems[i].gemKind==='active')return{gem:it.gems[i],index:i};
+  return null;
+}
+function syncLoadout(ch){
+  const out=[];
+  for(const slot of ['weapon','offhand','helmet','armor','gloves','boots']){
+    const it=ch.gear&&ch.gear[slot];const found=itemActiveGem(it);if(!found)continue;
+    const linked=Math.max(1,it.links||1);const supports=[];
+    for(let i=0;i<Math.min(linked,it.gems.length);i++){
+      const g=it.gems[i];if(g&&i!==found.index&&g.gemKind==='support')supports.push(g.name);}
+    out.push({piece:slot,active:found.gem.name,level:found.gem.level||1,quality:found.gem.quality||0,supports});
+    if(out.length>=3)break;}
+  ch.loadout=out;return out;
+}
+function equippedActiveCount(ch,exceptSlot){
+  let n=0;for(const slot in ch.gear||{}){if(slot===exceptSlot)continue;
+    if(itemActiveGem(ch.gear[slot]))n++;}return n;
+}
+function equipItem(ch,item){
+  if(!item||entryKind(item)!=='item')return{ok:false,msg:'Só equipamento equipa.'};
+  const slot=item.slot;
+  if(itemActiveGem(item)&&!itemActiveGem(ch.gear[slot])&&equippedActiveCount(ch,slot)>=3)
+    return{ok:false,msg:'Já são 3 ativas equipadas — tire uma gema ativa antes.'};
+  const old=ch.gear[slot]||null;
+  ch.inventory=ch.inventory.filter(i=>i!==item);
+  ch.overflow=(ch.overflow||[]).filter(i=>i!==item);
+  ch.gear[slot]=item;
+  if(old)addToInventory(ch,old);
+  refillOverflow(ch);syncLoadout(ch);
+  return{ok:true,msg:item.name+' equipado'+(old?' (troca com '+old.name+')':'')};
+}
+function unequipItem(ch,slot){
+  const it=ch.gear&&ch.gear[slot];if(!it)return{ok:false,msg:'Slot vazio.'};
+  ch.gear[slot]=null;const r=addToInventory(ch,it);syncLoadout(ch);
+  return{ok:true,msg:it.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário')};
+}
+function socketGem(ch,gemEntry,item,socketIndex){
+  if(!gemEntry||gemEntry.kind!=='gem')return{ok:false,msg:'Isso não é uma gema.'};
+  if(!item||entryKind(item)!=='item'||!item.sockets||!item.sockets.length)
+    return{ok:false,msg:'Esse item não tem soquetes.'};
+  item.gems=Array.isArray(item.gems)?item.gems:[];
+  let idx=socketIndex;
+  if(idx===undefined||idx===null){
+    idx=item.sockets.findIndex((c,i)=>!item.gems[i]&&socketFits(c,gemEntry.name));
+    if(idx<0)return{ok:false,msg:'Sem soquete livre da cor de '+gemEntry.name+' ('+COLOR_PT[gemColor(gemEntry.name)]+') em '+item.name+'.'};}
+  if(idx<0||idx>=item.sockets.length)return{ok:false,msg:'Soquete inválido.'};
+  if(!socketFits(item.sockets[idx],gemEntry.name))
+    return{ok:false,msg:'Cor não combina: soquete '+COLOR_PT[item.sockets[idx]]+', gema '+COLOR_PT[gemColor(gemEntry.name)]+'.'};
+  const equipped=Object.values(ch.gear||{}).includes(item);
+  const displaced=item.gems[idx]||null;
+  if(equipped&&gemEntry.gemKind==='active'&&idx<Math.max(1,item.links||1)
+     &&!(displaced&&displaced.gemKind==='active')&&!itemActiveGem(item)
+     &&equippedActiveCount(ch)>=3)
+    return{ok:false,msg:'Já são 3 ativas equipadas — tire uma antes.'};
+  const one=removeEntry(ch,gemEntry,1);
+  if(!one)return{ok:false,msg:'Gema não está no inventário.'};
+  item.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
+  if(displaced)addToInventory(ch,{kind:'gem',...displaced,count:1});
+  discoverGem(ch,gemEntry.name);syncLoadout(ch);
+  return{ok:true,msg:gemEntry.name+' soquetada em '+item.name+(displaced?' (trocou com '+displaced.name+')':'')};
+}
+function unsocketGem(ch,item,socketIndex){
+  const g=item&&item.gems&&item.gems[socketIndex];
+  if(!g)return{ok:false,msg:'Soquete vazio.'};
+  item.gems[socketIndex]=null;
+  const r=addToInventory(ch,{kind:'gem',...g,count:1});syncLoadout(ch);
+  return{ok:true,msg:g.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário')};
 }
 // Ascendência como no PoE: labirintos nos níveis ~33/55/68/75, 2 pontos cada (8 total).
 // A especialização só é escolhida ao liberar os primeiros pontos (nível 33).
@@ -344,7 +525,7 @@ function normalizeFlasks(ch){
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
-    gear:starterGear(cls),inventory:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls]],
+    gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls]],
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
     flasks:defaultFlasks()};
 }
@@ -384,6 +565,20 @@ function migrateChar(c){
   if(!c.atlas.completedTiers.length&&(c.mapTierUnlocked||1)>1){
     c.atlas.completedTiers=Array.from({length:(c.mapTierUnlocked||1)-1},(_,i)=>i+1);
     c.atlas.points=Math.max(c.atlas.points,c.atlas.completedTiers.length);}
+  c.inventory=Array.isArray(c.inventory)?c.inventory:[];c.overflow=Array.isArray(c.overflow)?c.overflow:[];
+  for(const slot in c.gear||{}){const it=c.gear[slot];if(it&&!Array.isArray(it.gems))it.gems=[];}
+  // loadout antigo vira gema no soquete da peça equipada
+  for(const g of c.loadout||[]){const it=c.gear&&c.gear[g.piece];if(!it||itemActiveGem(it))continue;
+    it.gems=Array.isArray(it.gems)?it.gems:[];
+    const idx=(it.sockets||[]).findIndex((col,i)=>i<Math.max(1,it.links||1)&&!it.gems[i]&&socketFits(col,g.active));
+    if(idx>=0){it.gems[idx]={name:g.active,gemKind:'active',level:g.level||1,quality:g.quality||0};
+      (g.supports||[]).forEach(sp=>{const j=(it.sockets||[]).findIndex((col,k)=>k<Math.max(1,it.links||1)&&!it.gems[k]&&socketFits(col,sp));
+        if(j>=0)it.gems[j]={name:sp,gemKind:'support',level:1,quality:0};});}
+    else addToInventory(c,{kind:'gem',name:g.active,gemKind:'active',level:g.level||1,quality:g.quality||0,count:1});}
+  // bolsa de gemas antiga -> inventário (loot mora no inventário agora)
+  for(const g of c.gemBag||[])addToInventory(c,{kind:'gem',name:g.active,gemKind:SUPPORT_MAP[g.active]?'support':'active',level:g.level||1,quality:g.quality||0,count:1});
+  c.gemBag=[];
+  normalizeInventory(c);syncLoadout(c);
   normalizeFlasks(c);
   c.discoveredGems=c.discoveredGems||[];
   discoverGem(c,STARTER_GEM[c.cls]);
@@ -394,7 +589,7 @@ function migrateChar(c){
 let save=null;
 function defaultSave(){return{v:2,characters:[],currentId:null,
   shared:{currency:{'Scroll of Wisdom':10,'Portal Scroll':3,'Orb of Transmutation':5,'Orb of Augmentation':3},
-    stashItems:[],maps:[],cards:0,uniques:[],gemsSeen:{},flaskStash:[]}};}
+    stashItems:[],maps:[],cards:0,uniques:[],gemsSeen:{},flaskStash:[],gemStash:[]}};}
 function normalizeMaps(){
   // mapas antigos {tier} viram item de mapa branco (sem mods) — sem surpresa
   save.shared.maps=(Array.isArray(save.shared.maps)?save.shared.maps:[]).map(m=>
@@ -402,7 +597,11 @@ function normalizeMaps(){
 }
 function loadSave(){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
-    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();save.characters.forEach(migrateChar);persist();return;}
+    if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();save.characters.forEach(migrateChar);
+      if(Array.isArray(save.shared.gemBag)&&save.shared.gemBag.length){const ch0=cur();
+        if(ch0)for(const g of save.shared.gemBag)addToInventory(ch0,{kind:'gem',name:g.active||g.name,gemKind:'active',level:g.level||1,quality:g.quality||0,count:1});
+        delete save.shared.gemBag;}
+      persist();return;}
     if(s&&s.gear){ // migra v0.1: vira um personagem com o equipamento guardado
       save=defaultSave();
       const ch=newCharacter('Exilado','Witch');
@@ -451,8 +650,12 @@ function xpProgress(ch){const level=charLevelOf(ch);const base=xpForLevel(level)
   const into=clamp((ch.charXP||0)-base,0,span);
   return{level,into,span,next,pct:level>=MAX_LEVEL?100:Math.floor(into/span*100)};}
 function cur(){return save.characters.find(c=>c.id===save.currentId)||save.characters[0]||null;}
-function curCount(name){return save.shared.currency[name]||0;}
-function addCurrency(name,n){save.shared.currency[name]=(save.shared.currency[name]||0)+n;
+function curCount(name){return currencyTotal(save.shared,cur(),name);}
+function stashCount(name){return (save.shared.currency&&save.shared.currency[name])||0;}
+function addCurrency(name,n){const ch=cur();
+  if(n>0&&ch)return giveCurrency(save.shared,ch,name,n);
+  if(n<0&&ch)return spendCurrency(save.shared,ch,name,-n);
+  save.shared.currency[name]=(save.shared.currency[name]||0)+n;
   if(save.shared.currency[name]<=0)delete save.shared.currency[name];}
 loadSave();
 
@@ -657,12 +860,17 @@ function rerollItem(it,rarity,only){
   it.affixes=rollAffixes(n,it.ilvl,only);delete it.craftedAffix;it.identified=true;it.power=itemPower(it);
 }
 const ESSENCE_AFFIX=[[/greed/i,['life']],[/wrath/i,['dmg']],[/hatred/i,['crit']],[/woe/i,['cast']],[/fear/i,['minion']],[/anger/i,['dmg']],[/torment/i,['crit']],[/sorrow/i,['int']],[/rage/i,['str']],[/suffering/i,['res']],[/doubt/i,['armor']],[/loathing/i,['speed']],[/zeal/i,['cast']],[/anguish/i,['dex']],[/spite/i,['leech']],[/scorn/i,['crit']],[/envy/i,['chaos']],[/misery/i,['dmg']],[/dread/i,['armor']],[/contempt/i,['dmg']]];
+function trimItemGems(ch,it){ // soquete sumiu/mudou de cor: gema volta pro inventário
+  it.gems=Array.isArray(it.gems)?it.gems:[];
+  it.gems.forEach((g,i)=>{if(g&&(i>=it.sockets.length||!socketFits(it.sockets[i],g.name))){
+    addToInventory(ch,{kind:'gem',...g,count:1});it.gems[i]=null;}});
+  it.gems.length=it.sockets.length;syncLoadout(ch);}
 function applyCurrency(name,it){
   // retorna {ok,msg}; consome a currency só em caso de sucesso (quem chama decide)
   const ch=cur();
   if(!it){
     if(name==='Orb of Regret'){ch.points++;return{ok:true,msg:'+1 ponto de passiva'};}
-    if(name==='Stacked Deck'){save.shared.cards++;return{ok:true,msg:'Você ganhou uma Carta do Destino'};}
+    if(name==='Stacked Deck'){addToInventory(ch,{kind:'card',count:1});return{ok:true,msg:'Carta do Destino → inventário (deposite na aba Divinação)'};}
     return{ok:false,msg:'Selecione um item primeiro (no inventário ou no baú).'};
   }
   if(it.corrupted&&!/tainted/i.test(name))return{ok:false,msg:'Item corrompido não aceita essa currency.'};
@@ -693,27 +901,30 @@ function applyCurrency(name,it){
     case 'Sacred Orb': it.affixes.armor=Math.round(rnd(2,9)*(1+it.ilvl*0.1));return done('Defesa base refeita.');
     case "Jeweller's Orb": {const maxS=MAX_SOCKETS[it.slot];if(!maxS)return{ok:false,msg:'Esse item não tem soquetes.'};
       const n=clamp(irnd(1,maxS)+(Math.random()<0.25?1:0),1,maxS);
-      it.sockets=socketColors(it.slot,n,it);it.links=clamp(it.links,1,n);return done('Agora tem '+n+' soquetes.');}
+      it.sockets=socketColors(it.slot,n,it);it.links=clamp(it.links,1,n);trimItemGems(ch,it);return done('Agora tem '+n+' soquetes.');}
     case 'Orb of Fusing': if(!it.sockets||it.sockets.length<2)return{ok:false,msg:'Precisa de 2+ soquetes.'};
       {const n=it.sockets.length;const w=[];for(let i=1;i<=n;i++)w.push(Math.pow(0.42,n-i));let r=Math.random()*w.reduce((a,b)=>a+b,0);it.links=1;for(let i=0;i<n;i++){r-=w[i];if(r<=0){it.links=i+1;break;}}}
       return done(it.links+' soquetes ligados!');
     case 'Chromatic Orb': if(!it.sockets||!it.sockets.length)return{ok:false,msg:'Sem soquetes.'};
-      it.sockets=socketColors(it.slot,it.sockets.length,it);return done('Cores refeitas: '+it.sockets.join(', ')+'. (peso pelos requisitos do item)');
+      it.sockets=socketColors(it.slot,it.sockets.length,it);trimItemGems(ch,it);return done('Cores refeitas: '+it.sockets.join(', ')+'. (peso pelos requisitos do item)');
     case 'Vaal Orb': {it.corrupted=true;const r=Math.random();
-      if(r<0.3&&it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]){it.sockets.push('white');return done('Corrompido: ganhou soquete branco!');}
+      if(r<0.3&&it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]){it.sockets.push('white');trimItemGems(ch,it);return done('Corrompido: ganhou soquete branco!');}
       if(r<0.6){Object.assign(it.affixes,rollAffixes(1,it.ilvl));return done('Corrompido: novo afixo!');}
       if(r<0.8){rerollItem(it,'rare');it.corrupted=true;return done('Corrompido: item refeito.');}
       return done('Corrompido: nada mudou... dessa vez.');}
     case 'Ancient Orb': if(it.rarity!=='unique')return{ok:false,msg:'Só em item único.'};
       it.name=pick(BASES[it.slot]);rerollItem(it,'unique');return done('Único transformado em '+it.name);
     case 'Mirror of Kalandra': {const copy=JSON.parse(JSON.stringify(it));copy.id=uid();copy.name=it.name+' (espelhado)';
-      ch.inventory.push(copy);return done('Cópia espelhada criada no inventário!');}
+      const mr=addToInventory(ch,copy);return done('Cópia espelhada criada '+(mr.where==='overflow'?'na fila (grade cheia)':'no inventário')+'!');}
     case "Blacksmith's Whetstone": if(it.slot!=='weapon')return{ok:false,msg:'Só em arma.'};
       it.quality=clamp((it.quality||0)+5,0,20);return done('Qualidade da arma: '+it.quality+'%');
     case "Armourer's Scrap": if(!['armor','helmet','gloves','boots','offhand'].includes(it.slot))return{ok:false,msg:'Só em armadura.'};
       it.quality=clamp((it.quality||0)+5,0,20);return done('Qualidade: '+it.quality+'%');
-    case "Gemcutter's Prism": {const g=ch.loadout[0];if(!g)return{ok:false,msg:'Sem gema ativa no loadout.'};
-      g.quality=clamp((g.quality||0)+1,0,GEM_QUALITY_MAX);return{ok:true,msg:g.active+' agora tem '+g.quality+'% de qualidade'};}
+    case "Gemcutter's Prism": {const g=ch.loadout[0];if(!g)return{ok:false,msg:'Sem gema ativa equipada.'};
+      const piece=ch.gear[g.piece];const found=itemActiveGem(piece);
+      if(found)found.gem.quality=clamp((found.gem.quality||0)+1,0,GEM_QUALITY_MAX);
+      syncLoadout(ch);const ng=ch.loadout.find(x=>x.active===g.active);
+      return{ok:true,msg:g.active+' agora tem '+((ng&&ng.quality)||0)+'% de qualidade'};}
     case 'Orb of Binding': if(it.rarity!=='normal')return{ok:false,msg:'Só em item normal.'};rerollItem(it,'rare');
       if(it.sockets&&it.sockets.length)it.links=Math.min(4,it.sockets.length);return done('Raro com soquetes ligados!');
   }
@@ -766,7 +977,7 @@ function benchCraftValue(craft,ilvl){
   const a=AFFIX_MAP[craft.affix];if(!a)return 1;
   return Math.round(((a[2]+a[3])/2)*0.8*Math.min(1+(ilvl||1)*0.08,1.8));
 }
-function applyBenchCraft(it,craftId,currency){
+function applyBenchCraft(it,craftId,currency,wallet){
   const craft=BENCH_MAP[craftId];
   if(!it)return{ok:false,msg:'Selecione um item.'};
   if(!craft)return{ok:false,msg:'Craft desconhecido.'};
@@ -776,9 +987,11 @@ function applyBenchCraft(it,craftId,currency){
   if(craft.slots&&!craft.slots.includes(it.slot))return{ok:false,msg:'Esse craft não cabe nesse slot.'};
   if(it.affixes[craft.affix]&&it.craftedAffix!==craft.affix)
     return{ok:false,msg:'Item já tem esse afixo natural.'};
-  for(const name in craft.cost)if((currency[name]||0)<craft.cost[name])
-    return{ok:false,msg:'Falta '+name+' ×'+craft.cost[name]+' (você tem '+(currency[name]||0)+').'};
-  for(const name in craft.cost){currency[name]-=craft.cost[name];if(currency[name]<=0)delete currency[name];}
+  const have=name=>wallet?wallet.count(name):(currency[name]||0);
+  for(const name in craft.cost)if(have(name)<craft.cost[name])
+    return{ok:false,msg:'Falta '+name+' ×'+craft.cost[name]+' (você tem '+have(name)+').'};
+  for(const name in craft.cost){if(wallet)wallet.spend(name,craft.cost[name]);
+    else{currency[name]-=craft.cost[name];if(currency[name]<=0)delete currency[name];}}
   if(it.craftedAffix&&it.craftedAffix!==craft.affix)delete it.affixes[it.craftedAffix]; // 1 crafted por item
   it.affixes[craft.affix]=benchCraftValue(craft,it.ilvl);
   it.craftedAffix=craft.affix;it.power=itemPower(it);
@@ -828,16 +1041,16 @@ const VENDOR_STOCK=[
 function buyVendor(shared,ch,stockId){
   const stock=VENDOR_STOCK.find(x=>x.id===stockId);
   if(!stock)return{ok:false,msg:'Item de mercador desconhecido.'};
-  const cur=shared.currency;
-  for(const name in stock.cost)if((cur[name]||0)<stock.cost[name])
-    return{ok:false,msg:'Falta '+name+' ×'+stock.cost[name]+' (você tem '+(cur[name]||0)+').'};
-  for(const name in stock.cost){cur[name]-=stock.cost[name];if(cur[name]<=0)delete cur[name];}
-  if(stock.give)for(const name in stock.give)cur[name]=(cur[name]||0)+stock.give[name];
-  if(stock.mapTier){const m=rollMapItem(stock.mapTier);shared.maps.push(m);
-    return{ok:true,msg:'Comprou '+m.name+' ('+m.rarity+')'+(m.mods.length?' — '+mapModLabels(m).join(' · '):'')+' → aba Mapas do baú.'};}
+  normalizeInventory(ch);
+  for(const name in stock.cost)if(currencyTotal(shared,ch,name)<stock.cost[name])
+    return{ok:false,msg:'Falta '+name+' ×'+stock.cost[name]+' (você tem '+currencyTotal(shared,ch,name)+').'};
+  for(const name in stock.cost)spendCurrency(shared,ch,name,stock.cost[name]);
+  if(stock.give)for(const name in stock.give)giveCurrency(shared,ch,name,stock.give[name]);
+  if(stock.mapTier){const m=rollMapItem(stock.mapTier);const r=addToInventory(ch,{kind:'map',map:m});
+    return{ok:true,msg:'Comprou '+m.name+' ('+m.rarity+')'+(m.mods.length?' — '+mapModLabels(m).join(' · '):'')+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário')+'.'};}
   if(stock.gear){const ilvl=actInfo(Math.min(10,ch.actUnlocked||1)).ilvlCap;
-    const it=rollItem(ilvl,null,'rare');it.identified=true;ch.inventory.push(it);
-    return{ok:true,msg:'Comprou '+it.name+' raro ilvl '+it.ilvl+' → inventário.'};}
+    const it=rollItem(ilvl,null,'rare');it.identified=true;const r=addToInventory(ch,it);
+    return{ok:true,msg:'Comprou '+it.name+' raro ilvl '+it.ilvl+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário')+'.'};}
   return{ok:true,msg:'Comprou '+stock.label+'.'};
 }
 const CLASS_LORE={
@@ -866,7 +1079,7 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount};
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}

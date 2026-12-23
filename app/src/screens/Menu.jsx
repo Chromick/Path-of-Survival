@@ -211,8 +211,7 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refre
       className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
-    <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Equipamento e baú são permanentes — no fim da run, leve
-      <b className="text-gold-300"> 1 gema ativa</b> pra próxima. Comece com no máximo <b className="text-gold-300">3 ativas</b> já soquetadas.</p>
+    <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Todo o loot cai no <b className="text-gold-300">inventário</b> — você decide depositar no baú ou vender. Comece com no máximo <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.</p>
     {ch&&<>
       <p className="mt-3">{ch.name} · {ch.cls}{ch.asc?' · '+ch.asc:''} · nível {ch.level}</p>
       {res&&<div className="mt-1.5 text-sm" title={`Bruta (itens+árvore): fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
@@ -243,7 +242,7 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refre
         {mapsUnlocked(ch)?<>
           <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
             {Array.from({length:16},(_,i)=>i+1).map(t=>{const locked=t>(ch.mapTierUnlocked||1);const on=sel.kind==='map'&&sel.tier===t;
-              const count=(save.shared.maps||[]).filter(m=>m.tier===t).length;
+              const count=(save.shared.maps||[]).filter(m=>m.tier===t).length+(ch.inventory||[]).filter(e=>e.kind==='map'&&e.map.tier===t).length;
               return <PoeButton key={t} disabled={locked} onClick={()=>setSel({kind:'map',tier:t})}
                 title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':`Mapa Tier ${t} · monstros nível ${67+t} · ${count} item(ns) no baú`}
                 className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}{count?` ×${count}`:''}</PoeButton>;})}
@@ -259,8 +258,8 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refre
                   {mapModLabels(m).length?<span className="block text-[13px] text-[#e8a49a]">{mapModLabels(m).join(' · ')}</span>
                     :<span className="block text-[13px] text-muted">Sem modificadores (mapa branco)</span>}
                 </button>))}
-              {!(save.shared.maps||[]).some(m=>m.tier===sel.tier)&&
-                <p className="text-muted text-sm text-center">Nenhum item de mapa Tier {sel.tier} no baú — dropa de elite/chefe de mapa e vende no mercador. Sem item, entra mapa branco.</p>}
+              {!([...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(save.shared.maps||[])]).some(m=>m.tier===sel.tier)&&
+                <p className="text-muted text-sm text-center">Nenhum item de mapa Tier {sel.tier} no inventário/baú — dropa de elite/chefe de mapa e vende no mercador. Sem item, entra mapa branco.</p>}
             </div>
             <div className="mt-3 border border-gold-900 bg-black/45 p-3">
               <p className="text-gold-300 tracking-[.18em] text-sm text-center">🧭 ATLAS — pontos {ch.atlas?.allocated?.length||0}/{ch.atlas?.points||0} usados

@@ -2,7 +2,7 @@
    UI/HUD vivem em React; aqui só callbacks. */
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
- ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,
+ ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
@@ -253,14 +253,16 @@ function newRun(sel){
     if(!labUnlocked(ch,runSel.lab))runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};}
   mapItem=null;mapFxNow=mapFx([]);atlasFx=atlasBonuses(ch);
   if(runSel.kind==='map'){
+    const invIdx=(ch.inventory||[]).findIndex(e=>e.kind==='map'&&(runSel.mapId?e.map.id===runSel.mapId:e.map.tier===runSel.tier));
     const idx=runSel.mapId?save.shared.maps.findIndex(m=>m.id===runSel.mapId):save.shared.maps.findIndex(m=>m.tier===runSel.tier);
-    if(idx>=0){mapItem=save.shared.maps.splice(idx,1)[0];runSel.tier=mapItem.tier;}
-    else{mapItem=rollMapItem(runSel.tier,'normal');toast('Sem item de mapa Tier '+runSel.tier+' no baú — entrou num mapa branco (compre/drop).');}
+    if(invIdx>=0){mapItem=ch.inventory.splice(invIdx,1)[0].map;runSel.tier=mapItem.tier;}
+    else if(idx>=0){mapItem=save.shared.maps.splice(idx,1)[0];runSel.tier=mapItem.tier;}
+    else{mapItem=rollMapItem(runSel.tier,'normal');toast('Sem item de mapa Tier '+runSel.tier+' no inventário/baú — entrou num mapa branco (compre/drop).');}
     mapFxNow=mapFx(mapItem.mods);
   }
   runTier=runSel.kind==='map'?runSel.tier:runSel.act;runEnded=false;
   const b=bonuses(ch);
-  groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[]));
+  syncLoadout(ch);groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[...(g.supports||[])]));
   runFound=[];
   let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,cast:0,regen:0,critInc:0,dot:0,mana:0,manaRegen:0};
   const aurasAtivas=[];let herald=null,pride=0,lessTaken=0;
@@ -400,13 +402,13 @@ function dropRoll(e){
   if(e.elite||e.boss||Math.random()<0.005)
     loots.push({x:e.x,y:e.y,kind:'item',item:rollItem(ilvl,null,null,(mapFxNow.rarity||0)+(atlasFx.rarity||0)),bob:rnd(0,6)});
   if(e.boss){if(runSel.kind==='map'){const up=Math.random()<0.35+(atlasFx.mapTierUp||0)/100;
-      save.shared.maps.push(rollMapItem(Math.min(16,runSel.tier+(up?1:0))));
+      loots.push({x:e.x+52,y:e.y-30,kind:'map',map:rollMapItem(Math.min(16,runSel.tier+(up?1:0))),bob:0});
       if(atlasFx.bossCurrency)loots.push({x:e.x+52,y:e.y,kind:'currency',name:weightedDrop(),bob:0});}dropQuality(e,runSel.kind==='map'||runSel.act>=8?2:1);
     loots.push({x:e.x+30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     loots.push({x:e.x-30,y:e.y,kind:'gem',gemKind:'active',name:randomActiveName(),bob:0});}
   else if(e.elite){
     if(runSel.kind==='map'&&Math.random()<0.22*(1+(atlasFx.maps||0)/100))
-      save.shared.maps.push(rollMapItem(clamp(runSel.tier+(Math.random()<0.3+(atlasFx.mapTierUp||0)/100?1:0),1,16)));
+      loots.push({x:e.x,y:e.y-34,kind:'map',map:rollMapItem(clamp(runSel.tier+(Math.random()<0.3+(atlasFx.mapTierUp||0)/100?1:0),1,16)),bob:0});
     if(Math.random()<0.4)dropQuality(e,0);
     loots.push({x:e.x+24,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     if(Math.random()<0.65)loots.push({x:e.x-24,y:e.y,kind:'gem',gemKind:Math.random()<0.5?'active':'support',
@@ -594,11 +596,11 @@ function levelUp(){
   const newActive=randomActiveName();
   choices.push({icon:'◆',tag:'Gema ativa',name:newActive,
     desc:(ACTIVE_MAP[newActive].tags.join(', '))+' — entra na run agora; no fim você pode levá-la pra próxima.',
-    apply:()=>addActiveToRun(newActive)});
+    apply:()=>{addToInventory(cur(),{kind:'gem',name:newActive,gemKind:'active',level:1,quality:0,count:1});discoverGem(cur(),newActive);addActiveToRun(newActive);}});
   const supName=randomSupportName();const sp=SUPPORT_MAP[supName];
   choices.push({icon:'◆',tag:'Suporte '+({red:'vermelho',green:'verde',blue:'azul'}[sp?.color]||''),name:supName,
     desc:'Soqueta na primeira ativa compatível com ligação livre.',
-    apply:()=>socketSupport(supName)});
+    apply:()=>{addToInventory(cur(),{kind:'gem',name:supName,gemKind:'support',level:1,quality:0,count:1});discoverGem(cur(),supName);socketSupport(supName);}});
   const g=pick(groups);
   choices.push({icon:'▲',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
     desc:'Mais dano e efeito nessa ativa.',
@@ -838,24 +840,25 @@ function update(dt){
   hudT-=dt;if(hudT<=0){hudT=0.1;cb.onHud&&cb.onHud(snapshot());} // HUD 10Hz, não 60
 }
 function pickup(l){
-  const ch=cur();
+  const ch=cur();const where=r=>r.where==='overflow'?'fila — grade cheia, entra ao liberar espaço':'inventário';
   if(l.kind==='quality'){
-    const g=groups.filter(x=>(x.quality||0)<GEM_QUALITY_MAX).sort((a,b)=>(a.quality||0)-(b.quality||0))[0];
-    if(g){const before=g.quality||0;g.quality=clamp(before+l.amount,0,GEM_QUALITY_MAX);
-      const lo=ch.loadout.find(x=>x.active===g.active);if(lo)lo.quality=g.quality;
-      toast(l.tier.icon+' Melhoria de quality '+l.tier.label+': '+g.active+' '+before+'% → '+g.quality+'%');
-      burst(P.x,P.y,'#f3d27a',22,200);updateBuild();}
-    else{addScore(150);toast(l.tier.icon+' Quality no máximo em tudo: virou +score');}
+    const r=addToInventory(ch,{kind:'quality',amount:l.amount,tier:l.tier,count:1});
+    toast(l.tier.icon+' Melhoria de quality +'+l.amount+'% → '+where(r)+' (clique nela no inventário pra usar)');
   }
-  else if(l.kind==='currency'){addCurrency(l.name,1);toast(l.name+' (×'+curCount(l.name)+' no baú)');}
+  else if(l.kind==='currency'){const r=addCurrency(l.name,1);
+    toast(l.name+' → '+where(r)+' (×'+curCount(l.name)+' no total; deposite no baú quando quiser)');}
+  else if(l.kind==='map'){const r=addToInventory(ch,{kind:'map',map:l.map});
+    toast('🗺 '+(l.map.name||'Mapa Tier '+l.map.tier)+' → '+where(r));}
   else if(l.kind==='gem'){
     save.shared.gemsSeen[l.name]=1;discoverGem(ch,l.name);
+    const r=addToInventory(ch,{kind:'gem',name:l.name,gemKind:l.gemKind,level:1,quality:0,count:1});
+    toast('◆ '+l.name+' → '+where(r));
     if(l.gemKind==='active')addActiveToRun(l.name);else socketSupport(l.name);
   }else if(l.kind==='item'){
     const it=l.item;
     if(it.rarity==='unique'&&!save.shared.uniques.includes(it.name))save.shared.uniques.push(it.name);
-    if(ch.inventory.length<60){ch.inventory.push(it);toast('⚔ '+(it.identified?it.name:'Item não identificado')+' → inventário (I)');}
-    else{save.shared.stashItems.push(it);toast('⚔ Inventário cheio: item foi pro baú');}
+    const r=addToInventory(ch,it);
+    toast('⚔ '+(it.identified?it.name:'Item não identificado')+' → '+where(r));
   }
   persist();
 }
@@ -936,8 +939,10 @@ function doCarry(name){
     existing.quality=Math.max(existing.quality||0,g?g.quality||0:0);
     persist();return name+' subiu para o nível '+existing.level+' (quality '+existing.quality+'%) já soquetada em '+SLOT_LABEL[existing.piece]+'.';
   }
-  addGemToBag(ch,name,g?g.level:1,g?g.quality||0:0);
-  persist();return name+' foi pra sua bolsa de gemas. Arraste ela pro soquete do item que quiser.';
+  const owned=(ch.inventory||[]).find(e=>e.kind==='gem'&&e.name===name);
+  if(owned){owned.level=Math.max(owned.level||1,g?g.level:1);owned.quality=Math.max(owned.quality||0,g?g.quality||0:0);}
+  else addGemToBag(ch,name,g?g.level:1,g?g.quality||0:0);
+  persist();return name+' já está no seu inventário. Arraste ela pro soquete do item que quiser.';
 }
 
 /* ---------- Desenho ---------- */
@@ -971,7 +976,7 @@ function draw(){
     else{ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite('#7fe0c8'),p.x-16,p.y-16+bob,32,32);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#7fe0c8';ctx.globalAlpha=.22;ctx.fillRect(p.x-1.5,p.y-46+bob,3,46);ctx.globalAlpha=1;
       ctx.font='19px serif';ctx.fillStyle='#7fe0c8';ctx.fillText('◆',p.x,p.y+bob);
-      ctx.font='11px Georgia';ctx.fillStyle='#7fe0c8';ctx.fillText(l.name||('Qualidade +'+l.amount+'%'),p.x,p.y+15+bob);}}
+      ctx.font='11px Georgia';ctx.fillStyle='#7fe0c8';ctx.fillText(l.kind==='map'?('🗺 '+(l.map.name||'Mapa Tier '+l.map.tier)):l.name||('Qualidade +'+l.amount+'%'),p.x,p.y+15+bob);}}
   ctx.fillStyle='#b78bff';
   for(const gm of gems){const p=S(gm);if(p.x<-20||p.y<-20||p.x>W+20||p.y>H+20)continue;
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
