@@ -449,3 +449,22 @@ test('ascendência: migração save antigo ganha caminho até notável',()=>{
     labDone:[true,false,false,false],loadout:[],gemBag:[],gear:{},passives:[],flasks:[]});
   assert.deepEqual(bad.ascNodes,[]);
 });
+
+import {splitStack,itemDesc} from '../src/engine/engine.js';
+test('atalhos: Shift divide pilha e Ctrl transfere só a parte',()=>{
+  const ch={cls:'Witch',inventory:[{kind:'currency',name:'Chaos Orb',count:10}],overflow:[],gear:{},passives:[],masteries:{}};
+  const r=splitStack(ch,ch.inventory[0]);
+  assert.ok(r.ok);assert.equal(ch.inventory.length,2);
+  assert.deepEqual(ch.inventory.map(e=>e.count).sort(),[5,5]);
+  const shared={currency:{}};
+  const part=ch.inventory.find(e=>e.splitId);
+  assert.equal(depositCurrency(shared,ch,'Chaos Orb',part.count),5);
+  assert.equal(shared.currency['Chaos Orb'],5);
+  assert.equal(ch.inventory.reduce((a,e)=>a+e.count,0),5);
+  assert.ok(!splitStack(ch,{kind:'currency',name:'Chaos Orb',count:1}).ok);
+});
+test('atalhos: Alt mostra tier e faixa do afixo',()=>{
+  const it={name:'Cota',rarity:'rare',ilvl:20,identified:true,affixes:{life:44},sockets:[],links:0,slot:'armor'};
+  assert.ok(!itemDesc(it).includes('T1'));
+  assert.ok(itemDesc(it,true).includes('[T1 · 10–45]'));
+});

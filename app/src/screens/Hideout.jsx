@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useState,useEffect} from 'react';
 import {Plaque,PoeButton,SocketOverlay} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 // Doll na grade da ref-inventario (8x6): arma/offhand 2x4 laterais, I/II internos
@@ -17,7 +17,8 @@ const itemIcon=(it)=>{const n=it?.name||'';
   return it.slot.replace(/\d$/,'');};
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
 const curCell=(name,effect,n,sel,onClick,dragProps)=>(
-  <button key={name} title={`${name} — ${effect}`} onClick={()=>onClick(name)} {...(dragProps||{})}
+  <button key={name} title={`${name} — ${effect}`} onClick={e=>onClick(name,e)}
+    onContextMenu={e=>{e.preventDefault();onClick(name,{...e,button:2});}} {...(dragProps||{})}
     className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)] ${sel?'border-gold-300':n?'border-[#2c3442]':'border-[#1a1f28]'}`}>
     <img src={`/sprites/cur/${slug(name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt=""
       className={`absolute inset-0 h-full w-full object-contain p-[3px] ${n?'':'grayscale opacity-30'}`}/>
@@ -34,7 +35,13 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const [panel,setPanel]=useState(initialPanel);const [sellSel,setSellSel]=useState([]);
   const [drag,setDrag]=useState(null);const [over,setOver]=useState('');
   const [hoverSock,setHoverSock]=useState('');const [sockTip,setSockTip]=useState(null);
+  const [armed,setArmed]=useState(false);const [altDown,setAltDown]=useState(false);
   E.normalizeInventory(ch);E.syncLoadout(ch);
+  useEffect(()=>{const dn=e=>{if(e.key==='Alt')setAltDown(true);
+      if(e.key==='Escape'){setArmed(false);setSel(null);}};
+    const up=e=>{if(e.key==='Alt')setAltDown(false);};
+    addEventListener('keydown',dn);addEventListener('keyup',up);
+    return ()=>{removeEventListener('keydown',dn);removeEventListener('keyup',up);};},[]);
   const act=(fn)=>{fn();E.refillOverflow(ch);E.syncLoadout(ch);E.persist();refresh();};
   const say=r=>{if(r&&r.msg)setMsg(r.msg);return r;};
   const equipItem=it=>act(()=>{say(E.equipItem(ch,it));setSel(null);});
@@ -46,6 +53,44 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     const r=E.applyCurrency(currency,sel?.item||null);
     if(r.ok)E.spendCurrency(save.shared,ch,currency,1);
     setMsg(r.msg);});
+  /* Atalhos do PoE: Ctrl+clique transfere inventário<->baú (e vende no
+     mercador); botão direito na currency arma ela e o clique esquerdo no
+     item aplica (Shift mantém armada pra repetir); botão direito em item
+     não identificado identifica; Shift+clique divide pilha; Alt no hover
+     mostra tiers/faixas dos afixos. */
+  const applyTo=(item,keep)=>act(()=>{
+    if(!currency||E.curCount(currency)<=0){setMsg('Sem '+(currency||'currency')+' (inventário + baú).');setArmed(false);return;}
+    const r=E.applyCurrency(currency,item);
+    if(r.ok)E.spendCurrency(save.shared,ch,currency,1);
+    setMsg(r.msg+(r.ok&&keep?' · Shift: continua armada':''));if(!keep)setArmed(false);});
+  const identify=item=>act(()=>{
+    if(E.curCount('Scroll of Wisdom')<=0){setMsg('Sem Scroll of Wisdom pra identificar.');return;}
+    const r=E.applyCurrency('Scroll of Wisdom',item);
+    if(r.ok)E.spendCurrency(save.shared,ch,'Scroll of Wisdom',1);
+    setMsg(r.msg);setSel({item,where:ch.gear[item.slot]===item?'gear':'inventory'});});
+  const transferEntry=entry=>act(()=>{say(E.depositEntry(save.shared,ch,entry,tab));setSel(null);});
+  const armCurrency=name=>{if(E.curCount(name)<=0){setMsg('Sem '+name+'.');return;}
+    setCurrency(name);setArmed(true);
+    setMsg(name+' armada — clique esquerdo num item pra aplicar · Shift+clique repete · Esc/clique direito de novo desarma');};
+  const stashCurrencyClick=(name,e)=>{
+    if(e&&(e.ctrlKey||e.metaKey)){act(()=>{const n=E.withdrawCurrency(save.shared,ch,name);
+      setMsg(n?name+' ×'+n+' → inventário (Ctrl+clique)':'Sem '+name+' no baú.');});return;}
+    if(e&&e.button===2){if(armed&&currency===name){setArmed(false);setMsg('');}else armCurrency(name);return;}
+    if(e&&e.shiftKey){act(()=>{const n=E.withdrawCurrency(save.shared,ch,name,Math.ceil(E.stashCount(name)/2));
+      setMsg(n?name+' ×'+n+' → inventário (metade da pilha)':'Sem '+name+' no baú.');});return;}
+    setCurrency(name);};
+  const itemClick=(item,where,e)=>{
+    if(armed&&currency){applyTo(item,e.shiftKey);return;}
+    if(e.ctrlKey||e.metaKey){
+      if(where==='gear')unequipSlot(item.slot);
+      else transferEntry(item);
+      return;}
+    if(e.shiftKey||e.altKey){setSel({item,where});return;}
+    if(where==='gear')unequipSlot(item.slot);else equipItem(item);};
+  const itemRightClick=(item,where)=>{
+    if(armed&&currency){applyTo(item,false);return;}
+    if(!item.identified){identify(item);return;}
+    setSel({item,where});};
   const useQuality=entry=>act(()=>{
     const actives=ch.loadout;if(!actives.length){setMsg('Equipe uma gema ativa primeiro.');return;}
     const g=[...actives].sort((a,b)=>(a.quality||0)-(b.quality||0))[0];
@@ -101,7 +146,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       const e=ch.inventory.find(x=>x.kind==='gem'&&x.name===g.name);if(e)say(E.depositEntry(save.shared,ch,e,'Gem'));}
     else if(d.type==='gem')say(E.depositEntry(save.shared,ch,d.entry,'Gem'));});
   const byCat=(cats)=>E.CURRENCIES.filter(c=>cats.includes(c[1])&&(!search||c[0].toLowerCase().includes(search.toLowerCase())));
-  const cell=([name,,effect])=>curCell(name,effect+' · baú '+E.stashCount(name)+' · inventário '+E.invCurrencyCount(ch,name),E.curCount(name),currency===name,setCurrency,{draggable:E.stashCount(name)>0,onDragStart:dragStart({type:'stashCurrency',name})});
+  const cell=([name,,effect])=>curCell(name,effect+' · baú '+E.stashCount(name)+' · inventário '+E.invCurrencyCount(ch,name)+' · Ctrl+clique retira · botão direito arma · Shift+clique metade',E.curCount(name),currency===name&&armed,stashCurrencyClick,{draggable:E.stashCount(name)>0,onDragStart:dragStart({type:'stashCurrency',name})});
   const generic=['Unique',"Merchant's"].includes(tab);
   const stored=(save.shared.stashItems||[]).filter(it=>(it._tab||'Premium')===tab);
   const store=(it)=>act(()=>{say(E.depositEntry(save.shared,ch,it,tab));setSel(null);});
@@ -170,8 +215,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const dollSlot=(slot)=>{
     const it=ch.gear[slot];
     return <div key={slot} data-itemcell draggable={!!it} onDragStart={it?dragStart({type:'gear',slot,item:it}):undefined}
-      onClick={e=>{if(!it)return;if(e.shiftKey||e.altKey)setSel({item:it,where:'gear'});else unequipSlot(slot);}}
-      onContextMenu={e=>{e.preventDefault();if(it)setSel({item:it,where:'gear'});}}
+      onClick={e=>{if(it)itemClick(it,'gear',e);}}
+      onContextMenu={e=>{e.preventDefault();if(it)itemRightClick(it,'gear');}}
       onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       {...dropProps('slot'+slot,d=>dropOnSlot(slot,d))}
       className={`relative overflow-hidden ${it?'cursor-grab':'cursor-default'} border-2 bg-[radial-gradient(ellipse_at_50%_42%,#232a36,#0a0c10_80%)] shadow-[inset_0_0_18px_rgba(0,0,0,.9),inset_0_0_0_1px_rgba(216,185,120,.14)] ${over==='slot'+slot?'!border-gold-300 brightness-150':sel?.item===it&&it?'border-gold-300':it?'border-[#6a5a34]':'border-[#57492c]'}`}
@@ -185,18 +230,24 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     :e.kind==='map'?(e.map.name||'Mapa Tier '+e.map.tier)+' — arraste pro baú ou entre pelo hub'
     :e.kind==='card'?'Carta do Destino ×'+e.count+' — arraste pro baú (Divinação)'
     :e.kind==='quality'?'Melhoria de quality +'+e.amount+'% — clique pra aplicar na ativa equipada de menor quality'
-    :E.itemTitle(e)+' — clique equipa · arraste pro slot/baú · botão direito seleciona';
+    :E.itemTitle(e)+' — Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes';
   const entryCell=(entry,i)=>{
     if(!entry)return <div key={i} className="relative min-h-0 border border-[#1d2431] bg-[radial-gradient(ellipse_at_50%_40%,#101623,#05070d_82%)]"
       {...dropProps('inv'+i,dropOnInventory)}/>;
     const isItem=entry.kind==='item';
     return <div key={entry.id||i} data-itemcell draggable onDragStart={dragStart(entry.kind==='gem'?{type:'gem',entry}:{type:'entry',entry})}
       onClick={e=>{
-        if(isItem){if(e.shiftKey||e.altKey)setSel({item:entry,where:'inventory'});else equipItem(entry);}
+        if(isItem)itemClick(entry,'inventory',e);
+        else if(e.ctrlKey||e.metaKey)transferEntry(entry);
+        else if(e.shiftKey&&(entry.count||1)>1)act(()=>say(E.splitStack(ch,entry)));
         else if(entry.kind==='currency')setCurrency(entry.name);
         else if(entry.kind==='quality')useQuality(entry);
         else setMsg(entryTitle(entry));}}
-      onContextMenu={e=>{e.preventDefault();if(isItem)setSel({item:entry,where:'inventory'});}}
+      onContextMenu={e=>{e.preventDefault();
+        if(isItem)itemRightClick(entry,'inventory');
+        else if(entry.kind==='currency'){if(armed&&currency===entry.name){setArmed(false);setMsg('');}else armCurrency(entry.name);}
+        else if(entry.kind==='quality')useQuality(entry);
+        else setMsg(entryTitle(entry));}}
       onMouseMove={e=>isItem&&!drag&&setTip({x:e.clientX,y:e.clientY,item:entry})} onMouseLeave={()=>setTip(null)}
       {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
       title={entryTitle(entry)}
@@ -213,7 +264,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     </div>;};
   const itemCell=(it,i,onClick)=>(
     <div key={i} data-itemcell draggable={!!it} onDragStart={it?dragStart({type:'stashItem',item:it}):undefined}
-      onClick={()=>it&&onClick(it)} onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
+      onClick={e=>{if(!it)return;if(armed&&currency)applyTo(it,e.shiftKey);else onClick(it);}} onContextMenu={e=>{e.preventDefault();if(it)itemRightClick(it,'stash');}} onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       title={it?E.itemTitle(it)+' — clique/arraste pro inventário':''}
       className={`relative min-h-0 border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab border-[#3a4356]':'border-[#1d2431]'} ${sel?.item===it&&it?'!border-gold-300':''}`}>
       {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
@@ -303,7 +354,9 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             <div className="grid grid-cols-10 gap-[2px] content-start">
             {ch.inventory.filter(e=>e.kind==='gem').map((g,i)=>(
               <div key={g.id} draggable onDragStart={dragStart({type:'gem',entry:g})}
-                title={`${g.name} nv.${g.level}${g.quality?' q'+g.quality+'%':''} — no inventário · arraste pro soquete`}
+                onClick={e=>{if(e.ctrlKey||e.metaKey)transferEntry(g);
+                  else if(e.shiftKey&&(g.count||1)>1)act(()=>say(E.splitStack(ch,g)));}}
+                title={`${g.name} nv.${g.level}${g.quality?' q'+g.quality+'%':''} — no inventário · arraste pro soquete · Ctrl+clique guarda no baú`}
                 className="relative aspect-square cursor-grab border border-[#2c3442] bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
                 <img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
                 {g.count>1&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0]">{g.count}</span>}
@@ -369,13 +422,13 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}>⛁ Mercador</PoeButton>
         </>)}
         <div className="px-3 pt-1 flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(420px,97%,calc((50dvh-190px)*0.86))] lg:w-[min(640px,97%,calc((100dvh-245px)*0.86))]"
+          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(420px,97%,calc((50dvh-215px)*0.72))] lg:w-[min(560px,97%,calc((100dvh-335px)*0.72))]"
             style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
             <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
           </div>
-          <div className="mx-auto mt-1.5 shrink-0 w-[min(420px,97%,calc((50dvh-190px)*0.86))] lg:w-[min(640px,97%,calc((100dvh-245px)*0.86))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
+          <div className="mx-auto mt-1.5 shrink-0 w-[min(420px,97%,calc((50dvh-215px)*0.72))] lg:w-[min(560px,97%,calc((100dvh-335px)*0.72))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
             <div className="grid grid-cols-5 gap-1 w-[380px] max-w-full mx-auto">
               {ch.flasks.map((f,i)=>(
                 <div key={i} title={`${f.name} — tecla ${i+1} · cargas ${f.charges}/${f.max}`} className="text-center">
@@ -384,21 +437,21 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             </div>
           </div>
           {/* grade 12x5 com ouro no canto da moldura */}
-          <div className="mx-auto mt-2 shrink-0 w-[min(420px,97%,calc((50dvh-190px)*0.86))] lg:w-[min(640px,97%,calc((100dvh-245px)*0.86))] border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
+          <div className="mx-auto mt-2 shrink-0 w-[min(420px,97%,calc((50dvh-215px)*0.72))] lg:w-[min(560px,97%,calc((100dvh-335px)*0.72))] border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
               <span className="text-gold-300 text-[13px] whitespace-nowrap shrink-0" title="loot cai aqui; você decide depositar no baú ou vender"><span className="text-gold-500">◆</span> {ch.inventory.length}/60{(ch.overflow||[]).length?` · fila ${(ch.overflow||[]).length}`:''}</span>
-              <span className="text-[11px] leading-tight text-right text-[#9a8a68]">clique equipa · arraste pro slot/baú · botão direito seleciona</span>
+              <span className="text-[11px] leading-tight text-right text-[#9a8a68]">Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes</span>
             </div>
             <div className="grid grid-cols-12 gap-[2px] p-[3px]" {...dropProps('invgrid',dropOnInventory)}>
               {Array.from({length:60},(_,i)=>(
                 <div key={i} className="aspect-square grid">{entryCell(ch.inventory[i],i)}</div>))}
             </div>
           </div>
-          <div className="h-[54px] shrink-0 flex flex-col items-center justify-start pt-1 overflow-hidden">
+          <div className="min-h-[58px] shrink-0 flex flex-col items-center justify-start pt-1 pb-1 border-t border-[#3d3423] bg-black/45">
             <p className="text-center text-[12px] leading-tight text-gold-300 max-w-full truncate" title={msg}>{msg
               ||(sel?E.SLOT_LABEL[sel.item.slot]+' selecionado — Aplicar currency, Equipar/Desequipar ou Bancada'
               :currency?currency+' selecionada — botão direito num item pra selecionar e aplicar':'')}</p>
-            <div className="flex gap-2 mt-1 justify-center">
+            <div className="flex gap-2 mt-1 justify-center flex-wrap px-2">
               {currency&&<PoeButton className="!px-3 !py-1 text-[12px]" onClick={apply}>Aplicar {currency}{sel?'':' (sem item)'}</PoeButton>}
               {sel?.where==='inventory'&&<PoeButton className="!px-3 !py-1 text-[12px]" onClick={equip}>Equipar</PoeButton>}
               {sel?.where==='gear'&&<PoeButton className="!px-3 !py-1 text-[12px]" onClick={unequip}>Desequipar</PoeButton>}
@@ -434,10 +487,17 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
         {panel==='vendor'&&<div className="mt-3 grid md:grid-cols-2 gap-4">
           <div>
             <h3 className="text-gold-300 tracking-[.18em]">VENDER</h3>
-            <p className="text-muted text-[13px]">Marque itens do inventário. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade total 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro completo → 2–4 Chaos.</p>
+            <p className="text-muted text-[13px]">Ctrl+clique vende direto, como no jogo. Ou marque itens do inventário. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade total 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro completo → 2–4 Chaos.</p>
             <div className="flex flex-col gap-1 mt-2 max-h-[300px] overflow-y-auto">
               {ch.inventory.filter(e=>e.kind==='item').map(it=>{const on=sellSel.includes(it.id);
-                return <button key={it.id} onClick={()=>setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id])}
+                return <button key={it.id} title="Clique marca · Ctrl+clique vende direto"
+                  onClick={e=>{if(e.ctrlKey||e.metaKey){act(()=>{
+                      const {reward}=E.vendorRecipeReward([it]);
+                      ch.inventory=ch.inventory.filter(i=>i.id!==it.id);
+                      for(const n in reward)E.giveCurrency(save.shared,ch,n,reward[n]);
+                      setSellSel(sellSel.filter(x=>x!==it.id));setSel(null);
+                      setMsg('Vendeu '+E.itemTitle(it)+': '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');});}
+                    else setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id]);}}
                   className={`border px-2 py-1.5 text-left text-sm ${on?'border-gold-300 bg-[#4a3418]':'border-gold-900 bg-black/45'}`}>
                   {on?'☑ ':'☐ '}<span className={it.rarity==='rare'?'text-[#f3d27a]':it.rarity==='magic'?'text-[#7fb2ff]':it.rarity==='unique'?'text-[#e8a34a]':''}>{E.itemTitle(it)}</span>
                   <span className="text-muted text-[12px]"> · {E.SLOT_LABEL[it.slot]} · ilvl {it.ilvl}{it.quality?` · q${it.quality}%`:''}{it.sockets?.length?` · ${it.sockets.join('/')} (${it.links} ligados)`:''}</span>
@@ -473,6 +533,10 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
         {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
       </div>
     </div>}
+    {armed&&currency&&<div className="fixed z-[55] top-[66px] left-1/2 -translate-x-1/2 poe-panel px-3 py-1.5 text-[13px] text-gold-200 flex items-center gap-2">
+      <img src={`/sprites/cur/${slug(currency)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" className="h-6 w-6 object-contain"/>
+      {currency} ×{E.curCount(currency)} armada — clique num item · Shift repete
+      <button className="text-muted hover:text-gold-200" onClick={()=>setArmed(false)}>✕</button></div>}
     {sockTip&&!drag&&<div className="fixed z-[60] pointer-events-none poe-panel px-2.5 py-1.5 text-[12px] text-gold-200 whitespace-nowrap"
       style={{left:Math.min(sockTip.x+14,innerWidth-340),top:Math.max(8,sockTip.y-34)}}>{sockTip.text}</div>}
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
@@ -484,7 +548,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <SocketOverlay item={tip.item} size={27} gemColorOf={g=>E.gemColor(g.name)}/></span>
       </div>}
-      <div dangerouslySetInnerHTML={{__html:E.itemDesc(tip.item)}}/>
+      <div dangerouslySetInnerHTML={{__html:E.itemDesc(tip.item,altDown)}}/>{!altDown&&<p className="text-[11px] text-muted mt-1">Segure Alt: tiers e faixas dos afixos</p>}
     </div>}
   </div>;
 }

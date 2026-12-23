@@ -386,9 +386,15 @@ function rollItem(ilvl,forceSlot,forceRarity,rarityBonus){
 function affixText(k,v){const a=AFFIX_MAP[k];if(!a)return '+'+v+' '+k;
   return '+'+v+(a[1].startsWith('%')?'% ':' ')+a[1].replace('% ','');}
 function itemTitle(it){return it.identified?it.name:'Item não identificado';}
-function itemDesc(it){
+function itemDesc(it,advanced){
   if(!it.identified)return 'Use um Scroll of Wisdom para identificar.';
-  const parts=Object.entries(it.affixes).map(([k,v])=>affixText(k,v)+(it.craftedAffix===k?' <span style="color:#7fd8ff">(crafted)</span>':''));
+  const parts=Object.entries(it.affixes).map(([k,v])=>{
+    let t=affixText(k,v)+(it.craftedAffix===k?' <span style="color:#7fd8ff">(crafted)</span>':'');
+    if(advanced&&AFFIX_MAP[k]){const[, ,lo,hi]=AFFIX_MAP[k];
+      const pct=hi>lo?Math.round((v-lo)/(hi-lo)*100):100;
+      const tier=pct>=85?'T1':pct>=65?'T2':pct>=45?'T3':pct>=25?'T4':'T5';
+      t+=' <span style="color:#8a9ab5">['+tier+' · '+lo+'–'+hi+']</span>';}
+    return t;});
   let s='<span class="'+it.rarity+'">'+esc(it.name)+'</span> · '+it.rarity+' · ilvl '+it.ilvl;
   if(it.quality)s+=' · qualidade '+it.quality+'%';
   if(it.sockets&&it.sockets.length){const req=itemReq(it);
@@ -434,12 +440,23 @@ function normalizeEntry(e){
   return e;
 }
 function stackKey(e){
-  if(e.kind==='currency')return 'cur:'+e.name;
-  if(e.kind==='gem')return 'gem:'+e.name+'|'+e.level+'|'+e.quality;
-  if(e.kind==='quality')return 'quality:'+e.amount;
-  if(e.kind==='card')return 'card';
+  const split=e.splitId?'|split:'+e.splitId:''; // pilha dividida (Shift+clique) não re-funde sozinha
+  if(e.kind==='currency')return 'cur:'+e.name+split;
+  if(e.kind==='gem')return 'gem:'+e.name+'|'+e.level+'|'+e.quality+split;
+  if(e.kind==='quality')return 'quality:'+e.amount+split;
+  if(e.kind==='card')return 'card'+split;
   return null;
 }
+/* Shift+clique divide a pilha ao meio (como no PoE): metade vira pilha
+   separada no inventário, pra transferir/vender só uma parte. */
+function splitStack(ch,entry){
+  if(!entry||(entry.count||1)<2)return{ok:false,msg:'Pilha de 1 não divide.'};
+  if(ch.inventory.length>=INV_CAP)return{ok:false,msg:'Inventário cheio pra dividir a pilha.'};
+  const half=Math.floor(entry.count/2);
+  entry.count-=half;
+  const part={...entry,id:uid(),count:half,splitId:uid()};
+  ch.inventory.push(part);
+  return{ok:true,msg:entry.name+' dividido: '+entry.count+' + '+half,part};}
 function normalizeInventory(ch){
   ch.inventory=Array.isArray(ch.inventory)?ch.inventory:[];
   ch.overflow=Array.isArray(ch.overflow)?ch.overflow:[];
@@ -495,12 +512,16 @@ function spendCurrency(shared,ch,name,n){
 function giveCurrency(shared,ch,name,n){ // recompensa/compra: cai no inventário
   return addToInventory(ch,{kind:'currency',name,count:n});
 }
-function depositCurrency(shared,ch,name){
+function depositCurrency(shared,ch,name,count){
   shared.currency=shared.currency||{};let moved=0;
   for(const list of [ch.inventory,ch.overflow||[]]){
     for(let i=list.length-1;i>=0;i--){const e=list[i];
       if(e.kind!=='currency'||(name&&e.name!==name))continue;
-      moved+=e.count||1;shared.currency[e.name]=(shared.currency[e.name]||0)+(e.count||1);list.splice(i,1);}}
+      const take=count?Math.min(count-moved,e.count||1):(e.count||1);
+      if(take<=0)continue;
+      moved+=take;shared.currency[e.name]=(shared.currency[e.name]||0)+take;
+      e.count-=take;if(e.count<=0)list.splice(i,1);
+      if(count&&moved>=count)break;}}
   refillOverflow(ch);return moved;
 }
 function withdrawCurrency(shared,ch,name,count){
@@ -510,7 +531,7 @@ function withdrawCurrency(shared,ch,name,count){
 }
 function depositEntry(shared,ch,entry,tab){
   if(!entry)return{ok:false,msg:'Nada pra guardar.'};
-  if(entry.kind==='currency'){const n=depositCurrency(shared,ch,entry.name);
+  if(entry.kind==='currency'){const n=depositCurrency(shared,ch,entry.name,entry.count);
     return{ok:n>0,msg:n?entry.name+' ×'+n+' → baú (Moedas)':'Nada pra depositar.'};}
   removeEntry(ch,entry);
   if(entry.kind==='map'){shared.maps=shared.maps||[];shared.maps.push(entry.map);
@@ -1239,7 +1260,7 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,equippedActiveCount};
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,equippedActiveCount};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}
