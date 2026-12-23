@@ -107,8 +107,23 @@ function scoreMul(){return (1+(runDiff()-1)*0.55)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
 const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Image();i.src='/sprites/enemy-'+n+'-v2.webp';SPR[n]=i;}
+/* Identidade PoE por ato (v5 aprovado): inimigo comum/elite muda por ato */
+const ENEMY_ACT={};for(let a=1;a<=10;a++){const i=new Image();i.src='/sprites/enemy-act'+a+'.webp';ENEMY_ACT[a]=i;}
+const PROP_ACT={};for(let a=1;a<=10;a++){const i=new Image();i.src='/sprites/prop-act'+a+'.webp';PROP_ACT[a]=i;}
+function enemySprite(e){const a=runSel.kind==='act'?runSel.act:runSel.kind==='lab'?3:((runSel.tier-1)%10)+1;
+  const img=e&&e.elite?ENEMY_ACT[a]:(e&&e.kind==='fast'?SPR.skeleton:ENEMY_ACT[a]);
+  return img&&img.complete&&img.naturalWidth?img:tintedSprite(e&&e.elite?'demon':'zombie');}
 const ALLY={};for(const n of['zombie','skeleton','golem','totem','trap','spectre','spirit','reaper','guardian','skitterbot','relic','clone','minion']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
-const BOSS_SPR={};for(const n of['brutus','vaal','dominus','malachai','kitava','tsoagoth','arakaali','solaris-lunaris','trindade','izaro']){const i=new Image();i.src='/sprites/boss-'+n+'.webp';BOSS_SPR[n]=i;}
+/* Aliados identidade PoE v2: golem por elemento, totem ancestral */
+for(const n of['zombie-v2','skeleton-v2','golem-flame','golem-ice','golem-lightning','golem-stone','totem-v2','spectre-v2']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
+function allySprite(ent){let k=ent.kind;
+  if(k==='zombie')k='zombie-v2';else if(k==='skeleton')k='skeleton-v2';
+  else if(k==='spectre')k='spectre-v2';else if(k==='totem')k='totem-v2';
+  else if(k==='golem'){const g=(ent.group&&ent.group.active)||'';
+    k=/Flame|Fire/i.test(g)?'golem-flame':/Ice|Cold/i.test(g)?'golem-ice':/Lightning/i.test(g)?'golem-lightning':'golem-stone';}
+  const img=ALLY[k]||ALLY[ent.kind]||ALLY.minion;
+  return img&&img.complete&&img.naturalWidth?img:null;}
+const BOSS_SPR={};for(const n of['brutus','vaal','dominus','malachai','kitava','tsoagoth','arakaali','solaris-lunaris','trindade','izaro']){const i=new Image();i.src='/sprites/boss-'+n+'-v2.webp';BOSS_SPR[n]=i;}
 const BOSS_BY_ACT=['brutus','vaal','dominus','malachai','kitava','tsoagoth','arakaali','solaris-lunaris','trindade','kitava'];
 function bossSprite(){const n=runSel.kind==='lab'?'izaro':runSel.kind==='act'?BOSS_BY_ACT[runSel.act-1]:null;
   const img=n&&BOSS_SPR[n];return img&&img.complete&&img.naturalWidth?img:tintedSprite('boss');}
@@ -149,6 +164,19 @@ function drawGroundDetail(ctx,camX,camY,W,H,tint){
     const x=cx*cell+h2*cell-camX,y=cy*cell+h1*cell-camY,sz=420+h2*520;
     ctx.globalAlpha=.10+h1*.10;ctx.drawImage(bl,x-sz/2,y-sz/2,sz,sz);}
   ctx.globalAlpha=1;
+  /* Estrutura do ato (navio/árvore/ruína/cristal/estátua...) esparsa por
+     célula grande de mundo (900px), escura pra não competir com sprite. */
+  {const a=runSel.kind==='act'?runSel.act:runSel.kind==='lab'?3:((runSel.tier-1)%10)+1;
+   const prop=PROP_ACT[a];
+   if(prop&&prop.complete&&prop.naturalWidth){const pc2=900;
+    for(let cy=Math.floor(camY/pc2)-1;cy<Math.floor((camY+H)/pc2)+1;cy++)
+     for(let cx=Math.floor(camX/pc2)-1;cx<Math.floor((camX+W)/pc2)+1;cx++){
+      const h1=hash2(cx*11+3,cy*13+5);if(h1<.35)continue;
+      const h2=hash2(cx+71,cy+37),h3=hash2(cx+91,cy+53);
+      const x=cx*pc2+h2*pc2-camX,y=cy*pc2+h3*pc2-camY,sz=190+h2*90;
+      if(x<-sz||y<-sz||x>W+sz||y>H+sz)continue;
+      ctx.globalAlpha=.5;ctx.drawImage(prop,x-sz/2,y-sz*prop.height/prop.width/2,sz,sz*prop.height/prop.width);}}
+   ctx.globalAlpha=1;}
   // props espalhados por célula de mundo (240px): pedra, osso, planta, poça
   const pc=240;
   for(let cy=Math.floor(camY/pc)-1;cy<Math.floor((camY+H)/pc)+1;cy++)
@@ -331,7 +359,7 @@ function hurtEnemy(e,dmg,crit,opts){
         {element:{ash:'fire',ice:'cold',thunder:'lightning'}[P.herald]});}
     addScore((e.boss?320:e.elite?65:e.r>=24?5:2)*(e.boss&&runSel.kind==='map'?1+(atlasFx.bossScore||0)/100:1));
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
-    if(dissolves.length<40)dissolves.push({x:e.x,y:e.y,r:e.r,boss:e.boss,elite:e.elite,seed:e.seed||0,face:e.face||1,life:e.boss?0.9:0.45,lifeMax:e.boss?0.9:0.45,color:e.color});
+    if(dissolves.length<40)dissolves.push({x:e.x,y:e.y,r:e.r,boss:e.boss,elite:e.elite,kind:e.kind,seed:e.seed||0,face:e.face||1,life:e.boss?0.9:0.45,lifeMax:e.boss?0.9:0.45,color:e.color});
     if(gems.length<GEM_CAP)gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});else gems[0].v+=e.xp; // merge: sem teto de entidades
     const ch=cur();const fc=(e.boss?10:e.elite?3:0.5)*(1+((P.pantheon&&P.pantheon.flaskGain)||0)/100);ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+fc));
     dropRoll(e);
@@ -949,7 +977,7 @@ function draw(){
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
   const drawEntity=(ent,size)=>{const p=S(ent);if(p.x<-90||p.y<-90||p.x>W+90||p.y>H+90)return;ctx.textAlign='center';
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+ent.r*.85,ent.r*.95,ent.r*.3,0,0,6.29);ctx.fill();
-    const img=ALLY[ent.kind]||ALLY.minion;
+    const img=allySprite(ent);
     if(img&&img.complete&&img.naturalWidth){
       const isTrap=ent.kind==='trap';
       const h=isTrap?44:ent.kind==='totem'?92:ent.kind==='golem'||ent.kind==='guardian'?84:72;
@@ -980,13 +1008,13 @@ function draw(){
     else{ctx.moveTo(l.x1-camX,l.y1-camY);ctx.lineTo(l.x2-camX,l.y2-camY);}
     ctx.stroke();}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
   for(const ds of dissolves){const p=S(ds);if(p.x<-90||p.y<-90||p.x>W+90||p.y>H+90)continue;
-    const spr=ds.boss?bossSprite():tintedSprite(ds.elite?'demon':'zombie');
+    const spr=ds.boss?bossSprite():enemySprite(ds);
     if(spr){const k=ds.life/ds.lifeMax,sz=ds.r*(ds.boss?5.2:ds.elite?4.4:3.9)*(1+(1-k)*0.12),sw=sz*spr.width/spr.height;
       ctx.save();ctx.translate(p.x,p.y+ds.r*0.9);ctx.scale(ds.face,1);ctx.globalAlpha=k*0.75;
       ctx.drawImage(spr,-sw/2,-sz*0.92-(1-k)*16,sw,sz);ctx.restore();ctx.globalAlpha=1;}
     ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite(ds.color),p.x-30,p.y-44,60,60);ctx.globalCompositeOperation='source-over';}
   for(const e of enemies){const p=S(e);if(p.x<-90||p.y<-90||p.x>W+90||p.y>H+90)continue;
-    const spr=e.boss?bossSprite():tintedSprite(e.elite?'demon':(e.r>17?'skeleton':'zombie'));
+    const spr=e.boss?bossSprite():enemySprite(e);
     const sz=e.r*(e.boss?5.2:e.elite?4.4:3.9);const sw=spr?sz*spr.width/spr.height:sz;
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.9,e.r*0.9,e.r*0.32,0,0,6.29);ctx.fill();
     if(spr){const bobE=Math.abs(Math.sin(e.walkPhase||0))*(e.boss?2.5:4);

@@ -125,3 +125,26 @@ Traços obrigatórios conferidos um a um:
   colar dourado, franja dourada, rapieira + chama azul na mão.
 Arquivos `player-<classe>-v5.webp` (run/seleção/criação/hub/ascendência);
 ícones `icon-<classe>.webp` refeitos do busto v5.
+
+## Restante no estilo v5 aprovado (2026-12-22, "show de bola pode aplicar ao restante")
+- Inimigos por ato `enemy-act1..10.webp` identidade PoE: zumbi da costa,
+  macaco da selva, blackguard de Sarn, demônio do pesadelo, cultista de
+  Kitava, caranguejo, aranha venenosa, zelote de Solaris, fantasma de
+  Oriath, bruto de Kitava. Elite usa o sprite do ato maior; fast = esqueleto.
+  Mapa/lab reusam por tier/ato 3.
+- Bosses arte PRÓPRIA `boss-<nome>-v2.webp` (folha gerada sem bloqueio desta
+  vez): Brutus ganchos/correntes, Vaal Oversoul golem vermelho, Dominus halo,
+  Malachai chifres/coração, Kitava mandíbula, Tsoagoth caranguejo, Arakaali
+  pernas de aranha, Solaris/Lunaris fogo/gelo, Trindade, Izaro disco solar.
+- Ascendências `asc-<nome>.webp` ×21: busto v5 da classe + anel/medalhão com
+  cor e emblema próprios (escudo, chama, caveira, olho, sol, adaga...),
+  sem hue-rotate genérico.
+- Props por ato `prop-act1..10.webp`: navio encalhado, árvore, ruína de Sarn,
+  cristais da mina, cabeça de estátua de Oriath, carapaça/coral, ovos de
+  aranha, altar sol/lua, vitral quebrado, totem de Kitava — esparsos por
+  célula de mundo 900px, alpha .5, chão seamless mantido.
+- Fundos `login-bg-v3`/`creation-bg-v3`: lineup v5 das 7 classes composto no
+  login (logo/layout mantidos); criação mantém sprites v5 clicáveis.
+- Aliados v2: zumbi/esqueleto/espectro novos, golem por elemento
+  (flame/ice/lightning/stone conforme a gema), totem ancestral de madeira.
+- Franja magenta do chroma removida (despill) em todos os sprites novos.

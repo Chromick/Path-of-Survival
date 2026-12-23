@@ -8,7 +8,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [confirm,setConfirm]=useState(false);
   const c=save.characters.find(x=>x.id===sel)||save.characters[0];
   const del=()=>{const rest=save.characters.filter(x=>x.id!==c.id);onDelete&&onDelete(c.id);setSel(rest[0]?.id);setConfirm(false);};
-  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col lg:flex-row bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg-v2.webp)] bg-cover bg-center">
+  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col lg:flex-row bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg-v3.webp)] bg-cover bg-center">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_42%_42%,transparent_30%,rgba(0,0,0,.72)_100%)]"/>
     {/* personagem selecionado — centro-esquerda (lista fica à direita, como no PoE) */}
     <main className="relative order-1 flex-1 flex flex-col items-center min-w-0 min-h-0 w-full px-3">
@@ -174,7 +174,7 @@ export function Options({onClose}){
     'Jogo':[['hints','Dicas de controle na tela']],
     'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
     'Som':[],'Atalhos':[],'Notificações':[['hints','Avisos de gema e saque']]};
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(/login-bg-v2.webp)] bg-cover pt-[76px] pb-[3vh] px-2">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover pt-[76px] pb-[3vh] px-2">
     <div className="poe-panel mx-auto w-[min(680px,96vw)]">
       <div className="text-center py-3 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]"><Plaque>OPÇÕES</Plaque></div>
       <div className="flex gap-1 px-3.5 pt-2.5 flex-wrap">
@@ -206,7 +206,7 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refre
   const [,forceMenu]=useState(0);const save=E.getSave();
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
   const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v2.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
     {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}-v5.webp`} alt=""
       className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>

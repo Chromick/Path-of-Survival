@@ -4,7 +4,7 @@ import * as E from '../engine/engine.js';
 export function Ascendancy({ch,onBack,refresh}){
   const cls=E.CLASSES.find(c=>c.name===ch.cls);
   const locked=(ch.ascPoints||0)<2;
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg-v2.webp)] bg-cover text-center pt-20 pb-8 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg-v3.webp)] bg-cover text-center pt-20 pb-8 px-4">
     <Plaque>ASCENDÊNCIA</Plaque>
     <p className="text-muted mt-3">{locked
       ?`Complete o Labirinto Normal (liberado após o Ato 3) para ascender. Pontos: 2 por labirinto — Normal, Cruel (Ato 6), Impiedoso (Ato 9) e Eterno (Ato 10).`
@@ -12,7 +12,7 @@ export function Ascendancy({ch,onBack,refresh}){
     <div className="flex gap-4 justify-center flex-wrap mt-6">
       {cls.ascendancies.map((a,ai)=>(
         <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} `}>
-          <img src={`/sprites/player-${ch.cls.toLowerCase()}-v5.webp`} alt="" className="h-44 mx-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]" style={{filter:`hue-rotate(${ai*55}deg) saturate(1.25)`}}/><h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}</h3>
+          <img src={`/sprites/asc-${a.name.toLowerCase()}.webp`} alt={a.name} className="h-44 w-44 mx-auto object-cover rounded-full border-2 border-gold-700 drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]"/><h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}</h3>
           <p className="text-muted text-sm mt-2 min-h-[60px]">{a.theme||a.description||''}</p>
           <div className="flex justify-center gap-2 my-3">{[0,1,2,3].map(i=><span key={i} className="w-9 h-9 rounded-full border-2 border-gold-600 bg-black/60 flex items-center justify-center"><img src={`/sprites/node-${['flame','skull','star','heart'][(ai+i)%4]}.webp`} alt="" className="h-7"/></span>)}</div>
           <p className="text-[11px] text-muted mb-3">4 notáveis · 8 pontos (2 por labirinto)</p>
@@ -105,7 +105,7 @@ export function Tree({ch,onBack,refresh}){
 export function Loadout({ch,onBack,refresh}){
   const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');
   const discovered=new Set(ch.discoveredGems||[]);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg-v2.webp)] bg-cover text-center pt-20 pb-6 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg-v3.webp)] bg-cover text-center pt-20 pb-6 px-4">
     <Plaque>GEMAS INICIAIS</Plaque>
     <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
       Os links da peça dizem quantos suportes cada uma aceita; a cor do soquete precisa combinar com a gema
