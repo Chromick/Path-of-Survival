@@ -10,7 +10,6 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const del=()=>{const rest=save.characters.filter(x=>x.id!==c.id);onDelete&&onDelete(c.id);setSel(rest[0]?.id);setConfirm(false);};
   return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col lg:flex-row bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg.webp)] bg-cover bg-center">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_42%_42%,transparent_30%,rgba(0,0,0,.72)_100%)]"/>
-    <button onClick={onLogout} className="absolute top-3 left-4 z-10 text-[#cbbd97] tracking-[.25em] text-sm hover:text-gold-200 [text-shadow:0_2px_4px_#000]">SAIR ✕</button>
     {/* personagem selecionado — centro-esquerda (lista fica à direita, como no PoE) */}
     <main className="relative order-1 flex-1 flex flex-col items-center min-w-0 min-h-0 w-full px-3">
       <img src="logo.webp" alt="" className="shrink-0 mt-1 h-[clamp(52px,11dvh,96px)] w-auto max-w-[70vw] object-contain mix-blend-screen pointer-events-none"/>
@@ -175,7 +174,7 @@ export function Options({onClose}){
     'Jogo':[['hints','Dicas de controle na tela']],
     'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
     'Som':[],'Atalhos':[],'Notificações':[['hints','Avisos de gema e saque']]};
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover py-[3vh]">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.8),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover pt-[76px] pb-[3vh] px-2">
     <div className="poe-panel mx-auto w-[min(680px,96vw)]">
       <div className="text-center py-3 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]"><Plaque>OPÇÕES</Plaque></div>
       <div className="flex gap-1 px-3.5 pt-2.5 flex-wrap">

@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb} from '../components/ui.jsx';
+import {PoeButton,Orb,BackButton} from '../components/ui.jsx';
 import * as R from '../engine/run.js';
 import {startAmbient,sfx} from '../engine/audio.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -51,6 +51,7 @@ export default function Run({sel,onExit}){
         const x=(e.clientX-r.left)*e.currentTarget.width/r.width,y=(e.clientY-r.top)*e.currentTarget.height/r.height;
         if(e.buttons&&joyOrigin.current)R.setJoy({sx:joyOrigin.current[0],sy:joyOrigin.current[1],x,y});}}
       onPointerUp={()=>R.setJoy(null)} onPointerCancel={()=>R.setJoy(null)}/>
+    <BackButton onClick={()=>R.portal()} title="Voltar pro esconderijo pelo portal (banca 75% do score)"/>
     {/* topo */}
     <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
       <span><b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
@@ -60,7 +61,7 @@ export default function Run({sel,onExit}){
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
       WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar</div>
     {/* build */}
-    <div className="absolute left-3 top-[52px] space-y-1 hidden lg:block">
+    <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
         <div key={g.active} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
           <span className="text-[#a98fd6]">◆</span><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>

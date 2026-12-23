@@ -72,8 +72,8 @@ export default function Hideout({save,ch,onBack,refresh}){
     :tab==='Gem'?`${E.ACTIVES.length} ativas · ${E.SUPPORTS.length} suportes no catálogo`
     :tab==='Unique'?`Únicos encontrados: ${save.shared.uniques.join(', ')||'nenhum ainda'}`
     :tab==='Divination'?`Cartas do Destino: ${save.shared.cards||0}`:null;
-    return <div className="fixed inset-0 overflow-y-auto lg:overflow-hidden bg-black">
-    <div className="flex flex-col lg:flex-row lg:h-full">
+    return <div className="fixed inset-0 flex flex-col overflow-y-auto lg:overflow-hidden bg-black pt-[62px]">
+    <div className="flex flex-col lg:flex-row flex-1 min-h-0">
       {/* ===== BAÚ ===== */}
       <section className={`lg:w-[52%] flex flex-col lg:flex-row border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         <div className="flex-1 min-w-0 flex flex-col order-2 lg:order-1">
@@ -179,11 +179,10 @@ export default function Hideout({save,ch,onBack,refresh}){
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('INVENTÁRIO',<>
-          <span className="flex gap-1.5 mr-9 pb-0.5">
+          <span className="flex gap-1.5 pb-0.5">
             <PoeButton onClick={()=>setPanel('bench')}>🔨 Bancada</PoeButton>
             <PoeButton onClick={()=>setPanel('vendor')}>🪙 Mercador</PoeButton>
           </span>
-          <button onClick={onBack} title="Fechar" className="absolute right-2.5 top-1.5 w-7 h-7 rounded-full border-2 border-[#6a5a34] bg-[radial-gradient(circle_at_38%_32%,#5a4630,#1c1408_75%)] text-gold-200 text-[13px] leading-none hover:border-gold-300">✕</button>
         </>)}
         <div className="px-3 pt-2 flex-1 flex flex-col min-h-0 overflow-y-auto">
           <div className="grid gap-[4px] mx-auto shrink-0"

@@ -6,6 +6,7 @@ import Hideout from './screens/Hideout.jsx';
 import Run from './screens/Run.jsx';
 import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
 import * as E from './engine/engine.js';
+import {BackButton} from './components/ui.jsx';
 export default function App(){
   const [screen,setScreen]=useState('login');
   const [runSel,setRunSel]=useState({kind:'act',act:1});const [menuMsg,setMenuMsg]=useState('');
@@ -35,23 +36,23 @@ export default function App(){
   };
   const save=E.getSave();
   if(screen==='login'||!save)return <Login onLogin={onLogin}/>;
-  if(screen==='creation')return <Creation onBack={()=>setScreen('select')}
-    onCreate={(name,cls)=>{const c=E.newCharacter(name,cls);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/>;
-  if(screen==='options')return <Options onClose={()=>setScreen('menu')}/>;
-  if(screen==='hideout')return <Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
-  if(screen==='ascension')return <Ascendancy ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
-  if(screen==='tree')return <Tree ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
-  if(screen==='loadout')return <Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/>;
-  if(screen==='ascendancy')return <Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/>;
+  if(screen==='creation')return <><BackButton onClick={()=>setScreen('select')}/><Creation onBack={()=>setScreen('select')}
+    onCreate={(name,cls)=>{const c=E.newCharacter(name,cls);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/></>;
+  if(screen==='options')return <><BackButton onClick={()=>setScreen('menu')}/><Options onClose={()=>setScreen('menu')}/></>;
+  if(screen==='hideout')return <><BackButton onClick={()=>setScreen('menu')}/><Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
+  if(screen==='ascension')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
+  if(screen==='tree')return <><BackButton onClick={()=>setScreen('menu')}/><Tree ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
+  if(screen==='loadout')return <><BackButton onClick={()=>setScreen('menu')}/><Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
+  if(screen==='ascendancy')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/></>;
   if(screen==='run')return <Run sel={runSel} onExit={m=>{setMenuMsg(m||'');setScreen('menu');refresh();}}/>;
-  if(screen==='menu')return <Menu ch={E.cur()} msg={menuMsg}
+  if(screen==='menu')return <><BackButton onClick={()=>setScreen('select')} title="Voltar pra seleção de personagem"/><Menu ch={E.cur()} msg={menuMsg}
     onStart={sel=>{setRunSel(sel);setScreen('run');}}
     onSwitchChar={()=>setScreen('select')} onOptions={()=>setScreen('options')} onAscendancy={()=>setScreen('ascendancy')}
     onNav={setScreen} refresh={refresh}
-    onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
-  return <Select save={save} account={account}
+    onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/></>;
+  return <><BackButton onClick={()=>{localStorage.removeItem('pos-session');setScreen('login');}} title="Voltar pro login"/><Select save={save} account={account}
     onPlay={id=>{save.currentId=id;E.persist();setScreen('menu');refresh();}}
     onCreate={()=>setScreen('creation')}
     onDelete={id=>{save.characters=save.characters.filter(x=>x.id!==id);if(save.currentId===id)save.currentId=save.characters[0]?.id;E.persist();refresh();}}
-    onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/>;
+    onLogout={()=>{localStorage.removeItem('pos-session');setScreen('login');}}/></>;
 }

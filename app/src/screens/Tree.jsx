@@ -4,7 +4,7 @@ import * as E from '../engine/engine.js';
 export function Ascendancy({ch,onBack,refresh}){
   const cls=E.CLASSES.find(c=>c.name===ch.cls);
   const locked=(ch.ascPoints||0)<2;
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg.webp)] bg-cover text-center py-8 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg.webp)] bg-cover text-center pt-20 pb-8 px-4">
     <Plaque>ASCENDÊNCIA</Plaque>
     <p className="text-muted mt-3">{locked
       ?`Complete o Labirinto Normal (liberado após o Ato 3) para ascender. Pontos: 2 por labirinto — Normal, Cruel (Ato 6), Impiedoso (Ato 9) e Eterno (Ato 10).`
@@ -20,7 +20,6 @@ export function Ascendancy({ch,onBack,refresh}){
             {ch.asc===a.name?'★ Escolhida':locked?'Labirinto Normal':'Escolher'}</PoeButton>
         </div>))}
     </div>
-    <div className="mt-7"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
   </div>;
 }
 export function Tree({ch,onBack,refresh}){
@@ -86,7 +85,7 @@ export function Tree({ch,onBack,refresh}){
       v.scale=Math.max(.35,Math.min(4,v.scale*(e.deltaY<0?1.12:0.89)));draw();};
   },[ch,ch.passives.length]);
   return <div className="fixed inset-0 overflow-hidden bg-ink-950 text-center">
-    <div className="absolute top-3 left-3 z-10 scale-90 origin-top-left"><Plaque>ÁRVORE DE PASSIVAS</Plaque>
+    <div className="absolute top-[68px] left-3 z-10 scale-90 origin-top-left"><Plaque>ÁRVORE DE PASSIVAS</Plaque>
     <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nó…"
       className="poe-input mt-2 w-[220px] block"/>
     <p className="text-muted mt-1 bg-black/60 px-3">pontos livres: <b className="text-gold-300">{ch.points-ch.passives.length}</b>/{ch.points}</p>
@@ -100,14 +99,13 @@ export function Tree({ch,onBack,refresh}){
       <div className="text-sm text-parchment">{tip.effect}</div></div>}
     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-2.5 justify-center">
       <PoeButton onClick={()=>{ch.passives=[];E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos.');}}>Respec grátis</PoeButton>
-      <PoeButton big onClick={onBack}>← Voltar</PoeButton>
     </div>
   </div>;
 }
 export function Loadout({ch,onBack,refresh}){
   const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');
   const discovered=new Set(ch.discoveredGems||[]);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg.webp)] bg-cover text-center py-6 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg.webp)] bg-cover text-center pt-20 pb-6 px-4">
     <Plaque>GEMAS INICIAIS</Plaque>
     <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
       Os links da peça dizem quantos suportes cada uma aceita; a cor do soquete precisa combinar com a gema
@@ -145,7 +143,6 @@ export function Loadout({ch,onBack,refresh}){
             :<span key={name} title={'Não descoberta · req. nível '+req} className="inline-flex items-center justify-center w-7 h-6 border border-[#2a2114] bg-black/60 text-muted text-[11px]">?</span>;})}
       </div>
     </div>
-    <div className="mt-6"><PoeButton big onClick={onBack}>← Voltar</PoeButton></div>
   </div>;
 }
 import {SocketGrid as SocketGridBig} from '../components/ui.jsx';

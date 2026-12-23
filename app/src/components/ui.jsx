@@ -3,6 +3,12 @@ export const Plaque=({children,className=''})=>(
   <span className={`inline-block px-9 py-1.5 text-gold-200 tracking-plaque text-lg bg-gradient-to-b from-gold-700 via-bronze-700 to-bronze-900 border border-gold-500 [clip-path:polygon(4%_0,96%_0,100%_50%,96%_100%,4%_100%,0_50%)] [text-shadow:0_2px_4px_#000] ${className}`}>{children}</span>);
 export const PoeButton=({big,children,className='',...p})=>(
   <button {...p} className={`border border-gold-700 text-gold-200 tracking-wide2 shadow-btn [text-shadow:0_2px_3px_#000] hover:border-gold-400 hover:brightness-125 transition px-5 ${big?'py-2.5 text-[17px] bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900':'py-1.5 bg-gradient-to-b from-[#4d3a1c] via-bronze-900 to-[#1a1206]'} ${className}`}>{children}</button>);
+/* Voltar SEMPRE no topo, fixo e visível (pedido do Bruno): position fixed,
+   z alto acima de qualquer painel, alvo grande, contraste forte. */
+export const BackButton=({onClick,label='← Voltar',title})=>(
+  <button onClick={onClick} title={title||label} aria-label={label}
+    className="fixed top-3 left-3 z-[200] min-h-[48px] px-5 py-2.5 text-[16px] font-bold tracking-wide text-gold-100 bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900 border-2 border-gold-400 shadow-[0_6px_22px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,232,175,.5)] [text-shadow:0_2px_3px_#000] hover:border-white hover:brightness-125 active:brightness-90 cursor-pointer">
+    {label}</button>);
 export const Toggle=({on,onClick})=>(
   <button onClick={onClick} className={`w-[34px] h-[34px] rounded-full border-2 border-gold-700 text-white shrink-0 ${on?'bg-[radial-gradient(circle_at_38%_32%,#ffb27a,#8e3a12_72%)]':'bg-[radial-gradient(circle_at_38%_32%,#9a9aa2,#33333c_72%)] text-[#888]'}`}>{on?'✓':'✕'}</button>);
 export const ClassIcon=({cls,asc,size=54})=>(

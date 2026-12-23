@@ -27,7 +27,6 @@ export default function Creation({onCreate,onBack}){
       <span className="text-gold-500 tracking-wide2 border border-gold-800 bg-[#241a0e] px-3.5 py-1.5">NOME</span>
       <input className="poe-input w-[min(420px,60vw)]" value={name} maxLength={24}
         onChange={e=>setName(e.target.value)} placeholder="Nome do personagem"/>
-      <PoeButton big onClick={onBack}>VOLTAR</PoeButton>
       <PoeButton big onClick={()=>name.trim()&&onCreate(name.trim(),cls)}>OK</PoeButton>
     </div>
   </div>;
