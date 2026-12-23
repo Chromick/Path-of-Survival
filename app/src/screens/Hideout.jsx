@@ -218,11 +218,13 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       className={`relative min-h-0 border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab border-[#3a4356]':'border-[#1d2431]'} ${sel?.item===it&&it?'!border-gold-300':''}`}>
       {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
     </div>);
+  /* Cabeçalho sem sobreposição em qualquer largura: título e botões em
+     fluxo flex (nada absoluto, nada vazando pra baixo da placa). Em tela
+     estreita os botões descem pra linha de baixo, inteiros. */
   const header=(center,right)=>(
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-1.5 min-h-[40px] shrink-0">
-      <span/>
-      <Plaque className="!text-[15px] !px-7 whitespace-nowrap">{center}</Plaque>
-      <span className="flex gap-1.5 justify-end min-w-0">{right}</span>
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 pt-1.5 pb-0.5 min-h-[40px] shrink-0">
+      <Plaque className="!text-[14px] !px-6 whitespace-nowrap shrink-0">{center}</Plaque>
+      {right&&<span className="flex gap-1.5 shrink-0">{right}</span>}
     </div>);
   const caption=tab==='Map'?`Mapas guardados: ${save.shared.maps.map(m=>'Tier '+m.tier).join(', ')||'nenhum'}`
     :tab==='Gem'?`Gemas suas: inventário + baú + soquetadas · catálogo ${E.ACTIVES.length} ativas/${E.SUPPORTS.length} suportes`
@@ -363,8 +365,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 min-h-0 min-w-0 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('INVENTÁRIO',<>
-          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('bench')}>🔨 Bancada</PoeButton>
-          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}>🪙 Mercador</PoeButton>
+          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('bench')}>⚒ Bancada</PoeButton>
+          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}>⛁ Mercador</PoeButton>
         </>)}
         <div className="px-3 pt-1 flex-1 flex flex-col min-h-0 overflow-hidden">
           <div className="grid gap-[4px] mx-auto shrink-0 w-[min(420px,97%,calc((50dvh-190px)*0.86))] lg:w-[min(640px,97%,calc((100dvh-245px)*0.86))]"
@@ -384,8 +386,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           {/* grade 12x5 com ouro no canto da moldura */}
           <div className="mx-auto mt-2 shrink-0 w-[min(420px,97%,calc((50dvh-190px)*0.86))] lg:w-[min(640px,97%,calc((100dvh-245px)*0.86))] border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
-              <span className="text-gold-300 text-[13px]" title="loot cai aqui; você decide depositar no baú ou vender">🎒 {ch.inventory.length}/60{(ch.overflow||[]).length?` · fila ${(ch.overflow||[]).length}`:''}</span>
-              <span className="text-[11px] text-[#9a8a68] truncate">clique equipa · arraste pro slot/baú · botão direito seleciona</span>
+              <span className="text-gold-300 text-[13px] whitespace-nowrap shrink-0" title="loot cai aqui; você decide depositar no baú ou vender"><span className="text-gold-500">◆</span> {ch.inventory.length}/60{(ch.overflow||[]).length?` · fila ${(ch.overflow||[]).length}`:''}</span>
+              <span className="text-[11px] leading-tight text-right text-[#9a8a68]">clique equipa · arraste pro slot/baú · botão direito seleciona</span>
             </div>
             <div className="grid grid-cols-12 gap-[2px] p-[3px]" {...dropProps('invgrid',dropOnInventory)}>
               {Array.from({length:60},(_,i)=>(
