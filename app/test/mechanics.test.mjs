@@ -351,3 +351,44 @@ test('migração/normalização de maestrias inválidas',()=>{
   normalizeMasteries(ch);
   assert.deepEqual(ch.masteries,{});
 });
+
+import {pendingPointCost,allocatePending} from '../src/engine/engine.js';
+test('pendentes: cadeia marca sem gastar, confirmar aplica todos, lote inválido não aplica',()=>{
+  const ch=treeChar(2);
+  const start=TREE_NODES[TREE_STARTS.Witch];
+  const first=start.adj.map(id=>TREE_NODES[id]).find(n=>canAllocate(ch,n.id));
+  const second=first.adj.map(id=>TREE_NODES[id])
+    .find(n=>n.id!==first.id&&canAllocate(ch,n.id,[first.id])&&!canAllocate(ch,n.id));
+  assert.ok(first&&second,'cadeia de 2 nós a partir do início');
+  assert.equal(pendingPointCost(ch,[first.id,second.id],{}),2);
+  assert.equal(pointsFree(ch),2); // marcar não gasta
+  const bad=allocatePending(ch,[second.id,first.id],{}); // fora de ordem: inválido
+  assert.equal(bad.ok,false);assert.deepEqual(ch.passives,[]); // nada aplicado
+  const r=allocatePending(ch,[first.id,second.id],{});
+  assert.equal(r.ok,true);assert.equal(r.applied,2);
+  assert.equal(pointsFree(ch),0);
+  assert.equal(allocatePending(ch,[first.id],{}).ok,false); // já alocado/sem ponto
+});
+test('pendentes: notável pendente libera maestria no mesmo lote, custo total trava',()=>{
+  const mastery=Object.values(TREE_NODES).find(n=>n.kind==='mastery');
+  const notable=Object.values(TREE_NODES).find(n=>n.group===mastery.group&&n.kind==='notable');
+  // caminho real início->notável (BFS, proxy atravessa sem custar)
+  const startId=TREE_STARTS.Witch,prev={[startId]:null},q=[startId];
+  while(q.length){const id=q.shift();if(id===notable.id)break;
+    for(const a of TREE_NODES[id].adj)if(!(a in prev)){prev[a]=id;q.push(a);}}
+  const path=[];for(let id=notable.id;id&&id!==startId;id=prev[id])
+    if(TREE_NODES[id].kind!=='proxy')path.unshift(id);
+  assert.ok(path.includes(notable.id));
+  const poor=treeChar(path.length); // falta 1 ponto pra maestria
+  assert.equal(allocatePending(poor,path,{[mastery.id]:0}).ok,false);
+  assert.deepEqual(poor.passives,[]);assert.deepEqual(poor.masteries,{});
+  const ch=treeChar(path.length+1);
+  const r=allocatePending(ch,path,{[mastery.id]:0});
+  assert.equal(r.ok,true);assert.equal(ch.masteries[mastery.id],0);
+  assert.equal(pointsFree(ch),0);
+  // troca de efeito no lote custa 0; remoção devolve
+  assert.equal(pendingPointCost(ch,[],{[mastery.id]:1}),0);
+  assert.equal(pendingPointCost(ch,[],{[mastery.id]:null}),-1);
+  assert.equal(allocatePending(ch,[],{[mastery.id]:null}).ok,true);
+  assert.equal(pointsFree(ch),1);
+});

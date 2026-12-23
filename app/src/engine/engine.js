@@ -1174,12 +1174,12 @@ for(const id in TREE_DATA.nodes){
   TREE_NODES[id]={id,x,y,kind,name,effect,icon,group,orbit,attr,region,adj:[]};
 }
 for(const[a,b]of TREE_EDGES){if(TREE_NODES[a]&&TREE_NODES[b]){TREE_NODES[a].adj.push(b);TREE_NODES[b].adj.push(a);}}
-function canAllocate(ch,id){
+function canAllocate(ch,id,extra){
   const n=TREE_NODES[id];
   if(!n||n.kind==='start'||n.kind==='proxy'||n.kind==='mastery')return false;
-  if(ch.passives.includes(id))return false;
-  if(pointsFree(ch)<=0)return false;
-  const start=TREE_STARTS[ch.cls],alloc=new Set(ch.passives);
+  if(ch.passives.includes(id)||(extra&&extra.includes(id)))return false;
+  if(!extra&&pointsFree(ch)<=0)return false;
+  const start=TREE_STARTS[ch.cls],alloc=new Set([...ch.passives,...(extra||[])]);
   // proxy é invisível e não consome ponto: caminho atravessa proxy
   const seen=new Set(),q=[...n.adj];
   while(q.length){const a=q.pop();if(seen.has(a))continue;seen.add(a);
@@ -1201,10 +1201,14 @@ function masteryUnlocked(ch,id){const n=TREE_NODES[id];if(!n||n.kind!=='mastery'
 function canAllocateMastery(ch,id){const n=TREE_NODES[id];
   return !!(n&&n.kind==='mastery'&&masteryUnlocked(ch,id)
     &&(pointsFree(ch)>0||(ch.masteries&&id in ch.masteries)));}
+// allocateMastery direto (fora do lote) mantém a trava de ponto via canAllocateMastery;
+// dentro do lote quem trava é o custo total do lote (pendingPointCost).
 function allocatePassive(ch,id){if(!canAllocate(ch,id))return false;
   ch.passives.push(id);return true;}
-function allocateMastery(ch,id,idx){const opts=masteryOptions(id);
-  if(!canAllocateMastery(ch,id)||!opts[idx])return false;
+function allocateMastery(ch,id,idx,inBatch){const opts=masteryOptions(id);
+  const ok=inBatch?(TREE_NODES[id]&&TREE_NODES[id].kind==='mastery'&&masteryUnlocked(ch,id))
+    :canAllocateMastery(ch,id);
+  if(!ok||!opts[idx])return false;
   ch.masteries=ch.masteries||{};ch.masteries[id]=idx;return true;}
 function removeMastery(ch,id){if(!ch.masteries||!(id in ch.masteries))return false;
   delete ch.masteries[id];return true;}
@@ -1213,6 +1217,25 @@ function normalizeMasteries(ch){ch.masteries=ch.masteries&&typeof ch.masteries==
     if(!masteryOptions(id)[ch.masteries[id]]||!masteryUnlocked(ch,id))delete ch.masteries[id];}
   return ch.masteries;}
 function respecTree(ch){ch.passives=[];ch.masteries={};}
+/* Pendentes: cliques só MARCAM; o CONFIRMAR fixo aplica todos de uma vez.
+   Cadeia vale (nó ligado a pendente pode ser marcado) e notável pendente
+   libera a maestria do cluster no mesmo lote. Lote inválido não aplica nada. */
+function pendingPointCost(ch,ids,pendingMasteries){
+  let cost=(ids||[]).length;
+  for(const id in pendingMasteries||{}){
+    if(pendingMasteries[id]===null)cost-=1; // remoção devolve
+    else if(!(ch.masteries&&id in ch.masteries))cost+=1;} // troca de efeito: 0
+  return cost;}
+function allocatePending(ch,ids,pendingMasteries){
+  ids=ids||[];pendingMasteries=pendingMasteries||{};
+  if(pendingPointCost(ch,ids,pendingMasteries)>pointsFree(ch))return{ok:false,applied:0};
+  const trial={...ch,passives:[...ch.passives],masteries:{...(ch.masteries||{})}};
+  for(const id of ids)if(!allocatePassive(trial,id))return{ok:false,applied:0};
+  for(const id in pendingMasteries){
+    if(pendingMasteries[id]===null){if(!removeMastery(trial,id))return{ok:false,applied:0};}
+    else if(!allocateMastery(trial,id,pendingMasteries[id],true))return{ok:false,applied:0};}
+  ch.passives=trial.passives;ch.masteries=trial.masteries;
+  return{ok:true,applied:ids.length+Object.keys(pendingMasteries).length};}
 
 /* ---------- UI ---------- */
 let mode='menu'; // menu|creation|hideout|loadout|tree|playing|levelup|dead|carry|paused
@@ -1225,7 +1248,7 @@ function hideScreen(){$('screen').classList.add('hidden');}
 function backBtn(){return '<button class="btn smallbtn" data-act="menu">← Voltar</button>';}
 
 const GROUP_PIECES=['weapon','armor','helmet','gloves','boots','offhand'];
-export {TREE_NODES,TREE_EDGES,TREE_STARTS,TREE_GROUPS,canAllocate,pointsSpent,pointsFree,masteryOptions,masteryUnlocked,canAllocateMastery,allocatePassive,allocateMastery,removeMastery,normalizeMasteries,respecTree,GROUP_PIECES,
+export {TREE_NODES,TREE_EDGES,TREE_STARTS,TREE_GROUPS,canAllocate,pointsSpent,pointsFree,masteryOptions,masteryUnlocked,canAllocateMastery,allocatePassive,allocateMastery,removeMastery,normalizeMasteries,respecTree,pendingPointCost,allocatePending,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
 
 export {defenses,armorReduction,evadeChance,FLASK_DEFS,AURAS,auraInfo,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,timeToDieSurrounded,createSpatialGrid};
