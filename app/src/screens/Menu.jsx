@@ -292,6 +292,9 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
       <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
         <NavBtn icon="/sprites/maps/academy-map.png" label="Atlas" sub={ch&&mapsUnlocked(ch)?`${ch.atlas?.allocated?.length||0}/${ch.atlas?.points||0} pontos · ◆ ${ch.atlas?.socketedVoidstones?.length||0}/4 voidstones`:'após o Ato 10'} onClick={onPlayPhase}/>
         <NavBtn icon="/sprites/orb-chaos.webp" label="Mercador" sub="vender e comprar" onClick={()=>onNav('merchant')}/>
+        <NavBtn icon="/sprites/item-weapon.webp" label="Kingsmarch" accent={!!ch?.kingsmarch?.ship&&ch.kingsmarch.ship.runsLeft===0}
+          sub={ch&&E.kingsmarchUnlocked(ch)?`🪙 ${(ch.kingsmarch?.gold||0).toLocaleString('pt-BR')} ouro${ch.kingsmarch?.ship?(ch.kingsmarch.ship.runsLeft>0?' · ⛵ volta em '+ch.kingsmarch.ship.runsLeft+' run(s)':' · ⛵ BARCO ATRACOU!'):''}`:'cidade dos settlers · Ato 4'}
+          onClick={()=>onNav('kingsmarch')}/>
         <NavBtn icon="/sprites/orb-fusing.webp" label="Opções" sub="gráficos, som, atalhos" onClick={onOptions}/>
         <NavBtn icon="/sprites/item-boots.webp" label="Trocar personagem" sub="voltar à seleção" onClick={onSwitchChar}/>
         <button onClick={onLogout} className="text-muted hover:text-gold-200 text-xs lg:text-sm tracking-widest py-1">SAIR DA CONTA</button>
@@ -322,12 +325,15 @@ export function PhaseSelect({ch,onStart,refresh}){
     :sel.kind==='heistrun'?(()=>{const c=(ch.heist?.contracts||[]).find(x=>x.id===sel.contractId);
         const r=E.ROGUE_MAP[sel.rogueId];
         return c?`🔓 ${c.name} com ${r?r.name:'?'} (${E.SPECIALTIES[c.specialty].label}) · alvo ${E.HEIST_TARGET_MAP[c.target].icon} ${E.HEIST_TARGET_MAP[c.target].name} · monstros nível ${c.monsterLevel}`:'🔓 Contrato de Heist';})()
+    :sel.kind==='sanctum'?`🏛 Forbidden Sanctum · ${E.SANCTUM_FLOORS} andares × ${E.SANCTUM_ROOMS_PER_FLOOR} salas + Lycia · monstros nível ${E.sanctumMonsterLevel(ch)} · resolve ${E.resolveMaxFor(E.relicFx(ch.sanctum))}`
     :`Labirinto ${LABS[sel.lab].name} · Izaro`;
   const startBlocked=(sel.kind==='delve'&&(ch.delve?.sulphite||0)<E.delveSulphiteCost(sel.depth))
     ||(sel.kind==='invitation'&&!E.invitationReady(ch.atlas))
     ||(sel.kind==='temple'&&!E.templeReady(ch.temple))
     ||(sel.kind==='heistrun'&&(()=>{const c=(ch.heist?.contracts||[]).find(x=>x.id===sel.contractId);
-        return !c||!E.canRunContract(ch.heist,c,sel.rogueId).ok;})());
+        return !c||!E.canRunContract(ch.heist,c,sel.rogueId).ok;})())
+    ||(sel.kind==='sanctum'&&(!E.sanctumUnlocked(ch)
+        ||((ch.sanctum?.entered||0)>0&&E.currencyTotal(save.shared,ch,'Forbidden Tome')<1)));
   return <div className="fixed inset-0 h-[100dvh] overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center">
     <div className="mx-auto w-full max-w-[1240px] px-3 lg:px-6 pt-[76px] pb-28">
       <header className="text-center">
@@ -625,6 +631,67 @@ export function PhaseSelect({ch,onStart,refresh}){
           </PhaseSection>
       </div>
       <div className="mt-3 lg:mt-4">
+          <PhaseSection title="🏛 FORBIDDEN SANCTUM — resolve, caminho e Lycia">
+            {E.sanctumUnlocked(ch)?(()=>{const sc=E.normalizeSanctumState(ch.sanctum);
+              const tomes=E.currencyTotal(save.shared,ch,'Forbidden Tome');
+              const firstFree=(sc.entered||0)===0;
+              const fx=E.relicFx(sc);
+              const refreshAll=()=>{E.persist();forceMenu(x=>x+1);refresh&&refresh();};
+              return <>
+              <p className="text-muted text-sm mt-1 text-center break-words">
+                Roguelike dentro do roguelike: <b className="text-gold-200">{E.SANCTUM_FLOORS} andares × {E.SANCTUM_ROOMS_PER_FLOOR} salas</b> com
+                <b className="text-[#ff8aa0]"> escolha de caminho</b> a cada sala (combate, guardião, tesouro, fonte,
+                altar, mercador, maldição) e <b className="text-[#ff5a8a]">Lycia</b> no trono.
+                O <b className="text-[#e8c9d8]">resolve</b> é um segundo HP que não regenera — dano drena ele.
+                A recompensa acumula <b>pendente</b> e só banca no <b className="text-gold-200">checkpoint</b> (fim de andar)
+                ou matando Lycia; resolve zerado perde tudo.</p>
+              <p className="text-center text-sm mt-2">
+                <span className="text-[#ff8aa0]">📕 Forbidden Tome: <b>{tomes}</b>{firstFree?' · 1ª entrada GRÁTIS':''}</span>
+                <span className="text-muted"> · monstros nível {E.sanctumMonsterLevel(ch)}</span>
+                <span className="text-muted"> · resolve {E.resolveMaxFor(fx)}</span>
+                <span className="text-muted"> · visitas {sc.entered} · bancadas {sc.completed} · falhas {sc.failed}</span>
+                <span className="text-muted"> · Lycia morta {sc.lyciaKills}× · melhor andar {sc.bestFloor||'—'}</span></p>
+              <div className="flex flex-wrap gap-1.5 justify-center mt-2.5">
+                {E.SANCTUM_ROOM_TYPES.map(r=>(
+                  <span key={r.id} title={r.desc+' Recompensa: '+r.rewardLabel}
+                    className="border px-2 py-1 text-[12px] bg-black/50"
+                    style={{borderColor:r.color,color:r.color}}>
+                    {r.icon} {r.name}</span>))}
+              </div>
+              <h3 className="text-gold-300 text-sm tracking-widest text-center mt-3">
+                RELÍQUIAS — equipe até {E.RELIC_SLOTS} ({sc.equipped.length}/{E.RELIC_SLOTS}) · coleção {sc.relics.length}/{E.RELICS.length}</h3>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-1.5 mt-1.5">
+                {E.RELICS.map(r=>{
+                  const owned=sc.relics.includes(r.id);
+                  const on=sc.equipped.includes(r.id);
+                  return <button key={r.id} disabled={!owned}
+                    title={owned?(on?'Clique pra desequipar':'Clique pra equipar'):'Dropa da Lycia e do mercador do sanctum'}
+                    onClick={()=>{const res=E.toggleRelicEquip(ch.sanctum,r.id);
+                      setPantheonMsg(res.msg);refreshAll();}}
+                    className={`min-w-0 border px-2.5 py-2 text-left text-[13px] bg-black/50 ${on?'!border-white brightness-125':owned?'hover:!border-gold-400':'border-gold-900 opacity-45'}`}
+                    style={owned?{borderColor:r.color}:{}}>
+                    <span style={{color:r.color}}>{r.icon} <b>{r.name}</b></span>
+                    <span className="block text-[12px] text-muted break-words">
+                      {owned?r.desc:'🔒 ainda não conquistada'}{on?' · equipada':''}</span>
+                  </button>;})}
+              </div>
+              <div className="text-center mt-2.5">
+                <PoeButton disabled={!firstFree&&tomes<1}
+                  title={firstFree?'Primeira entrada grátis':'Consome 1 Forbidden Tome ao entrar'}
+                  onClick={()=>setSel({kind:'sanctum'})}
+                  className={sel.kind==='sanctum'?'!border-white':''}>
+                  🏛 Entrar no Sanctum {firstFree?'(1ª grátis)':'(📕 1 tome)'}
+                </PoeButton>
+                {!firstFree&&tomes<1&&<p className="text-[12px] text-[#ff8aa0] mt-1">
+                  Sem Forbidden Tome — dropa de elite/chefe (Ato 8+/mapas).</p>}
+                {sel.kind==='sanctum'&&<p className="text-[12px] text-[#ff8aa0] mt-1">
+                  Selecionado na barra de baixo — escolha o caminho sala a sala lá dentro.</p>}
+              </div>
+              </>;})()
+            :<p className="text-muted text-sm mt-2 text-center">🔒 O Forbidden Sanctum abre no Ato {E.SANCTUM_UNLOCK_ACT} (vença o Ato 7). Forbidden Tome dropa de elite/chefe do Ato 8+ e de mapas.</p>}
+          </PhaseSection>
+      </div>
+      <div className="mt-3 lg:mt-4">
           <PhaseSection title="🧭 ATLAS — árvore, voidstones, favoritos e Maven">
             {mapsUnlocked(ch)?(()=>{const graph=E.atlasGraph();
               const alloc=new Set(ch.atlas?.allocated||[]);
@@ -805,7 +872,7 @@ export function PhaseSelect({ch,onStart,refresh}){
         <PoeButton big disabled={startBlocked} onClick={()=>onStart(sel)}
           title={startBlocked?'Enxofre/testemunhas insuficientes pra essa fase':''}
           className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
-          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':'ENTRAR NA HORDA'}</PoeButton>
+          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':sel.kind==='sanctum'?'ENTRAR NO SANCTUM':'ENTRAR NA HORDA'}</PoeButton>
       </div>
     </div>
   </div>;

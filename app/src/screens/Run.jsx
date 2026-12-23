@@ -197,6 +197,26 @@ export default function Run({sel,onExit}){
           ?`🎯 pegando o alvo… ${hud.events.heistrun.grabPct}% (não saia de perto!)`
           :`🚪 portas ${hud.events.heistrun.doorsOpen}/${hud.events.heistrun.doors} · 🧰 baús ${hud.events.heistrun.cachesOpen}/${hud.events.heistrun.caches} · alvo no fim do corredor (seta)`}</span>
       </div>}
+      {hud?.events?.sanctum&&<div className={`bg-black/70 border px-2 py-1.5 ${hud.events.sanctum.resolvePct<30?'border-red-500 text-red-200 animate-pulse':'border-[#7a3a5a] text-[#f2d8e4]'}`}>
+        <span>🏛 <b>Forbidden Sanctum</b> · andar {hud.events.sanctum.floor}/{hud.events.sanctum.floors} · sala {hud.events.sanctum.roomIdx+1}/{hud.events.sanctum.roomsPerFloor} · {hud.events.sanctum.roomIcon} {hud.events.sanctum.roomName} · nv.{hud.events.sanctum.monsterLevel}</span>
+        <span className="block h-[10px] mt-1 bg-black/80 border border-[#7a3a5a] relative max-w-[340px]" title="Resolve: segundo HP que não regenera — dano drena ele; zerado, Lycia te expulsa e o pendente se perde">
+          <span className="absolute inset-y-0 left-0" style={{width:hud.events.sanctum.resolvePct+'%',background:hud.events.sanctum.resolvePct<30?'#ff3c5a':hud.events.sanctum.resolvePct<60?'#ffb03c':'#e8c9d8'}}/>
+          <span className="absolute inset-0 text-center text-[10px] leading-[10px] text-white [text-shadow:0_1px_2px_#000]">🏛 resolve {hud.events.sanctum.resolve}/{hud.events.sanctum.resolveMax}</span></span>
+        <span className="block text-[12px]">{hud.events.sanctum.phase==='loot'
+          ?`🏆 bancado — cate a recompensa (${hud.events.sanctum.lootT}s)`
+          :hud.events.sanctum.phase==='choice'
+          ?'🗺 escolha o caminho da próxima sala'
+          :hud.events.sanctum.phase==='merchant'
+          ?'🪙 mercador: gaste aureu ou siga'
+          :hud.events.sanctum.phase==='boon'
+          ?'✦ escolha sua bênção'
+          :hud.events.sanctum.phase==='fountain'
+          ?'⛲ restaurando resolve…'
+          :`⚔ ${hud.events.sanctum.kills}/${hud.events.sanctum.quota} cultistas${hud.events.sanctum.guardianName?' · '+hud.events.sanctum.guardianName+' '+hud.events.sanctum.guardianHpPct+'%':''}`}</span>
+        <span className="block text-[12px]">🧰 pendente: {hud.events.sanctum.pending} · 🪙 aureu {hud.events.sanctum.aureu}
+          {hud.events.sanctum.boons.length?' · ✦ '+hud.events.sanctum.boons.join(', '):''}
+          {hud.events.sanctum.afflictions.length?' · ☠ '+hud.events.sanctum.afflictions.join(', '):''}</span>
+      </div>}
       {hud?.events?.invitation&&<div className="bg-black/70 border border-[#c9a0ff] text-[#e2d4ff] px-2 py-1">
         ☾ Convite da Maven · {hud.events.invitation.spawned
           ?`${hud.events.invitation.killed}/${hud.events.invitation.bosses.length} chefes caídos · ${hud.events.invitation.alive} vivos`
@@ -438,9 +458,52 @@ export default function Run({sel,onExit}){
         <div className="text-4xl">⛏</div><h3 className="text-gold-300 mt-1">Descer pra prof. {event.depth+1}</h3>
         <p className="text-sm text-muted mt-1">Custa {event.nextCost} enxofre (você tem {event.sulphite}). Monstros mais fortes, baú melhor — morrer perde 50% da XP da run. Loot não catado fica pra trás.</p></button>
     </Overlay>}
+    {event?.type==='sanctumChoice'&&<Overlay title={event.checkpoint?'🏛 CHECKPOINT — ANDAR '+(event.floor-1)+' LIMPO 🏛':'🏛 ESCOLHA O CAMINHO 🏛'}
+      sub={`Andar ${event.floor}/${event.floors} · próxima sala ${event.roomIdx+1}/${event.roomsPerFloor} · resolve ${event.resolve}/${event.resolveMax} · aureu ${event.aureu} · pendente: ${event.pending}. ${event.canExit?'Você pode SAIR bancando tudo agora, ou arriscar o próximo andar por mais.':'A recompensa só banca no checkpoint (fim do andar) ou matando Lycia — resolve zerado perde o pendente.'}`}>
+      {event.offers.map(o=>(
+        <button key={o.id} onClick={()=>{if(R.sanctumChoose(o.id))setEvent(null);}}
+          className="poe-panel w-[260px] p-5 text-center hover:!border-white"
+          style={{borderColor:o.color}}>
+          <div className="text-4xl">{o.icon}</div>
+          <h3 className="mt-1" style={{color:o.color}}>{o.name}</h3>
+          <p className="text-sm text-muted mt-1">{o.desc}</p>
+          <p className="text-xs text-gold-200 mt-2">Recompensa pendente: {o.rewardLabel}
+            {o.quota?' · quota '+o.quota:''}{o.aureu?' · +'+o.aureu+' aureu':''}</p>
+        </button>))}
+      {event.canExit&&<div className="w-full flex gap-3 justify-center">
+        <PoeButton big onClick={()=>{if(R.sanctumExit())setEvent(null);}}>
+          🏠 Sair no checkpoint e bancar ({event.pending})</PoeButton>
+      </div>}
+    </Overlay>}
+    {event?.type==='sanctumBoon'&&<Overlay title="✦ ALTAR DE BÊNÇÃO ✦"
+      sub={`Escolha 1 bênção pra esta visita ao sanctum. Resolve ${event.resolve}/${event.resolveMax}.`}>
+      {event.offers.map(b=>(
+        <button key={b.id} onClick={()=>{if(R.sanctumBoonChoose(b.id))setEvent(null);}}
+          className="poe-panel w-[260px] p-5 text-center hover:!border-white"
+          style={{borderColor:b.color}}>
+          <div className="text-4xl">{b.icon}</div>
+          <h3 className="mt-1" style={{color:b.color}}>{b.name}</h3>
+          <p className="text-sm text-muted mt-1">{b.desc}</p>
+        </button>))}
+    </Overlay>}
+    {event?.type==='sanctumMerchant'&&<Overlay title="🪙 MERCADOR DO SANCTUM 🪙"
+      sub={`Aureu: ${event.aureu} · resolve ${event.resolve}/${event.resolveMax} · pendente: ${event.pending}. Relíquia e baú comprados ficam pendentes até bancar.`}>
+      {event.offers.map(o=>(
+        <div key={o.id} className="poe-panel w-[250px] p-4 text-center">
+          <div className="text-4xl">{o.icon}</div>
+          <h3 className="text-gold-300 mt-1">{o.label}</h3>
+          <button disabled={!o.afford} onClick={()=>R.sanctumMerchantBuy(o.id)}
+            className={`mt-3 border px-3 py-1.5 text-sm ${o.afford?'border-gold-400 text-gold-100 bg-bronze-900/80 hover:!border-white':'border-gold-900 text-muted opacity-55'}`}>
+            🪙 {o.price} aureu</button>
+        </div>))}
+      <div className="w-full flex gap-3 justify-center">
+        <PoeButton big onClick={()=>{if(R.sanctumMerchantLeave())setEvent(null);}}>
+          Seguir o caminho →</PoeButton>
+      </div>
+    </Overlay>}
     {event?.type==='modeComplete'&&<Overlay title={event.title}
       sub={`${event.sub} XP de personagem até aqui: ${(event.runCharXP||0).toLocaleString('pt-BR')} · score ${event.runScore.toLocaleString('pt-BR')} · nível ${event.level} (${event.pct}% pro próximo).`}>
-      <button onClick={()=>{setEvent(null);if(event.kind==='temple')R.templeBank();else R.heistBank();}}
+      <button onClick={()=>{setEvent(null);if(event.kind==='temple')R.templeBank();else if(event.kind==='sanctum')R.sanctumBank();else R.heistBank();}}
         className="poe-panel w-[300px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100% e voltar</h3>
         <p className="text-sm text-muted mt-1">Leva o XP inteiro e volta seguro — o loot já caiu no seu inventário.</p></button>

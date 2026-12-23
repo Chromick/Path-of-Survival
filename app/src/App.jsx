@@ -4,6 +4,7 @@ import Login from './screens/Login.jsx';
 import Creation from './screens/Creation.jsx';
 import {Select,Menu,Options,PhaseSelect} from './screens/Menu.jsx';
 import Hideout from './screens/Hideout.jsx';
+import Kingsmarch from './screens/Kingsmarch.jsx';
 import Sheet from './screens/Sheet.jsx';
 import Run from './screens/Run.jsx';
 import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
@@ -47,6 +48,7 @@ export default function App(){
     onCreate={(name,cls,opts)=>{const c=E.newCharacter(name,cls,opts);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/></>;
   if(screen==='options')return <><BackButton onClick={()=>setScreen('menu')}/><Options onClose={()=>setScreen('menu')}/></>;
   if(screen==='sheet')return <><BackButton onClick={()=>setScreen('menu')}/><Sheet save={save} ch={E.cur()} refresh={refresh}/></>;
+  if(screen==='kingsmarch')return <><BackButton onClick={()=>setScreen('menu')}/><Kingsmarch save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='hideout')return <><BackButton onClick={()=>setScreen('menu')}/><Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh} initialPanel={hideoutPanel}/></>;
   if(screen==='phases')return <><BackButton onClick={()=>setScreen('menu')} title="Voltar pro personagem"/><PhaseSelect ch={E.cur()} refresh={refresh}
     onStart={sel=>setLoading(sel)}/></>;
@@ -55,14 +57,15 @@ export default function App(){
   if(screen==='loadout')return <><BackButton onClick={()=>setScreen('menu')}/><Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='ascendancy')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/></>;
   if(loading){const sel=loading;
-    const art=sel.kind==='act'?'/ground-act'+sel.act+'.webp':sel.kind==='delve'?'/ground-act4.webp':sel.kind==='temple'?'/ground-act7.webp':sel.kind==='heistrun'?'/ground-act9.webp':'/ground-map.webp';
-    const title=sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='delve'?'Mina de Azurita · prof. '+sel.depth:sel.kind==='invitation'?'Convite da Maven':sel.kind==='temple'?'Templo de Atzoatl':sel.kind==='heistrun'?'Heist — Rogue Harbour':sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
+    const art=sel.kind==='act'?'/ground-act'+sel.act+'.webp':sel.kind==='delve'?'/ground-act4.webp':sel.kind==='temple'?'/ground-act7.webp':sel.kind==='heistrun'?'/ground-act9.webp':sel.kind==='sanctum'?'/ground-act8.webp':'/ground-map.webp';
+    const title=sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='delve'?'Mina de Azurita · prof. '+sel.depth:sel.kind==='invitation'?'Convite da Maven':sel.kind==='temple'?'Templo de Atzoatl':sel.kind==='heistrun'?'Heist — Rogue Harbour':sel.kind==='sanctum'?'Forbidden Sanctum':sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
     const sub=sel.kind==='act'?E.actInfo(sel.act).theme+' · chefe: '+E.actInfo(sel.act).boss
       :sel.kind==='map'?'Monstros nível '+(67+sel.tier)+' · o medidor Beyond enche com kills agrupadas'
       :sel.kind==='delve'?E.delveNodeForDepth(sel.depth).name+' · monstros nível '+E.delveMonsterLevel(sel.depth)+' · siga o carrinho e fique na luz'
       :sel.kind==='invitation'?'Os chefes testemunhados lutam juntos sob os olhos da Maven'
       :sel.kind==='temple'?'Salas moldadas pelas suas incursões, arquiteto em cada uma, Omnitector no fim'
       :sel.kind==='heistrun'?'Pegue o alvo, segure o alarme e fuja pro portal antes do lockdown'
+      :sel.kind==='sanctum'?'Escolha o caminho, proteja o resolve e banque no checkpoint — Lycia espera no trono'
       :'Izaro, o Imperador, espera no altar';
     return <div className="fixed inset-0 bg-black overflow-hidden select-none">
       <img src={art} alt="" className="absolute inset-0 w-full h-full object-cover opacity-55"/>

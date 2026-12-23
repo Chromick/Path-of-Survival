@@ -81,6 +81,7 @@ export function enemiesFor(sel){
   if(sel.kind==='delve')return ACT_ENEMIES[4]; // moradores da mina (Ato 4)
   if(sel.kind==='temple')return ACT_ENEMIES[7]; // vaal do Templo de Atzoatl
   if(sel.kind==='heistrun')return ACT_ENEMIES[9]; // guardas de Oriath
+  if(sel.kind==='sanctum')return ACT_ENEMIES[8]; // cultistas de Solaris/Lunaris no sanctum
   const act=sel.kind==='act'?sel.act:((sel.tier-1)%10)+1;
   return ACT_ENEMIES[act];}
 export function bossKitFor(sel){
@@ -89,6 +90,7 @@ export function bossKitFor(sel){
   if(sel.kind==='delve')return BOSS_KITS[4];
   if(sel.kind==='temple')return BOSS_KITS[7]; // Omnitector usa o kit vaal
   if(sel.kind==='heistrun')return BOSS_KITS[9];
+  if(sel.kind==='sanctum')return BOSS_KITS[8]; // Lycia usa o kit de Solaris/Lunaris
   return BOSS_KITS[sel.act];}
 export function bossPhase(hp,maxhp){const f=maxhp?hp/maxhp:1;return f<=.33?3:f<=.66?2:1;}
 export function pickEnemySpec(sel,r=Math.random()){

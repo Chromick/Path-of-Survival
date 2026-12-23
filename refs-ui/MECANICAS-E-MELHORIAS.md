@@ -180,8 +180,29 @@
 > grade com portas), heist em corredor único sem blueprint/grand heist.
 > Gap declarado: verificação visual no navegador não feita
 > (build+suíte+simulações headless+draw verdes).
-> Restam os modos grandes Kingsmarch, Sanctum e pinnacles A — um por
-> vez, escolha do Bruno.
+> **Onda 11 implementada e publicada:** Kingsmarch 19A (hub-cidade
+> leve, Ato 4+: tela própria com 4 prédios melhoráveis nv.1–5 —
+> ferreiro sobe quality além de 20% até 30%, disenchant quebra item
+> do inventário em Thaumaturgic Dust, barco manda carga de ouro pra
+> 3 portos e volta depois de X runs com ouro multiplicado + loot,
+> runesmith grava runa permanente na arma em 3 tiers; ouro cai no
+> fim de cada run) e Sanctum 17A (Forbidden Sanctum, Ato 8+,
+> entrada com Forbidden Tome dropado de elite/chefe, 1ª grátis:
+> 3 andares × 4 salas com escolha de caminho entre 3 ofertas —
+> combate/guardião/tesouro/fonte/altar de bênção/mercador de
+> aureu/maldição — resolve como segundo HP que não regenera e
+> drena com o dano, recompensa acumulada pendente que só banca no
+> checkpoint do fim do andar ou matando Lycia, relíquias
+> colecionáveis equipáveis 2 por vez). Lógica pura em
+> `app/src/engine/onda11.js`, testes em `app/test/onda11.test.mjs`
+> (19, incl. simulações reais: checkpoint, resolve zerado e as
+> 12 salas até Lycia). Save compatível (campos novos opcionais:
+> `ch.kingsmarch`, `ch.sanctum`, `it.runeEnchant`). Adaptações
+> declaradas: cidade sem trabalhadores/recursos de mapa e prédios
+> nascem nv.1; barco volta por runs, não tempo real; sanctum
+> 3×4+Lycia (PoE: 4×8). Gap declarado: verificação visual no
+> navegador não feita (build+suíte+simulações headless+draw verdes).
+> Restam os pinnacles A — escolha do Bruno.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção
