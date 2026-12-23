@@ -179,7 +179,7 @@ function drawGroundDetail(ctx,camX,camY,W,H,tint){
       ctx.fillStyle='rgba(190,220,255,.13)';ctx.beginPath();
       ctx.ellipse(-6,-3,14+h3*10,4,0,0,6.29);ctx.fill();}
     ctx.restore();}}
-const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'-v4.webp';PORTRAIT[c]=i;}
+const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'-v5.webp';PORTRAIT[c]=i;}
 const _tinted={},_glow={},_portraitFx={};let _groundPat=null,_vignette=null,_vigKey='';
 function tintedSprite(name){const img=SPR[name];
   if(!img||!img.complete||!img.naturalWidth)return null;

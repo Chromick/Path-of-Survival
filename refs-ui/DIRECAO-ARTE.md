@@ -102,3 +102,26 @@ sobre chão quase preto, HUD mínimo nas bordas.
 - Efeitos: linhas/novas/arcos com glow aditivo núcleo branco, morte com
   dissolve do sprite + glow, loot currency/gema com beam discreto + glow.
   Performance: sprites pré-carregados, glow em cache, caps mantidos.
+
+## v5 — identidade réplica fiel (2026-12-22, Bruno: v4 bonito mas não parecido)
+Gerados a partir das referências `personagem-*.png`, estilo DMD mantido.
+Traços obrigatórios conferidos um a um:
+- Marauder: cabelo longo castanho, sem barba, tatuagem espiral vermelha
+  metade do rosto/braço direito/peito, peito nu, cinto dourado ornado,
+  saia de pele, martelo de pedra. (NÃO careca, NÃO machado.)
+- Duelist: cabelo escuro ondulado médio, barba rala, camisa vermelha de
+  botão manga dobrada, calça preta, rapieira guarda de cesto vermelha/dourada.
+- Ranger: bob loiro curto bagunçado, top de couro marrom com faixa diagonal,
+  arco curvo alto + adaga. (Sem manto verde/capuz.)
+- Shadow: pálido, cabelo preto curto, peito nu com alças, tatuagem zigzag
+  azul no abdômen, pano na cintura com chaves, botas altas, adaga.
+  (Sem máscara/capuz.)
+- Witch: cabelo longo liso escuro, pálida, vestido preto curto rasgado,
+  renda bege nos ombros/peito, varinha-adaga dourada fina.
+- Templar: velho careca, barba branca, peito nu, pano listrado claro
+  diagonal + saia amarrada, cajado alto, descalço com faixas no tornozelo.
+  (Sem tabardo/armadura.)
+- Scion: cabelo loiro longo, roupa azul royal, faixa branca diagonal,
+  colar dourado, franja dourada, rapieira + chama azul na mão.
+Arquivos `player-<classe>-v5.webp` (run/seleção/criação/hub/ascendência);
+ícones `icon-<classe>.webp` refeitos do busto v5.

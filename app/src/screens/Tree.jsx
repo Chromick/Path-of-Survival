@@ -12,7 +12,7 @@ export function Ascendancy({ch,onBack,refresh}){
     <div className="flex gap-4 justify-center flex-wrap mt-6">
       {cls.ascendancies.map((a,ai)=>(
         <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} `}>
-          <img src={`/sprites/player-${ch.cls.toLowerCase()}-v4.webp`} alt="" className="h-44 mx-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]" style={{filter:`hue-rotate(${ai*55}deg) saturate(1.25)`}}/><h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}</h3>
+          <img src={`/sprites/player-${ch.cls.toLowerCase()}-v5.webp`} alt="" className="h-44 mx-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]" style={{filter:`hue-rotate(${ai*55}deg) saturate(1.25)`}}/><h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}</h3>
           <p className="text-muted text-sm mt-2 min-h-[60px]">{a.theme||a.description||''}</p>
           <div className="flex justify-center gap-2 my-3">{[0,1,2,3].map(i=><span key={i} className="w-9 h-9 rounded-full border-2 border-gold-600 bg-black/60 flex items-center justify-center"><img src={`/sprites/node-${['flame','skull','star','heart'][(ai+i)%4]}.webp`} alt="" className="h-7"/></span>)}</div>
           <p className="text-[11px] text-muted mb-3">4 notáveis · 8 pontos (2 por labirinto)</p>
