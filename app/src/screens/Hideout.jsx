@@ -26,12 +26,12 @@ const curCell=(name,effect,n,sel,onClick,dragProps)=>(
 const Section=({title,children,cols=12})=>(
   <div className="mb-2"><p className="text-[11px] tracking-[.2em] uppercase text-[#a8905e] border-b border-[#3d3423] pb-0.5 mb-1">{title}</p>
   <div className="grid gap-[2px] content-start" style={{gridTemplateColumns:`repeat(${cols},1fr)`}}>{children}</div></div>);
-export default function Hideout({save,ch,onBack,refresh}){
+export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const [tab,setTab]=useState('Currency');
   const [sel,setSel]=useState(null);
   const [currency,setCurrency]=useState(null);
   const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);const [search,setSearch]=useState('');
-  const [panel,setPanel]=useState(null);const [sellSel,setSellSel]=useState([]);
+  const [panel,setPanel]=useState(initialPanel);const [sellSel,setSellSel]=useState([]);
   const [drag,setDrag]=useState(null);const [over,setOver]=useState('');
   const [hoverSock,setHoverSock]=useState('');const [sockTip,setSockTip]=useState(null);
   E.normalizeInventory(ch);E.syncLoadout(ch);

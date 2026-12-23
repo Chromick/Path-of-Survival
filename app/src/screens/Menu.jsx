@@ -202,121 +202,197 @@ export function Options({onClose}){
     </div>
   </div>;
 }
-export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refresh}){
+/* ===== HUB: personagem no centro, ações ao redor, JOGAR embaixo.
+   Campanha/mapas/labirinto/panteão/atlas moram na tela de fases. ===== */
+const NavBtn=({icon,label,sub,onClick,accent})=>(
+  <button onClick={onClick}
+    className={`w-full min-w-0 flex items-center gap-2 lg:gap-3 px-2 lg:px-4 py-2 lg:py-3 border text-left transition hover:border-gold-300 hover:brightness-125 shadow-btn [text-shadow:0_2px_3px_#000] ${accent?'border-gold-400 bg-gradient-to-b from-[#6b4a16]/95 to-[#2a1c08]/95':'border-gold-800 bg-gradient-to-b from-[#3d2c12]/92 to-[#170f05]/92'}`}>
+    <img src={icon} alt="" className="h-7 w-7 lg:h-9 lg:w-9 shrink-0 object-contain"/>
+    <span className="min-w-0">
+      <span className="block truncate text-gold-100 tracking-wide text-[13px] lg:text-[16px] leading-tight">{label}</span>
+      {sub&&<span className="block truncate text-muted text-[11px] lg:text-xs leading-tight">{sub}</span>}
+    </span>
+  </button>);
+export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg}){
+  const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
+  const auras=ch?(ch.loadout||[]).filter(g=>auraInfo(g.active)):[];
+  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.93)),url(/login-bg-v3.webp)] bg-cover bg-center">
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_26%,rgba(0,0,0,.74)_100%)]"/>
+    <header className="relative shrink-0 flex flex-col items-center pt-2 px-16">
+      <img src="logo.webp" alt="" className="h-[clamp(44px,9dvh,84px)] w-auto max-w-[60vw] object-contain mix-blend-screen pointer-events-none"/>
+      {msg&&<p className="text-gold-300 text-sm text-center max-w-[720px]">{msg}</p>}
+    </header>
+    <main className="relative flex-1 min-h-0 grid grid-cols-[104px_minmax(0,1fr)_104px] sm:grid-cols-[168px_minmax(0,1fr)_168px] lg:grid-cols-[264px_minmax(0,1fr)_264px] gap-2 lg:gap-5 px-2 lg:px-6 pb-3">
+      {/* esquerda */}
+      <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
+        <NavBtn icon="/sprites/item-belt.webp" label="Baú e inventário" sub="equipamento e loot" onClick={()=>onNav('hideout')}/>
+        <NavBtn icon="/sprites/orb-vaal.webp" label="Árvore de passivas" sub={ch?`${ch.points-ch.passives.length} pts livres`:''} onClick={()=>onNav('tree')}/>
+        <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length}/3 ativas soquetadas`:''} onClick={()=>onNav('loadout')}/>
+        <NavBtn icon="/sprites/item-helmet.webp" accent={!!ch&&!ch.asc&&(ch.ascPoints||0)>=2}
+          label={ch?.asc?ch.asc:'Ascendência'}
+          sub={ch?(ch.asc?`${ch.ascPoints}/8 pontos`:(ch.ascPoints||0)>=2?'escolher agora!':'pelo Labirinto'):''}
+          onClick={()=>onNav('ascension')}/>
+      </nav>
+      {/* centro: personagem */}
+      <section className="min-w-0 min-h-0 flex flex-col items-center">
+        {ch?<>
+          <h1 className="shrink-0 max-w-full truncate text-[clamp(22px,4.2dvh,40px)] leading-tight text-gold-200 tracking-[.14em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{ch.name}</h1>
+          <p className="shrink-0 text-[#d8c9a3] tracking-[.22em] text-[clamp(10px,1.7dvh,15px)] text-center [text-shadow:0_2px_5px_#000]">
+            NÍVEL {ch.level} · {(ch.asc||ch.cls).toUpperCase()}{ch.asc?' · '+ch.cls.toUpperCase():''} · LIGA STANDARD</p>
+          <div className="relative flex-1 min-h-0 w-full flex items-end justify-center">
+            <div className="absolute bottom-[6%] w-[420px] max-w-[86%] h-[420px] max-h-[52dvh] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.18),transparent_65%)] pointer-events-none"/>
+            <img src={`/sprites/player-${ch.cls.toLowerCase()}-v5.webp`} alt={ch.cls}
+              className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
+            <div className="absolute bottom-0 w-[min(380px,80%)] h-[26px] rounded-[50%] bg-[radial-gradient(ellipse,rgba(0,0,0,.88),transparent_70%)] pointer-events-none"/>
+          </div>
+          <div className="shrink-0 w-full max-w-[680px] px-1 text-center">
+            {res&&<p className="text-[12px] lg:text-sm leading-snug" title={`Bruta: fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
+              <span className="text-muted tracking-[.15em] text-[10px] lg:text-xs mr-1.5">RESISTÊNCIAS</span>
+              {[['🔥 Fogo',res.eff.fire,'#ff8a3c'],['❄ Gelo',res.eff.cold,'#7fd8ff'],['⚡ Raio',res.eff.lightning,'#ffe27a'],['☠ Caos',res.eff.chaos,'#b78bff']].map(([label,v,color])=>(
+                <span key={label} className="mx-1 whitespace-nowrap" style={{color}}>{label} <b className={v<0?'text-red-400':v>=75?'text-gold-300':''}>{v}%</b></span>))}
+              {res.penalty>0&&<span className="block text-red-400 text-[11px] lg:text-xs">☠ Maldição de Kitava −{res.penalty}% em todas as resistências (já aplicada acima)</span>}
+            </p>}
+            {def&&<p className="mt-0.5 text-[12px] lg:text-sm leading-snug text-muted" title="Armadura: redução = armadura/(armadura+5×dano físico), cap 90% · Evasão vs precisão · Bloqueio cap 75% · ES absorve antes da vida (caos ignora)">
+              <span className="tracking-[.15em] text-[10px] lg:text-xs mr-1.5">DEFESAS</span>
+              <span className="whitespace-nowrap">🛡 Armadura <b className="text-parchment">{def.armor}</b></span> ·{' '}
+              <span className="whitespace-nowrap">💨 Evasão <b className="text-parchment">{def.evasion}</b></span> ·{' '}
+              <span className="whitespace-nowrap">⛨ Bloqueio <b className="text-parchment">{def.block}%</b></span>
+              {def.es>0&&<> · <span className="whitespace-nowrap text-[#8cdcff]">Escudo de Energia <b>{def.es}</b></span></>}
+              {' '}· <span className="whitespace-nowrap">✦ Crítico <b className="text-parchment">{def.critChance.toFixed(1)}%</b> ×{def.critMulti}%</span>
+            </p>}
+            {auras.length>0&&<p className="mt-0.5 text-[11px] lg:text-[13px] text-gold-200 truncate" title="Auras soquetadas reservam mana na run">
+              ✦ Auras: {auras.map(g=>`${g.active} (${auraInfo(g.active).reserve}%)`).join(' · ')}</p>}
+          </div>
+          <PoeButton big onClick={onPlayPhase}
+            className="shrink-0 mt-2 !h-14 !px-12 lg:!px-20 !py-0 !text-xl lg:!text-2xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
+            ▶ &nbsp;JOGAR</PoeButton>
+          <p className="shrink-0 mt-1 text-muted text-[11px] lg:text-xs tracking-[.2em]">ESCOLHER A FASE</p>
+        </>:<p className="text-muted mt-10">Nenhum personagem selecionado.</p>}
+      </section>
+      {/* direita */}
+      <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
+        <NavBtn icon="/sprites/maps/academy-map.png" label="Atlas" sub={ch&&mapsUnlocked(ch)?`${ch.atlas?.allocated?.length||0}/${ch.atlas?.points||0} pontos`:'após o Ato 10'} onClick={onPlayPhase}/>
+        <NavBtn icon="/sprites/orb-chaos.webp" label="Mercador" sub="vender e comprar" onClick={()=>onNav('merchant')}/>
+        <NavBtn icon="/sprites/orb-fusing.webp" label="Opções" sub="gráficos, som, atalhos" onClick={onOptions}/>
+        <NavBtn icon="/sprites/item-boots.webp" label="Trocar personagem" sub="voltar à seleção" onClick={onSwitchChar}/>
+        <button onClick={onLogout} className="text-muted hover:text-gold-200 text-xs lg:text-sm tracking-widest py-1">SAIR DA CONTA</button>
+      </nav>
+    </main>
+  </div>;
+}
+/* ===== ESCOLHER FASE: atos, mapas, labirinto, panteão e atlas ===== */
+const PhaseSection=({title,children})=>(
+  <section className="min-w-0 border border-gold-900 bg-black/50 p-3 lg:p-4">
+    <h2 className="text-gold-300 tracking-[.2em] text-sm lg:text-base text-center">{title}</h2>
+    {children}
+  </section>);
+export function PhaseSelect({ch,onStart,refresh}){
   const [,forceMenu]=useState(0);const save=E.getSave();
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
-  const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
-    {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}-v5.webp`} alt=""
-      className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
-    <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
-    {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
-    <p className="text-muted max-w-[640px] mx-auto px-4">Sobreviva à horda. Todo o loot cai no <b className="text-gold-300">inventário</b> — você decide depositar no baú ou vender. Comece com no máximo <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.</p>
-    {ch&&<>
-      <p className="mt-3">{ch.name} · {ch.cls}{ch.asc?' · '+ch.asc:''} · nível {ch.level}</p>
-      {res&&<div className="mt-1.5 text-sm" title={`Bruta (itens+árvore): fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
-        <span className="text-muted tracking-[.15em] text-xs mr-2">RESISTÊNCIAS</span>
-        {[['🔥 Fogo',res.eff.fire,'#ff8a3c'],['❄ Gelo',res.eff.cold,'#7fd8ff'],['⚡ Raio',res.eff.lightning,'#ffe27a'],['☠ Caos',res.eff.chaos,'#b78bff']].map(([label,v,color])=>(
-          <span key={label} className="mx-1.5" style={{color}}>{label} <b className={v<0?'text-red-400':v>=75?'text-gold-300':''}>{v}%</b></span>))}
-        {res.penalty>0&&<p className="text-red-400 mt-1">☠ Maldição de Kitava −{res.penalty}% em todas as resistências{res.penalty<60?' (outros −30% após o Ato 10)':''} — valores acima já com a penalidade.</p>}
-      </div>}
-      {def&&<div className="mt-1 text-sm text-muted" title="Armadura: redução = armadura/(armadura+5×dano físico), cap 90% · Evasão vs precisão · Bloqueio cap 75% · ES absorve antes da vida (caos ignora), recarga após 2s sem dano">
-        <span className="tracking-[.15em] text-xs mr-2">DEFESAS</span>
-        🛡 Armadura <b className="text-parchment">{def.armor}</b> · 💨 Evasão <b className="text-parchment">{def.evasion}</b> · ⛨ Bloqueio <b className="text-parchment">{def.block}%</b>
-        {def.es>0&&<> · <span className="text-[#8cdcff]">Escudo de Energia <b>{def.es}</b></span></>}
-        {' '}· ✦ Crítico <b className="text-parchment">{def.critChance.toFixed(1)}%</b> ×{def.critMulti}%
-      </div>}
-      {(()=>{const aus=(ch.loadout||[]).map(g=>auraInfo(g.active)).filter(Boolean);
-        return aus.length?<p className="mt-1 text-sm text-gold-200" title="Auras soquetadas reservam mana na run">✦ Auras: {(ch.loadout||[]).filter(g=>auraInfo(g.active)).map(g=>`${g.active} (${auraInfo(g.active).reserve}% reserva)`).join(' · ')}</p>:null;})()}
-      <div className="max-w-[760px] mx-auto mt-3 px-3">
-        <p className="text-gold-300 tracking-[.2em] text-sm">CAMPANHA — ATOS</p>
-        <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
-          {ACTS.map(a=>{const locked=a.act>(ch.actUnlocked||1);const on=sel.kind==='act'&&sel.act===a.act;
-            return <PoeButton key={a.act} disabled={locked} onClick={()=>setSel({kind:'act',act:a.act})}
-              title={locked?'Vença o boss do Ato '+(a.act-1)+' pra liberar':a.name+' · boss '+a.boss}
-              className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>
-              {locked?'🔒 ':''}Ato {a.act}</PoeButton>;})}
-        </div>
-        {sel.kind==='act'&&<p className="text-muted text-sm mt-1.5"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap}{sel.act>=9?' · Vaal e transfiguradas possíveis':sel.act===8?' · gemas Vaal possíveis':''} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
-        <p className="text-gold-300 tracking-[.2em] text-sm mt-3">MAPAS</p>
-        {mapsUnlocked(ch)?<>
-          <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
-            {Array.from({length:16},(_,i)=>i+1).map(t=>{const locked=t>(ch.mapTierUnlocked||1);const on=sel.kind==='map'&&sel.tier===t;
-              const count=(save.shared.maps||[]).filter(m=>m.tier===t).length+(ch.inventory||[]).filter(e=>e.kind==='map'&&e.map.tier===t).length;
-              return <PoeButton key={t} disabled={locked} onClick={()=>setSel({kind:'map',tier:t})}
-                title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':`Mapa Tier ${t} · monstros nível ${67+t} · ${count} item(ns) no baú`}
-                className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}{count?` ×${count}`:''}</PoeButton>;})}
-          </div>
-          {sel.kind==='map'&&<div className="text-left max-w-[680px] mx-auto mt-2">
-            <p className="text-muted text-sm text-center"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · o item de mapa é <b>consumido</b> ao entrar</p>
-            <div className="flex flex-col gap-1.5 mt-2 max-h-[220px] overflow-y-auto">
-              {(save.shared.maps||[]).filter(m=>m.tier===sel.tier).map(m=>(
-                <button key={m.id} onClick={()=>setSel({kind:'map',tier:m.tier,mapId:m.id})}
-                  className={`border px-3 py-2 text-left bg-black/55 ${sel.mapId===m.id?'border-gold-300':'border-gold-900 hover:border-gold-600'}`}>
-                  <span className={m.rarity==='rare'?'text-[#f3d27a]':m.rarity==='magic'?'text-[#7fb2ff]':'text-parchment'}>{m.name} ({m.rarity})</span>
-                  <span className="text-muted text-sm"> · quantidade +{m.quantity||0}% · raridade +{m.rarityBonus||0}%</span>
-                  {mapModLabels(m).length?<span className="block text-[13px] text-[#e8a49a]">{mapModLabels(m).join(' · ')}</span>
-                    :<span className="block text-[13px] text-muted">Sem modificadores (mapa branco)</span>}
-                </button>))}
-              {!([...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(save.shared.maps||[])]).some(m=>m.tier===sel.tier)&&
-                <p className="text-muted text-sm text-center">Nenhum item de mapa Tier {sel.tier} no inventário/baú — dropa de elite/chefe de mapa e vende no mercador. Sem item, entra mapa branco.</p>}
+  if(!ch)return null;
+  const summary=sel.kind==='act'?`Ato ${sel.act} — ${actInfo(sel.act).name} · boss ${actInfo(sel.act).boss}`
+    :sel.kind==='map'?`Mapa Tier ${sel.tier} · monstros nível ${67+sel.tier}`
+    :`Labirinto ${LABS[sel.lab].name} · Izaro`;
+  return <div className="fixed inset-0 h-[100dvh] overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center">
+    <div className="mx-auto w-full max-w-[1240px] px-3 lg:px-6 pt-[76px] pb-28">
+      <header className="text-center">
+        <Plaque>ESCOLHER FASE</Plaque>
+        <p className="mt-2 text-muted text-sm max-w-[680px] mx-auto">Sobreviva à horda. Todo o loot cai no <b className="text-gold-300">inventário</b> — você decide depositar no baú ou vender. Comece com no máximo <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.</p>
+        <p className="mt-1 text-[#d8c9a3]">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
+      </header>
+      <div className="mt-4 grid lg:grid-cols-2 gap-3 lg:gap-4 items-start">
+        <div className="min-w-0 flex flex-col gap-3 lg:gap-4">
+          <PhaseSection title="CAMPANHA — ATOS">
+            <div className="flex gap-1.5 justify-center flex-wrap mt-2.5">
+              {ACTS.map(a=>{const locked=a.act>(ch.actUnlocked||1);const on=sel.kind==='act'&&sel.act===a.act;
+                return <PoeButton key={a.act} disabled={locked} onClick={()=>setSel({kind:'act',act:a.act})}
+                  title={locked?'Vença o boss do Ato '+(a.act-1)+' pra liberar':a.name+' · boss '+a.boss}
+                  className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>
+                  {locked?'🔒 ':''}Ato {a.act}</PoeButton>;})}
             </div>
-            <div className="mt-3 border border-gold-900 bg-black/45 p-3">
-              <p className="text-gold-300 tracking-[.18em] text-sm text-center">🧭 ATLAS — pontos {ch.atlas?.allocated?.length||0}/{ch.atlas?.points||0} usados
-                <span className="text-muted normal-case tracking-normal"> (1 ponto ao vencer chefe de tier novo)</span></p>
+            {sel.kind==='act'&&<p className="text-muted text-sm mt-2 text-center break-words"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap}{sel.act>=9?' · Vaal e transfiguradas possíveis':sel.act===8?' · gemas Vaal possíveis':''} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
+          </PhaseSection>
+          <PhaseSection title="MAPAS">
+            {mapsUnlocked(ch)?<>
+              <div className="flex gap-1.5 justify-center flex-wrap mt-2.5">
+                {Array.from({length:16},(_,i)=>i+1).map(t=>{const locked=t>(ch.mapTierUnlocked||1);const on=sel.kind==='map'&&sel.tier===t;
+                  const count=(save.shared.maps||[]).filter(m=>m.tier===t).length+(ch.inventory||[]).filter(e=>e.kind==='map'&&e.map.tier===t).length;
+                  return <PoeButton key={t} disabled={locked} onClick={()=>setSel({kind:'map',tier:t})}
+                    title={locked?'Vença o chefe do mapa Tier '+(t-1)+' pra liberar':`Mapa Tier ${t} · monstros nível ${67+t} · ${count} item(ns) no inventário/baú`}
+                    className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-70'}>{locked?'🔒 ':''}T{t}{count?` ×${count}`:''}</PoeButton>;})}
+              </div>
+              {sel.kind==='map'&&<div className="mt-2 min-w-0">
+                <p className="text-muted text-sm text-center"><img src="/sprites/maps/academy-map.png" alt="" className="inline h-6 align-[-4px] mr-1"/><b className="text-gold-200">Mapa Tier {sel.tier}</b> · monstros nível {67+sel.tier} · o item de mapa é <b>consumido</b> ao entrar</p>
+                <div className="flex flex-col gap-1.5 mt-2 max-h-[220px] overflow-y-auto">
+                  {(save.shared.maps||[]).filter(m=>m.tier===sel.tier).map(m=>(
+                    <button key={m.id} onClick={()=>setSel({kind:'map',tier:m.tier,mapId:m.id})}
+                      className={`min-w-0 border px-3 py-2 text-left bg-black/55 ${sel.mapId===m.id?'border-gold-300':'border-gold-900 hover:border-gold-600'}`}>
+                      <span className={m.rarity==='rare'?'text-[#f3d27a]':m.rarity==='magic'?'text-[#7fb2ff]':'text-parchment'}>{m.name} ({m.rarity})</span>
+                      <span className="text-muted text-sm"> · quantidade +{m.quantity||0}% · raridade +{m.rarityBonus||0}%</span>
+                      {mapModLabels(m).length?<span className="block text-[13px] text-[#e8a49a] break-words">{mapModLabels(m).join(' · ')}</span>
+                        :<span className="block text-[13px] text-muted">Sem modificadores (mapa branco)</span>}
+                    </button>))}
+                  {!([...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(save.shared.maps||[])]).some(m=>m.tier===sel.tier)&&
+                    <p className="text-muted text-sm text-center">Nenhum item de mapa Tier {sel.tier} no inventário/baú — dropa de elite/chefe de mapa e vende no mercador. Sem item, entra mapa branco.</p>}
+                </div>
+              </div>}
+            </>:<p className="text-muted text-sm mt-2 text-center">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
+          </PhaseSection>
+          <PhaseSection title="🧭 ATLAS">
+            {mapsUnlocked(ch)?<>
+              <p className="text-center text-sm text-muted mt-1">Pontos {ch.atlas?.allocated?.length||0}/{ch.atlas?.points||0} usados
+                <span> (1 ponto ao vencer chefe de tier novo)</span></p>
               <div className="flex flex-wrap gap-1.5 justify-center mt-2">
                 {ATLAS_NODES.map(n=>{const on=(ch.atlas?.allocated||[]).includes(n.id);const can=canAllocateAtlas(ch,n.id);
                   return <button key={n.id} disabled={!on&&!can} title={n.desc+(n.req?' · requer '+n.req:'')}
                     onClick={()=>{if(can){ch.atlas.allocated.push(n.id);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}}
                     className={`border px-2 py-1 text-[12px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':can?'border-gold-700 text-parchment hover:border-gold-400':'border-[#2a2114] text-muted opacity-45'}`}>{on?'◆ ':'◇ '}{n.name}</button>;})}
               </div>
-              {(ch.atlas?.allocated?.length||0)>0&&<div className="text-center mt-2">
+              {(ch.atlas?.allocated?.length||0)>0&&<div className="text-center mt-2.5">
                 <PoeButton onClick={()=>{ch.atlas.allocated=[];E.persist();forceMenu(x=>x+1);refresh&&refresh();}}>Respec do Atlas (grátis)</PoeButton></div>}
+            </>:<p className="text-muted text-sm mt-2 text-center">🔒 O Atlas abre junto com os mapas, após o Ato 10.</p>}
+          </PhaseSection>
+        </div>
+        <div className="min-w-0 flex flex-col gap-3 lg:gap-4">
+          <PhaseSection title="🏛 LABIRINTO — ascendência">
+            <div className="flex gap-1.5 justify-center flex-wrap mt-2.5">
+              {LABS.map((l,i)=>{const locked=!labUnlocked(ch,i);const done=(ch.labDone||[])[i];
+                const on=sel.kind==='lab'&&sel.lab===i;
+                return <PoeButton key={l.id} disabled={locked} onClick={()=>setSel({kind:'lab',lab:i})}
+                  title={locked?l.desc:`${l.desc} · monstros nível ${l.monsterLevel} · boss Izaro`}
+                  className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-80'}>
+                  {locked?'🔒 ':done?'✓ ':''}{l.name}</PoeButton>;})}
             </div>
-          </div>}
-        </>:<p className="text-muted text-sm mt-1.5">🔒 Mapas Tier 1–16 liberam após vencer o Ato 10 ({actInfo(10).boss}).</p>}
-      </div>
-      <div className="max-w-[760px] mx-auto mt-3 px-3">
-        <p className="text-gold-300 tracking-[.2em] text-sm">🏛 LABIRINTO — ascendência</p>
-        <div className="flex gap-1.5 justify-center flex-wrap mt-1.5">
-          {LABS.map((l,i)=>{const locked=!labUnlocked(ch,i);const done=(ch.labDone||[])[i];
-            const on=sel.kind==='lab'&&sel.lab===i;
-            return <PoeButton key={l.id} disabled={locked} onClick={()=>setSel({kind:'lab',lab:i})}
-              title={locked?l.desc:`${l.desc} · monstros nível ${l.monsterLevel} · boss Izaro`}
-              className={locked?'opacity-35 grayscale':on?'!border-white':'opacity-80'}>
-              {locked?'🔒 ':done?'✓ ':''}{l.name}</PoeButton>;})}
-        </div>
-        {sel.kind==='lab'&&<p className="text-muted text-sm mt-1.5"><b className="text-gold-200">Labirinto {LABS[sel.lab].name}</b> — {LABS[sel.lab].desc} · monstros nível {LABS[sel.lab].monsterLevel} · armadilhas ⚙ e Izaro no fim · pontos atuais {ch.ascPoints||0}/8</p>}
-        <p className="text-gold-300 tracking-[.2em] text-sm mt-3">✦ PANTEÃO</p>
-        <div className="grid sm:grid-cols-2 gap-2 mt-1.5 text-left">
-          {[['major','Deus maior'],['minor','Deus menor']].map(([kind,label])=>(
-            <div key={kind} className="border border-gold-900 bg-black/45 p-2">
-              <p className="text-[12px] tracking-[.18em] text-muted text-center">{label.toUpperCase()}</p>
-              <div className="flex flex-col gap-1 mt-1">
-                {PANTHEON.filter(g=>g.kind===kind).map(g=>{const un=pantheonUnlocked(ch,g);
-                  const on=ch.pantheon?.[kind]===g.id;
-                  return <button key={g.id} disabled={!un} title={un?g.desc:g.unlock}
-                    onClick={()=>{ch.pantheon=ch.pantheon||{};ch.pantheon[kind]=on?null:g.id;E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
-                    className={`border px-2 py-1 text-left text-[13px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':un?'border-gold-900 text-parchment hover:border-gold-500':'border-[#2a2114] text-muted opacity-45'}`}>
-                    {un?(on?'◆ ':'◇ '):'🔒 '}<b>{g.name}</b><span className="block text-[12px] text-muted">{un?g.desc:g.unlock}</span>
-                  </button>;})}
-              </div>
-            </div>))}
+            {sel.kind==='lab'&&<p className="text-muted text-sm mt-2 text-center break-words"><b className="text-gold-200">Labirinto {LABS[sel.lab].name}</b> — {LABS[sel.lab].desc} · monstros nível {LABS[sel.lab].monsterLevel} · armadilhas ⚙ e Izaro no fim · pontos atuais {ch.ascPoints||0}/8</p>}
+          </PhaseSection>
+          <PhaseSection title="✦ PANTEÃO">
+            <div className="grid sm:grid-cols-2 gap-2 mt-2.5 text-left">
+              {[['major','Deus maior'],['minor','Deus menor']].map(([kind,label])=>(
+                <div key={kind} className="min-w-0 border border-gold-900 bg-black/45 p-2">
+                  <p className="text-[12px] tracking-[.18em] text-muted text-center">{label.toUpperCase()}</p>
+                  <div className="flex flex-col gap-1 mt-1">
+                    {PANTHEON.filter(g=>g.kind===kind).map(g=>{const un=pantheonUnlocked(ch,g);
+                      const on=ch.pantheon?.[kind]===g.id;
+                      return <button key={g.id} disabled={!un} title={un?g.desc:g.unlock}
+                        onClick={()=>{ch.pantheon=ch.pantheon||{};ch.pantheon[kind]=on?null:g.id;E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
+                        className={`min-w-0 border px-2 py-1 text-left text-[13px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':un?'border-gold-900 text-parchment hover:border-gold-500':'border-[#2a2114] text-muted opacity-45'}`}>
+                        {un?(on?'◆ ':'◇ '):'🔒 '}<b>{g.name}</b><span className="block text-[12px] text-muted break-words">{un?g.desc:g.unlock}</span>
+                      </button>;})}
+                  </div>
+                </div>))}
+            </div>
+          </PhaseSection>
         </div>
       </div>
-      <PoeButton big className="mt-3 text-xl px-10 py-3" onClick={()=>onStart(sel)}>▶ &nbsp;ENTRAR NA HORDA</PoeButton>
-      <div className="flex gap-2 justify-center flex-wrap mt-3">
-        <PoeButton onClick={()=>onNav('hideout')}><img src="/sprites/item-belt.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Baú e inventário</PoeButton>
-        <PoeButton onClick={()=>onNav('loadout')}><img src="/sprites/orb-chromatic.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Gemas iniciais ({ch.loadout.length}/3)</PoeButton>
-        <PoeButton onClick={()=>onNav('ascension')}><img src="/sprites/item-helmet.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>{ch.asc?ch.asc+' ('+ch.ascPoints+'/8)':(ch.ascPoints||0)>=2?'Escolher ascendência!':'Ascendência (Labirinto)'}</PoeButton>
-        <PoeButton onClick={()=>onNav('tree')}><img src="/sprites/orb-vaal.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Árvore de passivas ({ch.points-ch.passives.length} pts)</PoeButton>
-      </div>
-    </>}
-    <div className="flex gap-2 justify-center flex-wrap mt-5 px-4">
-      <PoeButton onClick={onSwitchChar}>Trocar personagem</PoeButton>
-      <PoeButton onClick={onOptions}><img src="/sprites/orb-fusing.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Opções</PoeButton>
-      <PoeButton onClick={onLogout}><img src="/sprites/item-boots.webp" alt="" className="inline h-6 align-[-5px] mr-1"/>Sair da conta</PoeButton>
     </div>
-    <p className="text-muted text-xs mt-5 tracking-[.25em]">WRAECLAST ESPERA</p>
+    {/* barra fixa: fase escolhida + entrar */}
+    <div className="fixed bottom-0 inset-x-0 z-[150] border-t border-gold-800 bg-[linear-gradient(rgba(23,15,5,.94),rgba(10,6,2,.97))] px-3 py-2.5">
+      <div className="mx-auto max-w-[1240px] flex items-center justify-center gap-3 lg:gap-5 flex-wrap">
+        <p className="min-w-0 text-center text-sm lg:text-base text-[#d8c9a3] break-words">{summary}</p>
+        <PoeButton big onClick={()=>onStart(sel)}
+          className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
+          ▶ &nbsp;ENTRAR NA HORDA</PoeButton>
+      </div>
+    </div>
   </div>;
 }
