@@ -146,6 +146,11 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     else if(d.type==='socketed'){const g=d.item.gems[d.index];say(E.unsocketGem(ch,d.item,d.index));
       const e=ch.inventory.find(x=>x.kind==='gem'&&x.name===g.name);if(e)say(E.depositEntry(save.shared,ch,e,'Gem'));}
     else if(d.type==='gem')say(E.depositEntry(save.shared,ch,d.entry,'Gem'));});
+  const dropOnBench=d=>{ // arrastar item (inventário/equipado/baú) pro slot da bancada
+    const it=d.type==='gear'?ch.gear[d.slot]:d.type==='entry'&&d.entry.kind==='item'?d.entry:d.type==='stashItem'?d.item:null;
+    if(it){setSel({item:it,where:d.type==='gear'?'gear':d.type==='stashItem'?'stash':'inventory'});
+      setMsg(E.itemTitle(it)+' na bancada — escolha o craft.');}
+    else setMsg('Arraste um equipamento pra bancada.');};
   const byCat=(cats)=>E.CURRENCIES.filter(c=>cats.includes(c[1])&&(!search||c[0].toLowerCase().includes(search.toLowerCase())));
   const cell=([name,,effect])=>curCell(name,effect+' · baú '+E.stashCount(name)+' · inventário '+E.invCurrencyCount(ch,name)+' · Ctrl+clique retira · botão direito arma · Shift+clique metade',E.curCount(name),currency===name&&armed,stashCurrencyClick,{draggable:E.stashCount(name)>0,onDragStart:dragStart({type:'stashCurrency',name})});
   const generic=['Unique',"Merchant's"].includes(tab);
@@ -284,8 +289,46 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     :tab==='Divination'?`Cartas do Destino: ${save.shared.cards||0}`:null;
     return <div className="fixed inset-0 h-[100dvh] flex flex-col overflow-hidden bg-black pt-[62px]">
     <div className="flex flex-col lg:flex-row flex-1 min-h-0">
+      {/* ===== BANCADA (esquerda, no lugar do baú; inventário fica) ===== */}
+      {panel==='bench'&&<section className={`lg:w-[40%] min-h-0 flex-1 lg:flex-none flex flex-col border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
+        {header('BANCADA DE CRAFT',<button onClick={()=>setPanel(null)} title="Fechar bancada — volta o baú"
+          className="w-7 h-7 rounded-full border-2 border-[#6a5a34] text-gold-200 hover:border-gold-300">✕</button>)}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3">
+          <p className="text-muted text-[13px] text-center">Arraste um item do inventário/equipamento pro slot. <b className="text-gold-200">1 crafted por item</b> — outro substitui.</p>
+          <div {...dropProps('bench',dropOnBench)}
+            className={`relative mx-auto mt-2 w-[150px] h-[150px] border-2 bg-[radial-gradient(ellipse_at_50%_42%,#2a2114,#0a0c10_80%)] shadow-[inset_0_0_24px_rgba(0,0,0,.9)] ${over==='bench'?'border-gold-300 brightness-150':'border-[#6a5a34]'}`}
+            title="Solte um item aqui pra craftar">
+            {sel?.item?<>
+              <img src={`/sprites/item-${itemIcon(sel.item)}.webp`} alt="" draggable={false}
+                className="absolute inset-0 w-full h-full object-contain p-2 pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                {sel.item.sockets?.length>0&&<SocketOverlay item={sel.item} size={26} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
+              <button onClick={()=>setSel(null)} title="Tirar da bancada"
+                className="absolute top-1 right-1 w-6 h-6 rounded-full border border-[#6a5a34] text-gold-200 bg-black/70">✕</button>
+            </>:<span className="absolute inset-0 flex items-center justify-center text-center text-[13px] text-[#9a8a68] px-3">⚒<br/>arraste um item aqui</span>}
+          </div>
+          {sel?.item
+            ?<div className="mt-2 text-center text-sm" dangerouslySetInnerHTML={{__html:E.itemDesc(sel.item)}}/>
+            :<p className="mt-2 text-center text-[#e8a49a] text-sm">Nenhum item na bancada.</p>}
+          <div className="grid gap-1.5 mt-3">
+            {E.BENCH_CRAFTS.map(c=>{const cost=Object.entries(c.cost).map(([n,v])=>`${n} ×${v} (tem ${E.curCount(n)})`).join(' + ');
+              const afford=Object.entries(c.cost).every(([n,v])=>E.curCount(n)>=v);
+              const fits=!c.slots||!sel?.item||c.slots.includes(sel.item.slot);
+              return <button key={c.id} disabled={!sel?.item||!afford||!fits}
+                title={fits?`Aplicar ${c.label} — custo ${cost}`:'Não serve neste slot'}
+                onClick={()=>act(()=>{const r=E.applyBenchCraft(sel.item,c.id,save.shared.currency,{count:n=>E.curCount(n),spend:(n,v)=>E.spendCurrency(save.shared,ch,n,v)});setMsg(r.msg);})}
+                className={`border px-3 py-2 text-left text-sm flex items-center gap-2 ${sel?.item&&afford&&fits?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
+                <span className="flex -space-x-1 shrink-0">{Object.keys(c.cost).map(n=>(
+                  <img key={n} src={`/sprites/cur/${slug(n)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" className="h-7 w-7 object-contain"/>))}</span>
+                <span><b className="text-gold-200">{c.label}</b>
+                {sel?.item&&<span className="text-[#7fd8ff]"> +{E.benchCraftValue(c,sel.item.ilvl)}</span>}
+                <span className="block text-[12px] text-muted">custo: {cost}{c.slots?' · slots: '+c.slots.map(x=>E.SLOT_LABEL[x]).join(', '):''}</span></span>
+              </button>;})}
+          </div>
+        </div>
+      </section>}
       {/* ===== BAÚ ===== */}
-      <section {...dropProps('stash',d=>dropOnStash(tab,d))} className={`lg:w-[40%] min-h-0 flex-1 lg:flex-none flex flex-col lg:flex-row border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)] ${over==='stash'?'outline outline-2 outline-gold-400':''}`}>
+      {panel!=='bench'&&<section {...dropProps('stash',d=>dropOnStash(tab,d))} className={`lg:w-[40%] min-h-0 flex-1 lg:flex-none flex flex-col lg:flex-row border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)] ${over==='stash'?'outline outline-2 outline-gold-400':''}`}>
         <div className="flex-1 min-w-0 flex flex-col order-2 lg:order-1">
         {header('BAÚ',null)}
         <div className="px-2 pt-1 flex items-center gap-2">
@@ -415,7 +458,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               className={`flex-1 lg:flex-none min-w-0 whitespace-nowrap text-left px-2 py-[5px] lg:py-[7px] text-[11px] lg:text-[12px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${name==='Premium'?'text-[#777] grayscale opacity-45 cursor-not-allowed':tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
               style={{background:`linear-gradient(180deg,${TAB_COLOR[i%TAB_COLOR.length]},#14100a)`}}>{TAB_PT[name]||name}</button>))}
         </aside>
-      </section>
+      </section>}
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 min-h-0 min-w-0 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('INVENTÁRIO',<>
@@ -470,28 +513,12 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       </section>
     </div>
 
-    {panel&&<div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 px-3 py-4">
+    {panel==='vendor'&&<div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 px-3 py-4">
       <div className={`poe-panel ${panel==='vendor'?'w-[min(1120px,97vw)]':'w-[min(860px,97vw)]'} max-h-[94dvh] overflow-y-auto p-5`}>
         <div className="flex items-center justify-between">
-          <Plaque>{panel==='bench'?'BANCADA DE CRAFT':'MERCADOR'}</Plaque>
+          <Plaque>MERCADOR</Plaque>
           <button onClick={()=>setPanel(null)} className="w-7 h-7 rounded-full border-2 border-[#6a5a34] text-gold-200">✕</button>
         </div>
-        {panel==='bench'&&<div className="mt-3">
-          <p className="text-muted text-sm">Afixo garantido pagando currency. <b className="text-gold-200">1 crafted por item</b> — craftar outro substitui o anterior. Selecione o item no inventário/equipamento primeiro.</p>
-          {sel?<p className="mt-2 text-gold-200" dangerouslySetInnerHTML={{__html:E.itemDesc(sel.item)}}/>
-            :<p className="mt-2 text-[#e8a49a]">Nenhum item selecionado — feche, clique num item e volte.</p>}
-          <div className="grid sm:grid-cols-2 gap-1.5 mt-3">
-            {E.BENCH_CRAFTS.map(c=>{const cost=Object.entries(c.cost).map(([n,v])=>`${n} ×${v}`).join(' + ');
-              const afford=Object.entries(c.cost).every(([n,v])=>E.curCount(n)>=v);
-              return <button key={c.id} disabled={!sel||!afford}
-                onClick={()=>act(()=>{const r=E.applyBenchCraft(sel.item,c.id,save.shared.currency,{count:n=>E.curCount(n),spend:(n,v)=>E.spendCurrency(save.shared,ch,n,v)});setMsg(r.msg);})}
-                className={`border px-3 py-2 text-left text-sm ${sel&&afford?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
-                <b className="text-gold-200">{c.label}</b>
-                {sel&&<span className="text-[#7fd8ff]"> +{E.benchCraftValue(c,sel.item.ilvl)}</span>}
-                <span className="block text-[12px] text-muted">custo: {cost}{c.slots?' · slots: '+c.slots.map(x=>E.SLOT_LABEL[x]).join(', '):''}</span>
-              </button>;})}
-          </div>
-        </div>}
         {panel==='vendor'&&<div className="mt-3 grid md:grid-cols-2 gap-4">
           {/* Inventário do mercador: grade visual com ícone, preço e tooltip */}
           <div>
