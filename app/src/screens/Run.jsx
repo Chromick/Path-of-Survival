@@ -44,6 +44,9 @@ export default function Run({sel,onExit}){
       if(e.key===' '){e.preventDefault();R.dash();}
       if(['1','2','3','4','5'].includes(e.key))R.useFlask(+e.key-1);
       if(e.key.toLowerCase()==='v')R.portal();
+      if(e.key.toLowerCase()==='e')R.openStrongbox();
+      if(e.key.toLowerCase()==='q')R.strongboxCurrency('reroll');
+      if(e.key.toLowerCase()==='f')R.strongboxCurrency('upgrade');
       if(e.key.toLowerCase()==='p'||e.key==='Escape'){pausedRef.current=!pausedRef.current;setPaused(pausedRef.current);}
     };
     const up=e=>{R.keys[e.key.toLowerCase()]=false;};
@@ -68,7 +71,7 @@ export default function Run({sel,onExit}){
       <span title="XP de personagem acumulada na run (banca no fim)">XP <b>{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
-      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar</div>
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar<br/>Perto de baú: E abrir · Q/F currency</div>
     {/* build */}
     <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
@@ -87,6 +90,34 @@ export default function Run({sel,onExit}){
     </div>
     {hud?.mapMods?.length>0&&<div className="absolute top-[52px] left-1/2 -translate-x-1/2 text-[12px] text-[#e8a49a] bg-black/55 border border-[#6e2434] px-3 py-1 max-w-[92vw] text-center hidden lg:block" title="Modificadores do mapa (item consumido)">🗺 {hud.mapMods.join(' · ')} · quantidade +{hud.mapQuantity||0}%</div>}
     {toast&&<div className="absolute top-[16%] left-1/2 -translate-x-1/2 bg-black/75 border border-gold-700 text-gold-200 px-5 py-2 text-center max-w-[86vw]">{toast}</div>}
+    {/* Onda 1: santuário ativo / ritual / essência / marcadores */}
+    <div className="absolute left-3 top-[46%] space-y-1 text-[13px] pointer-events-none">
+      {hud?.events?.shrine&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.shrine.color,color:hud.events.shrine.color}}
+        title={hud.events.shrine.desc}>{hud.events.shrine.icon} {hud.events.shrine.name} · {hud.events.shrine.t}s</div>}
+      {hud?.events?.ritual&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.ritual.inside?'border-[#ff5a3c] text-[#ff9a7a]':'border-red-500 text-red-300 animate-pulse'}`}>
+        🕯 Ritual · tributo <b>{hud.events.ritual.tribute}</b> · {hud.events.ritual.t}s{hud.events.ritual.inside?'':' · VOLTE PRO CÍRCULO!'}</div>}
+      {hud?.events?.essence&&<div className="bg-black/60 border border-[#7fe0c8] text-[#7fe0c8] px-2 py-1">
+        💎 {hud.events.essence.name} · monstro {hud.events.essence.hpPct}%</div>}
+      {hud?.events?.markers?.filter(m=>m.dist>520).map((m,i)=>(
+        <div key={i} className="bg-black/45 border border-white/15 px-2 py-0.5 text-[#cbbd97]">
+          <span style={{color:m.color}}>{m.icon} {m.label}</span> · {m.dist}m — siga a seta</div>))}
+    </div>
+    {hud?.events?.prompt&&!event&&<div className="absolute bottom-[196px] lg:bottom-[128px] left-1/2 -translate-x-1/2 bg-black/85 border-2 px-4 py-3 text-center max-w-[92vw] z-10"
+      style={{borderColor:hud.events.prompt.color}}>
+      <div className="text-gold-200 font-bold">{hud.events.prompt.icon} {hud.events.prompt.name} <span className="text-muted text-sm">({hud.events.prompt.rarity} · {hud.events.prompt.desc})</span></div>
+      {hud.events.prompt.mods.length>0
+        ?<div className="text-[13px] text-[#e8a49a]">{hud.events.prompt.mods.map(m=><div key={m.name} title={m.desc}>• {m.name} — {m.desc}</div>)}</div>
+        :<div className="text-[13px] text-muted">Sem mods — currency antes de abrir aumenta o loot (e o perigo).</div>}
+      <div className="flex gap-2 justify-center mt-2 flex-wrap">
+        <button onClick={()=>R.openStrongbox()} className="border border-gold-400 bg-bronze-900/80 text-gold-100 px-3 py-1.5 text-sm">🧰 Abrir (E) — sai o pack guardião</button>
+        {hud.events.prompt.actions.map(a=>(
+          <button key={a.id} onClick={()=>R.strongboxCurrency(a.id)}
+            disabled={a.owned<1}
+            title={a.owned<1?`Você não tem ${a.currency} (inventário+baú)`:`Usa 1 ${a.currency} antes de abrir, como no PoE`}
+            className={`border px-3 py-1.5 text-sm ${a.owned<1?'border-gold-900 text-muted opacity-55':'border-[#7fe0c8] text-[#bff5e4] bg-black/60'}`}>
+            {a.id==='reroll'?'Q':'F'} · {a.label} <span className="text-muted">({a.currency} ×{a.owned})</span></button>))}
+      </div>
+    </div>}
     {/* vida + frascos */}
     <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
@@ -223,6 +254,30 @@ export default function Run({sel,onExit}){
       <button onClick={()=>{setEvent(null);R.bossContinue();}} className="poe-panel w-[280px] p-5 text-center hover:!border-gold-400">
         <div className="text-4xl">🔥</div><h3 className="text-gold-300 mt-1">Arriscar por mais</h3>
         <p className="text-sm text-muted mt-1">Profundidade {event.depth+2}: score +40%, outro chefe em ~2 min. Morrer perde 50% da XP da run e {event.penalty.toLocaleString('pt-BR')} de XP (10%, sem descer de nível).</p></button>
+    </Overlay>}
+    {event?.type==='ritual'&&<Overlay title="🕯 RECOMPENSAS DO RITUAL 🕯"
+      sub={`Tributo: ${event.tribute} · ${event.kills} mortes dentro do círculo. Compre quantas couberem — tributo não gasto se perde ao fechar. Adiar guarda a recompensa pro próximo Ritual, mais barata (persiste entre runs).`}>
+      {event.rewards.map(r=>(
+        <div key={r.id} className={`poe-panel w-[250px] p-4 text-center ${r.bought?'opacity-45':''} ${r.deferred?'!border-[#ff9a7a]':''}`}>
+          <div className="text-4xl">{r.icon}</div>
+          {r.deferred&&<div className="text-[11px] text-[#ff9a7a] mt-1">ADIADA da run anterior — desconto aplicado</div>}
+          <h3 className="text-gold-300 mt-1">{r.label}</h3>
+          <p className="text-sm text-muted mt-1">{r.bought?'Comprada — já está no inventário.':r.deferredNow?'Adiada pro próximo Ritual.':'Vai pro inventário ao comprar.'}</p>
+          {!r.bought&&<div className="flex gap-2 justify-center mt-3">
+            <button disabled={event.tribute<r.price} onClick={()=>R.ritualBuy(r.id)}
+              className={`border px-3 py-1.5 text-sm ${event.tribute<r.price?'border-gold-900 text-muted opacity-55':'border-gold-400 text-gold-100 bg-bronze-900/80'}`}>
+              🕯 {r.price} tributo</button>
+            {!r.deferredNow&&<button onClick={()=>R.ritualDefer(r.id)}
+              title="Guarda esta recompensa pro próximo Ritual (volta mais barata), como no PoE"
+              className="border border-[#ff9a7a] text-[#ff9a7a] px-3 py-1.5 text-sm bg-black/50">Adiar</button>}
+          </div>}
+        </div>))}
+      <div className="w-full flex gap-3 justify-center flex-wrap">
+        <button disabled={event.tribute<event.rerollCost} onClick={()=>R.ritualReroll()}
+          className={`border px-4 py-2 text-sm ${event.tribute<event.rerollCost?'border-gold-900 text-muted opacity-55':'border-gold-500 text-gold-200 bg-black/60'}`}>
+          🎲 Rerrolar recompensas ({event.rerollCost} tributo)</button>
+        <PoeButton big onClick={()=>{setEvent(null);R.ritualClose();}}>Fechar e voltar pra luta</PoeButton>
+      </div>
     </Overlay>}
     {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
       sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${(event.runCharXP||0).toLocaleString('pt-BR')} XP de personagem (score ${event.runScore.toLocaleString('pt-BR')}) → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>

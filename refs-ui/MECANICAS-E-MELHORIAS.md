@@ -6,6 +6,11 @@
 > frentes: (1) sistemas faltando, (2) coisas que não funcionam como no jogo,
 > (3) visuais faltando. **Nada aqui foi implementado** — é pra escolher amanhã.
 >
+> **Status 23/12/2026:** Bruno aprovou todas as recomendadas + Blight grande.
+> **Onda 1 implementada e publicada:** Shrine 21A, Strongbox 20A, Essence 1A,
+> Torment 23A, Ritual 7A (eventos na run; lógica pura em `app/src/engine/events.js`).
+> Ondas seguintes ainda não.
+>
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção
 > marcada ⭐ é a recomendação, pensando em: familiaridade com o PoE, caber no
