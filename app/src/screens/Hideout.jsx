@@ -35,7 +35,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const [panel,setPanel]=useState(initialPanel);const [sellSel,setSellSel]=useState([]);
   const [drag,setDrag]=useState(null);const [over,setOver]=useState('');
   const [hoverSock,setHoverSock]=useState('');const [sockTip,setSockTip]=useState(null);
-  const [armed,setArmed]=useState(false);const [altDown,setAltDown]=useState(false);
+  const [armed,setArmed]=useState(false);const [vendorTip,setVendorTip]=useState(null);const [altDown,setAltDown]=useState(false);
   E.normalizeInventory(ch);E.syncLoadout(ch);
   useEffect(()=>{const dn=e=>{if(e.key==='Alt')setAltDown(true);
       if(e.key==='Escape'){setArmed(false);setSel(null);}};
@@ -471,7 +471,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     </div>
 
     {panel&&<div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 px-3 py-4">
-      <div className="poe-panel w-[min(860px,97vw)] max-h-[94dvh] overflow-y-auto p-5">
+      <div className={`poe-panel ${panel==='vendor'?'w-[min(1120px,97vw)]':'w-[min(860px,97vw)]'} max-h-[94dvh] overflow-y-auto p-5`}>
         <div className="flex items-center justify-between">
           <Plaque>{panel==='bench'?'BANCADA DE CRAFT':'MERCADOR'}</Plaque>
           <button onClick={()=>setPanel(null)} className="w-7 h-7 rounded-full border-2 border-[#6a5a34] text-gold-200">✕</button>
@@ -493,24 +493,62 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           </div>
         </div>}
         {panel==='vendor'&&<div className="mt-3 grid md:grid-cols-2 gap-4">
+          {/* Inventário do mercador: grade visual com ícone, preço e tooltip */}
           <div>
-            <h3 className="text-gold-300 tracking-[.18em]">VENDER</h3>
-            <p className="text-muted text-[13px]">Ctrl+clique vende direto, como no jogo. Ou marque itens do inventário. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade total 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro completo → 2–4 Chaos.</p>
-            <div className="flex flex-col gap-1 mt-2 max-h-[300px] overflow-y-auto">
+            <h3 className="text-gold-300 tracking-[.18em]">MERCADOR — clique pra comprar</h3>
+            <div className="grid grid-cols-5 gap-[3px] mt-2">
+              {E.VENDOR_STOCK.map(st=>{const afford=Object.entries(st.cost).every(([n,v])=>E.curCount(n)>=v);
+                const giveName=st.give?Object.keys(st.give)[0]:null;
+                const icon=st.mapTier?'/sprites/maps/academy-map.png':st.gear?'/sprites/item-armor.webp':`/sprites/cur/${slug(giveName)}.png`;
+                const price=Object.entries(st.cost).map(([n,v])=>`${n} ×${v}`).join(' + ');
+                return <button key={st.id} disabled={!afford}
+                  title={`${st.label} — custo: ${price} (você tem ${Object.entries(st.cost).map(([n])=>E.curCount(n)).join('/')})${afford?' · clique compra':' · sem currency'}`}
+                  onMouseEnter={()=>setVendorTip({label:st.label,price,afford,
+                    have:Object.entries(st.cost).map(([n,v])=>`${n}: tem ${E.curCount(n)}/${v}`).join(' · ')})}
+                  onMouseLeave={()=>setVendorTip(null)}
+                  onClick={()=>act(()=>{const r=E.buyVendor(save.shared,ch,st.id);setMsg(r.msg);})}
+                  className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#1a140d,#05070b_82%)] ${afford?'border-gold-800 hover:border-gold-300 cursor-pointer':'border-[#2a2114] opacity-45 cursor-not-allowed'}`}>
+                  <img src={icon} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false}
+                    className="absolute inset-0 w-full h-full object-contain p-2 pointer-events-none"/>
+                  {st.give&&Object.values(st.give)[0]>1&&<span className="absolute top-0 right-1 text-[12px] text-[#e8e2d0] [text-shadow:0_1px_2px_#000]">×{Object.values(st.give)[0]}</span>}
+                  {st.mapTier&&<span className="absolute top-0 right-1 text-[12px] text-[#e8e2d0]">T{st.mapTier}</span>}
+                  {st.gear&&<span className="absolute top-0 right-1 text-[12px] text-[#f3d27a]">raro</span>}
+                  <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[10px] leading-tight text-gold-200 px-0.5 py-[2px] pointer-events-none">
+                    {Object.entries(st.cost).map(([n,v])=>`${v}× ${n.replace('Orb of ','').replace(' Scroll','')}`).join(' + ')}</span>
+                </button>;})}
+              {Array.from({length:5},(_,i)=>(<div key={'empty'+i} className="aspect-square border border-[#241c10] bg-[#05070b]"/>))}
+            </div>
+            <div className="mt-2 min-h-[44px] border border-gold-900 bg-black/50 px-3 py-2 text-sm">
+              {vendorTip?<><b className="text-gold-200">{vendorTip.label}</b>
+                <span className="block text-[12px] text-muted">Preço: {vendorTip.price} · {vendorTip.have}{vendorTip.afford?' · clique pra comprar':' · currency insuficiente'}</span></>
+              :<span className="text-muted text-[13px]">Passe o mouse num item do mercador pra ver preço e o que você tem. Clique compra direto pro seu inventário.</span>}
+            </div>
+          </div>
+          {/* Seu inventário ao lado: grade visual, Ctrl+clique vende */}
+          <div>
+            <h3 className="text-gold-300 tracking-[.18em]">SEU INVENTÁRIO — Ctrl+clique vende</h3>
+            <p className="text-muted text-[12px]">Clique marca pra receita em conjunto. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro → 2–4 Chaos.</p>
+            <div className="grid grid-cols-6 gap-[3px] mt-2 max-h-[330px] overflow-y-auto content-start">
               {ch.inventory.filter(e=>e.kind==='item').map(it=>{const on=sellSel.includes(it.id);
-                return <button key={it.id} title="Clique marca · Ctrl+clique vende direto"
+                const {reward}=E.vendorRecipeReward([it]);
+                return <button key={it.id}
+                  title={`${E.itemTitle(it)} · ${E.SLOT_LABEL[it.slot]} · ilvl ${it.ilvl}${it.quality?` · q${it.quality}%`:''} — vende por ${Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')} · Ctrl+clique vende · clique marca`}
+                  onMouseMove={e=>!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
                   onClick={e=>{if(e.ctrlKey||e.metaKey){act(()=>{
-                      const {reward}=E.vendorRecipeReward([it]);
                       ch.inventory=ch.inventory.filter(i=>i.id!==it.id);
                       for(const n in reward)E.giveCurrency(save.shared,ch,n,reward[n]);
-                      setSellSel(sellSel.filter(x=>x!==it.id));setSel(null);
+                      setSellSel(sellSel.filter(x=>x!==it.id));setSel(null);setTip(null);
                       setMsg('Vendeu '+E.itemTitle(it)+': '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');});}
                     else setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id]);}}
-                  className={`border px-2 py-1.5 text-left text-sm ${on?'border-gold-300 bg-[#4a3418]':'border-gold-900 bg-black/45'}`}>
-                  {on?'☑ ':'☐ '}<span className={it.rarity==='rare'?'text-[#f3d27a]':it.rarity==='magic'?'text-[#7fb2ff]':it.rarity==='unique'?'text-[#e8a34a]':''}>{E.itemTitle(it)}</span>
-                  <span className="text-muted text-[12px]"> · {E.SLOT_LABEL[it.slot]} · ilvl {it.ilvl}{it.quality?` · q${it.quality}%`:''}{it.sockets?.length?` · ${it.sockets.join('/')} (${it.links} ligados)`:''}</span>
+                  className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${on?'border-gold-300 brightness-150':'border-[#3a4356] hover:border-gold-500'}`}>
+                  <img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false}
+                    className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                    {it.sockets?.length>0&&<SocketOverlay item={it} size={13} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
+                  {on&&<span className="absolute top-0 left-1 text-gold-300 text-[13px]">☑</span>}
+                  <span className={`absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none ${it.rarity==='rare'?'text-[#f3d27a]':it.rarity==='magic'?'text-[#7fb2ff]':it.rarity==='unique'?'text-[#e8a34a]':'text-[#c8c0aa]'}`}>{E.itemTitle(it)}</span>
                 </button>;})}
-              {!ch.inventory.some(e=>e.kind==='item')&&<p className="text-muted text-sm">Nenhum equipamento no inventário.</p>}
+              {!ch.inventory.some(e=>e.kind==='item')&&<p className="text-muted text-sm col-span-6">Nenhum equipamento no inventário.</p>}
             </div>
             {(()=>{const items=ch.inventory.filter(i=>i.kind==='item'&&sellSel.includes(i.id));
               const {reward,notes}=E.vendorRecipeReward(items);
@@ -524,18 +562,6 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   setMsg('Vendeu '+items.length+' item(ns): '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');
                 })}>Vender selecionados</PoeButton>
               </div>;})()}
-          </div>
-          <div>
-            <h3 className="text-gold-300 tracking-[.18em]">COMPRAR</h3>
-            <div className="flex flex-col gap-1.5 mt-2">
-              {E.VENDOR_STOCK.map(st=>{const afford=Object.entries(st.cost).every(([n,v])=>E.curCount(n)>=v);
-                return <button key={st.id} disabled={!afford}
-                  onClick={()=>act(()=>{const r=E.buyVendor(save.shared,ch,st.id);setMsg(r.msg);})}
-                  className={`border px-3 py-2 text-left text-sm ${afford?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
-                  <b className="text-gold-200">{st.label}</b>
-                  <span className="block text-[12px] text-muted">custo: {Object.entries(st.cost).map(([n,v])=>`${n} ×${v} (tem ${E.curCount(n)})`).join(' + ')}</span>
-                </button>;})}
-            </div>
           </div>
         </div>}
         {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
