@@ -1,25 +1,185 @@
 import React,{useRef,useEffect,useState} from 'react';
 import {Plaque,PoeButton} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
+import ASC_ICONS from '../data/asc-icons.json';
+/* Mini-árvore de ascendência igual ao jogo: nós/posições/efeitos reais 3.30,
+   ícone real (atlas asc-icons), caminho aceso, sem label (só tooltip). */
+function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520}){
+  const nodes=Object.values(tree.nodes);
+  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const pad=16,scale=size/Math.max(maxX-minX,maxY-minY,1);
+  const W=(maxX-minX)*scale+pad*2,H=(maxY-minY)*scale+pad*2;
+  const px=n=>[pad+(n.x-minX)*scale,pad+(n.y-minY)*scale];
+  const allocSet=new Set(alloc||[]),pendSet=new Set(pending||[]);
+  return <div className="relative mx-auto shrink-0" style={{width:W,height:H,maxWidth:'100%'}}>
+    <svg className="absolute inset-0" width={W} height={H}>
+      {tree.edges.map(([a,b])=>{const na=tree.nodes[a],nb=tree.nodes[b];
+        const[x1,y1]=px(na),[x2,y2]=px(nb);
+        const on=(allocSet.has(a)||a===tree.start)&&(allocSet.has(b)||b===tree.start);
+        const half=on||allocSet.has(a)||allocSet.has(b)||a===tree.start||b===tree.start;
+        return <line key={a+'-'+b} x1={x1} y1={y1} x2={x2} y2={y2}
+          stroke={on?'#ecca7d':half?'rgba(168,138,80,.9)':'rgba(96,80,54,.55)'}
+          strokeWidth={on?3:2}/>;})}
+    </svg>
+    {nodes.map(n=>{const[x,y]=px(n);
+      const d=n.kind==='start'?size*.14:n.kind==='notable'?size*.09:size*.06;
+      const isAlloc=allocSet.has(n.id)||n.kind==='start';
+      const isPend=pendSet.has(n.id),can=canSet&&canSet.has(n.id);
+      const cell=ASC_ICONS.icons[n.icon];
+      const sheet=(isAlloc||can||isPend)?'asc-icons':'asc-icons-dim';
+      const bg=cell?{backgroundImage:`url(/sprites/${sheet}-${cell[0]}.webp)`,
+        backgroundSize:`${2048*(d/ASC_ICONS.cell)}px ${2048*(d/ASC_ICONS.cell)}px`,
+        backgroundPosition:`${-cell[1]*(d/ASC_ICONS.cell)}px ${-cell[2]*(d/ASC_ICONS.cell)}px`}:{};
+      return <button key={n.id} disabled={!onNode}
+        onClick={onNode?()=>onNode(n):undefined}
+        onMouseEnter={onHover?e=>onHover(n,e):undefined}
+        onMouseLeave={onHover?()=>onHover(null):undefined}
+        title={onHover?undefined:`${n.name}${n.effect?' — '+n.effect:''}`}
+        className={`absolute rounded-full ${onNode&&(can||isPend)?'cursor-pointer':'cursor-default'}`}
+        style={{left:x-d/2,top:y-d/2,width:d,height:d,...bg,
+          backgroundColor:'#0b0a09',
+          border:`${n.kind==='notable'||n.kind==='start'?3:2}px solid ${isPend?'#ffffff':isAlloc?'#e8c877':can?'#c9a44e':'#5d4c2e'}`,
+          boxShadow:isPend?'0 0 0 3px rgba(255,220,120,.9),0 0 18px rgba(255,233,168,.8)'
+            :isAlloc?'0 0 16px rgba(243,210,122,.55)':can?'0 0 0 2px rgba(255,233,168,.55)':'inset 0 0 10px #000',
+          opacity:isAlloc||can||isPend?1:.82}}>
+        {!cell&&<span className="text-gold-400" style={{fontSize:d*.5,lineHeight:1}}>
+          {n.kind==='start'?'✦':n.kind==='notable'?'◆':'·'}</span>}
+      </button>;})}
+  </div>;
+}
+/* Painel alocável da ascendência: clique marca pendente, CONFIRMAR fixo
+   acima do Respec aplica todos de uma vez (igual à árvore de passivas). */
+export function AscTreePanel({ch,refresh,onClose}){
+  const [pending,setPending]=useState([]);
+  const [info,setInfo]=useState('');
+  const [tip,setTip]=useState(null);
+  const tree=E.ascTreeOf(ch);
+  if(!tree)return <div className="poe-panel p-6 text-center">
+    <p className="text-muted">Sem ascendência ainda — complete o Labirinto Normal e escolha no altar de Izaro.</p>
+    {onClose&&<PoeButton className="mt-3" onClick={onClose}>Fechar</PoeButton>}</div>;
+  const free=E.ascPointsFree(ch);
+  const canSet=new Set(Object.keys(tree.nodes).filter(id=>E.canAllocateAsc(ch,id,pending)));
+  const clickNode=n=>{
+    if(n.kind==='start'){setInfo(tree.name+' — seu ponto de partida.');return;}
+    if(pending.includes(n.id)){
+      const kept=[];for(const id of pending)
+        if(id!==n.id&&E.canAllocateAsc(ch,id,kept))kept.push(id);
+      setPending(kept);setInfo('Desmarcado: '+n.name);return;}
+    if((ch.ascNodes||[]).includes(n.id)){setInfo(n.name+' (alocado)');return;}
+    if(!E.canAllocateAsc(ch,n.id,pending)){setInfo(n.name+' — conecte um caminho até aqui.');return;}
+    if(pending.length+1>free){setInfo('Sem ponto de ascendência livre — complete o próximo labirinto (+2).');return;}
+    setPending([...pending,n.id]);
+    setInfo('Marcado: '+n.name+' — CONFIRMAR aplica todos os pendentes.');};
+  const confirm=()=>{if(!pending.length)return;
+    const r=E.allocateAscPending(ch,pending);
+    if(r.ok){E.persist();setPending([]);
+      setInfo(`Confirmado: ${r.applied} ponto(s) de ascendência — restam ${E.ascPointsFree(ch)} livre(s).`);}
+    else setInfo('Não deu pra confirmar — ponto ou caminho mudou. Pendentes mantidos.');
+    refresh&&refresh();};
+  return <div className="relative poe-panel w-full h-full flex flex-col overflow-hidden"
+      onMouseMove={tip?e=>setTip(t=>t&&{...t,x:e.clientX,y:e.clientY}):undefined}>
+    <div className="shrink-0 flex items-center gap-3 px-4 pt-3">
+      <img src={`/sprites/asc-${ch.asc.toLowerCase()}.webp`} alt="" className="h-14 w-14 rounded-full object-cover border-2 border-gold-600"/>
+      <div className="text-left min-w-0">
+        <div className="text-gold-200 tracking-[.18em] text-lg leading-tight">{ch.asc.toUpperCase()}</div>
+        <p className="text-[13px] text-muted">Pontos de ascendência: <b className="text-gold-300">{free-pending.length}</b> livres
+          de {E.ascPointsOf(ch)}/8{pending.length>0&&<span className="text-gold-200"> · {pending.length} pendente(s)</span>}
+          {' '}· 2 por labirinto</p>
+      </div>
+      {onClose&&<button onClick={onClose} title="Fechar e voltar pra árvore"
+        className="ml-auto shrink-0 w-10 h-10 border border-gold-700 bg-black/60 text-gold-200 text-lg hover:border-gold-400">✕</button>}
+    </div>
+    <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center py-2">
+      <AscMiniTree tree={tree} alloc={ch.ascNodes} pending={pending} canSet={canSet}
+        onNode={clickNode} size={Math.min(560,typeof innerWidth!=='undefined'?innerWidth*.86:560)}
+        onHover={(n,e)=>setTip(n?{n,x:e.clientX,y:e.clientY}:null)}/>
+    </div>
+    {info&&<p className="shrink-0 text-center text-gold-300 text-sm px-3 pb-1">{info}</p>}
+    <div className="shrink-0 flex flex-col items-end gap-1.5 px-3 pb-3">
+      <div className="flex gap-1.5">
+        <PoeButton big disabled={!pending.length} onClick={confirm}
+          className={pending.length?'!border-gold-300 shadow-glow':'opacity-45'}>
+          ✓ CONFIRMAR{pending.length?` (${pending.length})`:''}</PoeButton>
+        <PoeButton big disabled={!pending.length}
+          onClick={()=>{setPending([]);setInfo('Pendentes cancelados — nenhum ponto gasto.');}}
+          className={pending.length?'':'opacity-45'}>✕ Cancelar</PoeButton>
+      </div>
+      <PoeButton onClick={()=>{E.respecAsc(ch);setPending([]);E.persist();refresh&&refresh();
+        setInfo('Pontos de ascendência devolvidos. Pra trocar de ascendência: complete um labirinto e use o altar.');}}>
+        Respec ascendência</PoeButton>
+    </div>
+    {tip&&<div className="fixed z-[60] pointer-events-none w-[300px] border border-[#6b5322] bg-[linear-gradient(180deg,rgba(20,16,10,.97),rgba(5,7,11,.97))] shadow-[0_10px_30px_rgba(0,0,0,.9)] text-left"
+      style={{left:Math.min(tip.x+16,innerWidth-316),top:Math.min(tip.y+16,innerHeight-200)}}>
+      <div className="px-3 py-1.5 border-b border-gold-900 bg-black/50 text-center">
+        <div className="text-gold-200 tracking-[.1em]">{tip.n.kind==='start'?ch.asc:tip.n.name}</div>
+        <div className="text-[10px] text-muted tracking-[.24em]">{(tip.n.kind==='start'?'INÍCIO':tip.n.kind==='notable'?'NOTÁVEL DE ASCENDÊNCIA':'ASCENDÊNCIA')}</div></div>
+      <div className="px-3 py-2">
+        {(tip.n.effect||'').split('; ').filter(Boolean).map((line,i)=>
+          <div key={i} className="text-sm text-[#a8c8ff]">{line}</div>)}
+        <div className="text-[12px] mt-1 text-muted">{tip.n.kind==='start'?'Seu ponto de partida'
+          :(ch.ascNodes||[]).includes(tip.n.id)?'Alocado'
+          :pending.includes(tip.n.id)?'Pendente — CONFIRMAR aplica'
+          :canSet.has(tip.n.id)?'Clique pra marcar pendente — CONFIRMAR aplica'
+          :'Conecte um caminho até aqui'}</div>
+      </div></div>}
+  </div>;
+}
+/* Tela de ascendência igual ao jogo: escolha no altar de Izaro ao fim do
+   labirinto (3 opções com arte, flavour e mini-árvore); depois de escolhida,
+   a mini-árvore alocável (também acessível pelo medalhão da passive tree). */
 export function Ascendancy({ch,onBack,refresh}){
   const cls=E.CLASSES.find(c=>c.name===ch.cls);
-  const locked=(ch.ascPoints||0)<2;
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg-v3.webp)] bg-cover text-center pt-20 pb-8 px-4">
+  const [sel,setSel]=useState(ch.asc||cls.ascendancies[0].name);
+  const [msg,setMsg]=useState('');
+  const [showTree,setShowTree]=useState(false);
+  const points=E.ascPointsOf(ch);
+  const canChoose=E.canChooseAsc(ch);
+  const chosen=!!ch.asc&&(showTree||!(canChoose&&ch.ascAltar));
+  if(chosen)return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.86),rgba(4,5,9,.96)),url(/login-bg-v3.webp)] bg-cover text-center pt-[76px] pb-4 px-3 flex flex-col items-center">
     <Plaque>ASCENDÊNCIA</Plaque>
-    <p className="text-muted mt-3">{locked
-      ?`Complete o Labirinto Normal (liberado após o Ato 3) para ascender. Pontos: 2 por labirinto — Normal, Cruel (Ato 6), Impiedoso (Ato 9) e Eterno (Ato 10).`
-      :`Escolha sua especialização. Pontos de ascendência: ${ch.ascPoints}/8 (2 por labirinto completo).`}</p>
-    <div className="flex gap-4 justify-center flex-wrap mt-6">
-      {cls.ascendancies.map((a,ai)=>(
-        <div key={a.name} className={`poe-panel w-[280px] p-5 ${ch.asc===a.name?'!border-gold-400 shadow-glow':''} `}>
-          <img src={`/sprites/asc-${a.name.toLowerCase()}.webp`} alt={a.name} className="h-44 w-44 mx-auto object-cover rounded-full border-2 border-gold-700 drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]"/><h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}</h3>
-          <p className="text-muted text-sm mt-2 min-h-[60px]">{a.theme||a.description||''}</p>
-          <div className="flex justify-center gap-2 my-3">{[0,1,2,3].map(i=><span key={i} className="w-9 h-9 rounded-full border-2 border-gold-600 bg-black/60 flex items-center justify-center"><img src={`/sprites/node-${['flame','skull','star','heart'][(ai+i)%4]}.webp`} alt="" className="h-7"/></span>)}</div>
-          <p className="text-[11px] text-muted mb-3">4 notáveis · 8 pontos (2 por labirinto)</p>
-          <PoeButton big disabled={locked} onClick={()=>{ch.asc=a.name;E.persist();refresh();}}>
-            {ch.asc===a.name?'★ Escolhida':locked?'Labirinto Normal':'Escolher'}</PoeButton>
-        </div>))}
+    <div className="w-[min(700px,97vw)] h-[min(720px,calc(100dvh-170px))] mt-3">
+      <AscTreePanel ch={ch} refresh={refresh}/></div>
+    <p className="text-muted text-sm mt-2 max-w-[640px]">Acesse também pelo <b className="text-gold-300">medalhão no centro da árvore de passivas</b>.
+      Pra trocar de ascendência, como no jogo: devolva todos os pontos (Respec) e complete um labirinto — o altar libera a troca.</p>
+    {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
+  </div>;
+  const locked=points<2;
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.86),rgba(4,5,9,.96)),url(/login-bg-v3.webp)] bg-cover text-center pt-[76px] pb-8 px-4">
+    <Plaque>{locked?'ASCENDÊNCIA':'ALTAR DE IZARO'}</Plaque>
+    <p className="text-muted mt-3 max-w-[760px] mx-auto">{locked
+      ?'Complete o Labirinto Normal (liberado após o Ato 3) e derrote Izaro para ascender. São 2 pontos por labirinto — Normal, Cruel (Ato 6), Impiedoso (Ato 9) e Eterno (Ato 10).'
+      :ch.asc
+        ?`O altar está liberado: troque de ascendência se quiser (pontos já devolvidos). Atual: ${ch.asc}.`
+        :`Izaro caiu. Escolha sua especialização, ${ch.name} — ${points} ponto(s) pra alocar na mini-árvore pelo medalhão da árvore de passivas.`}</p>
+    <div className="flex gap-4 justify-center flex-wrap mt-5 items-stretch">
+      {cls.ascendancies.map(a=>{const tree=E.ASC_TREES[a.name];
+        const notables=Object.values(tree.nodes).filter(n=>n.kind==='notable');
+        const on=sel===a.name;
+        return <div key={a.name} onClick={()=>!locked&&setSel(a.name)}
+          className={`poe-panel w-[300px] p-4 flex flex-col ${locked?'opacity-55 grayscale-[.4]':'cursor-pointer'} ${on&&!locked?'!border-gold-300 shadow-glow':''}`}>
+          <img src={`/sprites/asc-${a.name.toLowerCase()}.webp`} alt={a.name}
+            className="h-36 w-36 mx-auto object-cover rounded-full border-2 border-gold-700 drop-shadow-[0_10px_16px_rgba(0,0,0,.9)]"/>
+          <h3 className="text-gold-300 tracking-[.18em] text-lg mt-2">{a.name}{ch.asc===a.name?' ★':''}</h3>
+          <p className="text-[#9ac3c9] italic text-sm mt-1 min-h-[40px]">{tree.flavour||a.theme}</p>
+          <p className="text-muted text-[13px]">{a.theme}</p>
+          <div className="my-2 pointer-events-none">
+            <AscMiniTree tree={tree} alloc={ch.asc===a.name?ch.ascNodes:[]} size={210}/></div>
+          <div className="text-left text-[12px] text-muted max-h-[96px] overflow-y-auto border border-gold-900/60 bg-black/40 px-2 py-1">
+            {notables.map(n=><div key={n.id} title={n.effect}><span className="text-gold-300">◆</span> {n.name}</div>)}
+          </div>
+          <p className="text-[11px] text-muted mt-2">{notables.length} notáveis · 8 pontos (2 por labirinto)</p>
+        </div>;})}
     </div>
+    {msg&&<p className="text-gold-300 mt-3">{msg}</p>}
+    {!locked&&<div className="mt-5 flex gap-3 justify-center flex-wrap">
+      <PoeButton big onClick={()=>{const r=E.chooseAscendancy(ch,sel);
+        if(r.ok){E.persist();setMsg(r.msg);setShowTree(false);}else setMsg(r.msg);
+        refresh&&refresh();}}>
+        {ch.asc===sel?'★ Manter '+sel:'✦ ASCENDER: '+sel}</PoeButton>
+      {ch.asc&&<PoeButton big onClick={()=>setShowTree(true)}>Ver minha mini-árvore</PoeButton>}
+    </div>}
+    {locked&&<p className="text-gold-200 mt-4">🔒 Derrote Izaro no Labirinto Normal pra desbloquear a escolha.</p>}
   </div>;
 }
 /* Árvore de passivas renderizada como PoB/PoE de verdade:
@@ -221,9 +381,15 @@ export function Tree({ch,onBack,refresh}){
         ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.stroke();
         ctx.strokeStyle='rgba(232,200,119,.5)';ctx.lineWidth=Math.max(1,.26*s);
         ctx.beginPath();ctx.arc(cx,cy,cr*.82,0,7);ctx.stroke();
-        ctx.fillStyle='#e8c877';ctx.font=`${Math.round(cr*.9)}px Georgia`;
-        ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText('✦',cx,cy+1);
+        const ascArt=ch.asc?CLASS_ART[ch.cls]:null;
+        if(ascArt&&ascArt.complete&&ascArt.naturalWidth){
+          ctx.save();ctx.beginPath();ctx.arc(cx,cy,cr*.8,0,7);ctx.clip();
+          ctx.drawImage(ascArt,cx-cr*.8,cy-cr*1.15,cr*1.6,cr*2.4);ctx.restore();
+          ctx.strokeStyle='#e8c877';ctx.lineWidth=Math.max(1.2,.34*s);
+          ctx.beginPath();ctx.arc(cx,cy,cr*.8,0,7);ctx.stroke();}
+        else{ctx.fillStyle='#e8c877';ctx.font=`${Math.round(cr*.9)}px Georgia`;
+          ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText('✦',cx,cy+1);}
       }
       const vg=ctx.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*1.05);
       vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');
@@ -249,14 +415,18 @@ export function Tree({ch,onBack,refresh}){
           effect:best.effect,kind:best.kind,alloc:allocSet.has(best.id),can:canAlloc.has(best.id),
           masteryIdx:best.kind==='mastery'?(ch.masteries||{})[best.id]:undefined,
           masteryUnlocked:best.kind==='mastery'?E.masteryUnlocked(ch,best.id):undefined}:null);
-        cv.style.cursor=hit&&canAlloc.has(best.id)?'pointer':'grab';return;}
+        const v0=view.current,wx0=v0.x+(hx-cv.width/2)/v0.scale,wy0=v0.y+(hy-cv.height/2)/v0.scale;
+        cv.style.cursor=Math.hypot(wx0,wy0)<15||(hit&&canAlloc.has(best.id))?'pointer':'grab';return;}
       const[x,y]=pos(e),v=view.current;
       if(Math.abs(x-drag[0])+Math.abs(y-drag[1])>3)moved=true;
       v.x-=(x-drag[0])/v.scale;v.y-=(y-drag[1])/v.scale;
       v.x=Math.max(-1250,Math.min(1250,v.x));v.y=Math.max(-1150,Math.min(1150,v.y));
       drag=[x,y];setTip(null);draw();};
     cv.onpointerup=e=>{const wasDrag=moved;drag=null;if(wasDrag)return;
-      const[x,y]=pos(e);const{best,hit}=nearestNode(x,y);
+      const[x,y]=pos(e);
+      {const v=view.current,wx=v.x+(x-cv.width/2)/v.scale,wy=v.y+(y-cv.height/2)/v.scale;
+       if(Math.hypot(wx,wy)<15){setAscOpen(true);setTip(null);return;}} // medalhão central = ascendência
+      const{best,hit}=nearestNode(x,y);
       if(!hit)return;
       setTip(null);
       const pend=pendingRef.current;
@@ -384,23 +554,19 @@ export function Tree({ch,onBack,refresh}){
           Marcar remoção (+1 ponto)</PoeButton>}
         <PoeButton onClick={()=>setMasteryPick(null)}>Fechar</PoeButton>
       </div></div>}
-    <button onClick={()=>setAscOpen(o=>!o)} title="Ascendência"
+    <button onClick={()=>setAscOpen(true)} title="Ascendência — também pelo medalhão no centro da árvore"
       className="absolute bottom-3 left-3 z-10 flex items-center gap-2 border border-gold-700 bg-black/70 rounded-full pl-1 pr-3 py-1 hover:border-gold-400">
       {ch.asc
         ?<img src={`/sprites/asc-${ch.asc.toLowerCase()}.webp`} alt="" className="h-10 w-10 rounded-full object-cover border border-gold-600"/>
         :<span className="h-10 w-10 rounded-full border border-gold-800 bg-black/60 flex items-center justify-center text-gold-500">✦</span>}
       <span className="text-left leading-tight"><span className="block text-gold-200 text-sm">{ch.asc||'Ascendência'}</span>
-      <span className="block text-[11px] text-muted">{ch.ascPoints||0}/8 pontos · Labirinto</span></span>
+      <span className="block text-[11px] text-muted">{E.ascPointsOf(ch)}/8 pontos · {E.ascPointsFree(ch)} livres · medalhão central</span></span>
     </button>
-    {ascOpen&&<div className="absolute bottom-[74px] left-3 z-10 w-[270px] h-[270px] rounded-full border-2 border-gold-700 bg-[radial-gradient(circle_at_50%_42%,#1c160d,#05070b_72%)] shadow-[0_16px_44px_rgba(0,0,0,.95),inset_0_0_40px_#000] flex flex-col items-center justify-center p-7 text-center">
-      {ch.asc&&<img src={`/sprites/asc-${ch.asc.toLowerCase()}.webp`} alt="" className="h-20 w-20 rounded-full object-cover border-2 border-gold-600"/>}
-      <div className="text-gold-200 tracking-[.16em] mt-2">{(ch.asc||'SEM ASCENDÊNCIA').toUpperCase()}</div>
-      <p className="text-[12px] text-muted mt-1">{ch.asc
-        ?`Pontos ${ch.ascPoints||0}/8 — 2 por labirinto (Normal, Cruel, Impiedoso, Eterno).`
-        :'Complete o Labirinto Normal (após o Ato 3) e escolha a especialização no hub.'}</p>
-      <div className="flex gap-1.5 mt-2">{[0,1,2,3].map(i=>
-        <span key={i} className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[11px] ${(ch.ascPoints||0)>=(i+1)*2?'border-gold-400 text-gold-200 bg-[#2a1f0e]':'border-[#4a3a1e] text-muted bg-black/60'}`}>{(i+1)*2}</span>)}</div>
-    </div>}
+    {ascOpen&&<div className="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-3"
+        onClick={()=>setAscOpen(false)}>
+      <div className="w-[min(700px,97vw)] h-[min(740px,94dvh)]" onClick={e=>e.stopPropagation()}>
+        <AscTreePanel ch={ch} refresh={refresh} onClose={()=>setAscOpen(false)}/>
+      </div></div>}
   </div>;
 }
 export function Loadout({ch,onBack,refresh}){

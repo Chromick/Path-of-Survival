@@ -47,7 +47,7 @@ export default function App(){
   if(screen==='tree')return <><BackButton onClick={()=>setScreen('menu')}/><Tree ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='loadout')return <><BackButton onClick={()=>setScreen('menu')}/><Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='ascendancy')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/></>;
-  if(screen==='run')return <Run sel={runSel} onExit={m=>{setMenuMsg(m||'');setScreen('menu');refresh();}}/>;
+  if(screen==='run')return <Run sel={runSel} onExit={m=>{if(m==='__ascendancy__'){setScreen('ascension');}else{setMenuMsg(m||'');setScreen('menu');}refresh();}}/>;
   if(screen==='menu')return <><BackButton onClick={()=>setScreen('select')} title="Voltar pra seleção de personagem"/><Menu ch={E.cur()} msg={menuMsg}
     onPlayPhase={()=>setScreen('phases')}
     onSwitchChar={()=>setScreen('select')} onOptions={()=>setScreen('options')}

@@ -166,6 +166,10 @@ export default function Run({sel,onExit}){
           <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada; sobe nível/quality.':' — no inventário.'}</p>
         </button>))}
       {!event.candidates.length&&<p className="text-muted w-full text-center">Você não pegou nenhuma ativa nova nesta run.</p>}
+      {(event.ascChoice||event.ascChange)&&<div className="w-full text-center">
+        <PoeButton big className="!border-gold-300 shadow-glow" onClick={()=>onExit('__ascendancy__')}>
+          ✦ {event.ascChoice?'ALTAR DE IZARO — ESCOLHER ASCENDÊNCIA':'ALTAR DE IZARO — TROCAR ASCENDÊNCIA'}</PoeButton>
+        <p className="text-muted text-sm mt-1">Como no jogo: a escolha é no altar, ao fim do labirinto. Depois, aloque pelo medalhão no centro da árvore de passivas.</p></div>}
       <div className="w-full text-center"><PoeButton onClick={()=>onExit()}>Voltar ao esconderijo</PoeButton></div>
     </Overlay>}
   </div>;

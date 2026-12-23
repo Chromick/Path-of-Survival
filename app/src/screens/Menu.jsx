@@ -230,7 +230,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
         <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length} ativas no gear`:''} onClick={()=>onNav('loadout')}/>
         <NavBtn icon="/sprites/item-helmet.webp" accent={!!ch&&!ch.asc&&(ch.ascPoints||0)>=2}
           label={ch?.asc?ch.asc:'Ascendência'}
-          sub={ch?(ch.asc?`${ch.ascPoints}/8 pontos`:(ch.ascPoints||0)>=2?'escolher agora!':'pelo Labirinto'):''}
+          sub={ch?(ch.asc?`${E.ascPointsFree(ch)} pts livres · ${ch.ascPoints}/8`:(ch.ascPoints||0)>=2?'escolher no altar!':'pelo Labirinto'):''}
           onClick={()=>onNav('ascension')}/>
       </nav>
       {/* centro: personagem */}

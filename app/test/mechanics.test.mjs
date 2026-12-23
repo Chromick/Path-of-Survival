@@ -392,3 +392,60 @@ test('pendentes: notável pendente libera maestria no mesmo lote, custo total tr
   assert.equal(allocatePending(ch,[],{[mastery.id]:null}).ok,true);
   assert.equal(pointsFree(ch),1);
 });
+
+import {ASC_TREES,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy} from '../src/engine/engine.js';
+test('ascendência: 21 mini-árvores reais, escolha só após labirinto',()=>{
+  assert.equal(Object.keys(ASC_TREES).length,21);
+  const necro=ASC_TREES.Necromancer;
+  assert.ok(Object.values(necro.nodes).some(n=>n.name==='Plaguebringer'&&n.kind==='notable'));
+  const ch={cls:'Witch',asc:null,ascNodes:[],labDone:[false,false,false,false],gear:{},passives:[],masteries:{}};
+  assert.ok(!canChooseAsc(ch));
+  assert.ok(!chooseAscendancy(ch,'Necromancer').ok); // sem labirinto não ascende
+  ch.labDone=[true,false,false,false];
+  assert.ok(canChooseAsc(ch));
+  assert.ok(!chooseAscendancy(ch,'Juggernaut').ok); // não é da classe
+  assert.ok(chooseAscendancy(ch,'Necromancer').ok);
+  assert.equal(ascPointsFree(ch),2);
+});
+test('ascendência: caminho a partir do início, confirmar gasta, respec devolve',()=>{
+  const ch={cls:'Witch',asc:'Necromancer',ascNodes:[],labDone:[true,false,false,false],gear:{},passives:[],masteries:{}};
+  const t=ASC_TREES.Necromancer;
+  const first=t.nodes[t.start].adj[0];
+  const far=Object.values(t.nodes).find(n=>n.kind==='notable'&&!n.adj.includes(t.start));
+  assert.ok(canAllocateAsc(ch,first));
+  assert.ok(!canAllocateAsc(ch,far.id)); // sem caminho não aloca
+  assert.ok(!allocateAscPending(ch,[far.id]).ok); // lote inválido não aplica
+  assert.equal(ch.ascNodes.length,0);
+  const second=t.nodes[first].adj.find(id=>id!==t.start);
+  assert.ok(allocateAscPending(ch,[first,second]).ok); // cadeia no lote
+  assert.equal(ascPointsFree(ch),0);
+  const third=t.nodes[second].adj.find(id=>id!==t.start&&id!==first);
+  if(third)assert.ok(!canAllocateAsc(ch,third)); // sem ponto
+  respecAsc(ch);assert.equal(ascPointsFree(ch),2);
+});
+test('ascendência: efeito do nó alocado aplica nas stats; troca só via altar',()=>{
+  const ch={cls:'Witch',asc:'Necromancer',ascNodes:[],labDone:[true,true,false,false],gear:{},passives:[],masteries:{}};
+  const t=ASC_TREES.Necromancer;
+  // aloca caminho até um notável (≤4 pontos)
+  const alloc=[];let frontier=[t.start];
+  while(alloc.length<4){const nxt=frontier.flatMap(id=>t.nodes[id].adj)
+    .find(id=>id!==t.start&&!alloc.includes(id));if(!nxt)break;alloc.push(nxt);frontier=[nxt];}
+  assert.ok(allocateAscPending(ch,alloc).ok);
+  assert.ok(bonuses(ch).minion>0||bonuses(ch).dmg>0);
+  // trocar com pontos alocados: não; respec + altar (lab de novo): sim
+  ch.ascAltar=true;assert.ok(!canChooseAsc(ch));
+  assert.ok(!chooseAscendancy(ch,'Occultist').ok);
+  respecAsc(ch);assert.ok(canChooseAsc(ch));
+  assert.ok(chooseAscendancy(ch,'Occultist').ok);
+  assert.equal(ch.asc,'Occultist');assert.equal(ch.ascNodes.length,0);assert.equal(ch.ascAltar,false);
+});
+test('ascendência: migração save antigo ganha caminho até notável',()=>{
+  const old=migrateChar({cls:'Witch',charXP:0,level:40,asc:'Necromancer',ascPoints:4,
+    labDone:[true,true,false,false],loadout:[],gemBag:[],gear:{},passives:[],flasks:[]});
+  assert.equal(old.asc,'Necromancer');
+  assert.ok(old.ascNodes.length>0&&old.ascNodes.length<=4);
+  assert.ok(old.ascNodes.some(id=>ASC_TREES.Necromancer.nodes[id].kind==='notable'));
+  const bad=migrateChar({cls:'Witch',charXP:0,level:40,asc:'Necromancer',ascNodes:['999999'],
+    labDone:[true,false,false,false],loadout:[],gemBag:[],gear:{},passives:[],flasks:[]});
+  assert.deepEqual(bad.ascNodes,[]);
+});

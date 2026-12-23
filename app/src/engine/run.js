@@ -903,9 +903,10 @@ function endRun(alive,reason){
   if(reason==='boss'&&bossesKilled>0){ // só vencer o boss e bancar desbloqueia; morte/portal não
     if(runSel.kind==='lab'){
       ch.labDone=ch.labDone||[false,false,false,false];
+      ch.ascAltar=true; // altar de Izaro: escolher (1ª vez) ou trocar de ascendência
       if(!ch.labDone[runSel.lab]){ch.labDone[runSel.lab]=true;ascUnlocked=true;
-        unlockMsg='🏛 Labirinto '+LABS[runSel.lab].name+' completo! +2 pontos de ascendência ('+ascPointsOf(ch)+'/8)'+(ascPointsOf(ch)===2?' — escolha sua ascendência no hub!':'');}
-      else unlockMsg='🏛 Labirinto '+LABS[runSel.lab].name+' completo de novo (pontos já concedidos).';
+        unlockMsg='🏛 Labirinto '+LABS[runSel.lab].name+' completo! +2 pontos de ascendência ('+ascPointsOf(ch)+'/8)'+(!ch.asc&&ascPointsOf(ch)>=2?' — o altar de Izaro espera: escolha sua ascendência!':'');}
+      else unlockMsg='🏛 Labirinto '+LABS[runSel.lab].name+' completo de novo (pontos já concedidos) — altar de Izaro liberado pra trocar de ascendência.';
       ch.ascPoints=ascPointsOf(ch);
       addCurrency('Orb of Regret',1);
     }else if(runSel.kind==='act'){
@@ -938,7 +939,7 @@ function endRun(alive,reason){
       already:ch.loadout.some(x=>x.active===name)};});
   cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,unlockMsg,runDepth,kills,bossesKilled,
     runScore,banked,lost,penalty,level:ch.level,before,ascUnlocked,ascPoints:ch.ascPoints,
-    xpInto:xp.into,xpSpan:xp.span,xpPct:xp.pct,candidates,
+    xpInto:xp.into,xpSpan:xp.span,xpPct:xp.pct,candidates,ascChoice:!ch.asc&&ascPointsOf(ch)>=2,ascChange:!!ch.asc&&!!ch.ascAltar&&!(ch.ascNodes||[]).length,
     loadout:ch.loadout.map(g=>g.active)});
 }
 function doCarry(name){
