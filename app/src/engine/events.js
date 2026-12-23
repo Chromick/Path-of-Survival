@@ -8,7 +8,7 @@
 // sel: {kind:'act',act} | {kind:'map',tier} | {kind:'lab',lab}
 export function eventEligible(kind,sel){
   if(!sel)return false;
-  if(sel.kind==='delve'||sel.kind==='invitation')return false; // modos próprios, sem evento solto
+  if(sel.kind==='delve'||sel.kind==='invitation'||sel.kind==='temple'||sel.kind==='heistrun')return false; // modos próprios, sem evento solto
   if(sel.kind==='map')return true; // mapa = pós-campanha: tudo liberado
   if(sel.kind==='lab')return kind==='shrine'||kind==='strongbox';
   const act=sel.act||1;
@@ -1357,6 +1357,8 @@ export function loadingTip(sel){
   if(sel.kind==='map')return LOADING_TIPS.map;
   if(sel.kind==='delve')return 'Mina de Azurita: fique na luz do carrinho — a escuridão empilha dano. Tecla G joga flare; o baú do nó paga fósseis, resonadores e azurita.';
   if(sel.kind==='invitation')return 'Convite da Maven: os chefes testemunhados lutam juntos. Derrube todos e banque pra conquistar a Ceremonial Voidstone.';
+  if(sel.kind==='temple')return 'Templo de Atzoatl: salas em sequência, arquiteto em cada uma e o Omnitector no fim. O tier que você moldou nas incursões manda na recompensa — e o templo é consumido ao entrar.';
+  if(sel.kind==='heistrun')return 'Heist: pegue o alvo no fim do corredor e fuja pro portal. Kills, tempo e portas sobem o alarme; em 100% (ou ao pegar o alvo) o lockdown cronometra sua fuga.';
   if(sel.kind==='lab')return LOADING_TIPS.lab;
   return LOADING_TIPS.act[Math.max(0,Math.min(9,(sel.act||1)-1))];
 }

@@ -79,12 +79,16 @@ export const MAP_BOSS_KITS=[
 export function enemiesFor(sel){
   if(sel.kind==='lab')return LAB_ENEMIES;
   if(sel.kind==='delve')return ACT_ENEMIES[4]; // moradores da mina (Ato 4)
+  if(sel.kind==='temple')return ACT_ENEMIES[7]; // vaal do Templo de Atzoatl
+  if(sel.kind==='heistrun')return ACT_ENEMIES[9]; // guardas de Oriath
   const act=sel.kind==='act'?sel.act:((sel.tier-1)%10)+1;
   return ACT_ENEMIES[act];}
 export function bossKitFor(sel){
   if(sel.kind==='lab')return BOSS_KITS.lab;
   if(sel.kind==='map'||sel.kind==='invitation')return MAP_BOSS_KITS[((sel.tier||14)-1)%MAP_BOSS_KITS.length];
   if(sel.kind==='delve')return BOSS_KITS[4];
+  if(sel.kind==='temple')return BOSS_KITS[7]; // Omnitector usa o kit vaal
+  if(sel.kind==='heistrun')return BOSS_KITS[9];
   return BOSS_KITS[sel.act];}
 export function bossPhase(hp,maxhp){const f=maxhp?hp/maxhp:1;return f<=.33?3:f<=.66?2:1;}
 export function pickEnemySpec(sel,r=Math.random()){

@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,rollBlightedMap,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,freeSocketCount,charXpForKill,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid,rollJewel,rollClusterJewel,rollFlask,gainFlaskCharges,useLabEnchant,normalizeFlasks,makeVeiled,organCounts,spendOrgan,applyCruciblePassive,applySynthImplicit,makeMirroredItem,corruptIncursionItem,activeProphecy,recordAtlasBossBank,gainSulphite,mapDropTier,recordWitness,invitationReady,invitationPlan,delveUnlocked,delveSulphiteCost} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid,rollJewel,rollClusterJewel,rollFlask,gainFlaskCharges,useLabEnchant,normalizeFlasks,makeVeiled,organCounts,spendOrgan,applyCruciblePassive,applySynthImplicit,makeMirroredItem,corruptIncursionItem,activeProphecy,recordAtlasBossBank,gainSulphite,mapDropTier,recordWitness,invitationReady,invitationPlan,delveUnlocked,delveSulphiteCost,templeUnlocked,templeReady,templePlan,resetTempleState,normalizeTempleState,gainIncursionCharge,heistUnlocked,normalizeHeistState,canRunContract,gainRogueXp,gainContract,rollContract,contractMonsterLevelFor} from './engine.js';
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx,setVfxPerf} from './vfx.js';
 import {PERF_PRESETS,normalizePerf} from './perf.js';
 import {sfx} from './audio.js';
@@ -39,6 +39,7 @@ import {evaluateLoot,normalizeLootFilter,nextLootFilter,lootFilterLabel,LOOT_FIL
 import {manaCostFor,manaRegenFor,enemyDamageType,blockChanceFor,esRechargeAmount,tinctureBurnPerSec,trapCap,flaskChargesForKill,buffList,weatherFor,isHardcore,isSSF,leagueAfterDeath,leagueLabel} from './onda7.js'; // Onda 7
 import {applyMinionDamage,gemDamageFactor,omenSpec,sceneDepthSpec} from './onda8.js'; // Onda 8
 import {delveDepthPlan,delvePath,delvePathPoint,darknessTick,delveChestReward,invitationReward} from './onda9.js'; // Onda 9 S11/2A
+import {templeRoomReward,templeFinalReward,heistRunPlan,addAlert,heistTargetReward,heistCacheReward,HEIST_TARGET_MAP,SPECIALTIES} from './onda10.js'; // Onda 10 6A/9A
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
    base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
    com a diferença anotada em spec.variantNote */
@@ -53,7 +54,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
   armor:Math.round(P.armor+(P.flaskFx?.armorFlat||0)),evasion:Math.round(P.evasion*(1+(P.flaskFx?.evasionInc||0)/100)),block:P.block,spellBlock:P.spellBlock||0,buffs:buffList(P),weather:weatherFor(runSel),league:ch?leagueLabel(ch):'STANDARD',
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
-  time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,blightedMap:!!(mapItem&&mapItem.blighted),runLabel:(mapItem&&mapItem.blighted)?'🍄 Mapa Blighted Tier '+runSel.tier:(mapItem&&mapItem.logbook)?'📖 Logbook de Dannig Tier '+runSel.tier:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name+' ('+mapBossKitRun.bandLabel+')':'Chefe do mapa'):runSel.kind==='invitation'?'Chefões testemunhados da Maven':runSel.kind==='delve'?'Guardião da Mina':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
+  time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,blightedMap:!!(mapItem&&mapItem.blighted),runLabel:(mapItem&&mapItem.blighted)?'🍄 Mapa Blighted Tier '+runSel.tier:(mapItem&&mapItem.logbook)?'📖 Logbook de Dannig Tier '+runSel.tier:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name+' ('+mapBossKitRun.bandLabel+')':'Chefe do mapa'):runSel.kind==='invitation'?'Chefões testemunhados da Maven':runSel.kind==='delve'?'Guardião da Mina':runSel.kind==='temple'?'O Omnitector':runSel.kind==='heistrun'?'Alvo do contrato':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g),manaCost:manaCostFor({req:g.meta.req,level:g.level,supports:g.supports.length,behavior:effectiveBehavior(g)})})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   events:eventSnapshot(),lootFilter:{id:lootFilterPreset,label:lootFilterLabel(lootFilterPreset)},flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
@@ -125,6 +126,7 @@ let harvest=null,delirium=null,metamorph=null,metamorphWindow=null,betrayal=null
 let delve=null,incursion=null,heist=null,necropolis=null,bestiary=null,mercenary=null; // Onda 6
 let affliction=null,kalandra=null,crucible=null,synthesis=null,mapBossKitRun=null,prophecyRun=null;
 let mine=null,invitationRun=null; // Onda 9: Mina de Azurita (2A) · convite da Maven (S11)
+let templeRun=null,heistRun=null; // Onda 10: Templo de Atzoatl (6A) · Heist completo (9A)
 let ultFxCache=ultimatumFx([]); // fx agregados dos mods escolhidos (neutro fora do trial)
 let lootFilterPreset='padrao'; // S24: preset do personagem, lido no newRun
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
@@ -149,7 +151,7 @@ export function perfState(){return{...perf,caps:{enemy:ENEMY_CAP,proj:PROJ_CAP,p
 function loadPerfSettings(){try{return JSON.parse(localStorage.getItem('pos-settings'))||{};}catch{return{};}}
 let spawnQueue=0,hudT=0;const grid=createSpatialGrid(128);let allies=[];
 function rebuildGrid(){grid.clear();for(const e of enemies)if(!e.dead&&e.hp>0)grid.insert(e);}
-function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.kind==='invitation'?10+(runSel.tier||14)*0.85:runSel.kind==='delve'?2.6+(runSel.depth||1)*0.16:runSel.kind==='lab'?3+runSel.lab*3.2:runSel.act;}
+function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.kind==='invitation'?10+(runSel.tier||14)*0.85:runSel.kind==='delve'?2.6+(runSel.depth||1)*0.16:runSel.kind==='temple'||runSel.kind==='heistrun'?0.4+(runSel.monsterLevel||45)*0.125:runSel.kind==='lab'?3+runSel.lab*3.2:runSel.act;}
 function scoreMul(){return (1+(runDiff()-1)*0.55)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
@@ -158,7 +160,7 @@ const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Ima
 const ENEMY_ACT={};for(let a=1;a<=10;a++){const i=new Image();i.src='/sprites/enemy-act'+a+'.webp';ENEMY_ACT[a]=i;}
 const PROP_ACT={};for(let a=1;a<=10;a++){const i=new Image();i.src='/sprites/prop-act'+a+'.webp';PROP_ACT[a]=i;}
 const ENEMY_SPR={};for(const pool of[...Object.values(ACT_ENEMIES),LAB_ENEMIES])for(const sp of pool){const i=new Image();i.src='/sprites/'+sp.sprite;ENEMY_SPR[sp.slug]=i;}
-function enemySprite(e){const a=runSel.kind==='act'?runSel.act:runSel.kind==='lab'?3:runSel.kind==='delve'?4:(((runSel.tier||14)-1)%10)+1;
+function enemySprite(e){const a=runSel.kind==='act'?runSel.act:runSel.kind==='lab'?3:runSel.kind==='delve'?4:runSel.kind==='temple'?7:runSel.kind==='heistrun'?9:(((runSel.tier||14)-1)%10)+1;
   const img=(e&&e.spec&&ENEMY_SPR[e.spec.slug])||ENEMY_ACT[a];
   return img&&img.complete&&img.naturalWidth?img:tintedSprite(e&&e.elite?'demon':'zombie');}
 const ALLY={};for(const n of['zombie','skeleton','golem','totem','trap','spectre','spirit','reaper','guardian','skitterbot','relic','clone','minion']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
@@ -181,7 +183,9 @@ function bossSprite(e){const n=(e&&e.kit&&e.kit.slug)||(runSel.kind==='lab'?'iza
 const GROUND=new Image();GROUND.src='/arena-ground.webp';
 const GROUNDS={};for(let a=1;a<=10;a++){const i=new Image();i.src='/ground-act'+a+'.webp';GROUNDS['act'+a]=i;}
 {const i=new Image();i.src='/ground-map.webp';GROUNDS.map=i;GROUNDS.lab=i;GROUNDS.invitation=i;
- const m=new Image();m.src='/ground-act4.webp';GROUNDS.delve=m;}
+ const m=new Image();m.src='/ground-act4.webp';GROUNDS.delve=m;
+ const t=new Image();t.src='/ground-act7.webp';GROUNDS.temple=t;
+ const h=new Image();h.src='/ground-act9.webp';GROUNDS.heistrun=h;}
 const _groundPats={};
 function groundImg(){const k=runSel.kind==='act'?'act'+runSel.act:runSel.kind;const im=GROUNDS[k];return im&&im.complete&&im.naturalWidth?im:GROUND;}
 /* Chão infinito sem costura (reprovação do Bruno 2026-12-22: faixas verticais
@@ -421,6 +425,27 @@ function newRun(sel){
     else{const plan=invitationPlan(ch.atlas);
       runSel={kind:'invitation',tier:plan.tier,bosses:plan.bosses};
       ch.atlas.witnesses=[];}}
+  else if(runSel.kind==='temple'){ /* 6A: 4 incursões liberam; templo consumido ao entrar */
+    ch.temple=normalizeTempleState(ch.temple);
+    if(!templeUnlocked(ch)||!templeReady(ch.temple)){
+      toast('🌀 Templo ainda não liberado: vença incursões da Alva (atos 5+/mapas) e gaste 4 cargas mudando salas na tela de fases. Entrando no Ato '+(Math.min(10,ch.actUnlocked||1))+'.');
+      runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};}
+    else{const plan=templePlan(ch.temple);
+      runSel={kind:'temple',monsterLevel:plan.monsterLevel,plan};
+      ch.temple=resetTempleState(ch.temple);persist();}}
+  else if(runSel.kind==='heistrun'){ /* 9A: contrato + ladino da especialidade; contrato consumido */
+    ch.heist=normalizeHeistState(ch.heist);
+    const contract=(ch.heist.contracts||[]).find(c=>c.id===runSel.contractId);
+    const check=contract?canRunContract(ch.heist,contract,runSel.rogueId)
+      :{ok:false,msg:'Contrato não encontrado.'};
+    if(!heistUnlocked(ch)||!check.ok){
+      toast('🔓 Heist não liberado: '+(!heistUnlocked(ch)?'Rogue Harbour abre no Ato 4.':check.msg)
+        +' Entrando no Ato '+(Math.min(10,ch.actUnlocked||1))+'.');
+      runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};}
+    else{ch.heist.contracts=ch.heist.contracts.filter(c=>c.id!==contract.id);
+      runSel={kind:'heistrun',contractId:contract.id,contractName:contract.name,
+        rogueId:runSel.rogueId,monsterLevel:contract.monsterLevel,contract};
+      persist();}}
   else runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};
   mapItem=null;mapFxNow=mapFx([]);atlasFx=atlasBonuses(ch);
   if(runSel.kind==='map'){
@@ -431,7 +456,7 @@ function newRun(sel){
     else{mapItem=rollMapItem(runSel.tier,'normal');toast('⚠ MAPA BRANCO Tier '+runSel.tier+': sem item no inventário/baú, entrou sem modificadores nem bônus de quantidade/raridade (dropa de elite/chefe de mapa, vende no mercador).');}
     mapFxNow=mapFx(mapItem.mods);
   }
-  runTier=runSel.kind==='map'||runSel.kind==='invitation'?runSel.tier:runSel.kind==='delve'?runSel.depth:runSel.act;runEnded=false;
+  runTier=runSel.kind==='map'||runSel.kind==='invitation'?runSel.tier:runSel.kind==='delve'?runSel.depth:runSel.kind==='temple'||runSel.kind==='heistrun'?runSel.monsterLevel:runSel.act;runEnded=false;
   const b=bonuses(ch);
   syncLoadout(ch);groups=ch.loadout.map(g=>makeGroup(g.active,1,g.quality,g.piece,[...(g.supports||[])],g.socketIndex,g.groupSize,g.supportQuality)); // build inteira do gear, sem teto; toda gema nv.1, quality fica
   runFound=[];
@@ -482,8 +507,9 @@ function newRun(sel){
   breach=null;abyss=null;harbinger=null;rogue=null;
   harvest=null;delirium=null;metamorph=null;metamorphWindow=null;betrayal=null;
   delve=null;incursion=null;heist=null;necropolis=null;bestiary=null;mercenary=null;
-  affliction=null;kalandra=null;crucible=null;synthesis=null;mine=null;invitationRun=null;prophecyRun=null;
-  mine=null;invitationRun=null;mineNodesRun=0;
+  affliction=null;kalandra=null;crucible=null;synthesis=null;
+  templeRun=null;heistRun=null;mine=null;invitationRun=null;prophecyRun=null;
+  mine=null;invitationRun=null;mineNodesRun=0;templeRun=null;heistRun=null;
   P.mercDmgMul=1;P.mercCrit=0;
   mapBossKitRun=runSel.kind==='map'||runSel.kind==='invitation'?mapBossKitForTier(runSel.tier):null; // 27B
   beyond={meter:0,cooldown:0,portal:null,lastKill:-99};
@@ -491,13 +517,19 @@ function newRun(sel){
   P.culling=(b.uniqueFlags||[]).includes('culling')?0.10:0; // S7: efeito de unique
   P.onslaughtCapable=(b.uniqueFlags||[]).includes('onslaught');P.onslaughtT=0;
   evTimers={};for(const k of EVENT_KINDS)evTimers[k]=eventEligible(k,runSel)?(EVENT_SCHEDULE[k].first+(runSel.kind==='lab'?25:0))/(1+(atlasFx.eventChance||0)/100):Infinity; // S11 nó Maven acelera eventos
-  time=0;kills=0;spawnT=0;eliteT=runSel.kind==='delve'?99999:38;bossT=runSel.kind==='delve'?99999:runSel.kind==='invitation'?18:runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
+  time=0;kills=0;spawnT=0;eliteT=['delve','temple','heistrun'].includes(runSel.kind)?99999:38;bossT=['delve','temple','heistrun'].includes(runSel.kind)?99999:runSel.kind==='invitation'?18:runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
   if(runSel.kind==='delve')startMine(ch,runSel.depth);
+  if(runSel.kind==='temple')startTempleRun(ch,runSel.plan);
+  if(runSel.kind==='heistrun')startHeistRun(ch,runSel.contract,runSel.rogueId);
   if(runSel.kind==='invitation')
     invitationRun={bosses:[...(runSel.bosses||[])],spawned:false,killed:0};
   mode='playing';updateBuild();
-  toast(runSel.kind==='delve'
+  toast(runSel.kind==='temple'
+    ?'🌀 TEMPLO DE ATZOATL · monstros nível '+templeRun.plan.monsterLevel+' — '+templeRun.plan.rooms.length+' salas em sequência: mate a quota e o arquiteto de cada sala, cate o baú e avance. O Omnitector espera no fim.'
+    :runSel.kind==='heistrun'
+    ?'🔓 HEIST · '+heistRun.plan.contract.name+' com '+heistRun.plan.rogue.name+' ('+SPECIALTIES[heistRun.plan.specialty].label+') — atravesse as portas, pegue '+HEIST_TARGET_MAP[heistRun.plan.contract.target].name+' no fim e fuja pro portal. Kills e tempo sobem o alarme!'
+    :runSel.kind==='delve'
     ?'⛏ Mina de Azurita · profundidade '+mine.depth+' · '+mine.plan.node.name+' — siga o carrinho pelo trilho e fique na luz: a escuridão empilha dano (G = flare).'
     :runSel.kind==='invitation'
     ?'☾ Convite da Maven: '+invitationRun.bosses.join(' · ')+' lutam JUNTOS em ~18s. Derrube todos e banque.'
@@ -506,7 +538,7 @@ function newRun(sel){
     for(const k of EVENT_KINDS)evTimers[k]=Infinity; // sem outros eventos
     bossT=99999;eliteT=99999;
     startBlight({x:0,y:0},true);
-  }else if(runSel.kind!=='delve'&&runSel.kind!=='invitation'){ // 28A Prophecy
+  }else if(!['delve','invitation','temple','heistrun'].includes(runSel.kind)){ // 28A Prophecy
     const prop=activeProphecy(ch);
     if(prop){prophecyRun=prop;ch.prophecy=null;persist();
       evTimers[prop.event]=18; // encontro prometido cedo, mesmo fora do ato
@@ -742,6 +774,7 @@ function hurtEnemy(e,dmg,crit,opts){
     const ch=cur();const fc=flaskChargesForKill(e)*(1+((P.pantheon&&P.pantheon.flaskGain)||0)/100);gainFlaskCharges(ch,fc); // F18
     dropRoll(e);eventOnKill(e); // Onda 1: tributo do ritual / essência / possuído
     if(e.boss){shake=8;bossesKilled++;spawnQueue=0;
+      if(e.templeBoss){bossActive=false;completeTemple(e);updateBuild();return;} // 6A: sem bossChoice genérico
       const remaining=invitationRun?enemies.filter(x=>x.invitationBoss&&x!==e&&!x.dead&&x.hp>0).length:0;
       if(invitationRun&&remaining>0){
         toast('☾ '+e.name+' caiu! Restam '+remaining+' testemunhado(s) da Maven.');
@@ -794,7 +827,7 @@ function sulphiteGain(base){
   if(gained>0)floater(P.x,P.y-70,'⛽ +'+gained+' enxofre ('+(ch.delve.sulphite||0)+')','#e8c987');
   return gained;}
 function dropRoll(e){
-  const ilvl=Math.min(ilvlCapFor(runSel),(runSel.kind==='map'||runSel.kind==='invitation'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:2+runSel.act*3)+Math.floor(time/60)+(e.boss?4:e.elite?2:0));
+  const ilvl=Math.min(ilvlCapFor(runSel),(runSel.kind==='map'||runSel.kind==='invitation'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:runSel.kind==='temple'||runSel.kind==='heistrun'?14+(runSel.monsterLevel||45)*0.8:2+runSel.act*3)+Math.floor(time/60)+(e.boss?4:e.elite?2:0));
   if(e.elite||e.boss||Math.random()<0.005)
     loots.push({x:e.x,y:e.y,kind:'item',item:rollItem(ilvl,null,null,(mapFxNow.rarity||0)+(atlasFx.rarity||0)+groups.reduce((a,g)=>a+modsOf(g).rarity,0)),bob:rnd(0,6)}); // Item Rarity
   // S1/S4: joia e frasco dropam (elite/chefe garantem chance boa; normal, raro)
@@ -858,7 +891,8 @@ const ACT_ELEMENT={1:['cold',0.25],2:['chaos',0.30],3:['fire',0.35],4:['fire',0.
   6:['cold',0.45],7:['chaos',0.45],8:['fire',0.50],9:['chaos',0.50],10:['fire',0.55]};
 function enemyElement(kind){
   let el,share;
-  if(runSel.kind==='delve'){el=Math.random()<0.6?'chaos':'physical';share=0.55;}
+  if(runSel.kind==='delve'||runSel.kind==='temple'){el=Math.random()<0.6?'chaos':'physical';share=0.55;}
+  else if(runSel.kind==='heistrun'){el=pick(['fire','cold','lightning','physical']);share=0.45;}
   else if(runSel.kind==='map'||runSel.kind==='lab'||runSel.kind==='invitation'){el=pick(['fire','cold','lightning','chaos']);share=0.50;}
   else{[el,share]=ACT_ELEMENT[runSel.act]||['fire',0.3];
     if(runSel.act===8&&Math.random()<0.5)el='cold';} // Solaris (fogo) e Lunaris (gelo)
@@ -933,7 +967,7 @@ function spawnEnemy(kind,at){ // at={x,y} opcional: pack do baú/ritual/essênci
   Object.assign(base,{r:kind==='boss'?44:kind==='elite'?27:kind==='tank'?24:kind==='fast'?12:15,
     hp:T.hp*hpScale,maxhp:T.hp*hpScale,speed:spd*enemySpeedMul(diff),dmg:T.dmg*dmgMul,
     xp:kind==='boss'?60:kind==='elite'?22:kind==='tank'?4:1,
-    color:kind==='boss'?(runSel.kind==='map'||runSel.kind==='invitation'?'#ff5a3c':runSel.kind==='delve'?'#7fd8ff':runSel.kind==='lab'?'#c9a227':actInfo(runSel.act).color)
+    color:kind==='boss'?(runSel.kind==='map'||runSel.kind==='invitation'?'#ff5a3c':runSel.kind==='delve'?'#7fd8ff':runSel.kind==='temple'?'#ffb03c':runSel.kind==='lab'?'#c9a227':actInfo(runSel.act).color)
       :kind==='elite'?'#ffb03c':kind==='fast'?'#7fe0a8':kind==='tank'?'#8fb7ff':'#c65b7c',
     boss:kind==='boss',elite:kind==='elite',
     name:kind==='boss'?(runSel.kind==='map'?'Chefe do mapa':runSel.kind==='invitation'?'Testemunhado da Maven':runSel.kind==='delve'?'Guardião da Mina':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss):undefined});
@@ -2909,26 +2943,28 @@ function update(dt){
   const interval=clamp(0.95-time/140-(runDiff()-1)*0.04,0.12,0.95)/(1+((mapFxNow.pack||0)+(atlasFx.pack||0))/100);
   if(bossActive){spawnQueue=0; // boss final em campo: PARA spawn comum/elite, só adds raros do boss
     bossAddT-=dt;if(bossAddT<=0){bossAddT=18;spawnEnemy('chaser');spawnEnemy('fast');}}
-  else if(mine||essenceFight||ritual||legion||blight||breach||abyss||harbinger||harvest||metamorph||delve||incursion||heist||necropolis||kalandra||crucible||synthesis){spawnQueue=0;} // encontro grande: sem spawn comum junto, só o evento (Rogue/Beyond coexistem)
+  else if(mine||templeRun||heistRun||essenceFight||ritual||legion||blight||breach||abyss||harbinger||harvest||metamorph||delve||incursion||heist||necropolis||kalandra||crucible||synthesis){spawnQueue=0;} // encontro grande: sem spawn comum junto, só o evento (Rogue/Beyond coexistem)
   else if(spawnT<=0){spawnT=interval;
     const want=1+(time>45&&Math.random()<0.5?1:0)+(time>150&&Math.random()<0.4?1:0);
     for(let i=0;i<want;i++){
       if(enemies.length<ENEMY_CAP){const r=Math.random();
         spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');}
       else spawnQueue=Math.min(140,spawnQueue+1);}} // fila: pressão sem explodir entidades
-  if(!mine&&!bossActive&&!essenceFight&&!ritual&&!legion&&!blight&&!breach&&!abyss&&!harbinger&&!harvest&&!metamorph&&!delve&&!incursion&&!heist&&!necropolis&&!kalandra&&!crucible&&!synthesis){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
+  if(!mine&&!templeRun&&!heistRun&&!bossActive&&!essenceFight&&!ritual&&!legion&&!blight&&!breach&&!abyss&&!harbinger&&!harvest&&!metamorph&&!delve&&!incursion&&!heist&&!necropolis&&!kalandra&&!crucible&&!synthesis){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
      spawnQueue--;const r=Math.random();
      spawnEnemy(r<0.12?'tank':r<0.32?'fast':'chaser');}}
   rebuildGrid(); // posições atuais p/ casts/projéteis deste frame
   updateEvents(dt); // Onda 1
   if(mine){updateMine(dt);if(mode!=='playing')return;} // 2A mina
+  if(templeRun){updateTempleRun(dt);if(mode!=='playing')return;} // 6A templo
+  if(heistRun){updateHeistRun(dt);if(mode!=='playing')return;} // 9A heist
   if(runSel.kind==='lab'){labTrapT-=dt; // armadilhas do Labirinto: zona de serras/espinhos
     if(labTrapT<=0){labTrapT=9;const a=rnd(0,6.28),d=rnd(90,260);
       zones.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,r:105,life:3.2,tick:0,group:groups[0],color:'#c9a227',labTrap:true});
       toast('⚙ Armadilha do Labirinto! Saia da zona dourada.');}}
-  eliteT-=dt;if(eliteT<=0&&!mine&&!bossActive&&!essenceFight&&!ritual&&!legion&&!blight&&!breach&&!abyss&&!harbinger&&!harvest&&!metamorph&&!delve&&!incursion&&!heist&&!necropolis&&!kalandra&&!crucible&&!synthesis){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
+  eliteT-=dt;if(eliteT<=0&&!mine&&!templeRun&&!heistRun&&!bossActive&&!essenceFight&&!ritual&&!legion&&!blight&&!breach&&!abyss&&!harbinger&&!harvest&&!metamorph&&!delve&&!incursion&&!heist&&!necropolis&&!kalandra&&!crucible&&!synthesis){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
   bossT-=dt;if(bossT<=0&&(essenceFight||ritual||legion||blight||breach||abyss||harbinger||harvest||metamorph||delve||incursion||heist||necropolis||kalandra||crucible||synthesis||ultimatum||delirium||bestiary))bossT=5; // chefe espera o evento acabar
-  if(bossT<=0&&!bossActive&&!mine){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;
+  if(bossT<=0&&!bossActive&&!mine&&!templeRun&&!heistRun){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;
     if(runSel.kind==='invitation'&&invitationRun&&!invitationRun.spawned){
       invitationRun.spawned=true;
       invitationRun.bosses.forEach((name,i)=>{
@@ -3726,7 +3762,7 @@ function update(dt){
       if(P.hp<=0){for(const gg of groups)if(modsOf(gg).triggers.includes('death'))
           castGroup(gg,null,{triggered:true}); // Cast on Death: explosão final
         return endRun(false);}}}
-  enemies=enemies.filter(e=>!e.dead&&(e.blightMon||e.breachMon||e.abyssMon||e.harbingerBoss||e.harbingerMinion||e.rogue||e.beyondMon||e.harvestMon||e.deliriumMon||e.metamorphBoss||e.betrayal||e.delveMon||e.incursionBoss||e.incursionGuard||e.heistMon||e.haunted||e.bestiaryBeast||e.kalandraMon||e.crucibleBoss||e.synthesisBoss||dist2(e,P)<1700*1700)); // monstros de evento não somem se você sair de perto
+  enemies=enemies.filter(e=>!e.dead&&(e.blightMon||e.breachMon||e.abyssMon||e.harbingerBoss||e.harbingerMinion||e.rogue||e.beyondMon||e.harvestMon||e.deliriumMon||e.metamorphBoss||e.betrayal||e.delveMon||e.incursionBoss||e.incursionGuard||e.heistMon||e.templeMon||e.heistRunMon||e.haunted||e.bestiaryBeast||e.kalandraMon||e.crucibleBoss||e.synthesisBoss||dist2(e,P)<1700*1700)); // monstros de evento não somem se você sair de perto
   for(const gm of gems){const d2=dist2(gm,P);
     if(d2<P.magnet*P.magnet){const d=Math.sqrt(d2)||1;gm.x+=(P.x-gm.x)/d*440*dt;gm.y+=(P.y-gm.y)/d*440*dt;}
     if(d2<30*30){gm.got=true;P.xp+=gm.v;}}
@@ -3879,7 +3915,7 @@ function spawnEvent(kind){
 }
 function ilvlNow(bonus){
   return Math.min(ilvlCapFor(runSel),
-    (runSel.kind==='map'||runSel.kind==='invitation'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:2+runSel.act*3)+Math.floor(time/60)+(bonus||0));
+    (runSel.kind==='map'||runSel.kind==='invitation'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:runSel.kind==='temple'||runSel.kind==='heistrun'?14+(runSel.monsterLevel||45)*0.8:2+runSel.act*3)+Math.floor(time/60)+(bonus||0));
 }
 function dropEventLoot(plan,x,y){
   plan.forEach((l,i)=>{
@@ -3889,7 +3925,8 @@ function dropEventLoot(plan,x,y){
     else if(l.kind==='item')loots.push({x:lx,y:ly,kind:'item',
       item:rollItem(ilvlNow(2),l.slot||null,l.rarity||null),bob:rnd(0,6)});
     else if(l.kind==='map'){const tier=runSel.kind==='map'||runSel.kind==='invitation'
-        ?mapDropTierNow(clamp((runSel.tier||14)+(l.tierUp||0),1,16)):mapDropTierNow(1);
+        ?mapDropTierNow(clamp((runSel.tier||14)+(l.tierUp||0),1,16))
+        :mapDropTierNow(clamp(Math.round(((runSel.monsterLevel||45)-62))+(l.tierUp||0),1,16));
       loots.push({x:lx,y:ly,kind:'map',map:rollMapItem(tier),bob:0});}
     else if(l.kind==='blightedmap'){const tier=runSel.kind==='map'
         ?clamp(runSel.tier+(l.tierUp||0),1,16):1;
@@ -3899,6 +3936,7 @@ function dropEventLoot(plan,x,y){
     else if(l.kind==='abyssjewel'){const j=rollJewel(ilvlNow(2),'rare');
       j.name=l.eye||'Murderous Eye Jewel';j.icon='👁';j.color='#7fe08a';j.abyss=true;
       loots.push({x:lx,y:ly,kind:'jewel',jewel:j,bob:rnd(0,6)});}
+    else if(l.kind==='flask')loots.push({x:lx,y:ly,kind:'flask',flask:rollFlask(ilvlNow(2),null,l.rarity||null),bob:rnd(0,6)});
     else if(l.kind==='card')loots.push({x:lx,y:ly,kind:'card',name:l.name,bob:rnd(0,6)});
     else if(l.kind==='clusterjewel'){const j=rollClusterJewel(ilvlNow(2));
       loots.push({x:lx,y:ly,kind:'jewel',jewel:j,bob:rnd(0,6)});}
@@ -4280,7 +4318,7 @@ function updateLegion(dt){
    Rogue Exile 22A · Beyond 24A (mapas) · Divination 28A ----------
    Encontros grandes pausam o spawn comum (como Ritual/Legion/Blight);
    Rogue é invasão (horda continua) e Beyond é sistema do mapa. */
-function bigEventActive(){return !!(essenceFight||ritual||legion||ultimatum||blight||breach||abyss||harbinger||harvest||metamorph||delve||incursion||heist||necropolis||kalandra||crucible||synthesis);}
+function bigEventActive(){return !!(templeRun||heistRun||essenceFight||ritual||legion||ultimatum||blight||breach||abyss||harbinger||harvest||metamorph||delve||incursion||heist||necropolis||kalandra||crucible||synthesis);}
 function spawnPackAt(x,y,n,flag,opts){
   opts=opts||{};let spawned=0;
   for(let i=0;i<n&&enemies.length<ENEMY_CAP;i++){
@@ -4959,12 +4997,290 @@ function updateHeist(dt){
   if(h.unlockT<=0){
     if(h.wave>=h.plan.waves){
       dropEventLoot(heistReward(runSel),h.x,h.y);
+      const chC=cur(); /* 9A: baú aberto também rende contrato */
+      if(chC){chC.heist=normalizeHeistState(chC.heist);
+        const contract=rollContract(Math.random,
+          {monsterLevel:contractMonsterLevelFor(chC)});
+        if(gainContract(chC.heist,contract)){persist();
+          toast('🔓 Dentro do baú tinha um CONTRATO: '+contract.name
+            +' (alvo '+HEIST_TARGET_MAP[contract.target].name+', '
+            +SPECIALTIES[contract.specialty].label+' nível '+contract.reqLevel
+            +') — rode no Rogue Harbour da tela de fases.');}}
       burst(h.x,h.y,'#c9a0ff',64,350);sfx('loot');
       toast('🔓 BAÚ DE HEIST ABERTO! Rogue\'s Markers, orbe de Heist e loot no chão — cate e vaza!');
       heist=null;scheduleEvent('heist');updateBuild();
     }else startHeistWave();
   }
 }
+
+/* ---------- Onda 10 · 6A Templo de Atzoatl completo ----------
+   Sequência de 6 salas moldadas pelas incursões (tier/tipo), arquiteto
+   em cada sala, baú da sala ao limpar quota+arquiteto, Omnitector no
+   fim. Templo consumido ao entrar; cargas bancadas ficam pro próximo. */
+function templeRoomCenter(i){return{x:i*950,y:0};}
+function startTempleRun(ch,plan){
+  templeRun={plan,roomIdx:0,phase:'room',kills:0,spawnT:1.2,
+    architect:null,roomsCleared:0,completed:false,lootT:0,choiceShown:false};
+  if(P){P.x=-340;P.y=0;}
+  spawnTempleRoom(0);
+  return templeRun;
+}
+function spawnTempleRoom(i){
+  const t=templeRun,room=t.plan.rooms[i],c=templeRoomCenter(i);
+  t.roomIdx=i;t.phase='room';t.kills=0;t.spawnT=1.0;
+  const e=spawnEnemy('elite',{x:c.x+190,y:c.y-90});
+  e.hp=e.maxhp=Math.round(e.maxhp*room.architectHpMul);
+  e.dmg*=room.architectDmgMul;e.speed*=1.08;e.r+=6;
+  e.templeMon=true;e.templeArchitect=room;e.element=room.element;
+  e.elemShare=Math.max(e.elemShare||0.3,0.55);e.color=room.color;
+  e.name=room.architect+' (tier '+'I II III'.split(' ')[room.tier-1]+')';
+  e.templeShootT=2.0;t.architect=e;
+  spawnPackAt(c.x,c.y,3,'templeMon',
+    {minD:120,maxD:260,element:room.element,color:room.color,
+     name:'Guarda Vaal'});
+  burst(c.x,c.y,room.color,56,330);shake=Math.max(shake,4);
+  lines.push({nova:true,x:c.x,y:c.y,r:14,maxR:260,life:.5,color:room.color});
+  toast(room.icon+' Sala '+(i+1)+'/'+t.plan.rooms.length+': '+room.name
+    +' (tier '+'I II III'.split(' ')[room.tier-1]+') — mate '+room.quota
+    +' vaal e o '+room.architect+' ('+room.skill+'). Baú: '+room.rewardLabel+'.');
+  sfx('impact-portal');updateBuild();
+}
+function completeTempleRoom(){
+  const t=templeRun,room=t.plan.rooms[t.roomIdx],c=templeRoomCenter(t.roomIdx);
+  t.roomsCleared++;
+  const ch=cur();
+  if(ch){ch.temple=normalizeTempleState(ch.temple);
+    ch.temple.roomsCleared=(ch.temple.roomsCleared||0)+1;persist();}
+  dropEventLoot(templeRoomReward(room.id,room.tier),c.x,c.y);
+  burst(c.x,c.y,room.color,70,360);shake=Math.max(shake,4);sfx('loot');
+  lines.push({nova:true,x:c.x,y:c.y,r:16,maxR:250,life:.55,color:room.color});
+  if(t.roomIdx>=t.plan.rooms.length-1){
+    t.phase='omnitect';t.spawnT=2.5;
+    const e=spawnEnemy('boss',{x:c.x+330,y:c.y});
+    e.hp=e.maxhp=Math.round(e.maxhp*(1.15+t.plan.totalTier*0.05));
+    e.dmg*=1.15;e.templeMon=true;e.templeBoss=true;
+    e.name='O Omnitector';e.color='#ffb03c';e.element='chaos';
+    e.elemShare=0.6;t.architect=e;bossActive=true;
+    toast('🌀 '+room.name+' limpa ('+t.roomsCleared+'/'+t.plan.rooms.length
+      +') — baú aberto! E o OMNITECTOR desperta no coração do templo!');
+    sfx('boss');
+  }else{
+    t.phase='advance';
+    const next=t.plan.rooms[t.roomIdx+1];
+    toast('🌀 '+room.name+' limpa ('+t.roomsCleared+'/'+t.plan.rooms.length
+      +') — baú aberto, cate o loot e avance pra sala seguinte: '
+      +next.icon+' '+next.name+' (siga a seta).');}
+  updateBuild();
+}
+function completeTemple(e){
+  const t=templeRun;if(!t||t.completed)return;
+  t.completed=true;t.phase='loot';t.lootT=14;
+  enemies=enemies.filter(e=>!e.templeMon);grid.clear(); // vitória: sala segura pra catar
+  const ch=cur();
+  if(ch){ch.temple=normalizeTempleState(ch.temple);
+    ch.temple.templesCompleted=(ch.temple.templesCompleted||0)+1;persist();}
+  dropEventLoot(templeFinalReward(t.plan.totalTier),e.x,e.y);
+  burst(e.x,e.y,'#ffb03c',90,420);shake=Math.max(shake,6);sfx('loot');
+  lines.push({nova:true,x:e.x,y:e.y,r:18,maxR:320,life:.6,color:'#ffb03c'});
+  toast('🏆 OMNITECTOR DERROTADO! Templo de Atzoatl completo — prêmio final '
+    +'no chão. Cate tudo em '+t.lootT+'s e banque 100%.');
+  updateBuild();
+}
+export function templeBank(){if(templeRun&&templeRun.completed)endRun(true,'boss');}
+function updateTempleRun(dt){
+  const t=templeRun;if(!t||!P)return;
+  const room=t.plan.rooms[t.roomIdx],c=templeRoomCenter(t.roomIdx);
+  /* arquiteto atira a skill da sala (como no 6B) */
+  const arch=t.architect;
+  if(arch&&!arch.dead&&arch.hp>0&&t.phase==='room'){
+    arch.templeShootT-=dt;
+    const dp=Math.hypot(P.x-arch.x,P.y-arch.y);
+    if(arch.templeShootT<=0&&dp<700){arch.templeShootT=2.6;arch.atkAnim=0.4;
+      floater(arch.x,arch.y-arch.r-36,room.icon+' '+room.skill+'!',room.color);
+      const a=Math.atan2(P.y-arch.y,P.x-arch.x);
+      if(room.skill==='Cleave')telegraph(P.x,P.y,130,0.8,arch.dmg*1.5,room.element,room.color);
+      else for(let i=-1;i<=1;i++)enemyShoot(arch,a+i*0.16,390,1.0);}}
+  if(t.phase==='room'){
+    t.spawnT-=dt;
+    if(t.kills>=room.quota&&(!arch||arch.dead||arch.hp<=0)){
+      completeTempleRoom();return;}
+    if(t.spawnT<=0){t.spawnT=2.6;
+      const n=Math.min(3,room.aliveCap-aliveFlag('templeMon'));
+      if(n>0)spawnPackAt(c.x,c.y,n,'templeMon',
+        {minD:480,maxD:640,element:room.element,color:room.color,
+         hpMul:1+room.tier*0.08,name:'Guarda Vaal'});}
+  }else if(t.phase==='advance'){
+    const next=templeRoomCenter(t.roomIdx+1);
+    if(Math.hypot(P.x-next.x,P.y-next.y)<380)spawnTempleRoom(t.roomIdx+1);
+  }else if(t.phase==='omnitect'){
+    t.spawnT-=dt;
+    if(t.spawnT<=0){t.spawnT=4.2;
+      const n=Math.min(3,14-aliveFlag('templeMon'));
+      if(n>0)spawnPackAt(c.x,c.y,n,'templeMon',
+        {minD:520,maxD:680,element:'chaos',color:'#ffb03c',name:'Guarda Vaal'});}
+  }else if(t.phase==='loot'){
+    t.lootT-=dt;
+    if(t.lootT<=0&&!t.choiceShown){t.choiceShown=true;
+      modeChoice('temple','🌀 TEMPLO COMPLETO 🌀',
+        'Omnitector derrotado e '+t.roomsCleared+' salas limpas. O loot já caiu no inventário ao catar.');}}
+}
+/* ---------- Onda 10 · 9A Heist completo ----------
+   Corredor com 3 portas (o ladino abre), baús laterais, alvo no fim,
+   alarme subindo com kills/tempo/portas e fuga cronometrada no
+   lockdown. Contrato consumido ao entrar; ladino ganha XP. */
+function startHeistRun(ch,contract,rogueId){
+  const plan=heistRunPlan(contract,rogueId);
+  const caches=[];
+  for(let i=0;i<plan.caches;i++)
+    caches.push({x:520+i*(1900/Math.max(1,plan.caches-1||1)),
+      y:(i%2?1:-1)*265,open:false,t:0,rich:plan.cacheRich&&i===plan.caches-1});
+  heistRun={plan,phase:'infiltrate',alert:0,doorIdx:0,doorT:plan.doorTime,
+    doorsOpen:plan.doors.map(()=>false),grabT:plan.grabTime,grabbed:false,
+    lockdownT:null,kills:0,spawnT:2.2,completed:false,lootT:0,
+    choiceShown:false,caches,roguePos:{x:-70,y:56},rogueCd:1.2,
+    trapT:3,alertWarnT:0};
+  if(P){P.x=0;P.y=0;P.speed*=plan.speedMul;P.dmgMul*=plan.dmgMul;}
+  return heistRun;
+}
+function heistAddAlert(amount){
+  const h=heistRun;if(!h||h.lockdownT!=null||h.completed)return;
+  const r=addAlert(h.alert,amount);h.alert=r.alert;
+  if(r.lockdown)startHeistLockdown(false);
+}
+function startHeistLockdown(grabbed){
+  const h=heistRun;if(!h||h.lockdownT!=null)return;
+  h.alert=100;h.lockdownT=h.plan.lockdownTime;h.phase='escape';
+  shake=Math.max(shake,5);sfx('boss');
+  toast(grabbed
+    ?'🚨 ALVO PEGO — LOCKDOWN! Fuja pro portal de entrada em '
+      +Math.round(h.lockdownT)+'s. Reforços a caminho!'
+    :'🚨 ALARME MÁXIMO — LOCKDOWN em '+Math.round(h.lockdownT)
+      +'s! '+(h.grabbed?'Fuja pro portal!':'Pegue o alvo rápido e fuja pro portal, ou saia de mãos vazias pelo portal.'));
+  updateBuild();
+}
+function failHeist(reason){
+  const h=heistRun;if(!h)return;
+  const ch=cur();
+  if(ch){ch.heist=normalizeHeistState(ch.heist);
+    ch.heist.failed=(ch.heist.failed||0)+1;
+    gainRogueXp(ch.heist,h.plan.rogue.id,50);persist();}
+  toast('🔓 '+reason+' Contrato perdido — '+h.plan.rogue.name
+    +' ganhou um pouco de XP mesmo assim. Banca 75% pelo portal.');
+  heistRun=null;endRun(true,'portal');
+}
+function completeHeist(){
+  const h=heistRun;if(!h||h.completed)return;
+  h.completed=true;h.phase='loot';h.lootT=14;
+  enemies=enemies.filter(e=>!e.heistRunMon);grid.clear(); // fuga limpa: portal seguro pra catar
+  const ch=cur();let xpMsg='';
+  if(ch){ch.heist=normalizeHeistState(ch.heist);
+    ch.heist.completed=(ch.heist.completed||0)+1;
+    const g=gainRogueXp(ch.heist,h.plan.rogue.id,
+      140+(h.plan.contract.reqLevel||1)*50);persist();
+    xpMsg=' '+h.plan.rogue.name+' nível '+g.level+' de '
+      +SPECIALTIES[h.plan.specialty].label+(g.leveled?' (SUBIU!)':'')+'.';}
+  dropEventLoot(heistTargetReward(h.plan.contract,Math.random,
+    {alert:h.alertAtGrab!=null?h.alertAtGrab:h.alert,
+     markersMul:h.plan.markersMul}),P.x+60,P.y);
+  burst(P.x,P.y,'#c9a0ff',80,380);shake=Math.max(shake,5);sfx('loot');
+  lines.push({nova:true,x:P.x,y:P.y,r:16,maxR:280,life:.55,color:'#c9a0ff'});
+  toast('🏆 HEIST COMPLETO! Alvo entregue no Rogue Harbour — prêmio no chão, '
+    +'cate em '+h.lootT+'s e banque 100%.'+xpMsg);
+  updateBuild();
+}
+export function heistBank(){if(heistRun&&heistRun.completed)endRun(true,'boss');}
+function updateHeistRun(dt){
+  const h=heistRun;if(!h||!P)return;
+  const plan=h.plan;
+  /* corredor: paredes laterais e fundo (não passa do alvo) */
+  P.y=clamp(P.y,-340,340);
+  P.x=clamp(P.x,-200,plan.targetX+240);
+  /* ladino segue e ajuda no tiro */
+  const tx=P.x-56,ty=P.y+52;
+  h.roguePos.x+=(tx-h.roguePos.x)*Math.min(1,dt*4.2);
+  h.roguePos.y+=(ty-h.roguePos.y)*Math.min(1,dt*4.2);
+  h.rogueCd-=dt;
+  if(h.rogueCd<=0){h.rogueCd=1.7;
+    let best=null,bd=440*440;
+    for(const e of enemies){if(e.dead||e.hp<=0)continue;
+      const d=dist2(e,h.roguePos);if(d<bd){bd=d;best=e;}}
+    if(best){lines.push({x1:h.roguePos.x,y1:h.roguePos.y-24,
+        x2:best.x,y2:best.y-16,life:.16,color:plan.rogue.color,width:3});
+      hurtEnemy(best,best.maxhp*0.055*plan.dmgMul,false,
+        {element:'physical'});}}
+  if(h.phase==='loot'){
+    h.lootT-=dt;
+    if(h.lootT<=0&&!h.choiceShown){h.choiceShown=true;
+      modeChoice('heistrun','🔓 HEIST COMPLETO 🔓',
+        'Alvo entregue com '+plan.rogue.name+'. O prêmio já caiu no inventário ao catar.');}
+    return;}
+  /* alarme passivo + lockdown */
+  if(h.lockdownT==null)heistAddAlert(plan.alertPerSec*dt);
+  else{h.lockdownT-=dt;
+    if(h.lockdownT<=0){failHeist('O lockdown selou o lugar!');return;}}
+  h.alertWarnT-=dt;
+  if(h.lockdownT==null&&h.alert>=70&&h.alertWarnT<=0){h.alertWarnT=4;
+    floater(P.x,P.y-66,'🚨 ALARME '+Math.round(h.alert)+'% — lockdown perto!','#ff8aa0');}
+  /* portas: ladino abre ficando perto; fechada bloqueia o corredor */
+  const doorX=plan.doors[h.doorIdx];
+  if(doorX!=null&&!h.doorsOpen[h.doorIdx]){
+    if(P.x>doorX+26)P.x=doorX+26;
+    if(Math.hypot(P.x-doorX,P.y)<190){
+      h.doorT-=dt;
+      if(h.doorT<=0){h.doorsOpen[h.doorIdx]=true;h.doorIdx++;
+        h.doorT=plan.doorTime;
+        burst(doorX,0,plan.rogue.color,36,260);sfx('impact-portal');
+        floater(doorX,-70,'🔓 '+plan.rogue.name+' abriu a porta '
+          +h.doorIdx+'/'+plan.doors.length,plan.rogue.color);
+        heistAddAlert(plan.alertPerDoor);
+        spawnPackAt(doorX+240,0,4,'heistRunMon',
+          {minD:60,maxD:200,color:'#c9a0ff',name:'Guarda do Heist'});
+        updateBuild();}}}
+  /* baús laterais */
+  for(const cache of h.caches){
+    if(cache.open)continue;
+    if(Math.hypot(P.x-cache.x,P.y-cache.y)<105){
+      cache.t+=dt;
+      if(cache.t>=1.4){cache.open=true;
+        dropEventLoot(heistCacheReward(Math.random,cache.rich),cache.x,cache.y);
+        burst(cache.x,cache.y,'#ffd94d',44,300);sfx('loot');
+        floater(cache.x,cache.y-56,cache.rich?'🧰 BAÚ RICO!':'🧰 baú de saque','#ffd94d');
+        heistAddAlert(2.5);updateBuild();}}
+    else cache.t=Math.max(0,cache.t-dt);}
+  /* armadilhas do corredor (Trap Disarmament desliga) */
+  if(plan.trapsActive&&(h.phase==='infiltrate'||h.phase==='escape')){
+    h.trapT-=dt;
+    if(h.trapT<=0){h.trapT=5.5;
+      if(P.x>500&&P.x<plan.targetX-200){
+        telegraph(P.x,P.y,105,0.85,16+plan.monsterLevel*0.55,'physical','#c9a0ff');
+        floater(P.x,P.y-60,'🪤 armadilha!','#c9a0ff');}}}
+  /* alvo */
+  if(!h.grabbed){
+    if(Math.hypot(P.x-plan.targetX,P.y)<165){
+      h.phase='grab';h.grabT-=dt;
+      if(h.grabT<=0){h.grabbed=true;h.alertAtGrab=h.alert;
+        burst(plan.targetX,0,'#ffd94d',64,340);sfx('loot');
+        startHeistLockdown(true);}}
+    else if(h.phase==='grab'){h.phase='infiltrate';h.grabT=plan.grabTime;}
+  }
+  /* fuga: portal na entrada */
+  if(h.phase==='escape'&&Math.hypot(P.x,P.y)<130){
+    if(h.grabbed){completeHeist();return;}
+    failHeist('Você fugiu de mãos vazias.');return;}
+  /* guardas: patrulha na infiltração, reforço na fuga (teto próprio) */
+  h.spawnT-=dt;
+  if(h.spawnT<=0){
+    h.spawnT=h.phase==='escape'?3.8:5.2;
+    const n=Math.min(h.phase==='escape'?5:3,plan.aliveCap-aliveFlag('heistRunMon'));
+    if(n>0)spawnPackAt(P.x+(h.phase==='escape'?-420:520),P.y,n,'heistRunMon',
+      {minD:120,maxD:300,color:'#c9a0ff',hpMul:1.05,name:'Guarda do Heist'});}
+}
+function modeChoice(kind,title,sub){
+  mode='modechoice';const xp=xpProgress(cur());
+  cb.onEvent&&cb.onEvent({type:'modeComplete',kind,title,sub,
+    runScore,runCharXP:Math.round(runCharXP),level:xp.level,pct:xp.pct});
+}
+
 /* 18A Necropolis: lanterna chama pack assombrado (alma muda o drop) */
 function activateNecropolis(obj){
   let soul=obj.soul,converted=false;
@@ -5505,6 +5821,10 @@ function eventOnKill(e){
   // Onda 6: contadores/recompensas dos eventos novos
   if(delve&&e.delveMon)delve.kills++;
   if(mine&&e.mineMon)mine.kills++; // 2A quota do nó
+  if(templeRun&&e.templeMon)templeRun.kills++; // 6A quota da sala
+  if(heistRun&&e.heistRunMon){heistRun.kills++; // 9A kill sobe o alarme
+    if(heistRun.phase==='infiltrate'||heistRun.phase==='grab')
+      heistAddAlert(heistRun.plan.alertPerKill);}
   if(heist&&e.heistMon)heist.kills++;
   if(necropolis&&e.haunted){necropolis.kills++;
     const soul=NECROPOLIS_SOUL_MAP[e.soulId];
@@ -5516,7 +5836,12 @@ function eventOnKill(e){
   if(e.incursionBoss){
     dropEventLoot(incursionReward(runSel),e.x,e.y);
     burst(e.x,e.y,e.color,60,340);sfx('loot');
-    toast('🌀 '+e.architect.name+' caiu no passado! Item corrompido e vial do templo no chão — Alva agradece.');
+    const chT=cur();let chargeMsg='';
+    if(chT){chT.temple=normalizeTempleState(chT.temple);
+      const g=gainIncursionCharge(chT.temple,monsterLevelFor(runSel));persist();
+      chargeMsg=' +1 carga de incursão ('+g.charges+' bancada(s)) — mude uma sala do templo na tela de fases'
+        +(g.full?' (banco cheio!)':'')+'.';}
+    toast('🌀 '+e.architect.name+' caiu no passado! Item corrompido e vial do templo no chão — Alva agradece.'+chargeMsg);
     incursion=null;scheduleEvent('incursion');}
   if(e.crucibleBoss){
     dropEventLoot(crucibleReward(),e.x,e.y);
@@ -5536,6 +5861,24 @@ function eventOnKill(e){
   // 28A Silver Coin (Navali) + 27B boss de mapa nomeado + Divine Vessel
   if(e.boss||(e.elite&&Math.random()<0.16))
     loots.push({x:e.x+rnd(-30,30),y:e.y-24,kind:'currency',name:'Silver Coin',bob:rnd(0,6)});
+  /* 9A: contrato de Heist dropa de elite/chefe (atos 4+/mapas) */
+  /* hash determinístico (não consome o RNG do gameplay/sims seedadas) */
+  const contractRoll=((kills*2654435761+Math.floor(time)*97)>>>0)%1000/1000;
+  if(!(mapItem&&mapItem.blighted)
+     &&(runSel.kind==='map'||(runSel.kind==='act'&&runSel.act>=4))
+     &&(e.boss?contractRoll<0.35:e.elite&&contractRoll<0.06)){
+    const chH=cur();
+    if(chH){chH.heist=normalizeHeistState(chH.heist);
+      let cSeed=(kills*1103515245+Math.floor(time)*12345+67890)%2147483648;
+      const contract=rollContract(
+        ()=>{cSeed=(cSeed*1103515245+12345)%2147483648;return cSeed/2147483648;},
+        {monsterLevel:contractMonsterLevelFor(chH)});
+      if(gainContract(chH.heist,contract)){persist();
+        floater(e.x,e.y-e.r-48,'🔓 CONTRATO DE HEIST!','#c9a0ff');
+        toast('🔓 Contrato de Heist caiu: '+contract.name+' — alvo '
+          +HEIST_TARGET_MAP[contract.target].name+', pede '
+          +SPECIALTIES[contract.specialty].label+' nível '+contract.reqLevel
+          +'. Rode no Rogue Harbour (tela de fases).');}}}
   if(e.elite&&runSel.kind==='map')sulphiteGain(6);
   if(e.boss&&runSel.kind==='act')sulphiteGain(30);
   if(e.invitationBoss&&invitationRun){
@@ -5873,6 +6216,18 @@ function eventSnapshot(){
   if(mine)mk('mine-cart','🛒','#7fd8ff','Carrinho da mina (prof. '+mine.depth+')',mine.cart);
   if(mine&&mine.phase!=='travel')mk('mine-node',mine.plan.node.icon,mine.plan.node.color,mine.plan.node.name,mine.chest);
   if(incursion)mk('incursion','🌀',incursion.arch.color,incursion.e.name,incursion.e);
+  if(templeRun){const tr=templeRun,room=tr.plan.rooms[tr.roomIdx];
+    if(tr.phase==='advance'){const nx=tr.plan.rooms[tr.roomIdx+1];
+      mk('temple-next',nx.icon,nx.color,'Próxima sala: '+nx.name,templeRoomCenter(tr.roomIdx+1));}
+    else if(tr.architect&&!tr.architect.dead)
+      mk('temple-arch',room.icon,room.color,tr.architect.name,tr.architect);}
+  if(heistRun){const hr=heistRun;
+    if(hr.phase==='escape')mk('heist-portal','🌀','#7fe0c8','Portal de fuga',{x:0,y:0});
+    else if(!hr.grabbed)mk('heist-target',HEIST_TARGET_MAP[hr.plan.contract.target].icon,
+      '#ffd94d','Alvo: '+HEIST_TARGET_MAP[hr.plan.contract.target].name,{x:hr.plan.targetX,y:0});
+    const dx=hr.plan.doors[hr.doorIdx];
+    if(dx!=null&&!hr.doorsOpen[hr.doorIdx])
+      mk('heist-door','🚪','#c9a0ff','Porta '+(hr.doorIdx+1)+' (fique perto)',{x:dx,y:0});}
   if(heist)mk('heist','🔓','#c9a0ff','Baú de Heist (alarme '+heist.wave+'/'+heist.plan.waves+')',heist);
   if(necropolis)mk('necropolis','🏮',necropolis.soul.color,'Pack assombrado',necropolis);
   if(bestiary)mk('bestiary','🕸',bestiary.beast.color,bestiary.e.name,bestiary.e);
@@ -5976,6 +6331,29 @@ function eventSnapshot(){
       lootT:mine.phase==='loot'?Math.ceil(mine.lootT):0,
       guardian:!!(mine.guardian&&!mine.guardian.dead&&mine.guardian.hp>0),
       guardianHpPct:mine.guardian?Math.max(0,Math.round(mine.guardian.hp/mine.guardian.maxhp*100)):null}:null,
+    temple:templeRun?(()=>{const tr=templeRun,room=tr.plan.rooms[tr.roomIdx];
+      return{roomIdx:tr.roomIdx,rooms:tr.plan.rooms.length,
+        roomName:room.name,roomIcon:room.icon,roomColor:room.color,
+        tier:room.tier,phase:tr.phase,kills:tr.kills,quota:room.quota,
+        architectName:tr.architect?tr.architect.name:room.architect,
+        architectHpPct:tr.architect?Math.max(0,Math.round(tr.architect.hp/tr.architect.maxhp*100)):null,
+        roomsCleared:tr.roomsCleared,monsterLevel:tr.plan.monsterLevel,
+        nextRoom:tr.phase==='advance'&&tr.plan.rooms[tr.roomIdx+1]
+          ?tr.plan.rooms[tr.roomIdx+1].name:null,
+        lootT:tr.phase==='loot'?Math.ceil(tr.lootT):0};})():null,
+    heistrun:heistRun?(()=>{const hr=heistRun;
+      return{phase:hr.phase,alert:Math.round(hr.alert),
+        lockdownT:hr.lockdownT!=null?Math.ceil(Math.max(0,hr.lockdownT)):null,
+        rogueName:hr.plan.rogue.name,rogueColor:hr.plan.rogue.color,
+        specialty:SPECIALTIES[hr.plan.specialty].label,
+        targetName:HEIST_TARGET_MAP[hr.plan.contract.target].name,
+        targetIcon:HEIST_TARGET_MAP[hr.plan.contract.target].icon,
+        doorsOpen:hr.doorsOpen.filter(Boolean).length,
+        doors:hr.plan.doors.length,grabbed:hr.grabbed,
+        grabPct:hr.phase==='grab'?Math.round((1-hr.grabT/hr.plan.grabTime)*100):0,
+        cachesOpen:hr.caches.filter(c=>c.open).length,caches:hr.caches.length,
+        kills:hr.kills,monsterLevel:hr.plan.monsterLevel,
+        lootT:hr.phase==='loot'?Math.ceil(hr.lootT):0};})():null,
     invitation:invitationRun?{bosses:invitationRun.bosses,
       killed:invitationRun.killed,spawned:invitationRun.spawned,
       alive:enemies.filter(e=>e.invitationBoss&&!e.dead&&e.hp>0).length}:null,
@@ -6415,6 +6793,121 @@ function drawMineDarkness(camX,camY){
   ctx.drawImage(_darkCv,0,0);
 }
 
+
+/* 6A desenho: sala atual (círculo + pilares), salas vizinhas apagadas,
+   baú no centro e portal da Alva na entrada. */
+function drawTempleRun(S,label){
+  if(!templeRun)return;const t=templeRun;
+  t.plan.rooms.forEach((room,i)=>{
+    const c=templeRoomCenter(i),p=S(c);
+    if(p.x<-620||p.y<-620||p.x>W+620||p.y>H+620)return;
+    const active=i===t.roomIdx,cleared=i<t.roomsCleared;
+    ctx.fillStyle=active?'rgba(30,20,8,.55)':'rgba(10,8,14,.5)';
+    ctx.strokeStyle=active?room.color:cleared?'rgba(127,224,138,.6)':'rgba(120,100,70,.45)';
+    ctx.lineWidth=active?3.4:2;
+    ctx.beginPath();ctx.ellipse(p.x,p.y,430,330,0,0,6.29);ctx.fill();ctx.stroke();
+    ctx.strokeStyle=active?room.color:'rgba(120,100,70,.3)';
+    ctx.lineWidth=1.4;ctx.globalAlpha=.6;
+    ctx.beginPath();ctx.ellipse(p.x,p.y,392,298,0,0,6.29);ctx.stroke();
+    ctx.globalAlpha=1;
+    for(let k=0;k<8;k++){const a=k/8*6.283;
+      const px=p.x+Math.cos(a)*430,py=p.y+Math.sin(a)*330;
+      ctx.fillStyle='#2a2114';ctx.strokeStyle=active?room.color:'#5a4a2a';
+      ctx.lineWidth=2;ctx.fillRect(px-11,py-52,22,62);ctx.strokeRect(px-11,py-52,22,62);
+      ctx.fillStyle=active?room.color:'#8a7a5a';
+      ctx.beginPath();ctx.arc(px,py-58,5+Math.sin(time*4+k)*1.4,0,6.29);ctx.fill();}
+    if(perf.glow!==false&&active){ctx.globalCompositeOperation='lighter';
+      ctx.drawImage(glowSprite(room.color),p.x-110,p.y-150,220,220);
+      ctx.globalCompositeOperation='source-over';}
+    ctx.font='34px serif';ctx.textAlign='center';
+    ctx.globalAlpha=active?1:.55;
+    ctx.fillText(cleared?'🧰':room.icon,p.x,p.y-64+Math.sin(time*2.6+i)*3);
+    ctx.globalAlpha=1;
+    label(p.x,p.y+292,(cleared?'✓ ':'')+room.icon+' '+room.name
+      +' · tier '+'I II III'.split(' ')[room.tier-1]
+      +(active&&t.phase==='room'?' · '+t.kills+'/'+room.quota+' + arquiteto'
+        :active&&t.phase==='omnitect'?' · OMNITECTOR'
+        :active&&t.phase==='advance'?' · avance →':''),
+      active?room.color:cleared?'#7fe08a':'#9a8a68');});
+  const start=S({x:-340,y:0});
+  if(start.x>-160&&start.x<W+160&&start.y>-200&&start.y<H+200){
+    ctx.strokeStyle='#ffb03c';ctx.lineWidth=4;ctx.globalAlpha=.9;
+    ctx.beginPath();ctx.ellipse(start.x,start.y-40,30,48,Math.sin(time*2)*0.15,0,6.29);ctx.stroke();
+    ctx.globalAlpha=1;label(start.x,start.y+34,'🌀 portal da Alva','#ffb03c');}
+}
+/* 9A desenho: corredor, portas, baús, alvo, portal e o ladino. */
+function drawHeistRun(S,label){
+  if(!heistRun)return;const h=heistRun,plan=h.plan;
+  const a=S({x:-260,y:-340}),b=S({x:plan.targetX+320,y:340});
+  if(b.x>-80&&a.x<W+80){
+    ctx.fillStyle='rgba(16,10,26,.62)';
+    ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+    ctx.strokeStyle=h.lockdownT!=null?'rgba(255,60,90,.85)':'rgba(201,160,255,.55)';
+    ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,a.y);
+    ctx.moveTo(a.x,b.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.strokeStyle='rgba(201,160,255,.18)';ctx.lineWidth=2;ctx.setLineDash([26,20]);
+    ctx.beginPath();const mid=S({x:-260,y:0});
+    ctx.moveTo(a.x,mid.y);ctx.lineTo(b.x,mid.y);ctx.stroke();ctx.setLineDash([]);}
+  /* portal de fuga */
+  {const p=S({x:0,y:0});
+   if(p.x>-180&&p.x<W+180&&p.y>-220&&p.y<H+220){
+     const col=h.phase==='escape'?'#7fe0c8':'#5a7a72';
+     if(perf.glow!==false){ctx.globalCompositeOperation='lighter';
+       ctx.drawImage(glowSprite(col),p.x-80,p.y-120,160,160);
+       ctx.globalCompositeOperation='source-over';}
+     ctx.strokeStyle=col;ctx.lineWidth=5;
+     ctx.beginPath();ctx.ellipse(p.x,p.y-44,34,54,Math.sin(time*2.2)*0.16,0,6.29);ctx.stroke();
+     label(p.x,p.y+38,h.phase==='escape'?'🌀 FUJA POR AQUI!':'🌀 portal de fuga',col);}}
+  /* portas */
+  plan.doors.forEach((dx,i)=>{
+    const p=S({x:dx,y:0});
+    if(p.x<-120||p.x>W+120)return;
+    const open=h.doorsOpen[i],current=i===h.doorIdx&&!open;
+    ctx.fillStyle=open?'rgba(40,60,40,.35)':'#241a33';
+    ctx.strokeStyle=open?'rgba(127,224,138,.6)':current?'#c9a0ff':'#5a4a7a';
+    ctx.lineWidth=current?3.4:2.2;
+    if(!open){ctx.fillRect(p.x-13,p.y-340,26,680);ctx.strokeRect(p.x-13,p.y-340,26,680);
+      ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🚪',p.x,p.y-64);
+      if(current){const pct=Math.round((1-h.doorT/plan.doorTime)*100);
+        label(p.x,p.y+70,'🔓 '+plan.rogue.name+' abrindo… '+pct+'% (fique perto)','#e2d4ff');}}
+    else label(p.x,p.y-356,'✓ porta '+(i+1)+' aberta','rgba(127,224,138,.85)');});
+  /* baús laterais */
+  for(const cache of h.caches){
+    const p=S(cache);
+    if(p.x<-100||p.x>W+100||p.y<-140||p.y>H+140)continue;
+    if(perf.glow!==false&&!cache.open){ctx.globalCompositeOperation='lighter';
+      ctx.drawImage(glowSprite('#ffd94d'),p.x-44,p.y-70,88,88);
+      ctx.globalCompositeOperation='source-over';}
+    ctx.font='28px serif';ctx.textAlign='center';ctx.globalAlpha=cache.open?.45:1;
+    ctx.fillText(cache.open?'📭':'🧰',p.x,p.y+Math.sin(time*3+cache.x)*2);
+    ctx.globalAlpha=1;
+    if(!cache.open)label(p.x,p.y+30,cache.rich?'baú rico (fique perto)':'baú de saque','#ffd94d');}
+  /* alvo */
+  if(!h.grabbed){const p=S({x:plan.targetX,y:0});
+    if(p.x>-200&&p.x<W+200&&p.y>-240&&p.y<H+240){
+      const target=HEIST_TARGET_MAP[plan.contract.target];
+      if(perf.glow!==false){ctx.globalCompositeOperation='lighter';
+        ctx.drawImage(glowSprite('#ffd94d'),p.x-105,p.y-150,210,210);
+        ctx.globalCompositeOperation='source-over';}
+      ctx.fillStyle='#2a2114';ctx.strokeStyle='#ffd94d';ctx.lineWidth=2.6;
+      ctx.fillRect(p.x-42,p.y-16,84,30);ctx.strokeRect(p.x-42,p.y-16,84,30);
+      ctx.font='40px serif';ctx.textAlign='center';
+      ctx.fillText(target.icon,p.x,p.y-34+Math.sin(time*3)*4);
+      label(p.x,p.y+42,'🎯 '+target.name
+        +(h.phase==='grab'?' · pegando '+Math.round((1-h.grabT/plan.grabTime)*100)+'%':' (fique perto)'),
+        '#ffd94d');}}
+  /* ladino */
+  {const p=S(h.roguePos);
+   ctx.fillStyle='rgba(0,0,0,.5)';
+   ctx.beginPath();ctx.ellipse(p.x,p.y+16,24,8,0,0,6.29);ctx.fill();
+   ctx.fillStyle='#1c1428';ctx.strokeStyle=plan.rogue.color;ctx.lineWidth=2.4;
+   ctx.beginPath();ctx.arc(p.x,p.y-18,17,0,6.29);ctx.fill();ctx.stroke();
+   ctx.font='22px serif';ctx.textAlign='center';
+   ctx.fillText(SPECIALTIES[plan.specialty].icon,p.x,p.y-10);
+   label(p.x,p.y+34,plan.rogue.name,plan.rogue.color);}
+}
+
 function drawEvents(S){
   const label=(x,y,text,color)=>{
     ctx.font='bold 13px Georgia';ctx.textAlign='center';
@@ -6436,6 +6929,8 @@ function drawEvents(S){
   drawOnda5(S,label,beam); // 10A grove · 15A névoa · 14A/11B nomeados
   drawOnda6(S,label,beam); // 2B veia · 9B baú · 26B tile/wisps · nomeados
   drawMine(S,label); // 2A trilho/carrinho/nó/flares
+  drawTempleRun(S,label); // 6A salas/arquitetos
+  drawHeistRun(S,label); // 9A corredor/portas/alvo/portal
   // círculo do ritual (embaixo de tudo do evento)
   if(ritual){const p=S(ritual);
     ctx.fillStyle='rgba(255,60,30,.07)';
@@ -6658,6 +7153,14 @@ function drawEvents(S){
   if(kalandra)arrows.push({x:kalandra.x,y:kalandra.y,icon:'🪩',color:'#a8e6ff'});
   if(crucible)arrows.push({x:crucible.e.x,y:crucible.e.y,icon:'🔥',color:'#ff7a2a'});
   if(synthesis)arrows.push({x:synthesis.e.x,y:synthesis.e.y,icon:'🧩',color:'#7fe0c8'});
+  if(templeRun&&templeRun.phase==='advance')
+    arrows.push({...templeRoomCenter(templeRun.roomIdx+1),
+      icon:templeRun.plan.rooms[templeRun.roomIdx+1].icon,
+      color:templeRun.plan.rooms[templeRun.roomIdx+1].color});
+  if(heistRun&&heistRun.phase==='escape')
+    arrows.push({x:0,y:0,icon:'🌀',color:'#7fe0c8'});
+  else if(heistRun&&!heistRun.grabbed)
+    arrows.push({x:heistRun.plan.targetX,y:0,icon:'🎯',color:'#ffd94d'});
   for(const a of arrows){const p=S(a);
     if(p.x>50&&p.x<W-50&&p.y>50&&p.y<H-50)continue;
     const cx=clamp(p.x,44,W-44),cy=clamp(p.y,64,H-64);
@@ -6681,6 +7184,9 @@ function endRun(alive,reason){
   evObjects=[];spirit=null;ritual=null;ritualWindow=null;essenceFight=null;if(P)P.shrine=null;
   delve=null;incursion=null;heist=null;necropolis=null;bestiary=null;mercenary=null;
   affliction=null;kalandra=null;crucible=null;synthesis=null;
+  const templeDone=templeRun&&templeRun.completed?templeRun:null;
+  const heistDone=heistRun&&heistRun.completed?heistRun:null;
+  templeRun=null;heistRun=null;
   if(P){P.mercDmgMul=1;P.mercCrit=0;}
   if(ultimatum&&ultimatum.accumulated.length&&(reason==='death'||(!alive&&!reason)))
     toast('🔺 O trial cobrou o preço: '+ultimatum.accumulated.length+' recompensa(s) acumuladas se perderam.');
@@ -6710,7 +7216,7 @@ function endRun(alive,reason){
   let ascUnlocked=false;
   ch.best=Math.max(ch.best,Math.floor(time));
   let unlockMsg='';
-  if(reason==='boss'&&(bossesKilled>0||mineNodesRun>0)){ // só vencer e bancar desbloqueia; morte/portal não
+  if(reason==='boss'&&(bossesKilled>0||mineNodesRun>0||templeDone||heistDone)){ // só vencer e bancar desbloqueia; morte/portal não
     if(runSel.kind==='lab'){
       ch.labDone=ch.labDone||[false,false,false,false];
       ch.ascAltar=true; // altar de Izaro: escolher (1ª vez) ou trocar de ascendência
@@ -6733,6 +7239,10 @@ function endRun(alive,reason){
       if(runSel.act>=10&&!ch.kitava2){ch.kitava1=true;ch.kitava2=true;
         curseMsg='☠ Maldição de Kitava II: −60% em todas as resistências no total (fogo/gelo/raio/caos). Cap de 75% só com muita resistência!';}
       if(curseMsg)unlockMsg=[unlockMsg,curseMsg].filter(Boolean).join(' ');
+    }else if(runSel.kind==='temple'){
+      unlockMsg='🌀 Templo de Atzoatl completo: '+templeDone.roomsCleared+' salas + Omnitector · templos completos '+(ch.temple?ch.temple.templesCompleted:0)+'. Novas incursões da Alva moldam o próximo templo (cargas bancadas ficam).';
+    }else if(runSel.kind==='heistrun'){
+      unlockMsg='🔓 Heist completo: alvo roubado e fuga limpa com '+heistDone.plan.rogue.name+' (alarme final '+Math.round(heistDone.alert)+'%) · contratos completos '+(ch.heist?ch.heist.completed:0)+'. '+heistDone.plan.rogue.name+' ganhou XP de '+SPECIALTIES[heistDone.plan.specialty].label+'.';
     }else if(runSel.kind==='delve'){
       unlockMsg='⛏ Mina de Azurita: '+mineNodesRun+' nó(s) completado(s) nesta descida · melhor profundidade '+(ch.delve?ch.delve.bestDepth:0)+' · próxima prof. '+(ch.delve?ch.delve.depth:1)+' · enxofre '+(ch.delve?ch.delve.sulphite:0)+'. Azurita paga upgrades do Niko na tela de fases.';
     }else{ /* mapa ou convite da Maven (S11) */

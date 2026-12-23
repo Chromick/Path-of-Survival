@@ -158,8 +158,30 @@
 > como no PoE), atlas é SVG leve (não o gráfico completo com voidstones
 > — S11 segue aberto), música é drone sintetizado por ato (sem trilha/
 > voz), verificação visual no navegador não feita (build+suíte verdes).
-> Restam só os modos grandes e S11 atlas gráfico completo (Delve A, Templo A, Heist A, Kingsmarch,
-> Sanctum, pinnacles A) — um por vez, escolha do Bruno.
+> **Onda 9 implementada e publicada:** S11 Atlas gráfico completo
+> (36 nós/voidstones/favoritos/convite da Maven) e Delve 2A completo
+> (Mina de Azurita: carrinho, trilho, escuridão, flare, profundidade, baú).
+> **Onda 10 implementada e publicada:** Templo 6A completo (arquiteto do
+> portal da Alva banca carga de incursão; na tela de fases gastar carga
+> melhora o tier da sala I→III ou troca o tipo por 1 de 2 ofertas —
+> trocar volta tier I; 4 mudanças liberam o Templo de Atzoatl: 6 salas
+> em sequência moldadas, quota + arquiteto com skill por sala, baú por
+> tipo/tier, Omnitector no fim; nível = média das incursões; templo
+> consumido ao entrar, cargas bancadas ficam) e Heist 9A completo
+> (contrato com alvo/especialidade/nível — dropa de elite/chefe e do
+> baú 9B, compra com Rogue's Markers, 1º grátis; 8 ladinos com
+> especialidade/perk/nível/XP; corredor com 3 portas que o ladino abre,
+> baús laterais, armadilhas, alvo no fim, alarme por kills/tempo/portas
+> e fuga cronometrada no lockdown; contrato consumido ao entrar).
+> Lógica pura em `app/src/engine/onda10.js`, testes em
+> `app/test/onda10.test.mjs` (17, incl. simulações reais dos dois modos).
+> Save compatível (campos novos opcionais: `ch.temple`, `ch.heist`).
+> Adaptações declaradas: templo com 6 salas em sequência (PoE: 11 em
+> grade com portas), heist em corredor único sem blueprint/grand heist.
+> Gap declarado: verificação visual no navegador não feita
+> (build+suíte+simulações headless+draw verdes).
+> Restam os modos grandes Kingsmarch, Sanctum e pinnacles A — um por
+> vez, escolha do Bruno.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção

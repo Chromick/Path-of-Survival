@@ -174,6 +174,29 @@ export default function Run({sel,onExit}){
           className={`mt-1 border px-2 py-1 text-[12px] ${hud.events.mine.flareCharges>0?'border-[#7fd8ff] text-[#c9f2ff] bg-black/60 hover:!border-white':'border-gold-900 text-muted opacity-55'}`}>
           ✦ Flare (G) · {hud.events.mine.flareCharges}/{hud.events.mine.flareMax}</button>
       </div>}
+      {hud?.events?.temple&&<div className="bg-black/70 border px-2 py-1.5" style={{borderColor:hud.events.temple.roomColor,color:hud.events.temple.roomColor}}>
+        <span>🌀 <b>Templo de Atzoatl</b> · sala {hud.events.temple.roomIdx+1}/{hud.events.temple.rooms} · {hud.events.temple.roomIcon} {hud.events.temple.roomName} {'I II III'.split(' ')[hud.events.temple.tier-1]} · nv.{hud.events.temple.monsterLevel}</span>
+        <span className="block text-[12px]">{hud.events.temple.phase==='room'
+          ?`⚔ ${hud.events.temple.kills}/${hud.events.temple.quota} vaal mortos · ${hud.events.temple.architectName} ${hud.events.temple.architectHpPct}%`
+          :hud.events.temple.phase==='advance'
+          ?`🧰 sala limpa (${hud.events.temple.roomsCleared}/${hud.events.temple.rooms}) — avance pra ${hud.events.temple.nextRoom} (siga a seta)`
+          :hud.events.temple.phase==='omnitect'
+          ?`☠ O OMNITECTOR · ${hud.events.temple.architectHpPct}%`
+          :`🏆 templo completo — cate o prêmio (${hud.events.temple.lootT}s)`}</span>
+      </div>}
+      {hud?.events?.heistrun&&<div className={`bg-black/70 border px-2 py-1.5 ${hud.events.heistrun.lockdownT!=null?'border-red-500 text-red-200 animate-pulse':hud.events.heistrun.alert>=70?'border-[#ff8aa0] text-[#ffd0da]':'border-[#5a4a7a] text-[#e2d4ff]'}`}>
+        <span>🔓 <b>Heist</b> · {hud.events.heistrun.targetIcon} {hud.events.heistrun.targetName} · com <span style={{color:hud.events.heistrun.rogueColor}}>{hud.events.heistrun.rogueName}</span> ({hud.events.heistrun.specialty}) · nv.{hud.events.heistrun.monsterLevel}</span>
+        <span className="block h-[10px] mt-1 bg-black/80 border border-[#5a4a7a] relative max-w-[340px]" title="Alarme: kills, tempo e portas sobem; em 100% começa o lockdown">
+          <span className="absolute inset-y-0 left-0" style={{width:hud.events.heistrun.alert+'%',background:hud.events.heistrun.alert>=70?'#ff3c5a':hud.events.heistrun.alert>=40?'#ffb03c':'#c9a0ff'}}/>
+          <span className="absolute inset-0 text-center text-[10px] leading-[10px] text-white [text-shadow:0_1px_2px_#000]">🚨 alarme {hud.events.heistrun.alert}%</span></span>
+        <span className="block text-[12px]">{hud.events.heistrun.phase==='loot'
+          ?`🏆 alvo entregue — cate o prêmio (${hud.events.heistrun.lootT}s)`
+          :hud.events.heistrun.lockdownT!=null
+          ?`🚨 LOCKDOWN ${hud.events.heistrun.lockdownT}s — ${hud.events.heistrun.grabbed?'FUJA PRO PORTAL (seta)!':'pegue o alvo e fuja, ou saia pelo portal!'}`
+          :hud.events.heistrun.phase==='grab'
+          ?`🎯 pegando o alvo… ${hud.events.heistrun.grabPct}% (não saia de perto!)`
+          :`🚪 portas ${hud.events.heistrun.doorsOpen}/${hud.events.heistrun.doors} · 🧰 baús ${hud.events.heistrun.cachesOpen}/${hud.events.heistrun.caches} · alvo no fim do corredor (seta)`}</span>
+      </div>}
       {hud?.events?.invitation&&<div className="bg-black/70 border border-[#c9a0ff] text-[#e2d4ff] px-2 py-1">
         ☾ Convite da Maven · {hud.events.invitation.spawned
           ?`${hud.events.invitation.killed}/${hud.events.invitation.bosses.length} chefes caídos · ${hud.events.invitation.alive} vivos`
@@ -414,6 +437,13 @@ export default function Run({sel,onExit}){
         className={`poe-panel w-[280px] p-5 text-center ${event.canContinue?'hover:!border-[#7fd8ff]':'opacity-55'}`}>
         <div className="text-4xl">⛏</div><h3 className="text-gold-300 mt-1">Descer pra prof. {event.depth+1}</h3>
         <p className="text-sm text-muted mt-1">Custa {event.nextCost} enxofre (você tem {event.sulphite}). Monstros mais fortes, baú melhor — morrer perde 50% da XP da run. Loot não catado fica pra trás.</p></button>
+    </Overlay>}
+    {event?.type==='modeComplete'&&<Overlay title={event.title}
+      sub={`${event.sub} XP de personagem até aqui: ${(event.runCharXP||0).toLocaleString('pt-BR')} · score ${event.runScore.toLocaleString('pt-BR')} · nível ${event.level} (${event.pct}% pro próximo).`}>
+      <button onClick={()=>{setEvent(null);if(event.kind==='temple')R.templeBank();else R.heistBank();}}
+        className="poe-panel w-[300px] p-5 text-center hover:!border-gold-400">
+        <div className="text-4xl">🏠</div><h3 className="text-gold-300 mt-1">Bancar 100% e voltar</h3>
+        <p className="text-sm text-muted mt-1">Leva o XP inteiro e volta seguro — o loot já caiu no seu inventário.</p></button>
     </Overlay>}
     {event?.type==='ritual'&&<Overlay title="🕯 RECOMPENSAS DO RITUAL 🕯"
       sub={`Tributo: ${event.tribute} · ${event.kills} mortes dentro do círculo. Compre quantas couberem — tributo não gasto se perde ao fechar. Adiar guarda a recompensa pro próximo Ritual, mais barata (persiste entre runs).`}>

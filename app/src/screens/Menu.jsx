@@ -318,9 +318,16 @@ export function PhaseSelect({ch,onStart,refresh}){
     :sel.kind==='map'?`Mapa Tier ${sel.tier} · monstros nível ${67+sel.tier}`
     :sel.kind==='delve'?`⛏ Mina de Azurita · prof. ${sel.depth} · ${E.delveNodeForDepth(sel.depth).name} · monstros nível ${E.delveMonsterLevel(sel.depth)} · custo ${E.delveSulphiteCost(sel.depth)} enxofre`
     :sel.kind==='invitation'?`☾ Convite da Maven · ${(ch.atlas?.witnesses||[]).map(w=>w.name).join(' · ')}`
+    :sel.kind==='temple'?`🌀 Templo de Atzoatl · ${E.templePlan(ch.temple).rooms.map(r=>r.icon+' '+r.name+' '+'I II III'.split(' ')[r.tier-1]).join(' → ')} → Omnitector · monstros nível ${E.templeMonsterLevel(ch.temple)}`
+    :sel.kind==='heistrun'?(()=>{const c=(ch.heist?.contracts||[]).find(x=>x.id===sel.contractId);
+        const r=E.ROGUE_MAP[sel.rogueId];
+        return c?`🔓 ${c.name} com ${r?r.name:'?'} (${E.SPECIALTIES[c.specialty].label}) · alvo ${E.HEIST_TARGET_MAP[c.target].icon} ${E.HEIST_TARGET_MAP[c.target].name} · monstros nível ${c.monsterLevel}`:'🔓 Contrato de Heist';})()
     :`Labirinto ${LABS[sel.lab].name} · Izaro`;
   const startBlocked=(sel.kind==='delve'&&(ch.delve?.sulphite||0)<E.delveSulphiteCost(sel.depth))
-    ||(sel.kind==='invitation'&&!E.invitationReady(ch.atlas));
+    ||(sel.kind==='invitation'&&!E.invitationReady(ch.atlas))
+    ||(sel.kind==='temple'&&!E.templeReady(ch.temple))
+    ||(sel.kind==='heistrun'&&(()=>{const c=(ch.heist?.contracts||[]).find(x=>x.id===sel.contractId);
+        return !c||!E.canRunContract(ch.heist,c,sel.rogueId).ok;})());
   return <div className="fixed inset-0 h-[100dvh] overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center">
     <div className="mx-auto w-full max-w-[1240px] px-3 lg:px-6 pt-[76px] pb-28">
       <header className="text-center">
@@ -493,6 +500,129 @@ export function PhaseSelect({ch,onStart,refresh}){
             </div>
           </PhaseSection>
         </div>
+      </div>
+      <div className="mt-3 lg:mt-4 grid lg:grid-cols-2 gap-3 lg:gap-4 items-start">
+          <PhaseSection title="🌀 TEMPLO DE ATZOATL — Incursion da Alva">
+            {E.templeUnlocked(ch)?(()=>{const t=E.normalizeTempleState(ch.temple);
+              const plan=E.templePlan(t);
+              const refreshAll=()=>{E.persist();forceMenu(x=>x+1);refresh&&refresh();};
+              return <>
+              <p className="text-muted text-sm mt-1 text-center break-words">
+                Mate o arquiteto do <b className="text-[#ffb03c]">portal da Alva</b> (atos 5+/mapas) pra bancar
+                <b className="text-[#ffb03c]"> carga de incursão</b> e gaste aqui: <b>melhorar</b> a sala (tier I→III,
+                recompensa e arquiteto maiores) ou <b>trocar</b> o tipo dela (volta pro tier I).
+                Com <b className="text-gold-200">{E.TEMPLE_INCURSIONS_NEEDED} mudanças</b>, o templo libera:
+                6 salas em sequência + o Omnitector. O templo é consumido ao entrar.</p>
+              <p className="text-center text-sm mt-2">
+                <span className="text-[#ffb03c]">🌀 Cargas bancadas: <b>{t.charges}</b></span>
+                <span className="text-muted"> · mudanças {Math.min(t.changes,E.TEMPLE_INCURSIONS_NEEDED)}/{E.TEMPLE_INCURSIONS_NEEDED}</span>
+                <span className="text-muted"> · monstros nível {plan.monsterLevel} (média das incursões)</span>
+                <span className="text-muted"> · templos completos {t.templesCompleted}</span></p>
+              <span className="block h-[9px] mt-1.5 bg-black/80 border border-[#5a3a14] relative max-w-[420px] mx-auto">
+                <span className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#8a5a14] to-[#ffb03c]"
+                  style={{width:Math.min(100,t.changes/E.TEMPLE_INCURSIONS_NEEDED*100)+'%'}}/></span>
+              <div className="grid sm:grid-cols-2 gap-1.5 mt-2.5">
+                {plan.rooms.map((room,i)=>{const offers=E.templeSwapOffers(t,i);
+                  return <div key={i} className="min-w-0 border bg-black/50 px-2.5 py-2"
+                    style={{borderColor:room.color}}>
+                    <span style={{color:room.color}}>{room.icon} <b>{i+1}. {room.name}</b>
+                      <span className="text-gold-200"> {'I II III'.split(' ')[room.tier-1]}</span></span>
+                    <span className="block text-[12px] text-muted break-words">{room.desc} · arquiteto: {room.architect} ({room.skill})</span>
+                    <span className="flex gap-1 flex-wrap mt-1.5">
+                      <button disabled={t.charges<1||room.tier>=3}
+                        title={room.tier>=3?'Tier máximo':t.charges<1?'Sem carga de incursão':'Gastar 1 carga: tier '+(room.tier+1)}
+                        onClick={()=>{const r=E.changeTempleRoom(ch,i,'upgrade');setPantheonMsg(r.msg);refreshAll();}}
+                        className={`border px-2 py-1 text-[12px] ${t.charges>=1&&room.tier<3?'border-[#ffb03c] text-[#ffd9a8] bg-black/60 hover:!border-white':'border-gold-900 text-muted opacity-50'}`}>
+                        ⬆ Melhorar{room.tier<3?' pra '+'I II III'.split(' ')[room.tier]:' (máx)'}</button>
+                      {offers.map(id=>{const o=E.TEMPLE_ROOM_MAP[id];
+                        return <button key={id} disabled={t.charges<1}
+                          title={t.charges<1?'Sem carga de incursão':o.desc+' (trocar volta pro tier I)'}
+                          onClick={()=>{const r=E.changeTempleRoom(ch,i,'swap',id);setPantheonMsg(r.msg);refreshAll();}}
+                          className={`border px-2 py-1 text-[12px] ${t.charges>=1?'bg-black/60 text-parchment hover:!border-white':'border-gold-900 text-muted opacity-50'}`}
+                          style={t.charges>=1?{borderColor:o.color}:{}}>
+                          ⇄ {o.icon} {o.name}</button>;})}
+                    </span>
+                  </div>;})}
+              </div>
+              <div className="text-center mt-2.5">
+                <PoeButton disabled={!E.templeReady(t)}
+                  title={E.templeReady(t)?'Selecionar o templo na barra de baixo (consumido ao entrar)':'Faltam '+(E.TEMPLE_INCURSIONS_NEEDED-t.changes)+' mudança(s) de sala'}
+                  onClick={()=>setSel({kind:'temple'})}
+                  className={sel.kind==='temple'?'!border-white':''}>
+                  🌀 Entrar no Templo {E.templeReady(t)?'(pronto!)':'('+Math.min(t.changes,E.TEMPLE_INCURSIONS_NEEDED)+'/'+E.TEMPLE_INCURSIONS_NEEDED+')'}
+                </PoeButton>
+                {sel.kind==='temple'&&<p className="text-[12px] text-[#ffb03c] mt-1">Selecionado na barra de baixo — salas na ordem acima, Omnitector no fim.</p>}
+              </div>
+              </>;})()
+            :<p className="text-muted text-sm mt-2 text-center">🔒 Alva libera as incursões no Ato 5 (vença o Ato 4). O portal dela nas runs banca cargas pra moldar o templo.</p>}
+          </PhaseSection>
+          <PhaseSection title="🔓 ROGUE HARBOUR — Heist">
+            {E.heistUnlocked(ch)?(()=>{const h=E.normalizeHeistState(ch.heist);
+              const markers=E.currencyTotal(save.shared,ch,"Rogue's Marker");
+              const refreshAll=()=>{E.persist();forceMenu(x=>x+1);refresh&&refresh();};
+              const selContract=sel.kind==='heistrun'
+                ?h.contracts.find(c=>c.id===sel.contractId):null;
+              return <>
+              <p className="text-muted text-sm mt-1 text-center break-words">
+                Contrato + ladino da <b className="text-[#c9a0ff]">especialidade certa</b>: atravesse as portas
+                (ele abre), pegue o <b className="text-gold-200">alvo</b> no fim do corredor e fuja pro portal.
+                Kills, tempo e portas sobem o <b className="text-[#ff8aa0]">alarme</b> — em 100% (ou ao pegar o alvo)
+                o lockdown cronometra a fuga. Contratos dropam de elite/chefe e do baú de Heist, ou compram com markers.</p>
+              <p className="text-center text-sm mt-2">
+                <span className="text-[#c9a0ff]">◎ Rogue's Markers: <b>{markers}</b></span>
+                <span className="text-muted"> · contratos {h.contracts.length}/{E.HEIST_MAX_CONTRACTS}</span>
+                <span className="text-muted"> · completos {h.completed} · falhos {h.failed}</span></p>
+              <div className="flex flex-col gap-1.5 mt-2.5">
+                {h.contracts.map(c=>{const target=E.HEIST_TARGET_MAP[c.target];
+                  const spec=E.SPECIALTIES[c.specialty];
+                  const on=sel.kind==='heistrun'&&sel.contractId===c.id;
+                  const rogue=E.ROGUES.find(r=>r.specialty===c.specialty);
+                  const can=rogue&&E.canRunContract(h,c,rogue.id).ok;
+                  return <button key={c.id}
+                    title={can?'Selecionar contrato + '+rogue.name:'Precisa de '+spec.label+' nível '+c.reqLevel}
+                    onClick={()=>setSel({kind:'heistrun',contractId:c.id,rogueId:rogue?rogue.id:null})}
+                    className={`min-w-0 border-2 px-3 py-2 text-left bg-black/55 ${on?'!border-white':can?'border-[#5a4a7a] hover:!border-[#c9a0ff]':'border-[#2a2114] opacity-70'}`}>
+                    <span className="text-parchment">🔓 <b>{c.name}</b></span>
+                    <span className="block text-[13px] break-words">
+                      <span style={{color:target.color}}>{target.icon} {target.name}</span>
+                      <span className="text-muted"> · {target.desc}</span></span>
+                    <span className="block text-[12px] text-muted break-words">
+                      pede <span style={{color:spec.color}}>{spec.icon} {spec.label} nível {c.reqLevel}</span>
+                      {rogue?' ('+rogue.name+' nv.'+(h.rogues[rogue.id]?.level||1)+')':''}
+                      {' '}· monstros nível {c.monsterLevel} · alarme ×{c.alertMul}
+                      {can?'':' · 🔒 ladino ainda não alcança'}</span>
+                  </button>;})}
+                {!h.contracts.length&&<p className="text-muted text-sm text-center">Nenhum contrato — compre um abaixo ou cace elite/chefe (atos 4+/mapas).</p>}
+              </div>
+              <div className="text-center mt-2">
+                <PoeButton disabled={h.contracts.length>=E.HEIST_MAX_CONTRACTS}
+                  title="Contrato aleatório do seu nível de progresso, pago em Rogue's Markers"
+                  onClick={()=>{const r=E.buyContract(save.shared,ch);setPantheonMsg(r.msg);refreshAll();}}>
+                  🔓 Comprar contrato (markers)
+                </PoeButton>
+              </div>
+              <h3 className="text-gold-300 text-sm tracking-widest text-center mt-3">LADINOS — especialidade e nível</h3>
+              <div className="grid sm:grid-cols-2 gap-1.5 mt-1.5">
+                {E.ROGUES.map(r=>{const st=h.rogues[r.id]||{level:1,xp:0};
+                  const spec=E.SPECIALTIES[r.specialty];
+                  const on=sel.kind==='heistrun'&&sel.rogueId===r.id;
+                  const fits=selContract&&selContract.specialty===r.specialty;
+                  return <button key={r.id}
+                    title={spec.perk+(selContract?(fits?' · encaixa no contrato selecionado':' · não encaixa no contrato selecionado'):' · selecione um contrato primeiro')}
+                    onClick={()=>{if(selContract)setSel({kind:'heistrun',contractId:selContract.id,rogueId:r.id});}}
+                    className={`min-w-0 border px-2.5 py-2 text-left text-[13px] bg-black/50 ${on?'!border-white':fits?'border-[#c9a0ff]':'border-gold-900'}`}>
+                    <span style={{color:r.color}}>{spec.icon} <b>{r.name}</b></span>
+                    <span className="text-muted"> · {spec.label} nv.{st.level}</span>
+                    <span className="block text-[12px] text-muted break-words">{r.desc} {spec.perk}.</span>
+                    <span className="block h-[6px] mt-1 bg-black/80 border border-[#3a2a4a] relative">
+                      <span className="absolute inset-y-0 left-0" style={{width:Math.min(100,st.xp/E.rogueXpNext(st.level)*100)+'%',background:r.color}}/></span>
+                    <span className="block text-[11px] text-muted">XP {st.xp}/{E.rogueXpNext(st.level)}{on?' · selecionado':''}</span>
+                  </button>;})}
+              </div>
+              {sel.kind==='heistrun'&&<p className="text-[12px] text-[#c9a0ff] mt-1.5 text-center">Selecionado na barra de baixo — o contrato é consumido ao entrar.</p>}
+              </>;})()
+            :<p className="text-muted text-sm mt-2 text-center">🔒 O Rogue Harbour abre no Ato 4 (vença o Ato 3). O baú de Heist das runs já paga markers.</p>}
+          </PhaseSection>
       </div>
       <div className="mt-3 lg:mt-4">
           <PhaseSection title="🧭 ATLAS — árvore, voidstones, favoritos e Maven">
@@ -675,7 +805,7 @@ export function PhaseSelect({ch,onStart,refresh}){
         <PoeButton big disabled={startBlocked} onClick={()=>onStart(sel)}
           title={startBlocked?'Enxofre/testemunhas insuficientes pra essa fase':''}
           className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
-          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':'ENTRAR NA HORDA'}</PoeButton>
+          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':'ENTRAR NA HORDA'}</PoeButton>
       </div>
     </div>
   </div>;

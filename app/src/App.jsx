@@ -55,12 +55,14 @@ export default function App(){
   if(screen==='loadout')return <><BackButton onClick={()=>setScreen('menu')}/><Loadout ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh}/></>;
   if(screen==='ascendancy')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/></>;
   if(loading){const sel=loading;
-    const art=sel.kind==='act'?'/ground-act'+sel.act+'.webp':sel.kind==='delve'?'/ground-act4.webp':'/ground-map.webp';
-    const title=sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='delve'?'Mina de Azurita · prof. '+sel.depth:sel.kind==='invitation'?'Convite da Maven':sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
+    const art=sel.kind==='act'?'/ground-act'+sel.act+'.webp':sel.kind==='delve'?'/ground-act4.webp':sel.kind==='temple'?'/ground-act7.webp':sel.kind==='heistrun'?'/ground-act9.webp':'/ground-map.webp';
+    const title=sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='delve'?'Mina de Azurita · prof. '+sel.depth:sel.kind==='invitation'?'Convite da Maven':sel.kind==='temple'?'Templo de Atzoatl':sel.kind==='heistrun'?'Heist — Rogue Harbour':sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
     const sub=sel.kind==='act'?E.actInfo(sel.act).theme+' · chefe: '+E.actInfo(sel.act).boss
       :sel.kind==='map'?'Monstros nível '+(67+sel.tier)+' · o medidor Beyond enche com kills agrupadas'
       :sel.kind==='delve'?E.delveNodeForDepth(sel.depth).name+' · monstros nível '+E.delveMonsterLevel(sel.depth)+' · siga o carrinho e fique na luz'
       :sel.kind==='invitation'?'Os chefes testemunhados lutam juntos sob os olhos da Maven'
+      :sel.kind==='temple'?'Salas moldadas pelas suas incursões, arquiteto em cada uma, Omnitector no fim'
+      :sel.kind==='heistrun'?'Pegue o alvo, segure o alarme e fuja pro portal antes do lockdown'
       :'Izaro, o Imperador, espera no altar';
     return <div className="fixed inset-0 bg-black overflow-hidden select-none">
       <img src={art} alt="" className="absolute inset-0 w-full h-full object-cover opacity-55"/>
