@@ -1,7 +1,7 @@
 @tailwind base;@tailwind components;@tailwind utilities;
 body{@apply bg-ink-950 text-parchment font-display;}
 @layer components{
-  .poe-panel{background-image:linear-gradient(rgba(24,17,10,.88),rgba(14,10,7,.94)),url(/login-bg.webp);background-size:cover,900px;border-width:3px;box-shadow:inset 0 0 0 1px #000,inset 0 0 34px rgba(0,0,0,.85),0 18px 50px rgba(0,0,0,.6);border-style:solid;border-color:#8a743f;outline:1px solid #2a1f0e;outline-offset:-7px;}
+  .poe-panel{background-image:linear-gradient(rgba(24,17,10,.88),rgba(14,10,7,.94)),url(/login-bg-v2.webp);background-size:cover,900px;border-width:3px;box-shadow:inset 0 0 0 1px #000,inset 0 0 34px rgba(0,0,0,.85),0 18px 50px rgba(0,0,0,.6);border-style:solid;border-color:#8a743f;outline:1px solid #2a1f0e;outline-offset:-7px;}
   .poe-input{@apply bg-gradient-to-b from-[#05070c] to-[#0c0f16] border border-gold-800 text-parchment px-3 py-2 shadow-[inset_0_3px_9px_#000] focus:border-gold-500 focus:outline-none focus:shadow-glow;}
   .poe-label{@apply text-gold-300 tracking-wide2 text-[15px] text-right min-w-[74px];}
 }

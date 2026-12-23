@@ -35,7 +35,7 @@ export default function Login({onLogin}){
       {node}
     </div>);
   const inputCls="flex-1 min-w-0 bg-gradient-to-b from-[#04060a] to-[#0b0e15] border border-[#6b5626] text-parchment px-3 py-1.5 text-sm shadow-[inset_0_3px_10px_#000,inset_0_0_0_1px_rgba(0,0,0,.8)] focus:border-gold-400 focus:outline-none focus:shadow-[inset_0_3px_10px_#000,0_0_10px_rgba(217,185,106,.35)] placeholder:text-[#6f6248]";
-  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col items-center justify-center gap-[2.5dvh] py-[2.5dvh] px-3 bg-[linear-gradient(180deg,rgba(6,8,14,.18),rgba(4,5,9,.38)_55%,rgba(2,3,5,.88)),url(/login-bg.webp)] bg-cover bg-center">
+  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col items-center justify-center gap-[2.5dvh] py-[2.5dvh] px-3 bg-[linear-gradient(180deg,rgba(6,8,14,.18),rgba(4,5,9,.38)_55%,rgba(2,3,5,.88)),url(/login-bg-v2.webp)] bg-cover bg-center">
     {/* bandeiras de idioma — canto superior esquerdo, como no PoE */}
     <div className="absolute top-3 left-3.5 flex gap-1">
       {FLAGS.map(([code,bg])=>(
@@ -48,7 +48,7 @@ export default function Login({onLogin}){
       className="shrink min-h-0 h-[clamp(84px,23dvh,185px)] w-auto max-w-[min(380px,82vw)] object-contain mix-blend-screen drop-shadow-[0_14px_30px_rgba(0,0,0,.9)] pointer-events-none select-none"/>
     {/* painel de login */}
     <div className="shrink-0 w-[min(640px,96vw)]">
-      <div className="relative border border-[#8a743f] bg-[linear-gradient(rgba(26,19,11,.92),rgba(13,9,6,.96)),url(/login-bg.webp)] bg-[length:cover,900px] shadow-[inset_0_0_0_1px_#000,inset_0_0_40px_rgba(0,0,0,.9),0_24px_60px_rgba(0,0,0,.75)] outline outline-1 outline-[#2a1f0e] outline-offset-[5px] px-4 py-3.5 sm:px-6">
+      <div className="relative border border-[#8a743f] bg-[linear-gradient(rgba(26,19,11,.92),rgba(13,9,6,.96)),url(/login-bg-v2.webp)] bg-[length:cover,900px] shadow-[inset_0_0_0_1px_#000,inset_0_0_40px_rgba(0,0,0,.9),0_24px_60px_rgba(0,0,0,.75)] outline outline-1 outline-[#2a1f0e] outline-offset-[5px] px-4 py-3.5 sm:px-6">
         <Corner className="-top-[7px] -left-[7px]"/><Corner className="-top-[7px] -right-[7px]"/>
         <Corner className="-bottom-[7px] -left-[7px]"/><Corner className="-bottom-[7px] -right-[7px]"/>
         <div className="flex flex-col sm:flex-row gap-4">

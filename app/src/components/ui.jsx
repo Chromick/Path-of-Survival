@@ -14,7 +14,7 @@ export const Toggle=({on,onClick})=>(
 export const ClassIcon=({cls,asc,size=54})=>(
   <span className="relative inline-block">
     <img src={`icon-${cls.toLowerCase()}.webp`} alt={cls} style={{width:size,height:size}}
-      className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)]"/>
+      className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)] [image-rendering:pixelated]"/>
     {asc&&<span className="absolute -right-1.5 -bottom-1.5 bg-gradient-to-b from-bronze-500 to-bronze-900 border border-gold-500 text-gold-300 text-[10px] px-1.5 rounded-full">★ {asc.split(' ')[0]}</span>}
   </span>);
 const RING={red:'#e04a3a',green:'#4ae06a',blue:'#4a9ae0',white:'#f2f2f2'};

@@ -4,7 +4,7 @@ import * as E from '../engine/engine.js';
 export function Ascendancy({ch,onBack,refresh}){
   const cls=E.CLASSES.find(c=>c.name===ch.cls);
   const locked=(ch.ascPoints||0)<2;
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg.webp)] bg-cover text-center pt-20 pb-8 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.82),rgba(4,5,9,.95)),url(/login-bg-v2.webp)] bg-cover text-center pt-20 pb-8 px-4">
     <Plaque>ASCENDÊNCIA</Plaque>
     <p className="text-muted mt-3">{locked
       ?`Complete o Labirinto Normal (liberado após o Ato 3) para ascender. Pontos: 2 por labirinto — Normal, Cruel (Ato 6), Impiedoso (Ato 9) e Eterno (Ato 10).`
@@ -105,7 +105,7 @@ export function Tree({ch,onBack,refresh}){
 export function Loadout({ch,onBack,refresh}){
   const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');
   const discovered=new Set(ch.discoveredGems||[]);
-  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg.webp)] bg-cover text-center pt-20 pb-6 px-4">
+  return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg-v2.webp)] bg-cover text-center pt-20 pb-6 px-4">
     <Plaque>GEMAS INICIAIS</Plaque>
     <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
       Os links da peça dizem quantos suportes cada uma aceita; a cor do soquete precisa combinar com a gema

@@ -81,3 +81,24 @@ sobre chão quase preto, HUD mínimo nas bordas.
 - Chão: escala do tile 1.35→0.92 (textura mais fina) e véu escuro
   .28→.44, aproximando do chão quase preto do trailer.
 - Efeitos: projétil com glow aditivo ('lighter') 44→60px, núcleo branco.
+
+## Espalhamento v4 aprovado (2026-12-22, "isso curti, faz nesse estilo")
+- Animação procedural sobre sprite estático: herói bob/lean/squash por fase de
+  movimento + flip por direção, flash de ataque (silhueta + glow do elemento),
+  rastro de dash (ghosts da silhueta); inimigos bob/lean/flip por fase própria.
+- Aliados pixel HD gerados em folha (zumbi, esqueleto, golem, totem, trap,
+  espectro) + variantes tintadas (spirit, reaper, guardian, skitterbot,
+  relic, clone, minion): `ally-<kind>.webp`, substituem emoji na run.
+- Bosses por ato: geração da folha de bosses foi BLOQUEADA pela ferramenta de
+  imagem; variantes programáticas dos sprites pixel existentes (silhueta/cor/
+  acessório distintos: Brutus largo ferrugem+ganchos, Vaal golem vermelho,
+  Dominus dourado+halo, Malachai chifres, Kitava largo+chifres+mandíbula,
+  Tsoagoth garras, Arakaali pernas, Solaris/Lunaris metade fogo/gelo,
+  Trindade três figuras, Izaro dourado+disco solar) `boss-<nome>.webp`.
+  Regenerar arte própria quando a ferramenta permitir.
+- Ícones de classe: busto recortado do sprite v4, pixelizado, fundo escuro.
+- Fundos login/criação `*-bg-v2.webp`: mesma composição/layout PoE,
+  pixelizados, escurecidos, dessaturados, vinheta (clima DMD).
+- Efeitos: linhas/novas/arcos com glow aditivo núcleo branco, morte com
+  dissolve do sprite + glow, loot currency/gema com beam discreto + glow.
+  Performance: sprites pré-carregados, glow em cache, caps mantidos.
