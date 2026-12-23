@@ -8,7 +8,7 @@
 // sel: {kind:'act',act} | {kind:'map',tier} | {kind:'lab',lab}
 export function eventEligible(kind,sel){
   if(!sel)return false;
-  if(sel.kind==='delve'||sel.kind==='invitation'||sel.kind==='temple'||sel.kind==='heistrun'||sel.kind==='sanctum')return false; // modos próprios, sem evento solto
+  if(sel.kind==='delve'||sel.kind==='invitation'||sel.kind==='temple'||sel.kind==='heistrun'||sel.kind==='sanctum'||sel.kind==='pinnacle')return false; // modos próprios, sem evento solto
   if(sel.kind==='map')return true; // mapa = pós-campanha: tudo liberado
   if(sel.kind==='lab')return kind==='shrine'||kind==='strongbox';
   const act=sel.act||1;
@@ -1360,6 +1360,7 @@ export function loadingTip(sel){
   if(sel.kind==='temple')return 'Templo de Atzoatl: salas em sequência, arquiteto em cada uma e o Omnitector no fim. O tier que você moldou nas incursões manda na recompensa — e o templo é consumido ao entrar.';
   if(sel.kind==='heistrun')return 'Heist: pegue o alvo no fim do corredor e fuja pro portal. Kills, tempo e portas sobem o alarme; em 100% (ou ao pegar o alvo) o lockdown cronometra sua fuga.';
   if(sel.kind==='sanctum')return 'Forbidden Sanctum: escolha o caminho sala a sala, proteja o resolve (dano drena ele e ele não regenera) e só banque a recompensa acumulada nos checkpoints — ou mate Lycia e leve tudo.';
+  if(sel.kind==='pinnacle')return 'Pinnacle: arena de boss único — leia os telegraphs, respeite as fases (66%/33%) e banque depois da kill pra conquistar a voidstone do degrau.';
   if(sel.kind==='lab')return LOADING_TIPS.lab;
   return LOADING_TIPS.act[Math.max(0,Math.min(9,(sel.act||1)-1))];
 }

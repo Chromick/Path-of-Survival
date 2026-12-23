@@ -202,7 +202,36 @@
 > nascem nv.1; barco volta por runs, não tempo real; sanctum
 > 3×4+Lycia (PoE: 4×8). Gap declarado: verificação visual no
 > navegador não feita (build+suíte+simulações headless+draw verdes).
-> Restam os pinnacles A — escolha do Bruno.
+> **Onda 12 implementada e publicada:** pinnacles 27A — escada de
+> bosses Exarch → Eater → Elder → Shaper → Maven (degrau seguinte só
+> abre com a kill do anterior; mapas abertos são o pré-requisito).
+> Fragmentos nomeados (4 por boss; Maven = 10 Crescent Splinters)
+> caem garantidos do chefe de mapa no tier do degrau (T11/T11/T12/
+> T13/T14, preferindo o tipo que falta pro convite) e raro de elite;
+> o convite consome os fragmentos ao entrar pela seção Pinnacles da
+> tela de fases. Arena própria por boss (entrada ~10s, sem evento
+> solto), kit com 4 mecânicas próprias cada e fase nova em 66%/33%
+> (Exarch meteoros/magma/purgação em grade; Eater tentáculos que
+> perseguem/feixe/filhotes/goela com abertura; Elder linha e anel de
+> tentáculos/propagação/sifão; Shaper bullet hell em espiral/feixe/
+> vórtices; Maven jogo da memória numerado/nova com abertura/
+> testemunhado solto), tudo telegrafado reusando ezones/eprojs com
+> os tetos de performance existentes. Recompensa: unique nomeado
+> garantido por boss + currency endgame + mapa; banca da 1ª kill
+> concede e soqueta a voidstone do degrau (Blazing/Crystallised/
+> Decayed/Ceremonial — Shaper sem voidstone, como no PoE) e +1 ponto
+> de Atlas. Lógica pura em `app/src/engine/onda12.js`, testes em
+> `app/test/onda12.test.mjs` (10, incl. simulação real do Exarch até
+> a banca). Save compatível (campo novo opcional `ch.pinnacles`;
+> voidstone conquistada pelo atalho antigo infere a kill do degrau
+> na migração — ninguém perde progresso). Adaptações declaradas:
+> fragmento garantido do chefe (sem RNG de guardião), sprite de boss
+> reusado por tema (sem arte própria dos 5), Uber Elder/Uber Maven
+> fora (escada normal só). Gap declarado: verificação visual no
+> navegador não feita (build+suíte+simulação headless+draw verdes).
+> **Com a Onda 12, as mecânicas A/B/C e melhorias S/F/V deste doc
+> estão todas implementadas** — o que resta são os gaps declarados
+> em cada onda (arte própria, verificação visual do Bruno).
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção
@@ -621,6 +650,7 @@ Ligas mais recentes/menores, agrupadas:
   com fases e mecânicas próprias (Maven memory game simplificado, Elder
   tentáculos, Shaper bullet hell, Exarch meteoros, Eater tentáculos);
   voidstones que sobem tier do atlas. Custo G por boss, fazer 1 por vez.
+  **(Implementado na Onda 12 — os 5 de uma vez, ver topo do doc.)**
 - **B Boss de mapa nomeado:** boss atual ganha nome/kit de pinnacle por tier.
   Custo M.
 - **C Só voidstone:** progressão de atlas sem boss novo. Custo P–M.

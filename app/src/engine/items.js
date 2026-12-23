@@ -214,6 +214,18 @@ export const UNIQUES=[
     'Leve pra correr, pesado pra cair.',{flag:'onslaught'}),
   U('Cinto de Correntes do Abismo','belt','Cinto de Correntes',20,{res:[6,9],life:[28,42]},{resChaos:12,esInc:12},
     'Cada elo é um nome que o abismo esqueceu.'),
+  /* Onda 12: unique de pinnacle (1 por boss da escada; minIlvl alto —
+     cai garantido da kill, raríssimo fora dela) */
+  U('Coroa do Exarca Abrasador','helmet','Coroa do Ocultista',62,{int:[22,32],resFire:[16,24]},{cast:14,dmg:16,resFire:10},
+    'O sol julgou. A coroa ficou.'),
+  U('Olho do Devorador de Mundos','amulet','Olho do Abismo',62,{life:[50,70],dmg:[14,20]},{resCold:18,dmg:16,critInc:40},
+    'Ele viu mundos inteiros piscarem pela última vez.'),
+  U('Tentáculo do Ancião','weapon','Varinha do Vazio',64,{cast:[14,20],int:[20,30]},{dmg:24,critInc:50,minion:16},
+    'Ainda se mexe quando ninguém olha.'),
+  U('Manto do Moldador','armor','Couraça do Astrônomo',66,{res:[12,18],life:[60,85]},{esInc:32,armorInc:20,cast:10},
+    'O mundo é dele. O manto, agora, é seu.'),
+  U('Cetro da Maven','weapon','Cajado do Eclipse',68,{cast:[16,22],crit:[10,15]},{aoe:20,dmg:20,critMulti:35},
+    'Ela aprovou o seu desempenho. Por enquanto.'),
 ];
 const UNIQUE_BY_NAME={};for(const u of UNIQUES)UNIQUE_BY_NAME[u.name]=u;
 export function uniqueByName(name){return UNIQUE_BY_NAME[name]||null;}

@@ -325,6 +325,7 @@ export function PhaseSelect({ch,onStart,refresh}){
     :sel.kind==='heistrun'?(()=>{const c=(ch.heist?.contracts||[]).find(x=>x.id===sel.contractId);
         const r=E.ROGUE_MAP[sel.rogueId];
         return c?`🔓 ${c.name} com ${r?r.name:'?'} (${E.SPECIALTIES[c.specialty].label}) · alvo ${E.HEIST_TARGET_MAP[c.target].icon} ${E.HEIST_TARGET_MAP[c.target].name} · monstros nível ${c.monsterLevel}`:'🔓 Contrato de Heist';})()
+    :sel.kind==='pinnacle'?(()=>{const d=E.PINNACLE_MAP[sel.pinnacleId];return d?`${d.icon} ${d.name} · degrau ${d.rung}/5 · ${d.arena} · monstros nível ${d.monsterLevel} · convite consome os fragmentos ao entrar`:'☠ Pinnacle';})()
     :sel.kind==='sanctum'?`🏛 Forbidden Sanctum · ${E.SANCTUM_FLOORS} andares × ${E.SANCTUM_ROOMS_PER_FLOOR} salas + Lycia · monstros nível ${E.sanctumMonsterLevel(ch)} · resolve ${E.resolveMaxFor(E.relicFx(ch.sanctum))}`
     :`Labirinto ${LABS[sel.lab].name} · Izaro`;
   const startBlocked=(sel.kind==='delve'&&(ch.delve?.sulphite||0)<E.delveSulphiteCost(sel.depth))
@@ -332,6 +333,7 @@ export function PhaseSelect({ch,onStart,refresh}){
     ||(sel.kind==='temple'&&!E.templeReady(ch.temple))
     ||(sel.kind==='heistrun'&&(()=>{const c=(ch.heist?.contracts||[]).find(x=>x.id===sel.contractId);
         return !c||!E.canRunContract(ch.heist,c,sel.rogueId).ok;})())
+    ||(sel.kind==='pinnacle'&&!E.pinnacleStatus(save.shared,ch,sel.pinnacleId).ok)
     ||(sel.kind==='sanctum'&&(!E.sanctumUnlocked(ch)
         ||((ch.sanctum?.entered||0)>0&&E.currencyTotal(save.shared,ch,'Forbidden Tome')<1)));
   return <div className="fixed inset-0 h-[100dvh] overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center">
@@ -692,6 +694,62 @@ export function PhaseSelect({ch,onStart,refresh}){
           </PhaseSection>
       </div>
       <div className="mt-3 lg:mt-4">
+          <PhaseSection title="☠ PINNACLES — escada de bosses, fragmentos e convites">
+            {mapsUnlocked(ch)?<>
+              <p className="text-muted text-sm mt-1 text-center break-words">
+                Degrau a degrau: <b className="text-gold-200">Exarch → Eater → Elder → Shaper → Maven</b>.
+                Fragmento cai garantido do <b className="text-gold-200">chefe de mapa</b> no tier do degrau
+                (tipo que falta pro convite) e raro de elite. Os 4 fragmentos montam o convite
+                (Maven: 10 Crescent Splinters) e são <b className="text-gold-200">consumidos ao entrar</b>.
+                Cada boss tem kit, fases (66%/33%) e mecânicas telegrafadas próprias;
+                a 1ª kill banca a <b className="text-gold-200">voidstone</b> do degrau
+                (Shaper paga unique + currency melhores) e toda kill larga o unique nomeado dele.</p>
+              <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-2 mt-2.5">
+                {E.PINNACLES.map(def=>{const st=E.pinnacleStatus(save.shared,ch,def.id);
+                  const kills=E.pinnacleKills(ch.pinnacles,def.id);
+                  const on=sel.kind==='pinnacle'&&sel.pinnacleId===def.id;
+                  const stone=def.voidstone?E.VOIDSTONE_MAP[def.voidstone]:null;
+                  const stoneOwned=stone&&(ch.atlas?.voidstones||[]).includes(stone.id);
+                  return <div key={def.id}
+                    className={`min-w-0 border bg-black/50 p-2.5 ${on?'!border-white':''} ${st.unlocked?'':'opacity-60'}`}
+                    style={{borderColor:on?undefined:def.color}}>
+                    <p className="text-sm break-words" style={{color:def.color}}>
+                      {st.unlocked?def.icon:'🔒'} <b>Degrau {def.rung} · {def.name}</b>
+                      <span className="text-muted"> ({def.pt})</span></p>
+                    <p className="text-[12px] text-muted break-words">{def.arena} · monstros nível {def.monsterLevel}
+                      {' '}· kills <b className="text-gold-200">{kills}</b>
+                      {stone?<> · {stoneOwned?'◆':'◇'} {stone.name}</>:' · sem voidstone'}</p>
+                    <p className="text-[12px] text-muted break-words mt-1">{def.desc}</p>
+                    <p className="text-[12px] break-words mt-1" style={{color:def.color}}>
+                      Fases: {def.phases.join(' → ')}</p>
+                    <p className="text-[12px] text-muted break-words">
+                      Mecânicas: {def.attacks.map(a=>a.name+(a.phase>1?' (F'+a.phase+')':'')).join(' · ')}</p>
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {st.have.map(c=>(
+                        <span key={c.name} title={c.guardian}
+                          className={`border px-1.5 py-0.5 text-[11px] ${c.have>=c.count?'border-[#3a5a3a] text-[#a8d8a8]':'border-gold-900 text-muted'}`}>
+                          {c.have>=c.count?'✓ ':''}{c.name} {c.have}/{c.count}</span>))}
+                    </div>
+                    <p className="text-[12px] text-muted break-words mt-1">
+                      Unique: <span className="text-[#ffb03c]">{def.unique.name}</span>
+                      {' '}· fragmentos: chefe de mapa Tier {def.minTier}+</p>
+                    {!st.unlocked&&<p className="text-[12px] text-[#ffb03c] break-words mt-1">{E.pinnacleLockReason(ch,def.id)}</p>}
+                    <div className="mt-2">
+                      <PoeButton disabled={!st.ok} title={st.msg}
+                        onClick={()=>setSel({kind:'pinnacle',pinnacleId:def.id})}
+                        className={on?'!border-white':''}>
+                        {def.icon} {st.ok?(on?'Convite selecionado':'Selecionar convite')
+                          :st.unlocked?'Fragmentos incompletos':'Degrau trancado'}
+                      </PoeButton>
+                    </div>
+                  </div>;})}
+              </div>
+              {sel.kind==='pinnacle'&&<p className="text-[12px] text-gold-200 mt-2 text-center break-words">
+                {E.pinnacleStatus(save.shared,ch,sel.pinnacleId).msg} Selecione e abra o convite na barra de baixo.</p>}
+            </>:<p className="text-muted text-sm mt-2 text-center">🔒 A escada pinnacle abre com os mapas, após o Ato 10. Fragmentos caem do chefe de mapa Tier 11+.</p>}
+          </PhaseSection>
+      </div>
+      <div className="mt-3 lg:mt-4">
           <PhaseSection title="🧭 ATLAS — árvore, voidstones, favoritos e Maven">
             {mapsUnlocked(ch)?(()=>{const graph=E.atlasGraph();
               const alloc=new Set(ch.atlas?.allocated||[]);
@@ -872,7 +930,7 @@ export function PhaseSelect({ch,onStart,refresh}){
         <PoeButton big disabled={startBlocked} onClick={()=>onStart(sel)}
           title={startBlocked?'Enxofre/testemunhas insuficientes pra essa fase':''}
           className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
-          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':sel.kind==='sanctum'?'ENTRAR NO SANCTUM':'ENTRAR NA HORDA'}</PoeButton>
+          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':sel.kind==='sanctum'?'ENTRAR NO SANCTUM':sel.kind==='pinnacle'?'ABRIR O CONVITE':'ENTRAR NA HORDA'}</PoeButton>
       </div>
     </div>
   </div>;

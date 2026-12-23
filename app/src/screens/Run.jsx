@@ -217,6 +217,18 @@ export default function Run({sel,onExit}){
           {hud.events.sanctum.boons.length?' · ✦ '+hud.events.sanctum.boons.join(', '):''}
           {hud.events.sanctum.afflictions.length?' · ☠ '+hud.events.sanctum.afflictions.join(', '):''}</span>
       </div>}
+      {hud?.events?.pinnacle&&<div className="bg-black/70 border px-2 py-1.5"
+        style={{borderColor:hud.events.pinnacle.color,color:hud.events.pinnacle.color}}>
+        <span>{hud.events.pinnacle.icon} <b>{hud.events.pinnacle.name}</b> · {hud.events.pinnacle.arena} · nv.{hud.events.pinnacle.monsterLevel}</span>
+        <span className="block h-[10px] mt-1 bg-black/80 border relative max-w-[340px]"
+          style={{borderColor:hud.events.pinnacle.color}}
+          title="Fases em 66% e 33% — mecânica nova a cada fase, tudo telegrafado">
+          <span className="absolute inset-y-0 left-0" style={{width:hud.events.pinnacle.hpPct+'%',background:hud.events.pinnacle.color}}/>
+          <span className="absolute inset-0 text-center text-[10px] leading-[10px] text-white [text-shadow:0_1px_2px_#000]">
+            {hud.events.pinnacle.killed?'🏆 DERROTADO — cate o unique e banque'
+              :!hud.events.pinnacle.spawned?'ele chega em segundos…'
+              :'fase '+hud.events.pinnacle.phase+'/3 · '+hud.events.pinnacle.phaseName+' · '+hud.events.pinnacle.hpPct+'%'}</span></span>
+      </div>}
       {hud?.events?.invitation&&<div className="bg-black/70 border border-[#c9a0ff] text-[#e2d4ff] px-2 py-1">
         ☾ Convite da Maven · {hud.events.invitation.spawned
           ?`${hud.events.invitation.killed}/${hud.events.invitation.bosses.length} chefes caídos · ${hud.events.invitation.alive} vivos`

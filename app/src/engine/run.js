@@ -3,7 +3,7 @@
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,rollBlightedMap,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,freeSocketCount,charXpForKill,
- rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid,rollJewel,rollClusterJewel,rollFlask,gainFlaskCharges,useLabEnchant,normalizeFlasks,makeVeiled,organCounts,spendOrgan,applyCruciblePassive,applySynthImplicit,makeMirroredItem,corruptIncursionItem,activeProphecy,recordAtlasBossBank,gainSulphite,mapDropTier,recordWitness,invitationReady,invitationPlan,delveUnlocked,delveSulphiteCost,templeUnlocked,templeReady,templePlan,resetTempleState,normalizeTempleState,gainIncursionCharge,heistUnlocked,normalizeHeistState,canRunContract,gainRogueXp,gainContract,rollContract,contractMonsterLevelFor,normalizeKingsmarchState,goldForRun,shipTick,kingsmarchUnlocked,sanctumUnlocked,sanctumMonsterLevel,normalizeSanctumState,grantRelic} from './engine.js';
+ rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid,rollJewel,rollClusterJewel,rollFlask,gainFlaskCharges,useLabEnchant,normalizeFlasks,makeVeiled,organCounts,spendOrgan,applyCruciblePassive,applySynthImplicit,makeMirroredItem,corruptIncursionItem,activeProphecy,recordAtlasBossBank,gainSulphite,mapDropTier,recordWitness,invitationReady,invitationPlan,delveUnlocked,delveSulphiteCost,templeUnlocked,templeReady,templePlan,resetTempleState,normalizeTempleState,gainIncursionCharge,heistUnlocked,normalizeHeistState,canRunContract,gainRogueXp,gainContract,rollContract,contractMonsterLevelFor,normalizeKingsmarchState,goldForRun,shipTick,kingsmarchUnlocked,sanctumUnlocked,sanctumMonsterLevel,normalizeSanctumState,grantRelic,spendPinnacleInvitation,recordPinnacleBank,pinnacleCounts,rollNamedUnique,normalizePinnacleState} from './engine.js';
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx,setVfxPerf} from './vfx.js';
 import {PERF_PRESETS,normalizePerf} from './perf.js';
 import {sfx} from './audio.js';
@@ -41,6 +41,7 @@ import {applyMinionDamage,gemDamageFactor,omenSpec,sceneDepthSpec} from './onda8
 import {delveDepthPlan,delvePath,delvePathPoint,darknessTick,delveChestReward,invitationReward} from './onda9.js'; // Onda 9 S11/2A
 import {templeRoomReward,templeFinalReward,heistRunPlan,addAlert,heistTargetReward,heistCacheReward,HEIST_TARGET_MAP,SPECIALTIES} from './onda10.js'; // Onda 10 6A/9A
 import {SANCTUM_FLOORS,SANCTUM_ROOMS_PER_FLOOR,SANCTUM_TOTAL_ROOMS,SANCTUM_ROOM_MAP,relicFx,rollBoonOffers,rollAffliction,sanctumRoomOffers,sanctumRoomPlan,resolveMaxFor,resolveLossFor,sanctumRoomReward,lyciaReward,merchantOffers,pendingSummary,RELICS} from './onda11.js'; // Onda 11 19A/17A
+import {PINNACLE_MAP,pinnaclePhaseName,pinnacleAttacksForPhase,fragmentDropPlan,pinnacleReward} from './onda12.js'; // Onda 12 pinnacles 27A
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
    base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
    com a diferença anotada em spec.variantNote */
@@ -129,6 +130,7 @@ let affliction=null,kalandra=null,crucible=null,synthesis=null,mapBossKitRun=nul
 let mine=null,invitationRun=null; // Onda 9: Mina de Azurita (2A) · convite da Maven (S11)
 let templeRun=null,heistRun=null; // Onda 10: Templo de Atzoatl (6A) · Heist completo (9A)
 let sanctumRun=null; // Onda 11: Forbidden Sanctum (17A)
+let pinnacleRun=null; // Onda 12: arena pinnacle (27A)
 let ultFxCache=ultimatumFx([]); // fx agregados dos mods escolhidos (neutro fora do trial)
 let lootFilterPreset='padrao'; // S24: preset do personagem, lido no newRun
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
@@ -153,7 +155,7 @@ export function perfState(){return{...perf,caps:{enemy:ENEMY_CAP,proj:PROJ_CAP,p
 function loadPerfSettings(){try{return JSON.parse(localStorage.getItem('pos-settings'))||{};}catch{return{};}}
 let spawnQueue=0,hudT=0;const grid=createSpatialGrid(128);let allies=[];
 function rebuildGrid(){grid.clear();for(const e of enemies)if(!e.dead&&e.hp>0)grid.insert(e);}
-function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.kind==='invitation'?10+(runSel.tier||14)*0.85:runSel.kind==='delve'?2.6+(runSel.depth||1)*0.16:runSel.kind==='temple'||runSel.kind==='heistrun'||runSel.kind==='sanctum'?0.4+(runSel.monsterLevel||45)*0.125:runSel.kind==='lab'?3+runSel.lab*3.2:runSel.act;}
+function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.kind==='invitation'?10+(runSel.tier||14)*0.85:runSel.kind==='pinnacle'?10+(runSel.tier||14)*0.95:runSel.kind==='delve'?2.6+(runSel.depth||1)*0.16:runSel.kind==='temple'||runSel.kind==='heistrun'||runSel.kind==='sanctum'?0.4+(runSel.monsterLevel||45)*0.125:runSel.kind==='lab'?3+runSel.lab*3.2:runSel.act;}
 function scoreMul(){return (1+(runDiff()-1)*0.55)*(1+runDepth*0.4);}
 function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
@@ -188,7 +190,7 @@ const GROUNDS={};for(let a=1;a<=10;a++){const i=new Image();i.src='/ground-act'+
  const m=new Image();m.src='/ground-act4.webp';GROUNDS.delve=m;
  const t=new Image();t.src='/ground-act7.webp';GROUNDS.temple=t;
  const h=new Image();h.src='/ground-act9.webp';GROUNDS.heistrun=h;
- const sc=new Image();sc.src='/ground-act8.webp';GROUNDS.sanctum=sc;}
+ const sc=new Image();sc.src='/ground-act8.webp';GROUNDS.sanctum=sc;GROUNDS.pinnacle=i;}
 const _groundPats={};
 function groundImg(){const k=runSel.kind==='act'?'act'+runSel.act:runSel.kind;const im=GROUNDS[k];return im&&im.complete&&im.naturalWidth?im:GROUND;}
 /* Chão infinito sem costura (reprovação do Bruno 2026-12-22: faixas verticais
@@ -463,6 +465,15 @@ function newRun(sel){
       ch.sanctum.entered=(ch.sanctum.entered||0)+1;
       runSel={kind:'sanctum',monsterLevel:sanctumMonsterLevel(ch),firstFree};
       persist();}}
+  else if(runSel.kind==='pinnacle'){ /* 27A: convite consome os fragmentos */
+    const spend=spendPinnacleInvitation(save.shared,ch,runSel.pinnacleId);
+    if(!spend.ok){
+      toast('☠ Pinnacle não liberado: '+spend.msg
+        +' Entrando no Ato '+(Math.min(10,ch.actUnlocked||1))+'.');
+      runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};}
+    else{runSel={kind:'pinnacle',pinnacleId:spend.def.id,tier:spend.def.tier,
+        monsterLevel:spend.def.monsterLevel};
+      persist();}}
   else runSel={kind:'act',act:Math.min(10,ch.actUnlocked||1)};
   mapItem=null;mapFxNow=mapFx([]);atlasFx=atlasBonuses(ch);
   if(runSel.kind==='map'){
@@ -473,7 +484,7 @@ function newRun(sel){
     else{mapItem=rollMapItem(runSel.tier,'normal');toast('⚠ MAPA BRANCO Tier '+runSel.tier+': sem item no inventário/baú, entrou sem modificadores nem bônus de quantidade/raridade (dropa de elite/chefe de mapa, vende no mercador).');}
     mapFxNow=mapFx(mapItem.mods);
   }
-  runTier=runSel.kind==='map'||runSel.kind==='invitation'?runSel.tier:runSel.kind==='delve'?runSel.depth:runSel.kind==='temple'||runSel.kind==='heistrun'||runSel.kind==='sanctum'?runSel.monsterLevel:runSel.act;runEnded=false;
+  runTier=runSel.kind==='map'||runSel.kind==='invitation'||runSel.kind==='pinnacle'?runSel.tier:runSel.kind==='delve'?runSel.depth:runSel.kind==='temple'||runSel.kind==='heistrun'||runSel.kind==='sanctum'?runSel.monsterLevel:runSel.act;runEnded=false;
   const b=bonuses(ch);
   syncLoadout(ch);groups=ch.loadout.map(g=>makeGroup(g.active,1,g.quality,g.piece,[...(g.supports||[])],g.socketIndex,g.groupSize,g.supportQuality)); // build inteira do gear, sem teto; toda gema nv.1, quality fica
   runFound=[];
@@ -525,8 +536,8 @@ function newRun(sel){
   harvest=null;delirium=null;metamorph=null;metamorphWindow=null;betrayal=null;
   delve=null;incursion=null;heist=null;necropolis=null;bestiary=null;mercenary=null;
   affliction=null;kalandra=null;crucible=null;synthesis=null;
-  templeRun=null;heistRun=null;sanctumRun=null;mine=null;invitationRun=null;prophecyRun=null;
-  mine=null;invitationRun=null;mineNodesRun=0;templeRun=null;heistRun=null;sanctumRun=null;
+  templeRun=null;heistRun=null;sanctumRun=null;mine=null;invitationRun=null;prophecyRun=null;pinnacleRun=null;
+  mine=null;invitationRun=null;mineNodesRun=0;templeRun=null;heistRun=null;sanctumRun=null;pinnacleRun=null;
   P.mercDmgMul=1;P.mercCrit=0;
   mapBossKitRun=runSel.kind==='map'||runSel.kind==='invitation'?mapBossKitForTier(runSel.tier):null; // 27B
   beyond={meter:0,cooldown:0,portal:null,lastKill:-99};
@@ -534,7 +545,7 @@ function newRun(sel){
   P.culling=(b.uniqueFlags||[]).includes('culling')?0.10:0; // S7: efeito de unique
   P.onslaughtCapable=(b.uniqueFlags||[]).includes('onslaught');P.onslaughtT=0;
   evTimers={};for(const k of EVENT_KINDS)evTimers[k]=eventEligible(k,runSel)?(EVENT_SCHEDULE[k].first+(runSel.kind==='lab'?25:0))/(1+(atlasFx.eventChance||0)/100):Infinity; // S11 nó Maven acelera eventos
-  time=0;kills=0;spawnT=0;eliteT=['delve','temple','heistrun','sanctum'].includes(runSel.kind)?99999:38;bossT=['delve','temple','heistrun','sanctum'].includes(runSel.kind)?99999:runSel.kind==='invitation'?18:runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
+  time=0;kills=0;spawnT=0;eliteT=['delve','temple','heistrun','sanctum','pinnacle'].includes(runSel.kind)?99999:38;bossT=['delve','temple','heistrun','sanctum'].includes(runSel.kind)?99999:runSel.kind==='pinnacle'?10:runSel.kind==='invitation'?18:runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
   if(runSel.kind==='delve')startMine(ch,runSel.depth);
   if(runSel.kind==='temple')startTempleRun(ch,runSel.plan);
@@ -542,6 +553,8 @@ function newRun(sel){
   if(runSel.kind==='sanctum')startSanctumRun(ch,runSel.monsterLevel);
   if(runSel.kind==='invitation')
     invitationRun={bosses:[...(runSel.bosses||[])],spawned:false,killed:0};
+  if(runSel.kind==='pinnacle'){const def=PINNACLE_MAP[runSel.pinnacleId];
+    pinnacleRun={id:def.id,def,spawned:false,killed:false,boss:null,phase:1};}
   mode='playing';
   if(sanctumRun&&sanctumRun.phase==='choice')mode='modechoice'; // 17A abre escolhendo o caminho
   updateBuild();
@@ -553,6 +566,8 @@ function newRun(sel){
     ?'🏛 FORBIDDEN SANCTUM · monstros nível '+sanctumRun.monsterLevel+' — '+SANCTUM_FLOORS+' andares × '+SANCTUM_ROOMS_PER_FLOOR+' salas + Lycia. Escolha o caminho, proteja o RESOLVE ('+sanctumRun.resolveMax+'): dano drena ele e ele não regenera. A recompensa acumula e só banca nos checkpoints — resolve zerado perde tudo.'
     :runSel.kind==='delve'
     ?'⛏ Mina de Azurita · profundidade '+mine.depth+' · '+mine.plan.node.name+' — siga o carrinho pelo trilho e fique na luz: a escuridão empilha dano (G = flare).'
+    :runSel.kind==='pinnacle'
+    ?pinnacleRun.def.icon+' '+pinnacleRun.def.name.toUpperCase()+' · '+pinnacleRun.def.arena+' · monstros nível '+pinnacleRun.def.monsterLevel+' — ele chega em ~10s. '+pinnacleRun.def.desc+' Fases em 66%/33%: leia os telegraphs e banque depois da kill.'
     :runSel.kind==='invitation'
     ?'☾ Convite da Maven: '+invitationRun.bosses.join(' · ')+' lutam JUNTOS em ~18s. Derrube todos e banque.'
     :runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
@@ -560,7 +575,7 @@ function newRun(sel){
     for(const k of EVENT_KINDS)evTimers[k]=Infinity; // sem outros eventos
     bossT=99999;eliteT=99999;
     startBlight({x:0,y:0},true);
-  }else if(!['delve','invitation','temple','heistrun','sanctum'].includes(runSel.kind)){ // 28A Prophecy
+  }else if(!['delve','invitation','temple','heistrun','sanctum','pinnacle'].includes(runSel.kind)){ // 28A Prophecy
     const prop=activeProphecy(ch);
     if(prop){prophecyRun=prop;ch.prophecy=null;persist();
       evTimers[prop.event]=18; // encontro prometido cedo, mesmo fora do ato
@@ -803,7 +818,11 @@ function hurtEnemy(e,dmg,crit,opts){
         toast('☾ '+e.name+' caiu! Restam '+remaining+' testemunhado(s) da Maven.');
         updateBuild();
       }else{bossActive=false;
-        setTimeout(()=>{if(mode==='playing'&&!runEnded)bossChoice();},650);}}
+        /* timer de jogo (não setTimeout): se cair em level-up, espera
+           voltar a jogar em vez de perder a escolha de bancar */
+        const openChoice=()=>{if(runEnded)return;
+          if(mode==='playing')bossChoice();else after(0.4,openChoice);};
+        after(0.65,openChoice);}}
   }
 }
 const CURRENCY_DROPS=[['Scroll of Wisdom',16],['Portal Scroll',4],['Orb of Transmutation',10],['Orb of Augmentation',8],
@@ -850,7 +869,7 @@ function sulphiteGain(base){
   if(gained>0)floater(P.x,P.y-70,'⛽ +'+gained+' enxofre ('+(ch.delve.sulphite||0)+')','#e8c987');
   return gained;}
 function dropRoll(e){
-  const ilvl=Math.min(ilvlCapFor(runSel),(runSel.kind==='map'||runSel.kind==='invitation'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:runSel.kind==='temple'||runSel.kind==='heistrun'||runSel.kind==='sanctum'?14+(runSel.monsterLevel||45)*0.8:2+runSel.act*3)+Math.floor(time/60)+(e.boss?4:e.elite?2:0));
+  const ilvl=Math.min(ilvlCapFor(runSel),(runSel.kind==='map'||runSel.kind==='invitation'||runSel.kind==='pinnacle'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:runSel.kind==='temple'||runSel.kind==='heistrun'||runSel.kind==='sanctum'?14+(runSel.monsterLevel||45)*0.8:2+runSel.act*3)+Math.floor(time/60)+(e.boss?4:e.elite?2:0));
   if(e.elite||e.boss||Math.random()<0.005)
     loots.push({x:e.x,y:e.y,kind:'item',item:rollItem(ilvl,null,null,(mapFxNow.rarity||0)+(atlasFx.rarity||0)+groups.reduce((a,g)=>a+modsOf(g).rarity,0)),bob:rnd(0,6)}); // Item Rarity
   // S1/S4: joia e frasco dropam (elite/chefe garantem chance boa; normal, raro)
@@ -861,7 +880,7 @@ function dropRoll(e){
   if(e.boss){if(runSel.kind==='map'){const up=Math.random()<0.35+(atlasFx.mapTierUp||0)/100;
       loots.push({x:e.x+52,y:e.y-30,kind:'map',map:rollMapItem(mapDropTierNow(Math.min(16,runSel.tier+(up?1:0)))),bob:0});
       if(Math.random()<0.08)loots.push({x:e.x-52,y:e.y-30,kind:'map',map:rollBlightedMap(runSel.tier),bob:0}); // 3B: chefe de mapa às vezes larga o Blighted
-      if(atlasFx.bossCurrency)loots.push({x:e.x+52,y:e.y,kind:'currency',name:weightedDrop(),bob:0});}dropQuality(e,runSel.kind==='map'||runSel.kind==='invitation'||runSel.kind==='delve'&&runSel.depth>=40||runSel.act>=8?2:1);
+      if(atlasFx.bossCurrency)loots.push({x:e.x+52,y:e.y,kind:'currency',name:weightedDrop(),bob:0});}dropQuality(e,runSel.kind==='map'||runSel.kind==='invitation'||runSel.kind==='pinnacle'||runSel.kind==='delve'&&runSel.depth>=40||runSel.act>=8?2:1);
     loots.push({x:e.x+30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     loots.push({x:e.x-30,y:e.y,kind:'currency',name:weightedDrop(),bob:0});} // gema NUNCA cai no chão: só escolha de level-up
   else if(e.elite){
@@ -917,6 +936,7 @@ function enemyElement(kind){
   if(runSel.kind==='delve'||runSel.kind==='temple'){el=Math.random()<0.6?'chaos':'physical';share=0.55;}
   else if(runSel.kind==='heistrun'){el=pick(['fire','cold','lightning','physical']);share=0.45;}
   else if(runSel.kind==='sanctum'){el=pick(['fire','cold']);share=0.55;} // Solaris/Lunaris
+  else if(runSel.kind==='pinnacle'){const def=PINNACLE_MAP[runSel.pinnacleId];el=def?def.element:'chaos';share=0.60;}
   else if(runSel.kind==='map'||runSel.kind==='lab'||runSel.kind==='invitation'){el=pick(['fire','cold','lightning','chaos']);share=0.50;}
   else{[el,share]=ACT_ELEMENT[runSel.act]||['fire',0.3];
     if(runSel.act===8&&Math.random()<0.5)el='cold';} // Solaris (fogo) e Lunaris (gelo)
@@ -946,17 +966,107 @@ function hurtPlayer(raw,element,opts){
   floater(P.x,P.y-26,'-'+Math.round(phys+elem),ELEM_COLOR[element]||'#ff7a7a');
   if(sanctumResolveHit(dmg))return; // 17A resolve zerado expulsa
   if(P.hp<=0)endRun(false);}
-function enemyShoot(e,ang,spd,dmgMul=1){
-  if(eprojs.length>=140)return;
-  eprojs.push({x:e.x,y:e.y-18,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:9,
-    dmg:e.dmg*dmgMul,element:e.element,color:ELEM_COLOR[e.element]||'#ff7a7a',life:3.2,
+function enemyShoot(e,ang,spd,dmgMul=1,opts){
+  if(eprojs.length>=140)return; // teto perf: bullet hell não explode entidades
+  eprojs.push({x:e.x,y:e.y-18,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,
+    r:(opts&&opts.r)||9,
+    dmg:e.dmg*dmgMul,element:e.element,color:(opts&&opts.color)||ELEM_COLOR[e.element]||'#ff7a7a',life:(opts&&opts.life)||3.2,
     type:enemyDamageType({behavior:e.spec&&e.spec.behavior,element:e.element,boss:e.boss,source:'projectile'})});}
 function telegraph(x,y,r,t,dmg,element,color,type){ // círculo no chão que enche e bate
   if(ezones.length>=40)return;
   ezones.push({x,y,r,t,tMax:t,dmg,element,color:color||ELEM_COLOR[element]||'#ff5a3c',
     type:type||enemyDamageType({element,source:'telegraph'})});}
+/* Onda 12: mecânicas próprias de cada pinnacle, tudo telegrafado
+   (círculo que enche / projétil visível / linha de telegraphs).
+   Tetos perf reusados: ezones<=40, eprojs<=140; cada ataque usa
+   <=12 telegraphs e <=28 projéteis. */
+function pinnacleAttack(e){
+  const def=PINNACLE_MAP[e.pinnacleId];if(!def)return null;
+  const phase=bossPhase(e.hp,e.maxhp);
+  const pool=pinnacleAttacksForPhase(def.id,phase);
+  const atk=pool[Math.floor(Math.random()*pool.length)];
+  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ang=Math.atan2(dy,dx);
+  const col=def.color,el=def.element;
+  e.atkAnim=0.5;floater(e.x,e.y-e.r-40,'⚠ '+atk.name.toUpperCase(),col);
+  const ring=(cx,cy,R,n,gapAng,t,r,dmg)=>{for(let i=0;i<n;i++){
+    const a=i/n*6.283;let da=Math.abs(((a-gapAng)%6.283+9.42)%6.283-3.14);
+    if(gapAng!=null&&da<0.55)continue; // abertura legível no anel
+    telegraph(cx+Math.cos(a)*R,cy+Math.sin(a)*R,r,t,dmg,el,col);}};
+  const line=(a,n,step,t0,dt,r,dmg)=>{for(let i=0;i<n;i++)
+    telegraph(e.x+Math.cos(a)*(90+i*step),e.y+Math.sin(a)*(90+i*step),
+      r,t0+i*dt,dmg,el,col);};
+  switch(atk.id){
+    case 'exarch-meteors':{const n=phase===3?10:7;
+      for(let i=0;i<n;i++)telegraph(P.x+rnd(-260,260),P.y+rnd(-200,200),
+        96,0.95,e.dmg*1.6,el,col);break;}
+    case 'exarch-nova':{const n=phase===3?20:14;
+      for(let i=0;i<n;i++)enemyShoot(e,i/n*6.283,275,1.1,{color:col});break;}
+    case 'exarch-magma':
+      enemyShoot(e,ang,150,2.3,{r:34,life:5.5,color:'#ff5a1a'});
+      floater(e.x,e.y-e.r-62,'🌋 MAGMA ROLANTE — saia da linha!','#ffb03c');break;
+    case 'exarch-purge':{
+      for(let gx=-1;gx<=1;gx++)for(let gy=-1;gy<=1;gy++){
+        if(gx===0&&gy===0)continue;
+        telegraph(P.x+gx*230,P.y+gy*190,104,1.05,e.dmg*1.7,el,col);}
+      for(let i=0;i<12;i++)enemyShoot(e,i/12*6.283,260,1.05,{color:col});break;}
+    case 'eater-tentacles':{const n=phase===3?7:5;
+      for(let i=0;i<n;i++)telegraph(P.x+rnd(-70,70),P.y+rnd(-55,55),
+        88,0.65+i*0.22,e.dmg*1.55,el,col,'attack');break;}
+    case 'eater-beam':case 'shaper-beam':
+      line(ang,7,95,0.55,0.09,80,e.dmg*1.8);break;
+    case 'eater-spawn':{const n=phase===3?5:3;
+      for(let i=0;i<n&&enemies.length<ENEMY_CAP;i++){
+        const a=i/n*6.283;const m=spawnEnemy('fast',
+          {x:e.x+Math.cos(a)*190,y:e.y+Math.sin(a)*190});
+        m.color=col;m.name='Filhote do Abismo';}
+      toast('◉ O Devorador soltou filhotes famintos!');break;}
+    case 'eater-maw':case 'elder-ring':
+      ring(P.x,P.y,235,10,rnd(0,6.28),0.95,92,e.dmg*1.7);
+      floater(P.x,P.y-70,'⚠ ANEL FECHANDO — saia pela abertura!',col);break;
+    case 'elder-tentacle-line':
+      line(ang,6,100,0.6,0.07,84,e.dmg*1.75);break;
+    case 'elder-propagate':{const n=phase===3?6:4;
+      for(let i=0;i<n;i++)telegraph(P.x+rnd(-200,200),P.y+rnd(-160,160),
+        118,1.5,e.dmg*1.35,el,col);break;}
+    case 'elder-siphon':
+      telegraph(e.x,e.y,300,1.25,e.dmg*2.2,el,col);
+      floater(e.x,e.y-e.r-62,'🦑 SIFÃO — AFASTE-SE DELE!',col);break;
+    case 'shaper-spiral':case 'shaper-bullethell':{
+      const arms=atk.id==='shaper-bullethell'?2:1;
+      e._spiral=(e._spiral||0)+0.42;
+      for(let k=0;k<arms;k++)for(let i=0;i<10;i++)
+        enemyShoot(e,e._spiral+k*3.14+i/10*6.283,235,1.0,{color:col});
+      break;}
+    case 'shaper-vortex':{const n=phase===3?5:3;
+      for(let i=0;i<n;i++)telegraph(P.x+rnd(-240,240),P.y+rnd(-185,185),
+        135,1.7,e.dmg*1.5,el,col);break;}
+    case 'maven-memory':case 'maven-memory-hard':{
+      const hard=atk.id==='maven-memory-hard';
+      const n=hard?6:phase===3?5:4;
+      for(let i=0;i<n;i++){
+        const a=i/n*6.283+rnd(-0.3,0.3),R=hard?210:185;
+        const x=P.x+Math.cos(a)*R,y=P.y+Math.sin(a)*R*0.8;
+        telegraph(x,y,104,(hard?0.95:1.15)+i*(hard?0.42:0.55),
+          e.dmg*1.8,el,col);
+        floater(x,y-16,String(i+1),col);}
+      floater(P.x,P.y-76,'☾ MEMÓRIA: explodem na ordem 1→'+n+' — fique fora!',col);
+      break;}
+    case 'maven-nova':{const n=18,gap=rnd(0,6.28);
+      for(let i=0;i<n;i++){const a=i/n*6.283;
+        let da=Math.abs(((a-gap)%6.283+9.42)%6.283-3.14);
+        if(da<0.5)continue;
+        enemyShoot(e,a,285,1.1,{color:col});}break;}
+    case 'maven-witness':{
+      if(enemies.length<ENEMY_CAP){
+        const m=spawnEnemy('elite',{x:e.x+260,y:e.y});
+        m.hp=m.maxhp=Math.round(m.maxhp*2.6);m.dmg*=1.3;m.r+=8;
+        m.color=col;m.name='Testemunhado da Maven';m.invitationBoss=false;}
+      toast('☾ A Maven soltou um testemunhado pra lutar por ela!');break;}
+    default:telegraph(P.x,P.y,140,0.9,e.dmg*1.8,el,col);}
+  return atk.id;}
 /* Ataques próprios do boss por kit (catálogo), telegrafados, fases 66/33%. */
 function bossAttack(e){
+  if(e.pinnacleId)return pinnacleAttack(e);
   const kit=e.kit||bossKitFor(runSel),phase=bossPhase(e.hp,e.maxhp);
   const pool=kit.attacks.slice(0,phase===1?Math.min(2,kit.attacks.length):kit.attacks.length);
   const atk=pool[Math.floor(Math.random()*pool.length)];
@@ -1010,6 +1120,12 @@ function spawnEnemy(kind,at){ // at={x,y} opcional: pack do baú/ritual/essênci
      if(base.affix.shield)base.shield=base.maxhp*base.affix.shield;
      base.affixT=rnd(2,4);}
    if(kind==='boss'){base.kit=bossKitFor(runSel);base.name=base.kit.name;base.bossAtkT=3.2;base.phase=1;
+     if(runSel.kind==='pinnacle'){const def=PINNACLE_MAP[runSel.pinnacleId];
+       base.kit={slug:def.slug,name:def.name,attacks:def.attacks.map(a=>a.id)};
+       base.name=def.name;base.element=def.element;base.color=def.color;
+       base.elemShare=0.65;base.r=54;base.pinnacleId=def.id;base.pinnacleBoss=true;
+       base.hp*=def.hpMul;base.maxhp=base.hp;base.dmg*=def.dmgMul;
+       base.speed*=0.92;base.bossAtkT=2.6;}
      if(runSel.kind==='map'||runSel.kind==='invitation'){ // 27B: boss nomeado, kit/elemento por faixa de tier
        const kit=mapBossKitRun||mapBossKitForTier(runSel.tier);mapBossKitRun=kit;
        base.kit=kit;base.name=kit.name;base.element=kit.element;
@@ -3000,6 +3116,13 @@ function update(dt){
         e.kit={...kit,name};e.name=name;e.invitationBoss=true;
         e.hp=e.maxhp=Math.round(e.maxhp*0.82);});
       toast('☾ A MAVEN SOLTOU OS TESTEMUNHADOS: '+invitationRun.bosses.join(' · ')+' — todos juntos!');
+    }else if(runSel.kind==='pinnacle'&&pinnacleRun&&!pinnacleRun.spawned){
+      pinnacleRun.spawned=true;
+      const e=spawnEnemy('boss',{x:P.x+430,y:P.y});
+      pinnacleRun.boss=e;
+      toast('⚠ '+pinnacleRun.def.icon+' '+pinnacleRun.def.name.toUpperCase()
+        +' CHEGOU — fase 1: '+pinnaclePhaseName(pinnacleRun.id,1)+'.');
+      sfx('boss');
     }else{spawnEnemy('boss');
       toast('⚠ '+(runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name.toUpperCase()+' ('+mapBossKitRun.bandLabel.toUpperCase()+') CHEGOU':'O CHEFE DO MAPA CHEGOU'):runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));}
     shake=6;}
@@ -3649,7 +3772,12 @@ function update(dt){
          if(e.affix.summon&&enemies.length<ENEMY_CAP)spawnEnemy('fast');}}
      if(e.boss){const ph=bossPhase(e.hp,e.maxhp);
        if(ph>e.phase){e.phase=ph;shake=6;burst(e.x,e.y,'#f3d27a',36,260);
-         floater(e.x,e.y-e.r-48,'⚠ FASE '+ph+' — '+e.name,'#f3d27a');e.speed*=1.12;}
+         floater(e.x,e.y-e.r-48,'⚠ FASE '+ph+' — '+e.name,'#f3d27a');e.speed*=1.12;
+         if(e.pinnacleId){if(pinnacleRun)pinnacleRun.phase=ph;
+           const news=pinnacleAttacksForPhase(e.pinnacleId,ph)
+             .filter(a=>a.phase===ph).map(a=>a.name).join(' · ');
+           toast('⚠ FASE '+ph+' — '+pinnaclePhaseName(e.pinnacleId,ph)
+             +(news?': nova mecânica — '+news+'.':'.'));}}
        e.bossAtkT-=dt;
        if(e.bossAtkT<=0&&dp<900){e.bossAtkT=ph===3?3.4:ph===2?4.2:5.2;bossAttack(e);}
        if(e.chargeT>0){e.chargeT-=dt;e.x+=Math.cos(e.chargeAng)*520*dt;e.y+=Math.sin(e.chargeAng)*520*dt;
@@ -3942,7 +4070,7 @@ function spawnEvent(kind){
 }
 function ilvlNow(bonus){
   return Math.min(ilvlCapFor(runSel),
-    (runSel.kind==='map'||runSel.kind==='invitation'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:runSel.kind==='temple'||runSel.kind==='heistrun'?14+(runSel.monsterLevel||45)*0.8:2+runSel.act*3)+Math.floor(time/60)+(bonus||0));
+    (runSel.kind==='map'||runSel.kind==='invitation'||runSel.kind==='pinnacle'?44+(runSel.tier||14)*2:runSel.kind==='delve'?20+(runSel.depth||1)*0.7:runSel.kind==='temple'||runSel.kind==='heistrun'?14+(runSel.monsterLevel||45)*0.8:2+runSel.act*3)+Math.floor(time/60)+(bonus||0));
 }
 function dropEventLoot(plan,x,y){
   plan.forEach((l,i)=>{
@@ -3951,7 +4079,7 @@ function dropEventLoot(plan,x,y){
     if(l.kind==='currency')loots.push({x:lx,y:ly,kind:'currency',name:l.name,count:l.count||1,bob:rnd(0,6)});
     else if(l.kind==='item')loots.push({x:lx,y:ly,kind:'item',
       item:rollItem(ilvlNow(2),l.slot||null,l.rarity||null),bob:rnd(0,6)});
-    else if(l.kind==='map'){const tier=runSel.kind==='map'||runSel.kind==='invitation'
+    else if(l.kind==='map'){const tier=runSel.kind==='map'||runSel.kind==='invitation'||runSel.kind==='pinnacle'
         ?mapDropTierNow(clamp((runSel.tier||14)+(l.tierUp||0),1,16))
         :mapDropTierNow(clamp(Math.round(((runSel.monsterLevel||45)-62))+(l.tierUp||0),1,16));
       loots.push({x:lx,y:ly,kind:'map',map:rollMapItem(tier),bob:0});}
@@ -3988,6 +4116,9 @@ function dropEventLoot(plan,x,y){
     else if(l.kind==='organroll'){const part=rollMetamorphPart();
       loots.push({x:lx,y:ly,kind:'organ',partId:part.id,bob:rnd(0,6)});}
     else if(l.kind==='expeditionroll')dropEventLoot(expeditionDrop(runSel),lx,ly);
+    else if(l.kind==='uniqueitem'){const it=rollNamedUnique(l.name,ilvlNow(6))
+        ||rollItem(ilvlNow(6),l.slot||null,'unique');
+      loots.push({x:lx,y:ly,kind:'item',item:it,bob:rnd(0,6)});}
     else if(l.kind==='relic'){const chR=cur();
       if(chR){chR.sanctum=normalizeSanctumState(chR.sanctum);
         const relic=grantRelic(chR.sanctum);persist();
@@ -6256,6 +6387,34 @@ function eventOnKill(e){
       dropEventLoot(invitationReward(Math.random,{splinter:atlasFx.splinter}),e.x,e.y);
       burst(e.x,e.y,'#c9a0ff',80,380);sfx('loot');
       toast('☾ CONVITE DA MAVEN COMPLETO! Crescent Splinters e prêmio no chão — banque pra conquistar a Ceremonial Voidstone.');}}
+  if(e.pinnacleBoss&&pinnacleRun){
+    pinnacleRun.killed=true;
+    const chP=cur();
+    const firstKill=chP?!(normalizePinnacleState(chP.pinnacles,chP.atlas)
+      .kills[pinnacleRun.id]>0):false;
+    dropEventLoot(pinnacleReward(pinnacleRun.id,Math.random,{firstKill}),e.x,e.y);
+    burst(e.x,e.y,pinnacleRun.def.color,90,420);sfx('loot');
+    toast(pinnacleRun.def.icon+' '+pinnacleRun.def.name.toUpperCase()
+      +' DERROTADO! Unique '+pinnacleRun.def.unique.name
+      +' e currency no chão — cate e BANQUE'
+      +(firstKill&&pinnacleRun.def.voidstone
+        ?' pra conquistar a voidstone do degrau.':'.'));}
+  /* 27A: fragmento do próximo degrau cai do chefe de mapa (garantido
+     no tier do degrau, tipo que falta) e raro de elite. Hash
+     determinístico, sem consumir o RNG do gameplay. */
+  if(runSel.kind==='map'&&(e.boss||e.elite)){
+    const chF=cur();
+    if(chF){chF.pinnacles=normalizePinnacleState(chF.pinnacles,chF.atlas);
+      const fragRoll=((kills*1597334677+Math.floor(time)*389+31)>>>0)%1000/1000;
+      const plan=fragmentDropPlan({tier:runSel.tier,boss:e.boss,elite:e.elite,
+        state:chF.pinnacles,counts:pinnacleCounts(save.shared,chF),roll:fragRoll});
+      if(plan){loots.push({x:e.x+rnd(-30,30),y:e.y-52,kind:'currency',
+          name:plan.name,count:plan.count||1,bob:0});
+        const def=PINNACLE_MAP[plan.pinnacleId];
+        floater(e.x,e.y-e.r-58,def.icon+' '+plan.name+(plan.count>1?' ×'+plan.count:''),def.color);
+        if(e.boss)toast(def.icon+' Fragmento do convite: '+plan.name
+          +' ('+plan.guardian+') — junte os fragmentos de '+def.name
+          +' e abra o convite na seção Pinnacles da tela de fases.');}}}
   if(e.boss&&runSel.kind==='map'){
     dropEventLoot(mapBossReward(runSel.tier),e.x,e.y);
     sulphiteGain(40+runSel.tier*8); // 2A tanque do Niko
@@ -6600,6 +6759,9 @@ function eventSnapshot(){
   if(sanctumRun&&sanctumRun.guardian&&!sanctumRun.guardian.dead)
     mk('sanctum-boss',sanctumRun.plan.icon,sanctumRun.plan.color,
       sanctumRun.guardian.name,sanctumRun.guardian);
+  if(pinnacleRun&&pinnacleRun.boss&&!pinnacleRun.boss.dead)
+    mk('pinnacle-boss',pinnacleRun.def.icon,pinnacleRun.def.color,
+      pinnacleRun.def.name,pinnacleRun.boss);
   if(necropolis)mk('necropolis','🏮',necropolis.soul.color,'Pack assombrado',necropolis);
   if(bestiary)mk('bestiary','🕸',bestiary.beast.color,bestiary.e.name,bestiary.e);
   if(mercenary)mk('mercenary','🤝',mercenary.def.color,mercenary.def.name,mercenary.mn);
@@ -6742,6 +6904,15 @@ function eventSnapshot(){
         afflictions:sr.afflictions.map(a=>a.icon+' '+a.name),
         monsterLevel:sr.monsterLevel,
         lootT:sr.phase==='loot'?Math.ceil(sr.lootT):0};})():null,
+    pinnacle:pinnacleRun?{id:pinnacleRun.id,name:pinnacleRun.def.name,
+      icon:pinnacleRun.def.icon,color:pinnacleRun.def.color,
+      arena:pinnacleRun.def.arena,spawned:pinnacleRun.spawned,
+      killed:pinnacleRun.killed,monsterLevel:pinnacleRun.def.monsterLevel,
+      phase:pinnacleRun.boss?bossPhase(pinnacleRun.boss.hp,pinnacleRun.boss.maxhp):1,
+      phaseName:pinnaclePhaseName(pinnacleRun.id,
+        pinnacleRun.boss?bossPhase(pinnacleRun.boss.hp,pinnacleRun.boss.maxhp):1),
+      hpPct:pinnacleRun.boss?Math.max(0,Math.round(pinnacleRun.boss.hp/pinnacleRun.boss.maxhp*100)):100,
+      voidstone:pinnacleRun.def.voidstone}:null,
     invitation:invitationRun?{bosses:invitationRun.bosses,
       killed:invitationRun.killed,spawned:invitationRun.spawned,
       alive:enemies.filter(e=>e.invitationBoss&&!e.dead&&e.hp>0).length}:null,
@@ -7610,7 +7781,7 @@ function bossChoice(){
   const penalty=xp.level>=MAX_LEVEL?0:Math.min(xp.into,Math.round(xp.span*0.10));
   const curse=runSel.kind==='act'&&runSel.act===5&&!ch.kitava1?'☠ Ao bancar, a Maldição de Kitava cai: −30% em todas as resistências (fogo/gelo/raio/caos), como no PoE.'
     :runSel.kind==='act'&&runSel.act>=10&&!ch.kitava2?'☠ Ao bancar, a Maldição de Kitava aperta: −60% em todas as resistências no total, como no PoE.':'';
-  cb.onEvent&&cb.onEvent({type:'boss',runScore,runCharXP:Math.round(runCharXP),penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name:'Chefe do mapa'):runSel.kind==='invitation'?'Testemunhados da Maven':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss});
+  cb.onEvent&&cb.onEvent({type:'boss',runScore,runCharXP:Math.round(runCharXP),penalty,depth:runDepth,level:xp.level,pct:xp.pct,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,curse,bossName:runSel.kind==='pinnacle'&&pinnacleRun?pinnacleRun.def.name:runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name:'Chefe do mapa'):runSel.kind==='invitation'?'Testemunhados da Maven':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss});
 }
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
@@ -7692,6 +7863,8 @@ function endRun(alive,reason){
         +' · Lycia morta '+(ch.sanctum?ch.sanctum.lyciaKills:0)+'×. Relíquias equipam na tela de fases.';
     }else if(runSel.kind==='delve'){
       unlockMsg='⛏ Mina de Azurita: '+mineNodesRun+' nó(s) completado(s) nesta descida · melhor profundidade '+(ch.delve?ch.delve.bestDepth:0)+' · próxima prof. '+(ch.delve?ch.delve.depth:1)+' · enxofre '+(ch.delve?ch.delve.sulphite:0)+'. Azurita paga upgrades do Niko na tela de fases.';
+    }else if(runSel.kind==='pinnacle'){
+      unlockMsg=recordPinnacleBank(ch,runSel.pinnacleId).join(' ');
     }else{ /* mapa ou convite da Maven (S11) */
       const msgs=recordAtlasBossBank(ch,{tier:runSel.tier,
         rarity:mapItem?mapItem.rarity:null,
@@ -7757,9 +7930,9 @@ function draw(){
     ctx.save();ctx.translate(_ox,_oy);
     ctx.fillStyle=_groundPat;ctx.fillRect(0,0,W+GROUND_PERIOD,H+GROUND_PERIOD);ctx.restore();
     ctx.fillStyle='rgba(4,5,10,.44)';ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=.08;ctx.fillStyle=runSel.kind==='map'||runSel.kind==='invitation'?'#3a2a5a':runSel.kind==='delve'?'#12303f':actInfo(runSel.act).color;
+    ctx.globalAlpha=.08;ctx.fillStyle=runSel.kind==='pinnacle'&&pinnacleRun?pinnacleRun.def.color:runSel.kind==='map'||runSel.kind==='invitation'?'#3a2a5a':runSel.kind==='delve'?'#12303f':actInfo(runSel.act).color;
     ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-    drawGroundDetail(ctx,camX,camY,W,H,runSel.kind==='map'||runSel.kind==='invitation'?'#7a5aaa':runSel.kind==='delve'?'#2a5a7a':actInfo(runSel.act).color);}
+    drawGroundDetail(ctx,camX,camY,W,H,runSel.kind==='pinnacle'&&pinnacleRun?pinnacleRun.def.color:runSel.kind==='map'||runSel.kind==='invitation'?'#7a5aaa':runSel.kind==='delve'?'#2a5a7a':actInfo(runSel.act).color);}
   const S=o=>({x:o.x-camX,y:o.y-camY});
   for(const c of corpses){const p=S(c);if(p.x<-60||p.y<-60||p.x>W+60||p.y>H+60)continue;
     ctx.globalAlpha=clamp(c.life/3,0.25,0.8);ctx.fillStyle='rgba(30,26,34,.9)';
