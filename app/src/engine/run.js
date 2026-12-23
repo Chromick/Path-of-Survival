@@ -6,9 +6,11 @@ import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid} from './engine.js';
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx} from './vfx.js';
 import {sfx} from './audio.js';
-import {lowSpec} from './skills-low.js';
-import {midSpec} from './skills-mid.js';
-const specOf=n=>midSpec(n)||lowSpec(n); // req9-16 primeiro; Lightning Arrow (starter) idêntica nas duas
+import {resolveSpec} from './skills-high.js';
+/* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
+   base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
+   com a diferença anotada em spec.variantNote */
+const specOf=n=>resolveSpec(n);
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -31,7 +33,7 @@ function gemElement(meta){const t=meta.tags;
   return{name:'physical',color:'#e8dfc9'};}
 function gemBehavior(meta){
   const t=meta.tags,n=meta.name;
-  const spec=specOf(n);if(spec)return spec.behavior; // req1-16: identidade do catálogo, não a tag (Icicle/Skitterbots não viram aura)
+  const spec=specOf(n);if(spec)return spec.behavior; // identidade do catálogo, não a tag (Pyroclast Mine não vira aura, Convocation não invoca)
   if(n==='Blood Rage')return'bloodrage';
   if(t.includes('Aura')||t.includes('Banner')||t.includes('Stance')||/^(Herald|Pride|Malevolence|Zealotry|Wrath|Hatred|Anger|Determination|Grace|Discipline|Vitality|Clarity|Precision|Haste|Purity|Envy)/.test(n))return'aura';
   if(t.includes('Warcry'))return'warcry';
@@ -89,8 +91,8 @@ function supportCompatible(spName,group){
   if(/Totem/.test(n)&&/Multiple Totems/.test(n)&&!t.includes('Totem')&&!group.supports.some(x=>/Spell Totem|Ballista Totem/.test(x)))return false;
   if(/Trap/.test(n)&&!/Trap Support/.test(n)&&!t.includes('Trap')&&!group.supports.some(x=>/Trap Support/.test(x)))return false;
   if(/Mine/.test(n)&&!t.includes('Mine'))return false;
-  if(/Aura|Generosity|Arrogance|Eternal Blessing/.test(n)&&gemBehavior(meta)!=='aura')return false;
-  if(/Curse|Hex|Blasphemy|Hextouch/.test(n)&&gemBehavior(meta)!=='curse')return false;
+  if(/Aura|Generosity|Arrogance|Eternal Blessing/.test(n)&&!['aura','banner','trigger'].includes(gemBehavior(meta)))return false;
+  if(/Curse|Hex|Blasphemy|Hextouch/.test(n)&&!['curse','bane','hexblast','mark'].includes(gemBehavior(meta)))return false;
   if(/Warcry|Urgent Orders|Overexertion/.test(n)&&!t.includes('Warcry'))return false;
   if(/Spell/.test(n)&&!t.includes('Spell'))return false;
   if(/Attack|Bow/.test(n)&&!t.includes('Attack'))return false;
@@ -128,7 +130,7 @@ function allySprite(ent){let k=ent.kind;
   if(k==='zombie')k='zombie-v2';else if(k==='skeleton')k='skeleton-v2';
   else if(k==='spectre')k='spectre-v2';else if(k==='totem')k='totem-v2';
   else if(k==='golem'){const g=(ent.group&&ent.group.active)||'';
-    k=/Flame|Fire/i.test(g)?'golem-flame':/Ice|Cold/i.test(g)?'golem-ice':/Lightning/i.test(g)?'golem-lightning':'golem-stone';}
+    k=/Flame|Fire/i.test(g)?'golem-flame':/Ice|Cold/i.test(g)?'golem-ice':/Lightning/i.test(g)?'golem-lightning':/Chaos|Carrion/i.test(g)?'golem':'golem-stone';}
   const img=ALLY[k]||ALLY[ent.kind]||ALLY.minion;
   return img&&img.complete&&img.naturalWidth?img:null;}
 const BOSS_SPR={};for(const n of['brutus','vaal','dominus','malachai','kitava','tsoagoth','arakaali','solaris-lunaris','trindade','izaro']){const i=new Image();i.src='/sprites/boss-'+n+'-v2.webp';BOSS_SPR[n]=i;}
@@ -305,7 +307,11 @@ function newRun(sel){
     exert:null,arcaneT:0,arcticT:0,tempestT:0,corruptingT:0,galvanicT:0,galvanicGroup:null,staticT:0,staticTick:0,
     bladeVortex:{stacks:0,t:0,tick:0,group:null},rfT:0,rfTick:0,rfGroup:null,elusiveT:0,regenBuffT:0,rage:0,
     defianceT:0,voltaxicT:0,gyre:{n:0,t:0,group:null},kinetic:{n:0,t:0,group:null},virulence:0,
-    moveDir:{x:1,y:0},blinkQueue:[],relicCd:0};
+    moveDir:{x:1,y:0},blinkQueue:[],relicCd:0,
+    /* faixa alta */ cycloneT:0,cycloneGroup:null,cycloneTick:0,winterOrb:null,plague:{stacks:0,t:0,active:false,group:null,tick:0},
+    energyBladeT:0,petrifiedT:0,petrifiedPool:0,berserkT:0,immortalT:0,immortalLess:0,frostShieldT:0,frostShieldGroup:null,
+    phaseT:0,ambushCritT:0,battlemageT:0,rallyT:0,rallyBonus:0,savageT:0,rageNoDecayT:0,link:null,linkTick:0,
+    sigilStage:0,sigilT:0,trauma:0,traumaT:0,bloodCharges:0,impaleT:0,golemBuffs:{},history:[],histT:0,vaalBuffT:0,vaalBuffKind:null};
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
   // Auras Purity somam resistência por cima (cap 75), já com a maldição aplicada
   P.resist.fire=clamp(P.resist.fire+(auraBuff.res||0)+(auraBuff.resFire||0),-60,75);
@@ -333,7 +339,10 @@ function gainCharge(kind,n){if(!P)return;
 function critChanceNow(m){return clamp(P.crit*(1+((m?m.crit:0)+P.charges.power*40)/100),0,100);}
 function groupDamage(g,base){
   const m=supportMods(g);
-  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*(1+(g.supportQuality||0)*0.0075)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01); // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
+  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*(1+(g.supportQuality||0)*0.0075)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01)
+    *(P.energyBladeT>0?1.16:1)*(P.berserkT>0?1.25:1)*(P.rallyT>0?1+(P.rallyBonus||0):1)
+    *(P.sigilT>0?1+(P.sigilStage||0)*0.09:1)*(P.petrifiedT>0&&P.hp<P.maxhp/2?1.18:1)
+    *(P.golemBuffs&&P.golemBuffs.damage>0?1.14:1)*(1+(P.bloodCharges||0)*0.03); // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
 }
 function applyAilment(e,element,dmg,crit,chanceBonus){
   // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
@@ -356,13 +365,16 @@ function hurtEnemy(e,dmg,crit,opts){
   if(e.converted>0&&!opts.allowConverted)return; // aliado temporário não apanha do jogador
   if(e.ail&&e.ail.shock&&e.ail.shock.t>0)dmg*=1+e.ail.shock.pct/100;
   if(e.curse&&e.curse.t>0){const cn=e.curse.name;
-    if(/Vulnerability|Punishment/.test(cn))dmg*=1.20;
+    if(/Punishment/.test(cn))dmg*=e.hp<e.maxhp/2?1.55:1.06; // Punishment: low-life toma muito mais
+    else if(/Vulnerability/.test(cn))dmg*=1.20;
     else if(/Elemental Weakness/.test(cn)&&opts.element&&opts.element!=='physical')dmg*=1.20;
     else if(/Flammability/.test(cn)&&opts.element==='fire')dmg*=1.25;
     else if(/Frostbite/.test(cn)&&opts.element==='cold')dmg*=1.25;
     else if(/Conductivity/.test(cn)&&opts.element==='lightning')dmg*=1.25;
     else if(/Despair/.test(cn)&&opts.element==='chaos')dmg*=1.25;}
   if(P.pride&&opts.element==='physical')dmg*=1+P.pride/100;
+  if(P.impaleT>0&&opts.element==='physical')dmg*=1.14; // Dread Banner plantado: impale
+  if(e.impale&&e.impale.n>0&&opts.element==='physical'){dmg*=1+0.08*e.impale.n;} // Lancing Steel
   if(e.vuln&&e.vuln.t>0)dmg*=e.vuln.mul; // Bear Trap: dano recebido aumentado
   if(e.frostShred&&e.frostShred.t>0&&opts.element==='cold')dmg*=1.25; // Frost Bomb
   if(e.wither&&e.wither.t>0&&opts.element==='chaos')dmg*=1+0.06*e.wither.stacks; // Wither: +caos recebido
@@ -381,9 +393,32 @@ function hurtEnemy(e,dmg,crit,opts){
   if(crit&&opts.pcoc&&Math.random()*100<opts.pcoc)gainCharge('power');
   if(opts.enduranceStun&&Math.random()*100<opts.enduranceStun)gainCharge('endurance');
   if(opts.gem==='Frenzy'||opts.gem==='Frenzy of Onslaught')gainCharge('frenzy');
+  if(e.somatic&&e.somatic.t>0&&dmg>0){const absorbed=Math.min(e.somatic.hp,dmg); // Somatic Shell
+    e.somatic.hp-=absorbed;dmg-=absorbed;
+    if(e.somatic.hp<=0){const sg=e.somatic.group;e.somatic=null;
+      lines.push({vfx:sg.vfx,nova:true,x:e.x,y:e.y,r:10,maxR:120,life:.34,color:'#5a8aff'});
+      shapeLine(sg.vfx,e.x,e.y-20,1.7);impactSfx({sound:'bell'},sg.vfx);
+      grid.query(e.x,e.y,164,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<(120+o.r)*(120+o.r))
+        hurtEnemy(o,groupDamage(sg,22),false,{element:'physical',noChain:true});});
+      const nx=nearest(e.x,e.y,340,new Set([e])); // encadeia outro projétil
+      if(nx)projs.push({x:e.x,y:e.y-14,vx:(nx.x-e.x)*2.2,vy:(nx.y-e.y)*2.2,r:7,life:0.6,color:'#5a8aff',
+        vfx:sg.vfx,born:time,dmg:groupDamage(sg,18),critC:P.crit,critMulti:P.critMulti,element:'physical',
+        ailment:0,pierce:0,chain:0,fork:0,dot:0,knock:0,leech:0,spec:specOf('Somatic Shell'),group:sg,hit:new Set([e])});}}
   e.hp-=dmg;e.flash=0.08;
+  /* Alchemist's Mark: fogo/caos acumula no alvo único e explode no limiar */
+  if(e.mark&&e.mark.kind==='alchemist'&&e.mark.t>0&&(opts.element==='fire'||opts.element==='chaos')&&!opts.alchExplode){
+    e.alch=(e.alch||0)+dmg;const mg=e.mark.group;
+    if(e.alch>Math.max(60,e.maxhp*0.18)){e.alch=0;const R=135;
+      lines.push({vfx:mg.vfx,nova:true,x:e.x,y:e.y,r:10,maxR:R,life:.36,color:'#9fe870'});
+      shapeLine(mg.vfx,e.x,e.y-24,1.9);impactSfx({sound:'splash'},mg.vfx);
+      if(opts.element==='fire')addZone('burning',e.x,e.y,100,2.8,mg,mg.vfx); // ignite -> Burning Ground
+      grid.query(e.x,e.y,R+48,o=>{if(o.hp>0&&dist2(e,o)<(R+o.r)*(R+o.r))
+        hurtEnemy(o,groupDamage(mg,26),false,{element:'chaos',alchExplode:true,noChain:true});});}}
   floater(e.x+rnd(-8,8),e.y-e.r-4,Math.round(dmg)+(crit?' ✦':''),crit?'#ffd94d':'#fff');
-  if(opts.element&&dmg>0)applyAilment(e,opts.element,dmg,crit,opts.ailment);
+  if(opts.element&&dmg>0)applyAilment(e,opts.element,dmg,crit,(opts.ailment||0)+
+    (e.curse&&e.curse.t>0&&((/Flammability/.test(e.curse.name)&&opts.element==='fire')||
+     (/Frostbite/.test(e.curse.name)&&opts.element==='cold')||
+     (/Conductivity/.test(e.curse.name)&&opts.element==='lightning'))?35:0));
   if(opts.dot)e.dot=Math.max(e.dot||0,dmg*opts.dot);
   if(opts.knock){const a=Math.atan2(e.y-P.y,e.x-P.x);e.x+=Math.cos(a)*14*opts.knock;e.y+=Math.sin(a)*14*opts.knock;}
   const leechPct=(opts.leech||0)+(P.leech||0); // % do dano vira pool, drena com teto/s
@@ -393,17 +428,6 @@ function hurtEnemy(e,dmg,crit,opts){
   if(e.hp<=0&&!e.dead){e.dead=true;kills++;cur().totalKills++;
     P.valor=Math.min(50,(P.valor||0)+1); // War Banner acumula Valor ao matar
     if(corpses.length<40)corpses.push({x:e.x,y:e.y,maxhp:e.maxhp,r:e.r,life:14,seed:e.seed||0});
-    if(e.brand&&e.brand.t>0){const bv=e.brand.group&&e.brand.group.vfx; // runa anexada sobre a cabeça
-      if(bv)drawProjectileShape(ctx,p.x,p.y-e.r-44+Math.sin(time*5)*3,time*2,
-        Object.assign({},bv,{size:1.2}),time,glowSprite);}
-    if(e.absolution&&e.absolution.t>0){ctx.font='14px serif';ctx.textAlign='center';
-      ctx.fillText('✦',p.x+18,p.y-e.r-40);}
-    if(e.wither&&e.wither.stacks>0){ctx.font='bold 11px Georgia';ctx.textAlign='center';
-      ctx.fillStyle='#c9a0ff';ctx.fillText('☠×'+e.wither.stacks,p.x+20,p.y-e.r-24);}
-    if(e.tether&&e.tether.t>0){ctx.strokeStyle='rgba(168,184,120,.9)';ctx.lineWidth=2.4;
-      ctx.beginPath();ctx.moveTo(P.x-camX,P.y-camY-24);ctx.lineTo(p.x,p.y-10);ctx.stroke();}
-    if(e.galvanic&&e.galvanic.t>0){ctx.strokeStyle='rgba(168,216,255,.85)';ctx.lineWidth=2.4;
-      ctx.beginPath();ctx.arc(p.x,p.y-14,e.r+16+Math.sin(time*9)*3,0,6.29);ctx.stroke();}
     if(e.contagion&&e.contagion.t>0){const cg=e.contagion;let spread=0; // Contagion pula do cadáver
       grid.query(e.x,e.y,230,o=>{if(o!==e&&o.hp>0&&!o.dead&&spread<3&&dist2(e,o)<230*230){
         o.contagion={dps:cg.dps,t:cg.tMax||5,tMax:cg.tMax||5,group:cg.group};spread++;
@@ -443,6 +467,27 @@ function hurtEnemy(e,dmg,crit,opts){
       grid.query(e.x,e.y,240,o=>{if(o!==e&&o.hp>0&&n<2&&dist2(e,o)<240*240){n++;
         o.essence={dps:e.essence.dps,t:4,group:e.essence.group};}});}
     if(e.infernal&&e.infernal.n>0&&!opts.noChain)explodeInfernal(e); // Infernal Blow explode ao morrer
+    if(e.combust&&e.combust.t>0&&!opts.noChain){const cg=e.combust.group,R=125; // Infernal Cry: Combust explode ao morrer
+      lines.push({vfx:cg.vfx,nova:true,x:e.x,y:e.y,r:10,maxR:R,life:.34,color:'#ff7a2a'});
+      shapeLine(cg.vfx,e.x,e.y-18,1.8);impactSfx({sound:'explosion'},cg.vfx);
+      aoeHit(e.x,e.y,R,cg,22,{element:'fire',ailment:55,noChain:true});e.combust=null;}
+    if(e.dominating&&e.dominating.t>0){const dg=e.dominating.group; // Dominating Blow: morte vira Sentinel
+      if(minions.filter(x=>x.kind==='sentinel'&&x.group===dg&&!x.dead).length<5)spawnSentinel(dg,e.x,e.y);}
+    if(e.bane&&e.bane.t>0){const bg=e.bane.group;let n=0; // Bane espalha ao matar amaldiçoado
+      grid.query(e.x,e.y,260,o=>{if(o!==e&&o.hp>0&&n<3&&dist2(e,o)<260*260){n++;
+        o.bane={dps:e.bane.dps,t:5,group:bg};
+        if(e.curse)o.curse={name:e.curse.name,t:6,group:e.curse.group,icon:e.curse.icon,color:e.curse.color};
+        lines.push({vfx:bg.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-16,x2:o.x,y2:o.y-16,life:.25,color:'#b78bff'});}});}
+    if(e.pestilent&&e.pestilent.t>0&&e.ail&&e.ail.poison&&e.ail.poison.length){const pg=e.pestilent.group; // Pestilent: veneno espalha
+      lines.push({vfx:pg.vfx,nova:true,x:e.x,y:e.y,r:8,maxR:130,life:.32,color:'#9fe870'});
+      grid.query(e.x,e.y,174,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<(130+o.r)*(130+o.r)){
+        o.ail=o.ail||{};o.ail.poison=o.ail.poison||[];
+        o.ail.poison.push({dps:groupDamage(pg,10),t:4});}});}
+    if(P.plague&&!P.plague.active&&e.ail&&e.ail.poison&&e.ail.poison.length) // Plague Bearer acumula envenenando
+      P.plague.stacks=Math.min(20,P.plague.stacks+1);
+    if(e.brand&&e.brand.kind==='penance'){const bg=e.brand.group,R=140; // Penance explode ao expirar/morrer
+      lines.push({vfx:bg.vfx,nova:true,x:e.x,y:e.y,r:10,maxR:R,life:.36,color:'#ffd94d'});
+      aoeHit(e.x,e.y,R,bg,20+(e.brand.stage||1)*6,{element:'lightning',ailment:40,noChain:true});}
     if(P.voltaxicT>0&&!opts.noChain){const R=105; // Voltaxic: mortos explodem
       lines.push({nova:true,x:e.x,y:e.y,r:8,maxR:R,life:.28,color:'#8a7aff'});
       grid.query(e.x,e.y,R+44,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<(R+o.r)*(R+o.r))
@@ -649,7 +694,11 @@ function detonateSpikes(g){let n=0; // Earthshatter: grito/slam detona os espinh
   if(n)impactSfx({sound:'slam'},g&&g.vfx);return n;}
 function applyWither(e,n,g){const w=e.wither=e.wither||{stacks:0,t:0,group:g};
   w.stacks=Math.min(15,w.stacks+n);w.t=3;w.group=g;}
-function castGroup(g,origin){
+/* grupos ligados ao grupo g: mesmo item (peça) — aproximação do link PoE
+   p/ gatilhos (Automation/Spellslinger/Autoexertion), Bane e brands */
+function linkedGroupsOf(g,filter){
+  return groups.filter(x=>x!==g&&x.piece&&x.piece===g.piece&&(!filter||filter(x)));}
+function castGroup(g,origin,opts){opts=opts||{};
   const O=origin||P;const fromEntity=!!origin;
   const spec=specOf(g.active);
   if(O&&g.behavior!=='aura'){O.atkT=0.18;O.atkColor=g.element.color;}
@@ -662,7 +711,9 @@ function castGroup(g,origin){
     for(const z of zones)if(z.kind==='orb'&&dist2(z,P)<z.r*z.r)z.zapNow=true;
   const critC=critChanceNow(m)+((spec&&spec.critBonus&&!spec.secondFormPierce)||0); // Ice Spear: crit só na 2ª forma
   const hit=(e,base,opts)=>{opts=opts||{};
-    const crit=Math.random()*100<(critC+(e.mark&&e.mark.kind==='assassin'&&e.mark.t>0?45:0)); // Assassin's Mark
+    const crit=P.ambushCritT>0||Math.random()*100<(critC+(e.mark&&e.mark.kind==='assassin'&&e.mark.t>0?45:0)
+      +(P.golemBuffs&&P.golemBuffs.crit>0?25:0)+(P.pyroCritT>0?30:0)); // Assassin's Mark / Ambush / Ice Golem / Pyroclast
+    if(P.ambushCritT>0)P.ambushCritT=0;
     if(P.corruptingT>0&&!fromEntity){e.corrupting={stacks:Math.min(10,((e.corrupting&&e.corrupting.stacks)||0)+1),t:5,group:g};
       P.hp=Math.max(1,P.hp-P.maxhp*0.004);} // Corrupting Fever: DoT físico ao custo de vida
     hurtEnemy(e,groupDamage(g,base)*(fromEntity?m.entityDmg*(O.dmgMul||1):1)*(crit?(P.critMulti+m.critMulti)/100:1)*(opts.mul||1),crit,
@@ -680,7 +731,15 @@ function castGroup(g,origin){
       bleedGuaranteed:!!(extra&&extra.bleedGuaranteed)},extra||{}));};
   switch(behavior){
     case 'bloodrage': P.bloodRage=10;return 9;
-    case 'aura': return 6; // reserva/buff já aplicados; sem cast periódico nem som
+    case 'aura': {
+      if(spec&&spec.vaal){ // Vaal aura: buff temporário (souls), sem reserva
+        P.vaalBuffT=6;P.vaalBuffKind=g.baseName||g.active;
+        if(/Discipline/.test(g.active))P.es=P.maxes;
+        shapeLine(vfx,P.x,P.y-40,2.0);impactSfx({sound:'bell'},vfx);
+        lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:110,life:.4,color:'#ff5a3c'});
+        floater(P.x,P.y-56,'🔴 '+g.active+' (buff Vaal)','#ff7a7a');
+        return cdOf(9);}
+      return 6;} // reserva/buff já aplicados; sem cast periódico nem som
     case 'stance': { // Blood and Sand: alterna postura (reserva em AURAS)
       P.stance=P.stance==='blood'?'sand':'blood';
       floater(P.x,P.y-44,P.stance==='blood'?'🩸 Blood: +área melee':'🏜 Sand: +velocidade',
@@ -693,14 +752,18 @@ function castGroup(g,origin){
       let b=totems.find(t=>t.kind==='banner'&&t.group===g&&!t.dead);
       if(!b)b=spawnEntity(totems,g,'banner',P.x,P.y,m);
       b.x=P.x;b.y=P.y;b.life=b.lifeMax=spec.life+Math.min(5,valor*0.12);
-      b.auraR=spec.r*(1+Math.min(0.5,valor*0.012));b.hp=b.maxhp;b.defensive=!!spec.defensive;
+      b.auraR=spec.r*(1+Math.min(0.5,valor*0.012));b.hp=b.maxhp;b.defensive=!!spec.defensive;b.dread=!!spec.dread;
       lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:b.auraR,life:.4,color:spec.defensive?'#ffb03c':'#ff5a3c'});
       shapeLine(vfx,P.x,P.y-46,1.5);impactSfx(spec,vfx);
-      floater(P.x,P.y-52,(spec.defensive?'🛡 Defiance Banner':'🚩 War Banner'+(valor?' · Valor '+valor:'')),spec.defensive?'#ffb03c':'#ffd94d');
+      floater(P.x,P.y-52,(spec.dread?'🏴 Dread Banner (impale)':spec.defensive?'🛡 Defiance Banner':'🚩 War Banner'+(valor?' · Valor '+valor:'')),spec.dread?'#ff7a7a':spec.defensive?'#ffb03c':'#ffd94d');
       return cdOf(spec.cd);}
     case 'guard': { // Steelskin/Arcane Cloak/Molten Shell absorvem; Arctic/Tempest são buff — nenhum atira
       const kind=spec.guard||'steelskin';
       if(spec.absorbFrac)P.guard={amt:P.maxhp*spec.absorbFrac,t:spec.life,kind,group:g};
+      if(kind==='immortal'){const n=P.charges.endurance; // consome Endurance Charges
+        if(!spec.vaal)P.charges.endurance=0; // Vaal: sem consumir
+        P.immortalT=spec.life+n*0.7;P.immortalLess=0.35+n*0.13;}
+      if(kind==='frostshield'){P.frostShieldT=spec.life;P.frostShieldGroup=g;}
       if(kind==='arcane')P.arcaneT=spec.life;
       if(kind==='arctic')P.arcticT=spec.life;
       if(kind==='tempest')P.tempestT=spec.life;
@@ -809,19 +872,46 @@ function castGroup(g,origin){
           e.slow=Math.max(e.slow,0.5);}}); // hinder
       if(any)impactSfx(spec,vfx);
       return cdOf(spec.cd);}
-    case 'curse': {const R=340*P.aoeMul*m.aoe;let n=0;
-      grid.query(O.x,O.y,R,e=>{if(dist2(O,e)<R*R){e.curse={name:g.active,t:6};n++;}});
-      if(n)lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.3,color:col});
-      return cdOf(3.5);}
+    case 'curse': {const R=((spec&&spec.r)||340)*P.aoeMul*m.aoe;let n=0;
+      grid.query(O.x,O.y,R,e=>{if(e.hp>0&&dist2(O,e)<R*R){
+        e.curse={name:g.active,t:(spec&&spec.duration)||6,group:g,
+          icon:spec&&spec.icon,color:(spec&&spec.color)||col};n++;
+        if(n<=4)shapeLine(vfx,e.x,e.y-e.r-36,1.05);}}); // olho da maldição na cabeça
+      if(n){lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.3,color:col});
+        impactSfx(spec||{sound:'mark'},vfx);}
+      return cdOf((spec&&spec.cd)||3.5);}
     case 'warcry': { // grito NÃO causa dano nem cura genérica: exert/buff/charges/espíritos
+      if(!fromEntity&&spec&&spec.cry==='vengeful'&&P.savageT<=0)return 0.4; // retaliação: só após Savage Hit
       const R=((spec&&spec.r)||230)*P.aoeMul*m.aoe;let nearby=0;
       lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.4,color:col});
       shapeLine(vfx,O.x,O.y-40,1.7);impactSfx(spec||{sound:'warcry'},vfx);shake=Math.max(shake,2);
       grid.query(O.x,O.y,R,e=>{if(e.hp>0&&dist2(O,e)<R*R){nearby++;
-        if(spec&&spec.intimidate){e.intimidated=4;e.slow=Math.max(e.slow,1.2);}}});
+        if(spec&&spec.intimidate){e.intimidated=4;e.slow=Math.max(e.slow,1.2);}
+        if(spec&&spec.cry==='infernal')e.combust={t:6,group:g};}}); // Combust: explode ao morrer
       detonateSpikes(g); // Earthshatter: grito detona os espinhos
       if(!fromEntity&&spec){
-        if(spec.cry==='enduring'){gainCharge('endurance',Math.min(3,1+Math.floor(nearby/4)));
+        if(spec.cry==='battlemage'){P.exert={n:spec.exert,mul:spec.exertMul,t:8};
+          P.battlemageT=8;gainCharge('power',Math.min(2,Math.floor(nearby/5)));
+          floater(P.x,P.y-48,'🔮 Battlemage: melee dispara magia','#c9a0ff');}
+        else if(spec.cry==='general'){ // Mirage Warriors de cadáveres
+          let made=0;const cap=spec.mirageCap||5;
+          while(made<3&&minions.filter(x=>x.kind==='mirage'&&x.group===g&&!x.dead).length<cap){
+            const c=nearestCorpse(P.x,P.y,620);if(!c)break;
+            corpses.splice(corpses.indexOf(c),1);
+            const mw=spawnEntity(minions,g,'mirage',c.x,c.y,m);mw.face=P.face;
+            shapeLine(vfx,c.x,c.y-34,1.4);made++;}
+          if(!made&&minions.filter(x=>x.kind==='mirage'&&x.group===g&&!x.dead).length<cap)
+            spawnEntity(minions,g,'mirage',P.x+rnd(-60,60),P.y+rnd(-60,60),m); // sem cadáver: 1 miragem (survivors)
+          floater(P.x,P.y-48,'⚔ Mirage Warriors','#ffd94d');}
+        else if(spec.cry==='rallying'){ // buff escala com Power (inimigos perto)
+          P.rallyBonus=Math.min(0.35,0.08+nearby*0.02);P.rallyT=6;
+          P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.maxmana*0.12);
+          floater(P.x,P.y-48,'📣 Rallying +'+Math.round(P.rallyBonus*100)+'% dano','#ffd94d');}
+        else if(spec.cry==='vengeful'){P.savageT=0;P.rage=Math.min(30,(P.rage||0)+16);
+          P.rageNoDecayT=6;floater(P.x,P.y-48,'😤 Rage '+P.rage+' (não decai)','#ff7a7a');}
+        else if(spec.cry==='infernal'){P.exert={n:spec.exert,mul:spec.exertMul,t:8};
+          floater(P.x,P.y-48,'🔥 Combust + Exert','#ff8a3c');}
+        else if(spec.cry==='enduring'){gainCharge('endurance',Math.min(3,1+Math.floor(nearby/4)));
           P.regenBuffT=spec.regenT;floater(P.x,P.y-48,'🛡 Endurance ×'+P.charges.endurance,'#ffb03c');}
         else if(spec.exert){P.exert={n:spec.exert,mul:spec.exertMul,t:8,stun:!!spec.stunExert};
           floater(P.x,P.y-48,'⚔ Exert ×'+spec.exert,col);}
@@ -841,10 +931,22 @@ function castGroup(g,origin){
       const want=clamp((spec&&spec.cap||st.cap)+m.minionCount,1,12); // cap da skill, não fórmula comum
       const mine=minions.filter(x=>x.group===g&&!x.dead);
       if(mine.length<want){
-        let x=P.x+rnd(-56,56),y=P.y+rnd(-56,56);
+        let x=P.x+rnd(-56,56),y=P.y+rnd(-56,56);let corpse=null;
         if(spec&&spec.fromCorpse){const c=nearestCorpse(P.x,P.y,520);
-          if(c){x=c.x;y=c.y;corpses.splice(corpses.indexOf(c),1);}} // Raise Zombie de um cadáver
-        spawnEntity(minions,g,kind,x,y,m);impactSfx(spec,vfx);}
+          if(c){x=c.x;y=c.y;corpse=c;corpses.splice(corpses.indexOf(c),1);}} // de um cadáver
+        const ent=spawnEntity(minions,g,kind,x,y,m);impactSfx(spec,vfx);
+        if(spec&&spec.golemKind){ent.golemKind=spec.golemKind;ent.golemBuff=spec.golemBuff;
+          floater(ent.x,ent.y-52,'🗿 '+g.active,col);}
+        if(spec&&spec.equipped){ent.equipped=true;ent.hp=ent.maxhp=Math.round(ent.maxhp*1.5);
+          floater(ent.x,ent.y-52,'🛡 Animate Guardian (equipado)','#ffd94d');}
+        if(spec&&spec.inheritsCorpse){ent.spectreTier=corpse&&corpse.maxhp>300?'elite':'normal';
+          floater(ent.x,ent.y-48,'👻 Spectre'+(ent.spectreTier==='elite'?' (de elite)':''),'#a8e6ff');}
+        if(spec&&spec.consumesMinions){ // Reaper consome outro minion e fica mais forte
+          const prey=minions.find(x=>x!==ent&&!x.dead&&x.kind!=='reaper'&&!x.invuln);
+          if(prey){prey.dead=true;ent.consumed=(ent.consumed||0)+1;
+            ent.hp=ent.maxhp=Math.round(ent.maxhp*1.35);
+            lines.push({vfx,seed:rnd(0,9),x1:prey.x,y1:prey.y-16,x2:ent.x,y2:ent.y-24,life:.35,color:'#b78bff'});
+            floater(ent.x,ent.y-54,'☠ Reaper consumiu um minion','#c9a0ff');}}}
       else for(const mn of mine)if(!mn.invuln)mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.08);
       return cdOf(kind==='spirit'?0.5:1.15);}
     case 'totem': {
@@ -869,6 +971,14 @@ function castGroup(g,origin){
           return 0.9;}
         if(kind==='searing')return 1.2; // Searing Bond: o feixe é no update, sem projétil
         const t=nearest(O.x,O.y,560);if(!t)return 0.5;
+        if(kind==='artillery'){ // Artillery Ballista: chuva de flechas na área
+          const cx=t.x,cy=t.y;
+          for(let i=0;i<7;i++)after(i*0.06,()=>{if(mode!=='playing')return;
+            const x=cx+rnd(-120,120),y=cy+rnd(-85,85);
+            lines.push({vfx,seed:rnd(0,9),x1:x-36,y1:y-190,x2:x,y2:y,life:.16,color:col,width:3});
+            shapeLine(vfx,x,y-8,0.95,Math.PI/2);
+            aoeHit(x,y,64,g,13,{element:'fire',ailment:30});});
+          impactSfx(spec,vfx);return cdOf(1.5);}
         if(kind==='siege'){ // Siege Ballista: flecha perfurante
           const a=Math.atan2(t.y-O.y,t.x-O.x),n=1+m.proj;
           for(let i=0;i<n;i++)fireProj(O.x,O.y-24,a+(i-(n-1)/2)*0.12,640,
@@ -894,7 +1004,7 @@ function castGroup(g,origin){
         for(let i=0;i<n;i++)fireProj(O.x,O.y-16,a+(i-(n-1)/2)*0.14,560,
           {life:1.1,dmg:groupDamage(g,15)*m.entityDmg*(O.dmgMul||1),leech:0});
         return cdOf(0.8);}
-      const kind=(spec&&['ballista','siege'].includes(spec.totemKind))?'ballista':'totem';
+      const kind=(spec&&['ballista','siege','artillery'].includes(spec.totemKind))?'ballista':'totem';
       const st=entityStats(kind,g.level,P.maxhp,m);
       const cap=(spec&&spec.totemCap)||st.cap; // Searing Bond dá +1 totem
       const mine=totems.filter(t=>t.group===g&&!t.dead);
@@ -937,6 +1047,29 @@ function castGroup(g,origin){
         if(eff==='siphoning'){ // dreno contínuo: feixes ligando inimigos à armadilha
           addZone('siphon',O.x,O.y,175,spec.drainT,g,vfx,{tick:0.1});
           return 0;}
+        if(eff==='flamethrower'){ // cone de fogo contínuo girando
+          addZone('flamethrower',O.x,O.y,235,spec.coneT,g,vfx,{tick:0.1,ang:rnd(0,6.28)});
+          return 0;}
+        if(eff==='ice'){const R=130*P.aoeMul*m.aoe; // explosão de gelo que congela
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:10,maxR:R,life:.34,color:col});
+          grid.query(O.x,O.y,R+48,e=>{if(e.hp>0&&dist2(O,e)<(R+e.r)*(R+e.r)){
+            hit(e,26,{element:'cold',ailment:80});
+            e.ail=e.ail||{};e.ail.freeze=Math.max(e.ail.freeze||0,e.boss?0.35:0.95);}});
+          addZone('frostground',O.x,O.y,105,2.6,g,vfx);
+          return 0;}
+        if(eff==='seismic'){ // ondas sísmicas repetidas
+          addZone('seismic',O.x,O.y,165,(spec.waves||5)*(spec.waveInterval||0.5),g,vfx,
+            {tick:0.05,waveT:0,waves:spec.waves||5});
+          return 0;}
+        if(eff==='spire'){ // espira que dispara raios repetidos
+          addZone('spire',O.x,O.y,300,spec.spireT,g,vfx,{tick:0.1});
+          return 0;}
+        if(eff==='pyroclast'){ // mina: nova de projéteis de fogo em leque
+          const n=(spec.novaProjectiles||9)+m.proj;
+          for(let i=0;i<n;i++)fireProj(O.x,O.y-10,i/n*6.283+rnd(-0.08,0.08),560,
+            {life:0.8,dmg:groupDamage(g,16)*m.entityDmg*(O.dmgMul||1),leech:0,element:'fire'});
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:10,maxR:95,life:.32,color:'#ff7a2a'});
+          return 0;}
         if(eff==='smoke'){ // Smoke Mine: teleporta o jogador até ela + fumaça que cega
           blinkPlayer(0,0,0,g,spec);P.x=O.x;P.y=O.y;
           addZone('smoke',O.x,O.y,190,3.2,g,vfx,{tick:0.1});
@@ -968,6 +1101,47 @@ function castGroup(g,origin){
           if(moving)return{x:P.moveDir.x,y:P.moveDir.y};
           if(t){const d=Math.hypot(t.x-P.x,t.y-P.y)||1;return{x:(t.x-P.x)/d,y:(t.y-P.y)/d};}
           return{x:P.face,y:0};};
+        if(mv==='cyclone'){ // canaliza girando E se movendo: dano ao redor enquanto anda
+          P.cycloneT=2.2;P.cycloneGroup=g;P.cycloneTick=Math.min(P.cycloneTick||0,0.1);
+          P.cycloneVaal=!!spec.vaal; // Vaal Cyclone puxa (prende)
+          lines.push({vfx,arc:true,x:P.x,y:P.y,r:spec.r,ang:0,life:.4,color:col});
+          shapeLine(vfx,P.x,P.y-30,1.6);impactSfx(spec,vfx);
+          return cdOf(spec.cd);}
+        if(mv==='charged-dash'){if(!t)return 0.6; // miragem avança, você dash até ela explodindo
+          const dx=t.x,dy=t.y,ox=P.x,oy=P.y;
+          ghosts.push({x:dx,y:dy,face:P.face,life:spec.delay,phase:P.movePhase}); // miragem elétrica
+          lines.push({vfx,seed:rnd(0,9),x1:ox,y1:oy-24,x2:dx,y2:dy-14,life:spec.delay,color:'#ffe94d',width:4});
+          shapeLine(vfx,dx,dy-24,1.4);impactSfx(spec,vfx);
+          after(spec.delay,()=>{if(mode!=='playing')return;
+            grid.query((ox+dx)/2,(oy+dy)/2,Math.hypot(dx-ox,dy-oy)/2+80,e=>{
+              if(e.hp>0&&segDist(e.x,e.y,{x1:ox,y1:oy,x2:dx,y2:dy})<66+e.r)
+                hurtEnemy(e,groupDamage(g,spec.dmg),false,{element:'lightning',ailment:50});});
+            ghosts.push({x:P.x,y:P.y,face:P.face,life:0.34,phase:P.movePhase});
+            P.x=dx;P.y=dy;lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:spec.aoe,life:.36,color:col});
+            aoeHit(P.x,P.y,spec.aoe,g,spec.dmg,{element:'lightning',ailment:55});
+            impactSfx(spec,vfx);shake=Math.max(shake,2.5);});
+          return cdOf(spec.cd);}
+        if(mv==='consecrated-path'){if(!t)return 0.6; // teleporta até o inimigo e slam sagrado
+          ghosts.push({x:P.x,y:P.y,face:P.face,life:0.34,phase:P.movePhase});
+          P.x=t.x-(t.x>=P.x?34:-34);P.y=t.y; // chega do lado do alvo
+          lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:spec.aoe,life:.38,color:'#ffd94d'});
+          shapeLine(vfx,P.x,P.y-18,1.9);impactSfx(spec,vfx);shake=Math.max(shake,3);
+          aoeHit(P.x,P.y,spec.aoe,g,spec.dmg,{element:'fire',ailment:40,knock:1.5});
+          addZone('consecrated',P.x,P.y,125,3.4,g,vfx); // Consecrated Ground
+          return cdOf(spec.cd);}
+        if(mv==='ambush'){if(!t)return 0.6; // teleporta ATRÁS do inimigo, crit garantido
+          ghosts.push({x:P.x,y:P.y,face:P.face,life:0.34,phase:P.movePhase});
+          P.x=t.x+(t.face||1)*44;P.y=t.y+6;P.face=t.x<P.x?-1:1;
+          P.ambushCritT=3; // próximo ataque crita (janela curta)
+          lines.push({vfx,nova:true,x:P.x,y:P.y,r:8,maxR:80,life:.3,color:'#b78bff'});
+          shapeLine(vfx,t.x,t.y-26,1.5);impactSfx(spec,vfx);
+          floater(P.x,P.y-52,'🗡 Ambush: crit garantido','#c9a0ff');
+          return cdOf(spec.cd);}
+        if(mv==='phase-run'){const d=dirTo(); // velocidade + phasing, consome Frenzy
+          if(P.charges.frenzy>0)P.charges.frenzy--;
+          P.phaseT=4;blinkPlayer(d.x,d.y,190,g,spec);
+          floater(P.x,P.y-48,'👻 Phase Run','#c9a0ff');
+          return cdOf(spec.cd);}
         if(mv==='blink-arrow'||mv==='mirror-arrow'){ // flecha até o destino, clone lá; Blink teleporta junto
           if(!t)return 0.6;
           const a=Math.atan2(t.y-P.y,t.x-P.x),dx=t.x+Math.cos(a+1.9)*120,dy=t.y+Math.sin(a+1.9)*120;
@@ -1186,12 +1360,102 @@ function castGroup(g,origin){
           lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang:ang+(i?0.35:-0.1),life:.18,color:col});
           strike(t);}
         shapeLine(vfx,t.x,t.y-16,1.25,ang);
+      }else if(spec&&spec.mode==='bladestorm'){ // golpe + tempestade de lâminas que FICA
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.26,color:col});
+        coneHit(O,ang,range,1.25,e=>strike(e));
+        const zx=t?t.x:O.x+Math.cos(ang)*90,zy=t?t.y:O.y+Math.sin(ang)*90;
+        addZone('bladestorm',zx,zy,spec.stormR,spec.stormZoneT,g,vfx,{tick:0.1});
+        shapeLine(vfx,zx,zy-24,1.7);
+      }else if(spec&&spec.mode==='earthquake'){ // slam + fissura + aftershock atrasado
+        detonateSpikes(g);
+        lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:range,life:.38,color:col});
+        coneHit(O,ang,range,2.4,e=>strike(e));
+        const zx=O.x+Math.cos(ang)*70,zy=O.y+Math.sin(ang)*70;
+        addZone('fissure',zx,zy,range*0.95,spec.aftershockDelay+0.15,g,vfx);
+        shapeLine(vfx,zx,zy-14,2.0,ang);shake=Math.max(shake,3.5);
+        const vaal=!!spec.vaal;
+        const shock=(delay,mul)=>after(delay,()=>{if(mode!=='playing')return;
+          lines.push({vfx,nova:true,x:zx,y:zy,r:14,maxR:range*1.15,life:.4,color:'#ff8a3c'});
+          shapeLine(vfx,zx,zy-18,2.2);impactSfx(spec,vfx);shake=Math.max(shake,4);
+          aoeHit(zx,zy,range*1.15,g,spec.dmg*1.5*mul,{knock:2});});
+        shock(spec.aftershockDelay,1);
+        if(vaal){shock(spec.aftershockDelay+0.7,0.9);shock(spec.aftershockDelay+1.4,0.8);} // Vaal repete
+      }else if(spec&&spec.mode==='tectonic'){ // fissuras de fogo; Endurance = fissura extra
+        lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:range,life:.38,color:col});
+        coneHit(O,ang,range,1.6,e=>strike(e));
+        let n=spec.fissures||3;
+        if(P.charges.endurance>0){P.charges.endurance--;n+=2;
+          floater(P.x,P.y-48,'🌋 Endurance consumida: +fissuras','#ff8a3c');}
+        for(let i=0;i<n;i++){const a=ang+(i-(n-1)/2)*0.45,d=range*(0.65+i*0.22);
+          const fx=O.x+Math.cos(a)*d,fy=O.y+Math.sin(a)*d;
+          addZone('burning',fx,fy,88,2.6,g,vfx);
+          after(0.12*i,()=>{if(mode!=='playing')return;
+            lines.push({vfx,nova:true,x:fx,y:fy,r:8,maxR:92,life:.3,color:'#ff7a2a'});
+            aoeHit(fx,fy,92,g,18,{element:'fire',ailment:45});});}
+        shake=Math.max(shake,3.5);
+      }else if(spec&&spec.mode==='ice-crash'){ // anéis de gelo em estágios crescentes
+        for(let i=0;i<(spec.stagedRings||3);i++)after(i*0.16,()=>{if(mode!=='playing')return;
+          const R=range*(0.62+i*0.34);
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.34,color:col});
+          shapeLine(vfx,O.x,O.y-18,1.6+i*0.3);impactSfx(spec,vfx);
+          aoeHit(O.x,O.y,R,g,spec.dmg*(1-i*0.18),{element:'cold',ailment:60});});
+      }else if(spec&&spec.mode==='boneshatter'){ // Trauma em você: mais dano, você apanha
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.24,color:col});
+        let landed=false;
+        coneHit(O,ang,range,1.15,e=>{strike(e,1+P.trauma*0.09);landed=true;});
+        if(landed){P.trauma=Math.min(10,P.trauma+1);P.traumaT=4;
+          P.hp=Math.max(1,P.hp-P.maxhp*0.006*P.trauma); // o custo do Trauma
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:10,maxR:120+P.trauma*8,life:.32,color:col});
+          aoeHit(O.x,O.y,120+P.trauma*8,g,13+P.trauma*2,{knock:1.2});
+          floater(P.x,P.y-50,'🦴 Trauma ×'+P.trauma,'#ff7a7a');}
+        shake=Math.max(shake,3);
+      }else if(spec&&spec.mode==='pestilent'){ // golpe venenoso; morte espalha o veneno
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.22,color:col});
+        coneHit(O,ang,range,1.1,e=>{strike(e);
+          e.ail=e.ail||{};e.ail.poison=e.ail.poison||[];
+          e.ail.poison.push({dps:groupDamage(g,11),t:4});
+          e.pestilent={t:5,group:g};});
+        if(t)shapeLine(vfx,t.x,t.y-18,1.3,ang);
+      }else if(spec&&spec.mode==='dominating'){ // strike que gera Sentinel ao matar
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.22,color:col});
+        coneHit(O,ang,range,1.1,e=>{strike(e);e.dominating={t:4,group:g};});
+        if(t)shapeLine(vfx,t.x,t.y-20,1.4,ang);
+      }else if(spec&&spec.mode==='holy-hammers'){ // slam + martelo do céu cascateando adiante
+        lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:range,life:.36,color:col});
+        coneHit(O,ang,range,1.7,e=>strike(e));
+        let steps=3;const side=P.charges.power>0; // Power Charge: martelos dos lados
+        if(side)P.charges.power--;
+        for(let i=1;i<=steps;i++){const hx=O.x+Math.cos(ang)*(70+i*105),hy=O.y+Math.sin(ang)*(70+i*105);
+          const drops=[[hx,hy]];
+          if(side){drops.push([hx+Math.cos(ang+1.57)*95,hy+Math.sin(ang+1.57)*95]);
+            drops.push([hx+Math.cos(ang-1.57)*95,hy+Math.sin(ang-1.57)*95]);}
+          drops.forEach(([dx2,dy2],j)=>after(0.16*i+j*0.05,()=>{if(mode!=='playing')return;
+            shapeLine(vfx,dx2,dy2-34,1.9,-Math.PI/2);impactSfx(spec,vfx);
+            lines.push({vfx,nova:true,x:dx2,y:dy2,r:10,maxR:96,life:.32,color:'#ffd94d'});
+            aoeHit(dx2,dy2,96,g,20,{element:'lightning',ailment:40,knock:1});}));}
+        shake=Math.max(shake,3);
+      }else if(spec&&spec.mode==='wild'){ // strike + secundário elemental ALEATÓRIO
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.22,color:col});
+        coneHit(O,ang,range,1.1,e=>strike(e));
+        const el=pick(['fire','cold','lightning']);
+        floater(O.x,O.y-52,'✦ Wild: '+({fire:'FOGO',cold:'GELO',lightning:'RAIO'})[el],
+          {fire:'#ff8a3c',cold:'#7fd8ff',lightning:'#ffe94d'}[el]);
+        if(t&&el==='fire'){lines.push({vfx,nova:true,x:t.x,y:t.y,r:10,maxR:125,life:.34,color:'#ff7a2a'});
+          aoeHit(t.x,t.y,125,g,20,{element:'fire',ailment:60});}
+        else if(t&&el==='cold')for(let i=0;i<3;i++)
+          fireProj(t.x,t.y-12,ang+(i-1)*0.3,600,{life:0.8,dmg:groupDamage(g,15),leech:0,element:'cold',color:'#7fd8ff'});
+        else if(t)chainHitFrom(t,g,17,4,0.8,{element:'lightning',ailment:50});
       }else{ // arco/cone (Cleave, Ground Slam, Shield Crush, legado)
         const arcHalf=(spec&&spec.arcHalf)||1.25;
         lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.22,color:col});
         coneHit(O,ang,range,arcHalf,e=>strike(e));
         shapeLine(vfx,O.x+Math.cos(ang)*range*0.72,O.y+Math.sin(ang)*range*0.72-10,1.35,ang);}
       if(spec&&spec.fortify)P.fortifyT=spec.fortify; // Vigilant Strike
+      if(P.battlemageT>0&&t&&!fromEntity){ // Battlemage's Cry: melee dispara magia ligada
+        const linked=linkedGroupsOf(groups.find(x=>/Battlemage/.test(x.active))||g,
+          x=>x.meta.tags.includes('Spell')&&!['aura','trigger','warcry','curse'].includes(x.behavior));
+        if(linked.length)castGroup(linked[0],null,{triggered:true});
+        else fireProj(O.x,O.y-24,ang,620,{life:0.9,dmg:groupDamage(g,16),leech:0,element:'lightning',color:'#c9a0ff'});}
       impactSfx(spec,vfx);
       burstFx(parts,PART_CAP,O.x+Math.cos(ang)*range*0.7,O.y+Math.sin(ang)*range*0.7,vfx,10,190);
       if(behavior==='melee-projectile'&&t){
@@ -1333,6 +1597,74 @@ function castGroup(g,origin){
               shapeLine(vfx,x,y-18,1.6);impactSfx(spec,vfx);
               aoeHit(x,y,spec.aoe,g,spec.dmg,{element:'lightning',ailment:45});});}}
         return cdOf(spec.cd);}
+      if(ch==='flameblast'){ // círculo CRESCENTE no alvo; solta no estágio máximo
+        const t=nearest(P.x,P.y,640);if(!t){g._stage=0;return 0.4;}
+        g._stage=(g._stage||0)+1;
+        const R=(spec.r+g._stage*26)*P.aoeMul*m.aoe*(spec.vaal?1.5:1);
+        lines.push({vfx,nova:true,x:t.x,y:t.y,r:R*0.7,maxR:R,life:.32,color:col});
+        shapeLine(vfx,t.x,t.y-20,1.2+g._stage*0.22);
+        if(g._stage>=(spec.vaal?1:spec.stages)){g._stage=0; // descarga proporcional
+          lines.push({vfx,nova:true,x:t.x,y:t.y,r:16,maxR:R,life:.44,color:'#ff5a2a'});
+          burstFx(parts,PART_CAP,t.x,t.y,vfx,26,300);impactSfx(spec,vfx);shake=Math.max(shake,4);
+          aoeHit(t.x,t.y,R,g,spec.dmg*2.6,{element:'fire',ailment:70});}
+        return cdOf(spec.cd);}
+      if(ch==='divine-ire'){ // feixe canalizado ganha stages e SOLTA onda
+        const t=nearest(P.x,P.y,spec.range);if(!t){g._stage=0;return 0.35;}
+        g._stage=Math.min(spec.stages,(g._stage||0)+1);
+        lines.push({vfx,x1:P.x,y1:P.y-28,x2:t.x,y2:t.y-12,life:.24,color:col,width:4+g._stage*0.5});
+        hit(t,spec.dmg,{element:'lightning',ailment:30});
+        if(g._stage>=spec.stages){g._stage=0;const ang=Math.atan2(t.y-P.y,t.x-P.x);
+          lines.push({vfx,cone:true,x:P.x,y:P.y-10,r:430,ang,arcHalf:0.5,seed:rnd(0,9),life:.36,color:'#ffd94d'});
+          shapeLine(vfx,P.x+Math.cos(ang)*180,P.y+Math.sin(ang)*180-16,2.2,ang);
+          impactSfx(spec,vfx);shake=Math.max(shake,3);
+          coneHit(P,ang,430,0.5,e=>hurtEnemy(e,groupDamage(g,34),false,{element:'lightning',ailment:55}));}
+        return cdOf(spec.cd);}
+      if(ch==='winter-orb'){ // orbe orbital que ATIRA; stages decaem sem canalizar
+        const wo=P.winterOrb=P.winterOrb||{stages:0,t:0,group:g,tick:0.2};
+        wo.stages=Math.min(spec.stages,wo.stages+1);wo.t=4;wo.group=g;
+        shapeLine(vfx,P.x,P.y-64,1.3+wo.stages*0.12);impactSfx(spec,vfx);
+        return cdOf(spec.cd);}
+      if(ch==='stormbind'){ // coloca runas; ao encher, raios caem em cadeia nelas
+        const t=nearest(P.x,P.y,620);if(!t)return 0.4;
+        g._runes=g._runes||[];
+        const rx=t.x+rnd(-130,130),ry=t.y+rnd(-95,95);
+        g._runes.push({x:rx,y:ry});
+        addZone('rune',rx,ry,72,2.2,g,vfx);
+        shapeLine(vfx,rx,ry-16,1.25);
+        if(g._runes.length>=(spec.runes||5)){const runes=g._runes;g._runes=[];
+          runes.forEach((rn,i)=>after(i*0.13,()=>{if(mode!=='playing')return;
+            lines.push({vfx,seed:rnd(0,9),x1:rn.x,y1:rn.y-230,x2:rn.x,y2:rn.y,life:.22,color:'#ffe94d',width:7});
+            lines.push({vfx,nova:true,x:rn.x,y:rn.y,r:10,maxR:118,life:.34,color:col});
+            impactSfx(spec,vfx);
+            aoeHit(rn.x,rn.y,118,g,spec.dmg,{element:'lightning',ailment:55});
+            const nx=runes[i+1];
+            if(nx)lines.push({vfx,seed:rnd(0,9),x1:rn.x,y1:rn.y-20,x2:nx.x,y2:nx.y-20,life:.2,color:'#a8d8ff',width:4});}));}
+        return cdOf(spec.cd);}
+      if(ch==='blade-flurry'){ // golpes rápidos canalizando; soltar = lâminas voam
+        const t=nearest(P.x,P.y,460);if(!t){g._stage=0;return 0.35;}
+        g._stage=(g._stage||0)+1;
+        const ang=Math.atan2(t.y-P.y,t.x-P.x);
+        lines.push({vfx,arc:true,x:P.x,y:P.y,r:spec.range,ang:ang+(g._stage%2?0.5:-0.5),life:.16,color:col});
+        coneHit(P,ang,spec.range,1.15,e=>hit(e,spec.dmg));
+        impactSfx(spec,vfx);
+        if(g._stage>=(spec.vaal?3:spec.stages)){const n=g._stage;g._stage=0;
+          for(let i=0;i<n;i++){const tt=nearest(P.x,P.y,620);
+            fireProj(P.x,P.y-16,tt?Math.atan2(tt.y-P.y,tt.x-P.x)+(i-(n-1)/2)*0.16:ang,640,
+              {life:0.85,dmg:groupDamage(g,15),leech:0});}}
+        return cdOf(spec.cd);}
+      if(ch==='scourge'||ch==='snipe'){ // carga em estágios -> flecha carregada
+        const t=nearest(P.x,P.y,680);if(!t){g._stage=0;return 0.4;}
+        g._stage=(g._stage||0)+1;
+        shapeLine(vfx,P.x,P.y-44,0.9+g._stage*0.22,-Math.PI/2);
+        if(g._stage>=spec.stages){const st=g._stage;g._stage=0;
+          const ang=Math.atan2(t.y-P.y,t.x-P.x);
+          impactSfx(spec,vfx);
+          if(ch==='snipe')fireProj(P.x,P.y-14,ang,820,{life:1.1,r:8,pierce:99,
+            dmg:groupDamage(g,spec.dmg*(1+st*0.35)),leech:0,critC:critC+st*18});
+          else fireProj(P.x,P.y-14,ang,700,{life:1.05,r:9,pierce:99,
+            dmg:groupDamage(g,spec.dmg*(1+st*0.25)),leech:0,element:'chaos',
+            thornPods:true,podDmg:groupDamage(g,9+st*2)});}
+        return cdOf(spec.cd);}
       return 0.5;}
     case 'player-aura': { // Blade Vortex orbita / Righteous Fire queima ao redor (e o jogador)
       if(spec.kind==='blade-vortex'){
@@ -1340,6 +1672,14 @@ function castGroup(g,origin){
         P.bladeVortex.t=4;P.bladeVortex.group=g;
         lines.push({vfx,arc:true,x:P.x,y:P.y,r:spec.r,ang:0,life:.3,color:col});
         impactSfx(spec,vfx);return cdOf(spec.cd);}
+      if(spec.kind==='plague'){ // infecta VOCÊ: acumula e irradia ao reativar
+        const pl=P.plague;pl.group=g;
+        if(!pl.active){pl.active=true;pl.t=4;pl.tick=0.1;
+          floater(P.x,P.y-54,'☣ Plague Bearer irradiando ('+pl.stacks+')','#9fe870');}
+        else pl.t=4;
+        lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:spec.r,life:.4,color:'#9fe870'});
+        shapeLine(vfx,P.x,P.y-36,1.8);impactSfx(spec,vfx);
+        return cdOf(spec.cd);}
       P.rfT=5;P.rfGroup=g;
       lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:spec.r,life:.4,color:'#ff5a2a'});
       shapeLine(vfx,P.x,P.y-34,1.9);impactSfx(spec,vfx);
@@ -1359,15 +1699,30 @@ function castGroup(g,origin){
       chainHitFrom(t,g,19,(spec.chains||4)+m.chain,spec.chainFrac||0.85,
         {dot:spec.dot,ailment:45});
       impactSfx(spec,vfx);return cdOf(spec.cd);}
-    case 'rain': { // chuva sobre a área (Toxic Rain deixa pods)
+    case 'rain': { // chuva do céu sobre a área (identidade por rainKind)
       const t=nearest(P.x,P.y,640);if(!t)return 0.5;
-      const cx=t.x,cy=t.y;
+      const cx=t.x,cy=t.y,kind=spec.rainKind;
+      const stuck=[]; // Conflagration: flechas fincadas explodem em cadeia
       for(let i=0;i<(spec.arrows||8);i++)after(i*0.07,()=>{if(mode!=='playing')return;
-        const x=cx+rnd(-spec.r,spec.r)*0.8,y=cy+rnd(-spec.r,spec.r)*0.6;
+        let x=cx+rnd(-spec.r,spec.r)*0.8,y=cy+rnd(-spec.r,spec.r)*0.6;
+        if(kind==='kinetic'){const tt=nearest(cx,cy,420); // mira inimigos, marcador antes
+          if(tt){x=tt.x+rnd(-36,36);y=tt.y+rnd(-28,28);}
+          lines.push({vfx,nova:true,x,y,r:6,maxR:46,life:.22,color:col});}
         lines.push({vfx,seed:rnd(0,9),x1:x-40,y1:y-190,x2:x,y2:y,life:.16,color:col,width:3});
         shapeLine(vfx,x,y-8,0.95,Math.PI/2);
-        aoeHit(x,y,62,g,spec.dmg,{ailment:spec.pods?40:15});
-        if(spec.pods&&i%2===0)addZone('toxic',x,y,74,spec.podT,g,vfx);});
+        aoeHit(x,y,kind==='blast'?78:62,g,spec.dmg,
+          {element:kind==='blast'||kind==='firestorm'||kind==='conflagration'?'fire':
+            kind==='storm'||kind==='kinetic'?'lightning':g.element.name,
+           ailment:spec.pods?40:kind?45:15});
+        if(spec.pods&&i%2===0)addZone('toxic',x,y,74,spec.podT,g,vfx);
+        if(kind==='firestorm'&&i%3===0)addZone('burning',x,y,86,2.8,g,vfx);
+        if(kind==='bladefall')addZone('bladesGround',x,y,66,3.2,g,vfx); // lâminas p/ Blade Blast
+        if(kind==='conflagration'){stuck.push({x,y});
+          if(stuck.length>2){const prev=stuck[stuck.length-3]; // cadeia de explosões
+            lines.push({vfx,nova:true,x:prev.x,y:prev.y,r:10,maxR:105,life:.34,color:'#ff5a2a'});
+            aoeHit(prev.x,prev.y,105,g,17,{element:'fire',ailment:55});}}});
+      if(kind==='storm')addZone('stormground',cx,cy,150,3.2,g,vfx,{tick:0.1}); // tempestade no chão
+      if(spec.vaal)addZone('burning',cx,cy,190,4,g,vfx); // Vaal Firestorm
       impactSfx(spec,vfx);return cdOf(spec.cd);}
     case 'kinetic': { // projéteis cinéticos flutuantes disparam em sequência
       P.kinetic.n=Math.min(8,P.kinetic.n+(spec.orbs||5));P.kinetic.group=g;P.kinetic.t=0.1;
@@ -1415,7 +1770,7 @@ function castGroup(g,origin){
     case 'blade-blast': { // detona lâminas: stacks do Vortex / zonas de Blade Trap
       let fuel=0;
       if(P.bladeVortex.stacks>0){fuel+=P.bladeVortex.stacks;P.bladeVortex.stacks=0;P.bladeVortex.t=0;}
-      for(const z of zones)if(z.kind==='bladeTrap'&&z.life>0){z.life=0;fuel+=4;
+      for(const z of zones)if((z.kind==='bladeTrap'||z.kind==='bladesGround')&&z.life>0){z.life=0;fuel+=4;
         lines.push({vfx:z.vfx,nova:true,x:z.x,y:z.y,r:10,maxR:z.r,life:.32,color:col});
         aoeHit(z.x,z.y,z.r,g,22,{});}
       const t=nearest(P.x,P.y,620);const x=fuel>0?P.x:(t?t.x:P.x),y=fuel>0?P.y:(t?t.y:P.y);
@@ -1441,12 +1796,224 @@ function castGroup(g,origin){
       shapeLine(vfx,cx,cy-18,1.8);impactSfx(spec,vfx);
       floater(cx,cy-60,'☠ cadáveres','#9fe870');
       return cdOf(spec.cd);}
-    case 'buff': { // Corrupting Fever / Galvanic Field: buff, sem projétil
+    case 'buff': { // buff sem projétil (Corrupting/Galvanic/Energy Blade/Petrified/Berserk)
       if(spec.buff==='corrupting')P.corruptingT=spec.life;
       if(spec.buff==='galvanic'){P.galvanicT=spec.life;P.galvanicGroup=g;}
+      if(spec.buff==='energy-blade'){P.energyBladeT=spec.life; // espadas viram lâminas de energia
+        if(P.maxes>0)P.es=Math.max(0,P.es-P.maxes*0.25); // sacrifica ES
+        floater(P.x,P.y-54,'⚡ Energy Blade','#5ac8ff');}
+      if(spec.buff==='petrified'){P.petrifiedT=spec.life;
+        floater(P.x,P.y-54,'🩸 Petrified Blood (low-life)','#ff7a7a');}
+      if(spec.buff==='berserk'){ // consome Rage acelerando
+        if((P.rage||0)<5)return 0.5; // sem Rage, sem Berserk
+        P.berserkT=Math.min(8,2+P.rage*0.25);
+        floater(P.x,P.y-54,'😤 BERSERK','#ff5a3c');}
       shapeLine(vfx,P.x,P.y-34,1.7);impactSfx(spec,vfx);
       lines.push({vfx,nova:true,x:P.x,y:P.y,r:10,maxR:80,life:.35,color:col});
       floater(P.x,P.y-50,'✦ '+g.active,col);
+      return cdOf(spec.cd);}
+    case 'trigger': { // Automation/Spellslinger/Autoexertion: dispara o LIGADO, sem projétil próprio
+      if(opts.triggered)return 0.5;
+      const wantWarcry=spec.triggerKind==='warcry';
+      let linked=linkedGroupsOf(g,x=>wantWarcry?x.behavior==='warcry':
+        x.meta.tags.includes('Spell')&&!['aura','trigger','warcry','curse','banner'].includes(x.behavior));
+      if(!linked.length)linked=groups.filter(x=>x!==g&&(wantWarcry?x.behavior==='warcry':
+        x.meta.tags.includes('Spell')&&!['aura','trigger','warcry','curse','banner'].includes(x.behavior)));
+      shapeLine(vfx,P.x,P.y-42,1.4);impactSfx(spec,vfx);
+      if(linked.length)for(const lg of linked.slice(0,3)){
+        lines.push({vfx,seed:rnd(0,9),x1:P.x,y1:P.y-36,x2:P.x+rnd(-60,60),y2:P.y-70,life:.2,color:col,width:3});
+        castGroup(lg,null,{triggered:true});}
+      else if(wantWarcry){P.exert={n:2,mul:1.45,t:8}; // sem warcry ligado: exert (survivors)
+        floater(P.x,P.y-52,'⚙ Autoexertion (sem warcry ligado)','#ff8a3c');}
+      else{const t=nearest(P.x,P.y,620); // sem magia ligada: disparo da varinha
+        if(t)fireProj(P.x,P.y-20,Math.atan2(t.y-P.y,t.x-P.x),640,
+          {life:0.9,dmg:groupDamage(g,14),leech:0,color:col});}
+      return cdOf(spec.cd);}
+    case 'link': { // feixe num aliado (minion mais forte); sem aliado, efeito reduzido em você
+      const ally=minions.filter(x=>!x.dead&&!x.invuln).sort((a,b)=>b.maxhp-a.maxhp)[0]||null;
+      P.link={kind:spec.linkKind,t:spec.life,group:g,target:ally};P.linkTick=0.2;
+      shapeLine(vfx,P.x,P.y-42,1.5);impactSfx(spec,vfx);
+      if(ally){lines.push({vfx,x1:P.x,y1:P.y-30,x2:ally.x,y2:ally.y-24,life:.4,color:col,width:5});
+        shapeLine(vfx,ally.x,ally.y-44,1.3);
+        floater(ally.x,ally.y-62,'🔗 '+g.active,col);}
+      else floater(P.x,P.y-54,'🔗 '+g.active+' (sem aliado: efeito em você)',col);
+      return cdOf(spec.cd);}
+    case 'convocation': { // recolhe minions existentes — NÃO invoca
+      const mine=minions.filter(x=>!x.dead&&!x.invuln);
+      if(!mine.length)return 0.7;
+      mine.forEach((mn,i)=>{const a=i/Math.max(1,mine.length)*6.283;
+        lines.push({vfx,seed:rnd(0,9),x1:mn.x,y1:mn.y-20,x2:P.x,y2:P.y-24,life:.3,color:col,width:3});
+        mn.x=P.x+Math.cos(a)*72;mn.y=P.y+Math.sin(a)*56;mn.convT=spec.minionRegenT;
+        shapeLine(vfx,mn.x,mn.y-36,1.1);});
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:130,life:.38,color:col});
+      shapeLine(vfx,P.x,P.y-40,1.7);impactSfx(spec,vfx);
+      floater(P.x,P.y-56,'✦ Convocation ×'+mine.length,'#a8e6ff');
+      return cdOf(spec.cd);}
+    case 'dark-pact': { // sacrifica vida de um minion (ou sua) por explosão de caos em cadeia
+      const mine=minions.filter(x=>!x.dead&&!x.invuln);
+      const sources=mine.length?mine.slice(0,4):[P];
+      for(const src of sources){
+        if(src!==P)src.hp-=src.maxhp*0.14;else P.hp=Math.max(1,P.hp-P.maxhp*0.06);
+        lines.push({vfx,nova:true,x:src.x,y:src.y,r:12,maxR:spec.aoe,life:.36,color:'#b78bff'});
+        shapeLine(vfx,src.x,src.y-24,1.8);
+        aoeHit(src.x,src.y,spec.aoe,g,spec.dmg,{element:'chaos',ailment:40});}
+      impactSfx(spec,vfx);shake=Math.max(shake,2.5);
+      return cdOf(spec.cd);}
+    case 'bane': { // DoT de caos que aplica as maldições ligadas e espalha ao matar
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      const curses=linkedGroupsOf(g,x=>x.behavior==='curse');
+      const curseName=curses.length?curses[0].active:'Despair';
+      const curseGroup=curses.length?curses[0]:g;
+      lines.push({vfx,nova:true,x:t.x,y:t.y,r:12,maxR:spec.r,life:.38,color:'#b78bff'});
+      shapeLine(vfx,t.x,t.y-24,1.9);impactSfx(spec,vfx);
+      grid.query(t.x,t.y,spec.r+48,e=>{if(e.hp>0&&dist2(t,e)<(spec.r+e.r)*(spec.r+e.r)){
+        hit(e,spec.dmg,{element:'chaos',ailment:35});
+        e.bane={dps:groupDamage(g,spec.dotDps),t:spec.duration,group:g};
+        e.curse={name:curseName,t:6,group:curseGroup,icon:'☠',color:'#b78bff'};}});
+      return cdOf(spec.cd);}
+    case 'hexblast': { // explode; em amaldiçoado REMOVE a maldição por dano muito maior
+      let t=null;grid.query(P.x,P.y,660,e=>{if(e.hp>0&&e.curse&&e.curse.t>0&&(!t||e.maxhp>t.maxhp))t=e;});
+      if(!t)t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      const cursed=!!(t.curse&&t.curse.t>0);
+      if(cursed)t.curse=null; // consome a maldição
+      const R=spec.aoe*(cursed?1.35:1);
+      lines.push({vfx,nova:true,x:t.x,y:t.y,r:12,maxR:R,life:.4,color:'#b78bff'});
+      shapeLine(vfx,t.x,t.y-26,cursed?2.3:1.7);impactSfx(spec,vfx);shake=Math.max(shake,cursed?4:2.5);
+      aoeHit(t.x,t.y,R,g,spec.dmg*(cursed?spec.cursedMul:1),{element:'chaos',ailment:45});
+      if(cursed)floater(t.x,t.y-t.r-44,'💥 Hexblast (maldição consumida)','#c9a0ff');
+      return cdOf(spec.cd);}
+    case 'lance': { // Crackling Lance: linha estreita; parado = Intensify
+      const t=nearest(P.x,P.y,spec.range);if(!t)return 0.4;
+      g._intensify=P.moving<0.25?Math.min(3,(g._intensify||0)+1):0;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x),R=spec.range*(1-g._intensify*0.12);
+      lines.push({vfx,x1:P.x,y1:P.y-26,x2:P.x+Math.cos(ang)*R,y2:P.y+Math.sin(ang)*R,life:.2,color:col,width:5+g._intensify*2});
+      shapeLine(vfx,t.x,t.y-18,1.4,ang);impactSfx(spec,vfx);
+      coneHit(P,ang,R,0.16-g._intensify*0.03,e=>hit(e,spec.dmg*(1+g._intensify*0.35),
+        {element:'lightning',ailment:50}));
+      return cdOf(spec.cd);}
+    case 'cascade': { // Glacial Cascade: espinhos de gelo emergindo em linha
+      const t=nearest(P.x,P.y,620);if(!t)return 0.45;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x);
+      for(let i=1;i<=(spec.spikes||6);i++){const sx=P.x+Math.cos(ang)*spec.range*i/spec.spikes,
+          sy=P.y+Math.sin(ang)*spec.range*i/spec.spikes;
+        after(i*0.07,()=>{if(mode!=='playing')return;
+          shapeLine(vfx,sx,sy-14,1.5,-Math.PI/2);impactSfx(spec,vfx);
+          lines.push({vfx,nova:true,x:sx,y:sy,r:8,maxR:88,life:.3,color:col});
+          aoeHit(sx,sy,88,g,spec.dmg*(i===spec.spikes?1.5:1),{element:'cold',ailment:55});});}
+      return cdOf(spec.cd);}
+    case 'conduit': { // Lightning Conduit: raios só em shocked, removendo o shock
+      const shocked=[];grid.query(P.x,P.y,560,e=>{
+        if(e.hp>0&&e.ail&&e.ail.shock&&e.ail.shock.t>0)shocked.push(e);});
+      if(!shocked.length)return 0.45; // sem shock, sem raio
+      shocked.slice(0,6).forEach((e,i)=>after(i*0.08,()=>{if(mode!=='playing'||e.hp<=0)return;
+        e.ail.shock=null; // remove o shock
+        lines.push({vfx,seed:rnd(0,9),x1:e.x,y1:e.y-220,x2:e.x,y2:e.y,life:.22,color:'#ffe94d',width:6});
+        shapeLine(vfx,e.x,e.y-22,1.6);impactSfx(spec,vfx);
+        hurtEnemy(e,groupDamage(g,spec.dmg),false,{element:'lightning',ailment:40});}));
+      return cdOf(spec.cd);}
+    case 'divine-blast': { // implosão que fica e explode MAIOR depois
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      lines.push({vfx,x1:P.x,y1:P.y-30,x2:t.x,y2:t.y-16,life:.25,color:'#ffd94d',width:6});
+      shapeLine(vfx,t.x,t.y-24,1.7);impactSfx(spec,vfx);
+      aoeHit(t.x,t.y,spec.aoe,g,spec.dmg,{element:'fire',ailment:35});
+      const ox=t.x,oy=t.y;
+      addZone('divineOrb',ox,oy,64,spec.delay+0.1,g,vfx,{explodeT:spec.delay});
+      after(spec.delay,()=>{if(mode!=='playing')return;
+        lines.push({vfx,nova:true,x:ox,y:oy,r:14,maxR:spec.aoe*1.6,life:.42,color:'#ffd94d'});
+        shapeLine(vfx,ox,oy-26,2.3);impactSfx(spec,vfx);shake=Math.max(shake,3.5);
+        aoeHit(ox,oy,spec.aoe*1.6,g,spec.dmg*1.8,{element:'fire',ailment:50});});
+      return cdOf(spec.cd);}
+    case 'rage-vortex': { // machado-vórtice que viaja; consome Rage p/ durar
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      const rageUsed=Math.min(10,P.rage||0);P.rage=(P.rage||0)-rageUsed;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x);
+      addZone('rageVortex',P.x+Math.cos(ang)*60,P.y+Math.sin(ang)*60,spec.r,
+        spec.zoneT+rageUsed*0.18,g,vfx,{tick:0.1,vx:Math.cos(ang)*150,vy:Math.sin(ang)*150});
+      shapeLine(vfx,P.x+Math.cos(ang)*70,P.y+Math.sin(ang)*70-20,1.8,ang);
+      impactSfx(spec,vfx);
+      return cdOf(spec.cd);}
+    case 'reap': { // foice de sangue em arco + DoT + Blood Charges
+      const t=nearest(P.x,P.y,560);if(!t)return 0.45;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x);
+      lines.push({vfx,arc:true,x:P.x,y:P.y,r:spec.range,ang,life:.26,color:'#ff5a3c'});
+      shapeLine(vfx,P.x+Math.cos(ang)*spec.range*0.75,P.y+Math.sin(ang)*spec.range*0.75-14,1.7,ang);
+      impactSfx(spec,vfx);
+      let landed=false;
+      coneHit(P,ang,spec.range,spec.arcHalf,e=>{landed=true;hit(e,spec.dmg);
+        e.ail=e.ail||{};e.ail.bleed={dps:groupDamage(g,11),t:5};});
+      if(landed)P.bloodCharges=Math.min(5,(P.bloodCharges||0)+(spec.vaal?2:1));
+      return cdOf(spec.cd);}
+    case 'discharge': { // consome TODAS as charges, nova conforme os tipos
+      const total=P.charges.frenzy+P.charges.power+P.charges.endurance;
+      const kinds=[P.charges.frenzy?'cold':null,P.charges.power?'lightning':null,
+        P.charges.endurance?'fire':null].filter(Boolean);
+      P.charges.frenzy=P.charges.power=P.charges.endurance=0; // consome tudo
+      const R=spec.r*(1+total*0.07)*P.aoeMul*m.aoe;
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:16,maxR:R,life:.44,color:col});
+      shapeLine(vfx,P.x,P.y-34,2.2);impactSfx(spec,vfx);shake=Math.max(shake,4);
+      const els=kinds.length?kinds:['fire','cold','lightning'];
+      els.forEach((el,i)=>after(i*0.09,()=>{if(mode!=='playing')return;
+        lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:R*(1-i*0.14),life:.38,
+          color:{fire:'#ff7a2a',cold:'#7fd8ff',lightning:'#ffe94d'}[el]});
+        aoeHit(P.x,P.y,R,g,spec.dmg*(0.7+total*0.22)/els.length*1.6,{element:el,ailment:60});}));
+      floater(P.x,P.y-58,'⚡ Discharge ×'+total+' charges','#ffe94d');
+      return cdOf(spec.cd);}
+    case 'shock-nova': { // anel: centro fraco, anel forte
+      const R=spec.r*P.aoeMul*m.aoe;
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:R,life:.4,color:col});
+      shapeLine(vfx,P.x,P.y-30,1.9);impactSfx(spec,vfx);
+      grid.query(P.x,P.y,R+48,e=>{if(e.hp<=0)return;const d=Math.sqrt(dist2(P,e));
+        if(d<R+e.r)hit(e,spec.dmg*(d>R*0.55?1.55:0.65),{element:'lightning',ailment:60});});
+      return cdOf(spec.cd);}
+    case 'vortex': { // nova instantânea + vórtice de DoT no chão
+      const t=nearest(P.x,P.y,560);const x=t?t.x:P.x,y=t?t.y:P.y;
+      const R=spec.r*P.aoeMul*m.aoe;
+      lines.push({vfx,nova:true,x,y,r:14,maxR:R,life:.4,color:col});
+      shapeLine(vfx,x,y-24,2.0);impactSfx(spec,vfx);
+      aoeHit(x,y,R,g,spec.dmg,{element:'cold',ailment:65});
+      addZone('vortexDot',x,y,R*0.82,spec.zoneT,g,vfx,{tick:0.1}); // o DoT que fica
+      return cdOf(spec.cd);}
+    case 'sphere': { // Hydrosphere/Void Sphere/Tornado: entidade móvel
+      const t=nearest(P.x,P.y,620);
+      const x=t?t.x:P.x+120,y=t?t.y:P.y;
+      addZone(spec.sphereKind,x,y,spec.r,spec.zoneT,g,vfx,{tick:0.1,vx:0,vy:0});
+      shapeLine(vfx,x,y-30,2.0);impactSfx(spec,vfx);
+      return cdOf(spec.cd);}
+    case 'thunderstorm': { // tempestade que cega e explode (Thunderburst) no fim
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      addZone('thunderstorm',t.x,t.y,spec.r,spec.zoneT,g,vfx,{tick:0.1,stage:0});
+      shapeLine(vfx,t.x,t.y-44,2.1);impactSfx(spec,vfx);
+      return cdOf(spec.cd);}
+    case 'sigil': { // círculo onde ficar carrega estágios que buffam magias
+      addZone('sigil',P.x,P.y,spec.r,spec.zoneT,g,vfx,{tick:0.1,stage:0});
+      shapeLine(vfx,P.x,P.y-30,1.9);impactSfx(spec,vfx);
+      floater(P.x,P.y-54,'✦ Sigil of Power: fique dentro','#c9a0ff');
+      return cdOf(spec.cd);}
+    case 'frozen-legion': { // soldados de gelo golpeiam e se estilhaçam
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x);
+      for(let i=0;i<(spec.soldiers||5);i++){
+        const a=ang+(i-2)*0.34,d=95+Math.abs(i-2)*22;
+        const sx=P.x+Math.cos(a)*d,sy=P.y+Math.sin(a)*d;
+        const sol=spawnEntity(minions,g,'ice-soldier',sx,sy,m);
+        sol.face=t.x<sx?-1:1;sol.shatter=true;
+        shapeLine(vfx,sx,sy-40,1.4);
+        lines.push({vfx,arc:true,x:sx,y:sy,r:118,ang:a,life:.26,color:col});
+        coneHit({x:sx,y:sy},a,118,1.05,e=>hurtEnemy(e,groupDamage(g,spec.dmg),false,
+          {element:'cold',ailment:60}));}
+      impactSfx(spec,vfx);shake=Math.max(shake,2.5);
+      return cdOf(spec.cd);}
+    case 'temporal-rift': { // volta no tempo: posição/vida/mana/ES de segundos atrás
+      const past=P.history&&P.history[0];
+      if(!past)return 0.6;
+      ghosts.push({x:P.x,y:P.y,face:P.face,life:0.5,phase:P.movePhase});
+      lines.push({vfx,seed:rnd(0,9),x1:P.x,y1:P.y-30,x2:past.x,y2:past.y-30,life:.45,color:'#c9a0ff',width:5});
+      P.x=past.x;P.y=past.y;
+      P.hp=Math.max(P.hp,past.hp);P.mana=Math.max(P.mana,past.mana);P.es=Math.max(P.es||0,past.es||0);
+      P.history=[];
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:105,life:.4,color:col});
+      shapeLine(vfx,P.x,P.y-42,2.0);impactSfx(spec,vfx);
+      floater(P.x,P.y-58,'⌛ Temporal Rift','#c9a0ff');
       return cdOf(spec.cd);}
     default: { // projétil: parâmetros NATIVOS da spec + suportes por cima
       const t=nearest(O.x,O.y,680);if(!t)return 0.5;
@@ -1460,6 +2027,8 @@ function castGroup(g,origin){
       if(spec&&spec.flaskCost){const ch=cur();const f=ch&&ch.flasks.find(x=>x.charges>=1); // Poisonous Concoction consome flask
         if(f)f.charges-=1;}
       let elemOverride=null,elemColor=null;
+      if(spec&&spec.triElement){elemOverride=pick(['fire','cold','lightning']);
+        elemColor={fire:'#ff8a3c',cold:'#7fd8ff',lightning:'#ffe94d'}[elemOverride];}
       if(spec&&spec.randomElement){elemOverride=pick(['fire','cold','lightning']); // Elemental Hit sorteia
         elemColor={fire:'#ff8a3c',cold:'#7fd8ff',lightning:'#a8d8ff'}[elemOverride];
         floater(O.x,O.y-52,'✦ '+({fire:'FOGO',cold:'GELO',lightning:'RAIO'})[elemOverride],elemColor);}
@@ -1476,16 +2045,17 @@ function castGroup(g,origin){
           pierce:m.pierce+((spec&&spec.pierce)||0),
           chain:m.chain+((spec&&spec.chain)||0)+(g.meta.tags.includes('Chaining')&&!spec?1:0),
           homing:(spec&&spec.homing)?(target||t):null,
+          helix:g.active==='Ball Lightning of Orbiting'?{ang:baseA,r:95,fixed:true}:((spec&&spec.spiral)?{ang:baseA,r:26}:null),
           element:elemOverride||g.element.name,color:elemColor||col,
-          lobAoe:(spec&&spec.lob)?spec.lobAoe:undefined,
-          helix:(spec&&spec.spiral)?{ang:ang,r:26}:null});
+          lobAoe:(spec&&spec.lob)?spec.lobAoe:undefined});
       if(autoTargets.length)for(const at of autoTargets)
         shoot(Math.atan2(at.y-O.y,at.x-O.x),at);
       else for(let i=0;i<n;i++){const a=baseA+(i-(n-1)/2)*spread+(spec&&spec.ricochet?rnd(-0.25,0.25):0);
         if(spec&&spec.lob){const lx=t.x+rnd(-70,70),ly=t.y+rnd(-55,55); // arco que cai e explode
           const dd=Math.hypot(lx-O.x,ly-O.y)||1;
           fireProj(O.x,O.y-24,Math.atan2(ly-O.y,lx-O.x),470,
-            {life:dd/470,dmg:groupDamage(g,17),leech:0,lobAoe:spec.lobAoe});}
+            {life:dd/470,dmg:groupDamage(g,17),leech:0,lobAoe:spec.lobAoe,
+             element:elemOverride||g.element.name,color:elemColor||col});}
         else shoot(a,null);}
       if(spec&&spec.burst)for(let i=1;i<spec.burst;i++) // Barrage: rajada sequencial concentrada
         after(i*(spec.burstInterval||0.09),()=>{if(mode!=='playing')return;
@@ -1527,7 +2097,25 @@ function activeDesc(name){
     manabond:'X elétrico que escala com a mana','storm-call':'Marcas que chamam relâmpagos com atraso',
     voltaxic:'Nova retardada ao redor; mortos explodem','blade-blast':'Detona suas lâminas',
     'cold-snap':'Explosão de gelo + chão gelado',desecrate:'Cria cadáveres (sem dano)',
-    buff:'Buff temporário'}[gemBehavior(meta)]||'Habilidade ativa';
+    buff:'Buff temporário',trigger:'Dispara repetidamente o que está ligado (reserva mana)',
+    link:'Feixe num aliado com efeito próprio',convocation:'Recolhe seus minions pra perto de você',
+    'dark-pact':'Sacrifica vida de minion por explosão de caos em cadeia',
+    bane:'DoT de caos que aplica as maldições ligadas e espalha ao matar',
+    hexblast:'Explode; em amaldiçoado consome a maldição por dano muito maior',
+    lance:'Lança de raio em linha; parado ganha Intensify',
+    cascade:'Onda de espinhos de gelo avançando em linha',
+    conduit:'Raios caem em inimigos shocked, removendo o shock',
+    'divine-blast':'Implosão que fica e explode maior depois',
+    'rage-vortex':'Vórtice girando que viaja e consome Rage',
+    reap:'Foice de sangue em arco: DoT e Blood Charges',
+    discharge:'Consome todas as charges e explode em nova elemental',
+    'shock-nova':'Nova de raio em anel (anel mais forte que o centro)',
+    vortex:'Nova de gelo que deixa vórtice de DoT no chão',
+    sphere:'Esfera móvel que pulsa dano ao redor',
+    thunderstorm:'Tempestade que cega e explode no fim (Thunderburst)',
+    sigil:'Círculo: ficar dentro carrega estágios que buffam magias',
+    'frozen-legion':'Soldados de gelo golpeiam e se estilhaçam',
+    'temporal-rift':'Volta no tempo pra posição/vida de segundos atrás'}[gemBehavior(meta)]||'Habilidade ativa';
   const tags=meta.tags.map(t=>TAG_PT[t]).filter(Boolean);
   return beh+(tags.length?' · '+[...new Set(tags)].join(', '):'')+' · requer nível '+meta.req+'.';}
 function supportDesc(name){
@@ -1628,7 +2216,9 @@ function update(dt){
   P.moving=ml>0?Math.min(1,P.moving+dt*8):Math.max(0,P.moving-dt*8);
   if(P.atkT>0)P.atkT-=dt;
   if(ml>0){mx/=ml;my/=ml;P.face=mx<0?-1:mx>0?1:P.face;P.moveDir={x:mx,y:my};
-    const sp=P.speed*(P.stance==='sand'?1.12:1)*(1+P.charges.frenzy*0.04)*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?1-0.2*(1-(((P.pantheon&&P.pantheon.chillLess)||0)/100)):1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;
+    const sp=P.speed*(P.stance==='sand'?1.12:1)*(1+P.charges.frenzy*0.04)*(P.phaseT>0?1.45:1)*(P.berserkT>0?1.2:1)
+      *(P.golemBuffs&&P.golemBuffs.speed>0?1.14:1)*(P.vaalBuffT>0&&/Haste/.test(P.vaalBuffKind||'')?1.25:1)
+      *(P.cycloneT>0?1.12:1)*(P.buffs.quicksilver>0?1.4:1)*(P.ailments.chill&&P.ailments.chill.t>0?1-0.2*(1-(((P.pantheon&&P.pantheon.chillLess)||0)/100)):1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;
     P.movePhase+=dt*(P.dashT>0?22:11);
     if(P.dashT>0){P.ghostT-=dt;if(P.ghostT<=0){P.ghostT=0.03;if(ghosts.length<24)ghosts.push({x:P.x,y:P.y,face:P.face,life:0.32,phase:P.movePhase});}}}
   if(P.dashT>0)P.dashT-=dt;
@@ -1639,7 +2229,7 @@ function update(dt){
     if(P[k]>0)P[k]-=dt;
   if(P.exert){P.exert.t-=dt;if(P.exert.t<=0)P.exert=null;}
   if(P.regenBuffT>0){P.regenBuffT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.03*dt);} // Enduring Cry
-  if(P.rage>0)P.rage=Math.max(0,P.rage-dt*1.2);
+  if(P.rage>0&&P.rageNoDecayT<=0&&P.berserkT<=0)P.rage=Math.max(0,P.rage-dt*1.2);
   if(P.arcticT>0&&P.moving>0.4&&(P._arcticT=(P._arcticT||0)-dt)<=0){P._arcticT=0.5; // rastro gelado
     const gg=groups.find(x=>x.active==='Arctic Armour');
     if(gg)addZone('frostground',P.x,P.y,78,2.2,gg,gg.vfx);}
@@ -1664,6 +2254,61 @@ function update(dt){
   if(P.gyre.n>0){P.gyre.t-=dt; // lâminas guardadas retornam sozinhas se não usar Whirling
     if(P.gyre.t<=0){const n=P.gyre.n,gg=P.gyre.group;P.gyre.n=0;
       if(gg)aoeHit(P.x,P.y,150,gg,10+n*3,{});}}
+  for(const k of['cycloneT','energyBladeT','petrifiedT','berserkT','immortalT','frostShieldT','phaseT',
+      'ambushCritT','battlemageT','rallyT','savageT','rageNoDecayT','sigilT','impaleT','vaalBuffT','traumaT','pyroCritT'])
+    if(P[k]>0)P[k]-=dt;
+  if(P.traumaT<=0)P.trauma=0;
+  if(P.rallyT>0)P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.01*dt); // Rallying regen
+  if(P.golemBuffs)for(const k in P.golemBuffs)if(P.golemBuffs[k]>0)P.golemBuffs[k]-=dt;
+  if(P.petrifiedPool>0){const pay=Math.min(P.petrifiedPool,P.maxhp*0.02*dt); // paga o prevenido
+    P.petrifiedPool-=pay;P.hp=Math.max(1,P.hp-pay);}
+  if(P.berserkT>0)P.rage=Math.max(0,(P.rage||0)-dt*4); // Berserk consome Rage acelerando
+  if(P.frostShieldT>0&&P.frostShieldT-dt<=0&&P.frostShieldGroup){const fg=P.frostShieldGroup;
+    lines.push({vfx:fg.vfx,nova:true,x:P.x,y:P.y,r:14,maxR:165,life:.4,color:'#7fd8ff'});
+    shapeLine(fg.vfx,P.x,P.y-30,2.1);impactSfx({sound:'shatter'},fg.vfx);
+    aoeHit(P.x,P.y,165,fg,26,{element:'cold',ailment:70});P.frostShieldGroup=null;} // cúpula explode
+  P.histT-=dt;if(P.histT<=0){P.histT=0.5; // Temporal Rift: histórico de 4s
+    P.history.push({x:P.x,y:P.y,hp:P.hp,mana:P.mana,es:P.es||0});
+    while(P.history.length>8)P.history.shift();}
+  if(P.cycloneT>0){P.cycloneTick-=dt; // girando e se movendo, acerta ao redor
+    if(P.cycloneTick<=0&&P.cycloneGroup){P.cycloneTick=0.32;
+      lines.push({vfx:P.cycloneGroup.vfx,arc:true,x:P.x,y:P.y,r:150,ang:0,life:.3,color:P.cycloneGroup.vfx.c1});
+      aoeHit(P.x,P.y,150,P.cycloneGroup,15,{knock:P.cycloneVaal?-1.6:0.4}); // Vaal puxa
+      if(P.cycloneVaal)grid.query(P.x,P.y,300,e=>{if(e.hp>0&&!e.boss){
+        const d=Math.hypot(P.x-e.x,P.y-e.y)||1;
+        if(d>70){e.x+=(P.x-e.x)/d*46;e.y+=(P.y-e.y)/d*46;}}});}}
+  if(P.winterOrb&&P.winterOrb.t>0){const wo=P.winterOrb;wo.t-=dt;wo.tick-=dt;
+    if(wo.t<=0)wo.stages=Math.max(0,wo.stages-2); // stages decaem
+    if(wo.tick<=0&&wo.stages>0&&wo.group){wo.tick=Math.max(0.22,0.62-wo.stages*0.06);
+      const e=nearest(P.x,P.y,560);
+      if(e&&projs.length<PROJ_CAP){const a=Math.atan2(e.y-P.y,e.x-P.x);
+        projs.push({x:P.x+Math.cos(time*3.4)*62,y:P.y-54+Math.sin(time*3.4)*26,
+          vx:Math.cos(a)*600,vy:Math.sin(a)*600,r:7,life:0.95,color:'#7fd8ff',vfx:wo.group.vfx,
+          born:time,dmg:groupDamage(wo.group,13+wo.stages*2),critC:P.crit,critMulti:P.critMulti,
+          element:'cold',ailment:50,pierce:1,chain:0,fork:0,dot:0,knock:0,leech:0,
+          spec:null,group:wo.group,hit:new Set()});}}}
+  if(P.plague&&P.plague.active){const pl=P.plague;pl.t-=dt;pl.tick-=dt;
+    if(pl.t<=0){pl.active=false;pl.stacks=0;}
+    else if(pl.tick<=0&&pl.group){pl.tick=0.4; // irradia DoT de caos ao redor
+      aoeHit(P.x,P.y,165,pl.group,5+pl.stacks*1.6,{element:'chaos',ailment:30});}}
+  if(P.link&&P.link.t>0){const lk=P.link;lk.t-=dt;P.linkTick-=dt;
+    const ally=lk.target&&!lk.target.dead?lk.target:null;
+    const ax=ally?ally.x:P.x,ay=ally?ally.y:P.y;
+    if(P.linkTick<=0){P.linkTick=0.8;
+      if(lk.kind==='destructive')aoeHit(ax,ay,135,lk.group,16,{element:'chaos'});
+      else if(lk.kind==='flame'){aoeHit(ax,ay,125,lk.group,14,{element:'fire',ailment:50});
+        if(ally)ally.offerT=1;}
+      else if(lk.kind==='intuitive'&&ally){ // magias ligadas disparam DO aliado
+        const linked=linkedGroupsOf(lk.group,x=>x.meta.tags.includes('Spell')&&
+          !['aura','trigger','warcry','curse','link'].includes(x.behavior));
+        if(linked.length)castGroup(linked[0],ally,{triggered:true});
+        else aoeHit(ax,ay,120,lk.group,15,{element:'lightning',ailment:40});}
+      else if(lk.kind==='soul'){P.es=Math.min(P.maxes||0,(P.es||0)+8);
+        if(ally)ally.hp=Math.min(ally.maxhp,ally.hp+ally.maxhp*0.02);}
+      else if(lk.kind==='vampiric'){P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.012);
+        if(ally)ally.hp=Math.max(1,ally.hp-ally.maxhp*0.008);} // rouba vida do aliado
+      else if(lk.kind==='protective'&&ally)ally.hp=Math.min(ally.maxhp,ally.hp+ally.maxhp*0.025);}
+    if(lk.t<=0)P.link=null;}
   if(P.guard){P.guard.t-=dt;
     if(P.guard.t<=0||P.guard.amt<=0){const gd=P.guard;P.guard=null;
       if(gd.kind==='molten'&&gd.group){const R=150; // Molten Shell explode ao quebrar/expirar
@@ -1715,7 +2360,7 @@ function update(dt){
   bossT-=dt;if(bossT<=0&&!bossActive){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;if(g._reaveT>0){g._reaveT-=dt;if(g._reaveT<=0)g._reave=0;}
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
-      const m=modsOf(g);if(m.repeat>0&&!['minion','aura','totem','trap','stance','banner','guard','wall','orb','mark','detonate-mines','movement','cone-channel','crushing-fist','portal','offering','absolution','brand','brand-recall','retaliation','channel','player-aura','rain','kinetic','volatile','manabond','storm-call','voltaxic','blade-blast','cold-snap','desecrate','buff','warcry'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
+      const m=modsOf(g);if(m.repeat>0&&!['minion','aura','totem','trap','stance','banner','guard','wall','orb','mark','detonate-mines','movement','cone-channel','crushing-fist','portal','offering','absolution','brand','brand-recall','retaliation','channel','player-aura','rain','kinetic','volatile','manabond','storm-call','voltaxic','blade-blast','cold-snap','desecrate','buff','warcry','trigger','link','convocation','dark-pact','bane','hexblast','lance','cascade','conduit','divine-blast','rage-vortex','reap','discharge','shock-nova','vortex','sphere','thunderstorm','sigil','frozen-legion','temporal-rift','curse','mark'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
   // projéteis (identidade nativa: retorno/ricochete/zigue-zague/AoE/cone/zona)
   for(const pr of projs){const spec=pr.spec;
     if(spec&&spec.return&&!pr.returned&&(time-pr.born)>spec.returnAfter){
@@ -1736,7 +2381,7 @@ function update(dt){
       while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
       const na=ca+clamp(da,-4.6*dt,4.6*dt);
       pr.vx=Math.cos(na)*sp;pr.vy=Math.sin(na)*sp;}
-    if(pr.helix){pr.helix.ang+=dt*7.5;pr.helix.r+=dt*150; // Spectral Helix espirala ao redor do jogador
+    if(pr.helix){pr.helix.ang+=dt*(pr.helix.fixed?3.2:7.5);if(!pr.helix.fixed)pr.helix.r+=dt*150; // Spectral Helix espirala ao redor do jogador
       pr.x=P.x+Math.cos(pr.helix.ang)*pr.helix.r;pr.y=P.y+Math.sin(pr.helix.ang)*pr.helix.r*0.8;
       pr.vx=-Math.sin(pr.helix.ang)*300;pr.vy=Math.cos(pr.helix.ang)*300;pr.life-=dt;
       if(pr.vfx&&(pr._trailT=(pr._trailT||0)-dt)<=0){pr._trailT=0.035;trailFx(parts,PART_CAP,pr.x,pr.y,pr.vfx,pr.vx,pr.vy);}}
@@ -1758,7 +2403,28 @@ function update(dt){
       const d=segDist(pr.x,pr.y,w);if(d<26){pr._flameBuffed=true;pr.dmg*=1.3;
         if(pr.element==='physical')pr.element='fire';
         burstFx(parts,PART_CAP,pr.x,pr.y,w.vfx,6,140);break;}}
+    if(spec&&spec.orbZap&&(pr._zapT=(pr._zapT||0)-dt)<=0){pr._zapT=spec.zapInterval||0.42;
+      const zt=nearest(pr.x,pr.y,spec.zapR||165,pr._zapped); // orbe zapa ao passar
+      if(zt){pr._zapped=pr._zapped||new Set();pr._zapped.add(zt);
+        lines.push({vfx:pr.vfx,seed:rnd(0,9),x1:pr.x,y1:pr.y-10,x2:zt.x,y2:zt.y-12,life:.16,color:'#ffe94d',width:4});
+        hurtEnemy(zt,pr.dmg*0.75,false,{element:'lightning',ailment:55,proj:true});
+        impactSfx(spec,pr.vfx);}}
+    if(spec&&spec.spiralShards&&(pr._shardT=(pr._shardT||0)-dt)<=0){pr._shardT=spec.shardInterval||0.3;
+      pr._shardAng=(pr._shardAng||0)+2.4; // olho cospe shards em espiral
+      if(projs.length<PROJ_CAP)projs.push({x:pr.x,y:pr.y-8,vx:Math.cos(pr._shardAng)*520,
+        vy:Math.sin(pr._shardAng)*520,r:6,life:0.7,color:pr.color,vfx:pr.vfx,born:time,
+        dmg:pr.dmg*0.6,critC:pr.critC,critMulti:pr.critMulti,element:'cold',ailment:45,
+        pierce:1,chain:0,fork:0,dot:0,knock:0,leech:0,spec:null,group:pr.group,hit:new Set()});}
+    if(pr.thornPods&&(pr._podT=(pr._podT||0)-dt)<=0){pr._podT=0.16; // Scourge Arrow solta espinhos
+      addZone('thorn',pr.x,pr.y,72,2.2,pr.group,pr.vfx,{tick:0.1,podDmg:pr.podDmg});}
+    for(const z of zones)if(z.kind==='tornado'&&!pr._tornadoBuffed&&dist2(z,pr)<z.r*z.r){
+      pr._tornadoBuffed=true;pr.dmg*=1.45; // Tornado reflete/amplifica projétil aliado
+      burstFx(parts,PART_CAP,pr.x,pr.y,z.vfx,8,170);break;}
     if(!pr.helix){pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;}
+    if(spec&&spec.explodeOnEnd&&pr.life<=0&&!pr._exploded){pr._exploded=true; // Kinetic Blast explode no fim
+      lines.push({vfx:pr.vfx,nova:true,x:pr.x,y:pr.y,r:8,maxR:spec.aoe||95,life:.3,color:pr.color});
+      grid.query(pr.x,pr.y,(spec.aoe||95)+44,e=>{if(dist2(pr,e)<((spec.aoe||95)+e.r)**2)
+        hurtEnemy(e,pr.dmg*0.75,false,{element:pr.element,proj:true});});}
     if(pr.lobAoe&&pr.life<=0){ // magma/frasco/orbe pousa e explode em área
       const R=pr.lobAoe;lines.push({vfx:pr.vfx,nova:true,x:pr.x,y:pr.y,r:8,maxR:R,life:.3,color:pr.color});
       shapeLine(pr.vfx,pr.x,pr.y-10,1.2);impactSfx(spec,pr.vfx);
@@ -1766,7 +2432,8 @@ function update(dt){
         hurtEnemy(e,pr.dmg,false,{element:pr.element,proj:true});
         if(spec&&spec.poison){e.ail=e.ail||{};e.ail.poison=e.ail.poison||[];
           e.ail.poison.push({dps:pr.dmg*0.4,t:3});}}});
-      if(spec&&spec.poison)addZone('toxic',pr.x,pr.y,R*0.8,2.4,pr.group,pr.vfx);}
+      if(spec&&spec.poison)addZone('toxic',pr.x,pr.y,R*0.8,2.4,pr.group,pr.vfx);
+      if(spec&&spec.geyser)addZone('geyser',pr.x,pr.y,105,spec.geyserT||3.6,pr.group,pr.vfx,{tick:0.1});}
     if(pr.vfx&&(pr._trailT=(pr._trailT||0)-dt)<=0){pr._trailT=0.035;trailFx(parts,PART_CAP,pr.x,pr.y,pr.vfx,pr.vx,pr.vy);}
     grid.query(pr.x,pr.y,pr.r+46,e=>{if(e.hp<=0||e.converted>0||pr.hit.has(e))return;
       if(dist2(pr,e)<(pr.r+e.r)*(pr.r+e.r)){pr.hit.add(e);
@@ -1778,6 +2445,18 @@ function update(dt){
         const ail=spec&&spec.noAilment?0:pr.ailment;
         hurtEnemy(e,dmg,crit,{dot:pr.dot,knock:pr.knock,leech:pr.leech,leechMana:pr.leechMana,ailment:ail,element:pr.element,proj:true,gem:pr.group&&pr.group.active});
         if(spec&&spec.essenceDot)e.essence={dps:pr.dmg*0.55,t:4,group:pr.group}; // Essence Drain: DoT que regenera
+        if(spec&&spec.soulrendDot)e.soulrend={dps:pr.dmg*0.6,t:4,group:pr.group}; // Soulrend: DoT teleguiado
+        if(spec&&spec.impale){e.impale=e.impale||{n:0,t:0};e.impale.n=Math.min(5,e.impale.n+1);e.impale.t=5;}
+        if(spec&&spec.somaticBarrier&&!e.somatic){e.somatic={hp:pr.dmg*2.4,t:5,group:pr.group}; // barreira no alvo
+          floater(e.x,e.y-e.r-34,'🛡 Somatic Shell','#5a8aff');}
+        if(spec&&spec.fuse){const f=e.explosiveArrow=e.explosiveArrow||{n:0,t:spec.fuseT,group:pr.group};
+          f.n=Math.min(8,f.n+1);f.t=spec.fuseT;f.group=pr.group; // finca e acumula
+          floater(e.x,e.y-e.r-30,'🧨 ×'+f.n,'#ffb03c');}
+        if(spec&&spec.splitOnHit&&!pr._split){pr._split=true; // Tornado Shot explode em secundários
+          for(let i=0;i<(spec.secondary||8);i++){if(projs.length>=PROJ_CAP)break;
+            const a=i/(spec.secondary||8)*6.283+rnd(-0.15,0.15);
+            projs.push(Object.assign({},pr,{x:e.x,y:e.y-10,vx:Math.cos(a)*560,vy:Math.sin(a)*560,
+              life:0.65,dmg:pr.dmg*0.6,spec:null,hit:new Set([e])}));}}
         if(spec&&spec.tether)e.tether={t:4}; // Ensnaring Arrow: corda prende
         if(spec&&spec.exposure)e.exposure={t:4,element:Math.random()<0.5?'fire':'lightning'}; // Wave of Conviction
         if(spec&&spec.powerChargeOnKill)e.siphonMark=true;
@@ -1839,6 +2518,15 @@ function update(dt){
             pr.vx=Math.cos(a)*sp;pr.vy=Math.sin(a)*sp;pr.hit.delete(e);
             if(pr.life<0.4)pr.life=0.4;}
           else pr.life=0;}
+        else if(spec&&spec.shieldThrow){pr._bounces=(pr._bounces===undefined?spec.bounces:pr._bounces)-1;
+          if(pr._bounces>=0){const nx=nearest(e.x,e.y,340,pr.hit); // ricocheteia entre inimigos
+            if(nx){const sp=Math.hypot(pr.vx,pr.vy),a=Math.atan2(nx.y-pr.y,nx.x-pr.x);
+              pr.vx=Math.cos(a)*sp;pr.vy=Math.sin(a)*sp;pr.homing=nx;
+              if(pr.life<0.7)pr.life=0.7;}
+            else{const a=Math.atan2(P.y-pr.y,P.x-pr.x),sp=Math.hypot(pr.vx,pr.vy); // e volta pra você
+              pr.vx=Math.cos(a)*sp;pr.vy=Math.sin(a)*sp;pr.homing=null;pr.hit.clear();
+              if(pr.life<0.8)pr.life=0.8;}}
+          else pr.life=0;}
         else if(pr.pierce>0)pr.pierce--;else pr.life=0;
         return false;}});}
   projs=projs.filter(p=>p.life>0);
@@ -1856,16 +2544,23 @@ function update(dt){
       mn.x+=(tx-mn.x)*Math.min(1,dt*5);mn.y+=(ty-mn.y)*Math.min(1,dt*5);
       if(dist2(mn,P)<220*220)P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.004*dt);continue;}
     mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.006*dt); // regen leve de minion
-    if(mn.kind==='golem'){
-      if(/Stone/.test(g.active))P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.004*dt);
-      if(/Chaos/.test(g.active))mn._chaosBuff=true;}
+    if(mn.kind==='golem'){const gk=mn.golemKind||(/Flame/.test(g.active)?'flame':/Ice/.test(g.active)?'ice':
+        /Lightning/.test(g.active)?'lightning':/Chaos/.test(g.active)?'chaos':
+        /Carrion/.test(g.active)?'carrion':'stone');
+      mn.golemKind=gk;
+      P.golemBuffs=P.golemBuffs||{};
+      P.golemBuffs[{flame:'damage',ice:'crit',lightning:'speed',chaos:'lessPhysical',
+        carrion:'minionDamage',stone:'regen'}[gk]]=0.6; // buff nomeado, lido de verdade
+      if(gk==='stone')P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.005*dt);}
+    if(mn.convT>0){mn.convT-=dt;mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.05*dt);} // Convocation regen
     if(mn.offerT>0)mn.offerT-=dt;
     if(mn.kind==='skitterbot'&&mn.bot){mn._auraT=(mn._auraT||0)-dt; // aura de shock/chill do bot
       if(mn._auraT<=0){mn._auraT=0.5;
         grid.query(mn.x,mn.y,165,e=>{if(e.hp>0&&dist2(mn,e)<165*165){e.ail=e.ail||{};
           if(mn.bot==='shock')e.ail.shock={pct:15,t:2};
           else e.ail.chill=Math.max(e.ail.chill||0,1.6);}});}}
-    const ranged=['clone','spectre','skitterbot','sentinel','crawler'].includes(mn.kind);
+    const ranged=['clone','spectre','skitterbot','sentinel','crawler'].includes(mn.kind)||
+      (mn.kind==='golem'&&(mn.golemKind==='flame'||mn.golemKind==='lightning')); // golems elementais atiram
     const t=nearest(mn.x,mn.y,ranged?560:520);
     const followD=Math.sqrt(dist2(mn,P));
     const tx=t?t.x:P.x+Math.cos(time*1.4+minions.indexOf(mn)*2.1)*66;
@@ -1884,13 +2579,21 @@ function update(dt){
       if(ranged){const a=Math.atan2(t.y-mn.y,t.x-mn.x);
         if(projs.length<PROJ_CAP)projs.push({x:mn.x,y:mn.y-8,vx:Math.cos(a)*560,vy:Math.sin(a)*560,r:6,life:1.1,color:mn.color,vfx:g.vfx,born:time,
           dmg,critC:critChanceNow(m),critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,pierce:m.pierce,chain:m.chain,fork:0,dot:m.dot,knock:0,leech:0,hit:new Set()});}
-      else{hurtEnemy(t,dmg,crit,{dot:m.dot,element:g.element.name,ailment:m.ailment});
+      else{hurtEnemy(t,dmg*(P.golemBuffs&&P.golemBuffs.minionDamage>0&&mn.kind!=='golem'?1.18:1),
+          crit,{dot:m.dot,element:g.element.name,ailment:m.ailment});
+        if(mn.kind==='reaper'){t.ail=t.ail||{};t.ail.bleed={dps:dmg*0.45,t:5};} // foice com bleed
+        if(mn.kind==='golem'&&mn.golemKind==='stone'&&Math.random()<0.3){ // slam do Stone Golem
+          lines.push({vfx:g.vfx,nova:true,x:mn.x,y:mn.y,r:10,maxR:110,life:.32,color:'#d8a05a'});
+          aoeHit(mn.x,mn.y,110,g,15,{knock:1.5});}
+        if(mn.shatter){mn.dead=true; // soldado de gelo se estilhaça após golpear
+          burstFx(parts,PART_CAP,mn.x,mn.y,g.vfx,14,220);
+          aoeHit(mn.x,mn.y,92,g,13,{element:'cold',ailment:55});}
         if(g.vfx)burstFx(parts,PART_CAP,t.x,t.y,g.vfx,6,170);}}}
   minions=minions.filter(mn=>!mn.dead&&mn.hp>0);
   for(const t of totems){if(t.dead)continue;t.flash=Math.max(0,(t.flash||0)-dt);if(t.atkT>0)t.atkT-=dt;
     t.life-=dt;if(t.life<=0||t.hp<=0){t.dead=true;burst(t.x,t.y,t.color,14,150);continue;}
     if(t.kind==='banner'){ // aura do estandarte enquanto o jogador está perto
-      if(dist2(t,P)<(t.auraR||250)*(t.auraR||250)){if(t.defensive)P.defianceT=0.4;else P.bannerT=0.4;}
+      if(dist2(t,P)<(t.auraR||250)*(t.auraR||250)){if(t.dread)P.impaleT=0.4;else if(t.defensive)P.defianceT=0.4;else P.bannerT=0.4;}
       continue;}
     if(t.subtype==='searing'){ // feixe ligando totem-jogador-totems: DoT em quem toca
       t._beamT=(t._beamT||0)-dt;
@@ -1908,6 +2611,7 @@ function update(dt){
   for(const tr of traps){if(tr.dead)continue;tr.flash=Math.max(0,(tr.flash||0)-dt);
     tr.life-=dt;if(tr.armT>0)tr.armT-=dt;
     if(tr.life<=0||tr.hp<=0){tr.dead=true;continue;}
+    if(tr.subtype==='pyroclast'&&tr.armT<=0&&dist2(tr,P)<260*260)P.pyroCritT=0.4; // aura de crit da mina
     if(tr.subtype==='stormblast'&&tr.armT<=0){tr._auraT=(tr._auraT||0)-dt; // aura de shock da mina
       if(tr._auraT<=0){tr._auraT=0.5;
         grid.query(tr.x,tr.y,150,e=>{if(dist2(tr,e)<150*150){
@@ -1946,7 +2650,71 @@ function update(dt){
           hurtEnemy(e,groupDamage(z.group,z.dmg||34),false,{element:'cold',ailment:55});});}
       continue;}
     if(z.kind==='portal'){if(dist2(z,P)<46*46)return endRun(true,'portal');continue;} // pisou: sai da run
-    if(z.kind==='spikes')continue; // espinho espera grito/slam
+    if(z.kind==='spikes'||z.kind==='fissure'||z.kind==='rune'||z.kind==='divineOrb')continue;
+    if(z.kind==='bladestorm'||z.kind==='rageVortex'){ // tempestade/vórtice que fica e gira
+      if(z.vx||z.vy){z.x+=z.vx*dt;z.y+=z.vy*dt;z.vx*=0.985;z.vy*=0.985;}
+      if(z.tick<=0){z.tick=0.38;aoeHit(z.x,z.y,z.r,z.group,13,{knock:0.6});}
+      continue;}
+    if(z.kind==='flamethrower'){z.ang+=dt*1.5; // cone girando
+      if(z.tick<=0){z.tick=0.3;
+        lines.push({vfx:z.vfx,cone:true,x:z.x,y:z.y-10,r:z.r,ang:z.ang,arcHalf:0.52,seed:rnd(0,9),life:.32,color:'#ff7a2a'});
+        coneHit(z,z.ang,z.r,0.52,e=>hurtEnemy(e,groupDamage(z.group,12),false,{element:'fire',ailment:50}));}
+      continue;}
+    if(z.kind==='seismic'){z.waveT-=dt; // ondas repetidas
+      if(z.waveT<=0&&z.waves>0){z.waveT=0.5;z.waves--;
+        lines.push({vfx:z.vfx,nova:true,x:z.x,y:z.y,r:12,maxR:z.r,life:.36,color:'#d8a05a'});
+        shapeLine(z.vfx,z.x,z.y-16,1.7);impactSfx({sound:'slam'},z.vfx);
+        aoeHit(z.x,z.y,z.r,z.group,17,{knock:1.2});}
+      continue;}
+    if(z.kind==='spire'){if(z.tick<=0){z.tick=0.45; // espira dispara raios repetidos
+        const e=nearest(z.x,z.y,z.r);
+        if(e){lines.push({vfx:z.vfx,seed:rnd(0,9),x1:z.x,y1:z.y-54,x2:e.x,y2:e.y-12,life:.18,color:'#ffe94d',width:4});
+          hurtEnemy(e,groupDamage(z.group,16),false,{element:'lightning',ailment:50});}}
+      continue;}
+    if(z.kind==='geyser'){if(z.tick<=0){z.tick=0.55; // gêiser cospe bolas de fogo
+        const e=nearest(z.x,z.y,460);
+        if(e&&projs.length<PROJ_CAP){const a=Math.atan2(e.y-z.y,e.x-z.x);
+          projs.push({x:z.x,y:z.y-26,vx:Math.cos(a)*480,vy:Math.sin(a)*480,r:8,life:0.85,
+            color:'#ff7a2a',vfx:z.vfx,born:time,dmg:groupDamage(z.group,15),critC:P.crit,
+            critMulti:P.critMulti,element:'fire',ailment:50,pierce:0,chain:0,fork:0,dot:0,
+            knock:0,leech:0,spec:null,group:z.group,hit:new Set()});}}
+      continue;}
+    if(z.kind==='hydro'||z.kind==='void'||z.kind==='tornado'){ // entidade móvel
+      const anchor=z.kind==='hydro'?P:nearest(z.x,z.y,700);
+      if(anchor){const dx=anchor.x-z.x,dy=anchor.y-z.y,d=Math.hypot(dx,dy)||1;
+        const sp=z.kind==='tornado'?135:105;
+        if(d>(z.kind==='hydro'?120:36)){z.x+=dx/d*sp*dt;z.y+=dy/d*sp*dt;}}
+      if(z.kind==='void')grid.query(z.x,z.y,z.r+60,e=>{if(e.hp>0&&!e.boss){ // puxa inimigos
+        const d=Math.hypot(z.x-e.x,z.y-e.y)||1;
+        if(d>44){e.x+=(z.x-e.x)/d*95*dt;e.y+=(z.y-e.y)/d*95*dt;}}});
+      if(z.tick<=0){z.tick=0.45;
+        aoeHit(z.x,z.y,z.r,z.group,z.kind==='hydro'?12:14,
+          {element:z.kind==='hydro'?'cold':z.kind==='void'?'chaos':'physical',ailment:40});}
+      continue;}
+    if(z.kind==='thunderstorm'){z.stage=Math.min(4,(z.stage||0)+dt*0.8);
+      if(z.tick<=0){z.tick=0.5; // cega e zapa quem está dentro
+        grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r){
+          e.slow=Math.max(e.slow,1.1);e.atkCd=Math.max(e.atkCd||0,0.8);
+          hurtEnemy(e,groupDamage(z.group,12),false,{element:'lightning',ailment:50});}});}
+      if(z.life-dt<=0){lines.push({vfx:z.vfx,nova:true,x:z.x,y:z.y,r:16,maxR:z.r*1.35,life:.44,color:'#ffe94d'});
+        shapeLine(z.vfx,z.x,z.y-40,2.4);impactSfx({sound:'thunder'},z.vfx);shake=Math.max(shake,4);
+        aoeHit(z.x,z.y,z.r*1.35,z.group,26,{element:'lightning',ailment:65});} // Thunderburst
+      continue;}
+    if(z.kind==='sigil'){ // ficar dentro carrega estágios
+      if(dist2(z,P)<z.r*z.r){z.stage=Math.min(4,(z.stage||0)+dt*0.7);
+        P.sigilStage=Math.floor(z.stage);P.sigilT=0.5;}
+      continue;}
+    if(z.kind==='vortexDot'){if(z.tick<=0){z.tick=0.4; // DoT do Vortex
+        aoeHit(z.x,z.y,z.r,z.group,12,{element:'cold',ailment:45});}
+      continue;}
+    if(z.kind==='stormground'){if(z.tick<=0){z.tick=0.5;
+        aoeHit(z.x,z.y,z.r,z.group,11,{element:'lightning',ailment:45});}
+      continue;}
+    if(z.kind==='thorn'){if(z.tick<=0){z.tick=0.45;
+        grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r)
+          hurtEnemy(e,z.podDmg||12,false,{element:'chaos'});});}
+      continue;}
+    if(z.kind==='bladesGround')continue; // lâminas do Bladefall esperam Blade Blast
     if(z.vx||z.vy){z.x+=z.vx*dt;z.y+=z.vy*dt;} // Creeping Frost avança
     if(z.tick<=0){z.tick=0.4;
       if(z.kind==='bladeTrap')aoeHit(z.x,z.y,z.r,z.group,12,{});
@@ -2006,16 +2774,46 @@ function update(dt){
       if(e.scorch.t<=0)e.scorch.stacks=0;}
     if(e.corrupting&&e.corrupting.t>0){e.corrupting.t-=dt;
       e.hp-=groupDamage(e.corrupting.group,5)*e.corrupting.stacks*dt;}
+    if(e.bane&&e.bane.t>0){e.bane.t-=dt;e.hp-=e.bane.dps*dt;}
+    if(e.soulrend&&e.soulrend.t>0){e.soulrend.t-=dt;e.hp-=e.soulrend.dps*dt;}
+    if(e.combust&&e.combust.t>0)e.combust.t-=dt;
+    if(e.dominating&&e.dominating.t>0)e.dominating.t-=dt;
+    if(e.pestilent&&e.pestilent.t>0)e.pestilent.t-=dt;
+    if(e.somatic&&e.somatic.t>0)e.somatic.t-=dt;
+    if(e.impale&&e.impale.t>0){e.impale.t-=dt;if(e.impale.t<=0)e.impale.n=0;}
+    if(e.explosiveArrow&&e.explosiveArrow.n>0){const f=e.explosiveArrow;f.t-=dt;
+      if(f.t<=0){const n=f.n;e.explosiveArrow=null;const R=95+n*14; // fuse: explode por stacks
+        lines.push({vfx:f.group.vfx,nova:true,x:e.x,y:e.y,r:12,maxR:R,life:.4,color:'#ff7a2a'});
+        shapeLine(f.group.vfx,e.x,e.y-24,1.6+n*0.15);impactSfx({sound:'explosion'},f.group.vfx);
+        shake=Math.max(shake,3);
+        aoeHit(e.x,e.y,R,f.group,16+n*7,{element:'fire',ailment:60});}}
     if(e.infernal&&e.infernal.n>0){e.infernal.t-=dt;
       if(e.infernal.t<=0)explodeInfernal(e);}
     if(e.brand&&e.brand.t>0){const b=e.brand;b.t-=dt;b.tick-=dt; // brand anexada ticka no alvo
-      if(b.tick<=0){if(b.kind==='storm'){b.tick=0.55;
+      if(b.tick<=0){if(b.kind==='armageddon'){b.tick=0.95; // meteoro cai no grudado
+          lines.push({vfx:b.group.vfx,seed:rnd(0,9),x1:e.x-70,y1:e.y-230,x2:e.x,y2:e.y,life:.22,color:'#ff7a2a',width:6});
+          lines.push({vfx:b.group.vfx,nova:true,x:e.x,y:e.y,r:10,maxR:118,life:.36,color:'#ff5a2a'});
+          shapeLine(b.group.vfx,e.x,e.y-26,1.8);impactSfx({sound:'explosion'},b.group.vfx);
+          aoeHit(e.x,e.y,118,b.group,22,{element:'fire',ailment:55});}
+        else if(b.kind==='penance'){b.tick=0.55;b.stage=Math.min(8,(b.stage||1)+1); // acumula energia
+          hurtEnemy(e,groupDamage(b.group,7+b.stage*2),false,{element:'lightning',ailment:35});}
+        else if(b.kind==='arcanist'){b.tick=0.8; // dispara magia ligada no alvo
+          const linked=linkedGroupsOf(b.group,x=>x.meta.tags.includes('Spell')&&
+            !['aura','trigger','warcry','curse','brand'].includes(x.behavior));
+          lines.push({vfx:b.group.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-64,x2:e.x,y2:e.y-14,life:.2,color:'#c9a0ff',width:4});
+          if(linked.length)castGroup(linked[0],e,{triggered:true});
+          else hurtEnemy(e,groupDamage(b.group,17),false,{element:'chaos',ailment:35});}
+        else if(b.kind==='storm'){b.tick=0.55;
           lines.push({vfx:b.group.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-70,x2:e.x,y2:e.y-16,life:.18,color:'#a8d8ff',width:4});
           chainHitFrom(e,b.group,15,3,0.75,{element:'lightning',ailment:45});}
         else{b.tick=0.5;b.stage=Math.min(6,(b.stage||1)+0.5); // Wintertide cresce em estágios
           e.ail=e.ail||{};e.ail.chill=Math.max(e.ail.chill||0,1.2);
           hurtEnemy(e,groupDamage(b.group,6+b.stage*3),false,{element:'cold',ailment:30});}}
-      if(b.t<=0)e.brand=null;}
+      if(b.t<=0){if(b.kind==='penance'&&e.hp>0){const R=140; // Penance explode ao expirar
+          lines.push({vfx:b.group.vfx,nova:true,x:e.x,y:e.y,r:12,maxR:R,life:.4,color:'#ffd94d'});
+          shapeLine(b.group.vfx,e.x,e.y-26,2.1);impactSfx({sound:'explosion'},b.group.vfx);
+          aoeHit(e.x,e.y,R,b.group,18+(b.stage||1)*7,{element:'lightning',ailment:50});}
+        e.brand=null;}}
     if(P.galvanicT>0&&e.ail&&e.ail.shock&&e.ail.shock.t>0&&!e.galvanic)
       e.galvanic={t:3,group:P.galvanicGroup,tick:0.2}; // campo preso ao shockado
     if(e.galvanic&&e.galvanic.t>0){const gv=e.galvanic;gv.t-=dt;gv.tick-=dt;
@@ -2064,7 +2862,7 @@ function update(dt){
     if(target===P&&d<e.r+P.r&&e.atkCd<=0&&P.dashT<=0){
       e.atkCd=(e.atkInterval||1)*rnd(0.9,1.1);
       const acc=120+monsterLevelFor(runSel)*14+(e.elite?180:e.boss?320:0);
-      if(Math.random()<evadeChance(P.evasion*(P.buffs.jade>0?1.45:1)*(P.elusiveT>0?1.5:1),acc)){
+      if(Math.random()<evadeChance(P.evasion*(P.buffs.jade>0?1.45:1)*(P.elusiveT>0?1.5:1)*(P.phaseT>0?1.6:1)*(P.vaalBuffT>0&&/Grace/.test(P.vaalBuffKind||'')?1.8:1),acc)){
         floater(P.x,P.y-26,'ESQUIVA','#a8e6ff');P.retaliation=true;P.retaliationT=2;continue;}
       if(Math.random()*100<P.block+(P.tempestT>0?15:0)){floater(P.x,P.y-26,'BLOQUEIO','#ffe9a8');burst(P.x,P.y,'#ffe9a8',6,120);
         P.retaliation=true;P.retaliationT=2; // retaliações utilizáveis por 2s
@@ -2078,6 +2876,16 @@ function update(dt){
       const elem=e.dmg*share*(1-clamp((P.resist[e.element]||0)+P.charges.endurance*4,-60,75)/100);
       let dmg=Math.max(1,(phys+elem)*(((mapFxNow.enemyCrit||0)+(e.crit||0))>0&&Math.random()*100<(mapFxNow.enemyCrit||0)+(e.crit||0)?1.6-0.6*(((P.pantheon&&P.pantheon.critLess)||0)/100):1)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
       P.lastHurt=time;
+      if(e.curse&&e.curse.t>0&&/Enfeeble/.test(e.curse.name))dmg*=0.8; // Enfeeble: causa menos dano
+      if(P.immortalT>0)dmg*=1-(P.immortalLess||0.4); // Immortal Call
+      if(P.frostShieldT>0)dmg*=0.72; // cúpula de gelo
+      if(P.berserkT>0)dmg*=0.85;
+      if(P.golemBuffs&&P.golemBuffs.lessPhysical>0)dmg*=0.9; // Chaos Golem
+      if(P.link&&P.link.kind==='protective'&&P.link.target&&!P.link.target.dead){
+        const absorbed=dmg*0.4;dmg-=absorbed;P.link.target.hp-=absorbed*0.6;}
+      if(P.petrifiedT>0&&P.hp<P.maxhp/2){const prevented=dmg*0.4; // prevenido e pago depois
+        dmg-=prevented;P.petrifiedPool=(P.petrifiedPool||0)+prevented;}
+      if(dmg>P.maxhp*0.15)P.savageT=4; // Savage Hit arma o Vengeful Cry
       if(P.fortifyT>0)dmg*=0.8; // Fortify (Vigilant Strike)
       if(P.defianceT>0)dmg*=0.85; // Defiance Banner
       if(P.arcticT>0&&P.moving<0.25)dmg*=0.82; // Arctic Armour parado
@@ -2300,7 +3108,7 @@ function draw(){
       ctx.globalAlpha=1;ctx.strokeStyle='#3a2a1a';ctx.lineWidth=5;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(0,16);ctx.lineTo(0,-84);ctx.stroke();
       const wave=Math.sin(t*6)*5;
-      ctx.fillStyle=ent.defensive?'#d88a2a':'#c22e2e';ctx.beginPath();ctx.moveTo(0,-84);
+      ctx.fillStyle=ent.dread?'#3a3f4a':ent.defensive?'#d88a2a':'#c22e2e';ctx.beginPath();ctx.moveTo(0,-84);
       ctx.quadraticCurveTo(26,-80+wave,44,-72+wave);
       ctx.quadraticCurveTo(26,-64+wave,0,-58);ctx.closePath();ctx.fill();
       ctx.fillStyle='#ffd94d';ctx.font='bold 15px Georgia';ctx.textAlign='center';
@@ -2375,6 +3183,24 @@ function draw(){
       for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-10+i*10,4);
         ctx.lineTo(-16+i*12,16);ctx.stroke();}
       ctx.fillStyle='#d8ffd0';ctx.beginPath();ctx.arc(-8,-32,4.5,0,6.29);ctx.fill();
+    }else if(ent.kind==='mirage'||ent.kind==='ice-soldier'){ // guerreiro espectral / soldado de gelo
+      const bobY=Math.sin(t*3.4)*3;ctx.globalAlpha=ent.kind==='mirage'?0.82:0.95;
+      if(vfx)drawProjectileShape(ctx,0,-30+bobY,ent.face<0?Math.PI:0,
+        Object.assign({},vfx,{size:2.1}),t,glowSprite);
+      ctx.strokeStyle=ent.kind==='mirage'?'rgba(255,217,77,.8)':'rgba(180,235,255,.9)';
+      ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(0,10,24,8,0,0,6.29);ctx.stroke();
+      ctx.globalAlpha=1;
+    }else if(ent.kind==='golem'&&(ent.golemKind==='chaos'||ent.golemKind==='carrion')){
+      const chaos=ent.golemKind==='chaos'; // sem sprite: corpo procedural próprio
+      ctx.fillStyle=chaos?'#3a2448':'#3d4426';ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.moveTo(-24,16);ctx.lineTo(-30,-34);ctx.lineTo(-12,-58);
+      ctx.lineTo(14,-58);ctx.lineTo(30,-32);ctx.lineTo(24,16);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=chaos?'#b78bff':'#9fe870';
+      ctx.beginPath();ctx.arc(-8,-46,4,0,6.29);ctx.arc(9,-46,4,0,6.29);ctx.fill();
+      if(vfx)drawProjectileShape(ctx,0,-18+Math.sin(t*3)*3,0,
+        Object.assign({},vfx,{size:1.35}),t,glowSprite);
+      ctx.strokeStyle=chaos?'rgba(183,139,255,.75)':'rgba(159,232,112,.75)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(0,12,44,15,0,0,6.29);ctx.stroke();
     }else if(ent.kind==='ancestral'){ // espírito ancestral translúcido
       const bobY=Math.sin(t*3.2)*5;ctx.globalAlpha=.8;
       if(vfx)drawProjectileShape(ctx,0,-26+bobY,0,Object.assign({},vfx,{size:2.0}),t,glowSprite);
@@ -2392,7 +3218,7 @@ function draw(){
         ctx.beginPath();ctx.ellipse(0,4,64,46,0,0,6.29);ctx.stroke();
         if(vfx)drawProjectileShape(ctx,0,-6,0,Object.assign({},vfx,{size:1.25}),t,glowSprite);}
       else if(sub==='blade'){if(vfx)drawProjectileShape(ctx,0,-10,t*10,Object.assign({},vfx,{size:1.5}),t,glowSprite);}
-      else if(sub==='fire'||sub==='lightning'||sub==='icicle'||sub==='siphoning'||sub==='smoke'){
+      else if(sub==='fire'||sub==='lightning'||sub==='icicle'||sub==='siphoning'||sub==='smoke'||sub==='ice'||sub==='seismic'||sub==='spire'||sub==='flamethrower'||sub==='pyroclast'){
         if(vfx)drawProjectileShape(ctx,0,-8,sub==='smoke'?0:t*2,Object.assign({},vfx,{size:1.3}),t,glowSprite);
         ctx.strokeStyle=vfx?vfx.c1:'#fff';ctx.globalAlpha=.55;ctx.lineWidth=2;
         ctx.beginPath();ctx.ellipse(0,6,44,30,0,0,6.29);ctx.stroke();ctx.globalAlpha=1;}
@@ -2408,7 +3234,9 @@ function draw(){
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+ent.r*.85,ent.r*.95,ent.r*.3,0,0,6.29);ctx.fill();
     const procedural=ent.kind==='banner'||ent.kind==='ballista'||ent.kind==='weapon'||
       ent.kind==='armament'||ent.kind==='relic'||ent.kind==='sentinel'||ent.kind==='crawler'||
-      ent.kind==='ancestral'||(ent.kind==='totem'&&ent.subtype)||
+      ent.kind==='ancestral'||ent.kind==='mirage'||ent.kind==='ice-soldier'||
+      (ent.kind==='golem'&&(ent.golemKind==='chaos'||ent.golemKind==='carrion'))||
+      (ent.kind==='totem'&&ent.subtype)||
       (ent.kind==='trap'&&ent.subtype);
     if(procedural)drawProcedural(ent,p);
     const img=procedural?null:allySprite(ent);
@@ -2454,7 +3282,25 @@ function draw(){
     if(e.ail){const icons=[e.ail.ignite&&e.ail.ignite.t>0?'🔥':'',e.ail.freeze>0?'🧊':e.ail.chill>0?'❄':'',
       e.ail.shock&&e.ail.shock.t>0?'⚡':'',e.ail.poison&&e.ail.poison.length?'☠':'',e.ail.bleed&&e.ail.bleed.t>0?'🩸':''].join('');
       if(icons){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText(icons,p.x,p.y-e.r-24);}}
-    if(e.curse&&e.curse.t>0){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText('🔮',p.x+16,p.y-e.r-24);}
+    if(e.curse&&e.curse.t>0){const cv=e.curse.group&&e.curse.group.vfx; // olho da maldição, cor própria
+      if(cv)drawProjectileShape(ctx,p.x+18,p.y-e.r-34+Math.sin(time*4)*2,0,
+        Object.assign({},cv,{size:1.0}),time,glowSprite);
+      else{ctx.font='13px serif';ctx.textAlign='center';ctx.fillText(e.curse.icon||'🔮',p.x+16,p.y-e.r-24);}}
+    if(e.brand&&e.brand.t>0){const bv=e.brand.group&&e.brand.group.vfx; // runa anexada
+      if(bv)drawProjectileShape(ctx,p.x,p.y-e.r-46+Math.sin(time*5)*3,time*2,
+        Object.assign({},bv,{size:1.2}),time,glowSprite);}
+    if(e.absolution&&e.absolution.t>0){ctx.font='14px serif';ctx.textAlign='center';
+      ctx.fillStyle='#ffd94d';ctx.fillText('✦',p.x+18,p.y-e.r-40);}
+    if(e.wither&&e.wither.stacks>0){ctx.font='bold 11px Georgia';ctx.textAlign='center';
+      ctx.fillStyle='#c9a0ff';ctx.fillText('☠×'+e.wither.stacks,p.x+20,p.y-e.r-24);}
+    if(e.tether&&e.tether.t>0){ctx.strokeStyle='rgba(168,184,120,.9)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.moveTo(P.x-camX,P.y-camY-24);ctx.lineTo(p.x,p.y-10);ctx.stroke();}
+    if(e.galvanic&&e.galvanic.t>0){ctx.strokeStyle='rgba(168,216,255,.85)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.arc(p.x,p.y-14,e.r+16+Math.sin(time*9)*3,0,6.29);ctx.stroke();}
+    if(e.somatic&&e.somatic.t>0){ctx.strokeStyle='rgba(90,138,255,.9)';ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.arc(p.x,p.y-14,e.r+13+Math.sin(time*6)*2,0,6.29);ctx.stroke();}
+    if(e.bane&&e.bane.t>0){ctx.font='13px serif';ctx.textAlign='center';
+      ctx.fillStyle='#c9a0ff';ctx.fillText('☠',p.x-18,p.y-e.r-30);}
     if(e.mark&&e.mark.t>0){const mv=e.mark.group&&e.mark.group.vfx;
       if(mv)drawProjectileShape(ctx,p.x,p.y-e.r-38,0,Object.assign({},mv,{size:1.15}),time,glowSprite);
       ctx.strokeStyle='rgba(255,90,60,.85)';ctx.lineWidth=2;ctx.beginPath();
@@ -2504,13 +3350,17 @@ function draw(){
       ctx.drawImage(glowSprite(P.atkColor||'#fff'),pp.x+P.face*18-34,pp.y-72+bobY,68,68);
       ctx.globalCompositeOperation='source-over';}}
   ctx.strokeStyle='rgba(243,210,122,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(pp.x,pp.y+27,36,11,0,0,6.29);ctx.stroke();
-  {let ai=0;for(const g of groups)if(g.behavior==='aura'){ // anel colorido por aura ativa
+  {let ai=0;for(const g of groups)if(g.behavior==='aura'||g.behavior==='trigger'){ // anel colorido por aura ativa
      const spec=specOf(g.active),ring=(spec&&spec.ring)||g.vfx.c1;
      const flesh=g.active==='Flesh and Stone';
      ctx.strokeStyle=flesh?(Math.sin(time*1.4)>0?'rgba(255,122,122,.85)':'rgba(232,216,168,.85)'):ring;
      ctx.globalAlpha=.75;ctx.lineWidth=2.4;ctx.beginPath();
      ctx.ellipse(pp.x,pp.y+27,46+ai*9,(46+ai*9)*0.32,time*1.1+ai,0,6.29);ctx.stroke();
-     ctx.globalAlpha=1;ai++;}
+     ctx.globalAlpha=1;
+     const oa=time*1.6+ai*1.7; // forma da aura orbitando o jogador
+     drawProjectileShape(ctx,pp.x+Math.cos(oa)*(52+ai*9),pp.y+8+Math.sin(oa)*(20+ai*3),0,
+       Object.assign({},g.vfx,{size:0.85}),time,glowSprite);
+     ai++;}
    if(P.bladeVortex.stacks>0&&P.bladeVortex.group){const bv=P.bladeVortex.group.vfx; // lâminas orbitando
      for(let i=0;i<Math.min(10,P.bladeVortex.stacks);i++){const a=time*5.2+i*6.283/Math.max(1,P.bladeVortex.stacks);
        drawProjectileShape(ctx,pp.x+Math.cos(a)*118,pp.y-16+Math.sin(a)*74,a+1.57,
@@ -2523,6 +3373,32 @@ function draw(){
      for(let i=0;i<P.kinetic.n;i++){const a=time*2.6+i*6.283/Math.max(1,P.kinetic.n);
        if(kg)drawProjectileShape(ctx,pp.x+Math.cos(a)*58,pp.y-52+Math.sin(a)*24,0,
          Object.assign({},kg.vfx,{size:1.0}),time,glowSprite);}}
+   if(P.cycloneT>0){ctx.strokeStyle='rgba(232,223,201,.85)';ctx.lineWidth=4; // redemoinho
+     for(let k=0;k<3;k++){ctx.beginPath();
+       ctx.ellipse(pp.x,pp.y+10,132-k*22,(132-k*22)*0.62,time*9+k*2.1,time*9+k*2.1+3.8);ctx.stroke();}}
+   if(P.winterOrb&&P.winterOrb.stages>0&&P.winterOrb.group){const wo=P.winterOrb;
+     drawProjectileShape(ctx,pp.x+Math.cos(time*3.4)*62,pp.y-54+Math.sin(time*3.4)*26,0,
+       Object.assign({},wo.group.vfx,{size:1.1+wo.stages*0.14}),time,glowSprite);}
+   if(P.plague&&P.plague.active){ctx.strokeStyle='rgba(159,232,112,.8)';ctx.lineWidth=3.4;
+     ctx.beginPath();ctx.ellipse(pp.x,pp.y+14,150,100,time,0,6.29);ctx.stroke();
+     ctx.fillStyle='rgba(120,200,80,.14)';ctx.beginPath();
+     ctx.ellipse(pp.x,pp.y+14,150,100,0,0,6.29);ctx.fill();}
+   if(P.energyBladeT>0)for(const sgn of[-1,1]) // lâminas de energia nas mãos
+     drawProjectileShape(ctx,pp.x+sgn*40,pp.y-46+Math.sin(time*6+sgn)*4,sgn*0.7,
+       {shape:'blade',c1:'#5ac8ff',c2:'#ffffff',size:1.5,spin:0},time,glowSprite);
+   if(P.berserkT>0){ctx.strokeStyle='rgba(255,60,40,.85)';ctx.lineWidth=4;
+     ctx.beginPath();ctx.arc(pp.x,pp.y-36,52+Math.sin(time*10)*4,0,6.29);ctx.stroke();}
+   if(P.frostShieldT>0){ctx.strokeStyle='rgba(127,216,255,.8)';ctx.lineWidth=3.4; // cúpula
+     ctx.beginPath();ctx.arc(pp.x,pp.y-8,86,Math.PI,0);ctx.stroke();
+     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1.8;
+     ctx.beginPath();ctx.arc(pp.x,pp.y-8,74,Math.PI,0);ctx.stroke();}
+   if(P.link&&P.link.t>0&&P.link.target&&!P.link.target.dead){const lk=P.link; // feixe do link
+     ctx.strokeStyle=lk.group.vfx.c1;ctx.globalAlpha=.85;ctx.lineWidth=4;ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(pp.x,pp.y-36);
+     ctx.quadraticCurveTo((pp.x+lk.target.x-camX)/2,(pp.y+lk.target.y-camY)/2-70,
+       lk.target.x-camX,lk.target.y-camY-28);ctx.stroke();ctx.globalAlpha=1;
+     drawProjectileShape(ctx,lk.target.x-camX,lk.target.y-camY-52,0,
+       Object.assign({},lk.group.vfx,{size:1.0}),time,glowSprite);}
    for(const g of groups)if(g._orbs>0)for(let i=0;i<g._orbs;i++){ // orbes do Storm Burst acumulando
      const a=time*3.4+i*6.283/Math.max(1,g._orbs);
      drawProjectileShape(ctx,pp.x+Math.cos(a)*52,pp.y-46+Math.sin(a)*20,0,

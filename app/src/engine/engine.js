@@ -281,7 +281,7 @@ const ENTITY_BASE={
  golem:{icon:'🗿',hp:3.4,dmg:1.5,speed:165,r:17,life:0,cap:1},
  spirit:{icon:'🔥',hp:0.55,dmg:0.85,speed:290,r:9,life:6,cap:8},
  reaper:{icon:'☠️',hp:2.8,dmg:1.9,speed:230,r:15,life:0,cap:1},
- guardian:{icon:'🛡️',hp:2.6,dmg:1.3,speed:185,r:14,life:0,cap:2},
+ guardian:{icon:'🛡️',hp:2.6,dmg:1.3,speed:185,r:14,life:0,cap:1}, // Animate Guardian: 1 só (PoE)
  skitterbot:{icon:'🤖',hp:1.1,dmg:0.7,speed:300,r:9,life:0,cap:2},
  relic:{icon:'✨',hp:1.6,dmg:0.8,speed:240,r:10,life:0,cap:1},
  clone:{icon:'🏹',hp:1.0,dmg:1.1,speed:0,r:12,life:8,cap:3},
@@ -294,7 +294,9 @@ const ENTITY_BASE={
  trap:{icon:'🪤',hp:0.35,dmg:1.6,speed:0,r:11,life:10,cap:5},
  sentinel:{icon:'🛡️',hp:1.5,dmg:1.25,speed:215,r:13,life:12,cap:3},
  crawler:{icon:'🦂',hp:1.3,dmg:1.2,speed:235,r:12,life:10,cap:1},
- ancestral:{icon:'👻',hp:1.2,dmg:1.35,speed:260,r:12,life:6,cap:2}};
+ ancestral:{icon:'👻',hp:1.2,dmg:1.35,speed:260,r:12,life:6,cap:2},
+ mirage:{icon:'⚔️',hp:1.1,dmg:1.35,speed:265,r:12,life:6,cap:5}, // Mirage Warrior (General's Cry)
+ 'ice-soldier':{icon:'🧊',hp:0.8,dmg:1.3,speed:240,r:12,life:3.2,cap:6}}; // Frozen Legion
 function entityStats(kind,gemLevel,playerMaxHp,mods){
   const b=ENTITY_BASE[kind]||ENTITY_BASE.minion;mods=mods||{};
   const hp=Math.round((70+(playerMaxHp||150)*0.55)*(b.hp)*(1+((gemLevel||1)-1)*0.18)*(mods.minionLife||1));
@@ -1106,7 +1108,11 @@ const AURAS={
  'Herald of Agony':{reserve:25,desc:'+20% dano de veneno',dot:20,herald:'agony'},
  'Blood and Sand':{reserve:10,desc:'postura: Blood = +área melee, Sand = +velocidade'},
  'War Banner':{reserve:10,desc:'acumula Valor ao matar e planta estandarte de aura'},
- 'Defiance Banner':{reserve:10,desc:'planta estandarte defensivo: menos dano recebido na área'}};
+ 'Defiance Banner':{reserve:10,desc:'planta estandarte defensivo: menos dano recebido na área'},
+ 'Dread Banner':{reserve:10,desc:'impale: dano físico extra; plante pra buff maior',dmg:10},
+ 'Automation':{reserve:25,desc:'dispara repetidamente as magias ligadas'},
+ 'Spellslinger':{reserve:25,desc:'magias ligadas disparam ao atacar'},
+ 'Autoexertion':{reserve:15,desc:'dispara repetidamente os warcries ligados'}};
 function auraInfo(name){return AURAS[name]||null;}
 
 /* ---------- Crafting com currencies ---------- */

@@ -33,7 +33,10 @@ export function sfx(kind){const s=settings();if(s.sfx===false)return;
     /* faixa média: grito não é cast, armadilha estala, portal hum, marca sussurra */
     'impact-warcry':[150,70,.42,'sawtooth',.13],'impact-trap':[1700,420,.07,'square',.08],
     'impact-portal':[240,720,.55,'sine',.07],'impact-mark':[880,1320,.22,'sine',.045],
-    'impact-drain':[640,180,.3,'triangle',.055],'impact-hammer':[320,60,.22,'square',.11]}[kind]||[440,440,.1,'sine',.05];
+    'impact-drain':[640,180,.3,'triangle',.055],'impact-hammer':[320,60,.22,'square',.11],
+    /* faixa alta: gatilho clica, link hum, fenda temporal reversa */
+    'impact-trigger':[980,640,.09,'square',.05],'impact-link':[520,780,.34,'sine',.05],
+    'impact-rift':[1400,180,.5,'sine',.07]}[kind]||[440,440,.1,'sine',.05];
   o.type=conf[3];o.frequency.setValueAtTime(conf[0],t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,conf[1]),t+conf[2]);
   g.gain.setValueAtTime(conf[4],t);g.gain.exponentialRampToValueAtTime(.0001,t+conf[2]);

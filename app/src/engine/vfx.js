@@ -204,7 +204,7 @@ const HIGH={
   'Cremation':P('fireball','#ff7a2a','#ffd94d','ember','burst',1.05,{zone:'magma'}),
   'Conflagration':P('wave','#ff5a2a','#ffd94d','ember','burst',1.35,{nova:'flame',zone:'pool'}),
   'Explosive Arrow':P('arrow','#ff8a3c','#ffe9a8','ember','burst',1.05,{nova:'flame'}),
-  'Explosive Concoction':P('flask','#ff8a3c','#ffd94d','ember','burst',1.1,{spin:7,nova:'flame'}),
+  'Explosive Concoction':P('flask','#ff8a3c','#7fd8ff','ember','burst',1.1,{spin:7,nova:'flame'}),
   'Blast Rain':P('arrow','#ff8a3c','#ffe9a8','ember','burst',0.95,{zone:'pool'}),
   'Artillery Ballista':P('arrow','#ffb03c','#ffffff','ember','burst',0.95),
   'Flamethrower Trap':P('wave','#ff7a2a','#ffd94d','ember','burst',1.1,{beam:'ray'}),
@@ -227,14 +227,14 @@ const HIGH={
   'Boneshatter':P('hammer','#e8dfc9','#ff7a7a','blood','cracks',1.3,{arc:'hammer'}),
   'Consecrated Path':P('fist','#ffd94d','#ffffff','holy','ring',1.25,{arc:'slam',zone:'holy',nova:'holy'}),
   'Charged Dash':P('bolt','#a8d8ff','#ffffff','spark','zap',1.15,{arc:'slash',beam:'lightning'}),
-  'Wild Strike':P('blade','#ffb03c','#7fd8ff','spark','burst',1.1,{arc:'slash'}),
+  'Wild Strike':P('blade','#ffb03c','#ffe94d','spark','burst',1.1,{arc:'slash'}),
   'Pestilent Strike':P('dagger','#9fe870','#eaffd0','poison','splash',1,{arc:'claw',nova:'poison'}),
   'Reap':P('claw','#ff5a3c','#b78bff','blood','splash',1.2,{arc:'claw',nova:'blood'}),
   'Dark Pact':P('skull','#b78bff','#ff7a7a','shadow','burst',1.25,{beam:'drain',nova:'void'}),
   'Soulrend':P('spirit','#b78bff','#7fe08a','shadow','splash',1.1,{wobble:6,beam:'drain'}),
   'Void Sphere':P('orb','#7a5aaa','#c9a0ff','shadow','ring',1.35,{nova:'void',zone:'void',spin:5}),
   'Hexblast':P('orb','#b78bff','#ff5a3c','shadow','burst',1.3,{nova:'void'}),
-  'Discharge':P('orb','#a8d8ff','#ff8a3c','spark','zap',1.45,{nova:'shock'}),
+  'Discharge':P('orb','#ffe94d','#7fd8ff','spark','zap',1.45,{nova:'shock'}),
   'Shock Nova':P('bolt','#a8d8ff','#ffffff','spark','zap',1.3,{nova:'shock'}),
   'Penance Brand':P('star','#ffd94d','#c9a0ff','holy','ring',1.2,{beam:'lance',nova:'holy'}),
   'Divine Blast':P('hammer','#ffd94d','#ffffff','holy','ring',1.3,{nova:'holy'}),
@@ -256,7 +256,7 @@ const HIGH={
   'Sigil of Power':P('star','#c9a0ff','#ffffff','spark','ring',1.2,{zone:'void',nova:'ring'}),
   'Plague Bearer':P('orb','#9fe870','#eaffd0','poison','splash',1.25,{nova:'poison',zone:'poison'}),
   'Bane':P('wave','#b78bff','#ff7a7a','shadow','splash',1.25,{nova:'void',beam:'tendril'}),
-  'Energy Blade':P('blade','#c9a0ff','#ffffff','spark','zap',1.15,{arc:'slash'}),
+  'Energy Blade':P('blade','#5ac8ff','#ffffff','spark','zap',1.15,{arc:'slash'}),
   'Berserk':P('fist','#ff5a3c','#ffd94d','blood','burst',1.3,{nova:'blood'}),
   'Phase Run':P('wave','#a98fd6','#ffffff','ghost','ring',1.05),
   'Temporal Rift':P('orb','#c9a0ff','#7fd8ff','ghost','ring',1.25,{nova:'void'}),
@@ -304,7 +304,7 @@ const HIGH={
   'Manabond':P('orb','#8a7aff','#a8d8ff','spark','zap',1.2,{nova:'shock',beam:'lightning'}),
   'Portal':P('orb','#7fe0c8','#ffffff','ghost','ring',1.3,{nova:'void',spin:8}),
   'Protective Link':P('shield','#ffd94d','#ffffff','holy','ring',1.15,{beam:'ray',nova:'holy'}),
-  'Somatic Shell':P('shield','#d8a05a','#e8dfc9','dust','shards',1.2,{nova:'spikes'}),
+  'Somatic Shell':P('shield','#5a8aff','#a8d8ff','spark','ring',1.2,{nova:'ring'}),
   'Soul Link':P('spirit','#a8e6ff','#b78bff','ghost','ring',1.15,{beam:'drain'}),
   'Spellslinger':P('star','#c9a0ff','#ffd94d','spark','ring',1.15,{nova:'ring'}),
   'Stormbind':P('star','#a8d8ff','#ffffff','spark','zap',1.2,{zone:'storm',beam:'lightning'}),
@@ -370,6 +370,15 @@ function fallbackProfile(name,meta){
   const req=(meta&&meta.req)||1;
   return P(shape,c1,c2,trail,impact,0.9+Math.min(0.5,req*0.012),extra);
 }
+function shiftHue(hex,deg){const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+  if(mx===mn)return hex;
+  const d=mx-mn,sat=l>0.5?d/(2-mx-mn):d/(mx+mn);
+  let h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+deg)%360;
+  const c=(1-Math.abs(2*l-1))*sat,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return '#'+rgb.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('');}
 const _cache={};
 export function vfxFor(name,meta){
   if(_cache[name])return _cache[name];
@@ -380,9 +389,15 @@ export function vfxFor(name,meta){
     prof=Object.assign({},EXPLICIT[base]||fallbackProfile(base,meta));
     prof.c2=prof.c1;prof.c1='#ff3c3c';prof.size*=1.35;prof.trail='shadow';prof.impact='burst';
   }else if(/ of /.test(name)){
-    transfigured=true;const base=name.split(' of ')[0];
-    prof=Object.assign({},EXPLICIT[base]||fallbackProfile(base,meta));
-    const swap=prof.c1;prof.c1=prof.c2==='#ffffff'?swap:prof.c2;prof.c2=swap;
+    transfigured=true;
+    /* base = prefixo MAIS LONGO com perfil: 'Eye of Winter of Finality'
+       herda de 'Eye of Winter', não de 'Eye' (que não existe) */
+    let base=null;
+    for(const k in EXPLICIT)if(name.startsWith(k+' of ')&&(!base||k.length>base.length))base=k;
+    prof=Object.assign({},base?EXPLICIT[base]:fallbackProfile(name,meta));
+    prof.baseName=base;
+    /* torção visível mesmo com c2 branco: desloca o matiz de c1 */
+    prof.c2=prof.c1;prof.c1=shiftHue(prof.c1,42);
     prof.size*=1.12;prof.spin=prof.spin||6;
   }else prof=fallbackProfile(name,meta);
   prof.name=name;prof.vaal=vaal;prof.transfigured=transfigured;
