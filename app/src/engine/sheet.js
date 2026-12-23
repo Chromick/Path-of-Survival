@@ -9,6 +9,7 @@ import {bonuses,defenses,resistances,auraInfo,ACTIVE_MAP,syncLoadout,
 import {supportMods} from './supports.js';
 import {resolveSpec} from './skills-high.js';
 import {lootFilterLabel,normalizeLootFilter} from './lootfilter.js';
+import {manaCostFor,manaRegenFor} from './onda7.js'; // S14
 
 /* Base de dano/cooldown por comportamento — os mesmos padrões do
    castGroup (spec.dmg/spec.cd vencem quando a skill tem identidade). */
@@ -114,9 +115,7 @@ export function skillDps(ch,group,opts){
     hitNonCrit:Math.round(hit*10)/10,
     critChance:Math.round(critChance*10)/10,critMulti,
     castsPerSec:Math.round(castsPerSec*100)/100,cd:Math.round(cd*100)/100,
-    // Conjuração é automática e sem custo de mana neste jogo; mana é
-    // reserva de aura + frasco. Mostrar custo inventado seria mentir.
-    manaCost:0,reserve:ai?ai.reserve:0,
+    manaCost:manaCostFor({req:meta.req,level:gemLevel,supports:(group.supports||[]).length,behavior}),reserve:ai?ai.reserve:0, // S14
     projCount,notes,
   };
 }
@@ -129,7 +128,7 @@ export function skillTooltipLines(ch,group,opts){
   lines.push('Crítico '+d.critChance+'% ×'+d.critMulti+'% · elemento '+d.element
     +' · gema nv.'+d.gemLevel+(d.quality?' · quality '+d.quality+'%':''));
   lines.push(d.reserve?'Reserva '+d.reserve+'% de mana'
-    :'Sem custo de mana (conjuração automática)');
+    :'Custa '+d.manaCost+' de mana por conjuração (suporte encarece; aura reserva)');
   if(d.supports.length)lines.push('Suportes: '+d.supports.join(', '));
   for(const n of d.notes)lines.push(n);
   return{...d,lines};
@@ -169,7 +168,7 @@ export function characterSheet(ch,shared){
     ],
     defense:[
       row('Vida',maxhp.toLocaleString('pt-BR')),
-      row('Escudo de energia',es.toLocaleString('pt-BR'),'Absorve antes da vida; recarrega após 3s sem dano (caos atravessa)'),
+      row('Escudo de energia',es.toLocaleString('pt-BR'),'Absorve antes da vida; recarrega 33%/s após 2s sem dano; +1% de ES a cada 5 de Int (caos atravessa)'),
       row('Mana',maxmana.toLocaleString('pt-BR')
         +(reserve?' ('+Math.round(reserve*100)+'% reservada)':'')),
       row('Armadura',armor.toLocaleString('pt-BR'),

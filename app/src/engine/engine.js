@@ -1,6 +1,7 @@
 /* Engine do Path of Survival (dados + regras). UI vive em React/Tailwind. */
 import {BASE_DEFS,UNIQUES,baseByName,basesForSlot,rollBase,rollImplicit,baseReq,
   uniqueByName,rollUnique,rollUniqueAffixes,iconForItem} from './items.js'; // Onda 2B S6/S7/V1
+import {BANDITS,BANDIT_MAP,banditFx,normalizeLeague,leagueFromFlags,isHardcore,isSSF,leagueLabel,leagueAfterDeath,missingAttrs,reqWarningText,gemAttrReq,esIntBonusPct,BENCH_SOCKET_CRAFTS,BENCH_SOCKET_MAP,qualityEffect,rollCorruptOutcome,encodeBuildCode,decodeBuildCode,manaCostFor} from './onda7.js'; // Onda 7
 import {DIVINATION_CARDS,DIVINATION_MAP,divinationByName,HARVEST_CRAFTS,HARVEST_CRAFT_MAP,BETRAYAL_MEMBERS,EXPEDITION_MERCHANTS,artifactName,artifactTierFor,PROPHECIES,PROPHECY_MAP,PROPHECY_COST,rollProphecy,prophecyById,ALLFLAME_EMBERS} from './events.js'; // Onda 4: 28A · Onda 5: 10A/11B/8C · Onda 6: 28A profecia
 const PATCH_INFO='Dados da wiki do PoE 1 · patch 3.30.0 Covens of Umbra (hotfix 3.30.0f) · extraído em 20/12/2026';
 const ACTIVES=[["Absolution","Spell|Minion|Duration|Physical|Lightning|AoE",12],["Absolution of Inspiring","Spell|Minion|Duration|Physical|Lightning|AoE",12],["Alchemist's Mark","Spell|Curse|Mark|AoE|Duration|Fire|Chaos",24],["Ambush","Critical|Spell|Movement|Duration|Travel",34],["Ancestral Cry","Warcry|AoE|Duration",16],["Anger","Aura|Spell|AoE|Fire",24],["Animate Guardian","Spell|Minion",28],["Animate Guardian of Smiting","Spell|Minion",28],["Animate Weapon","Duration|Minion|Spell|Physical",4],["Animate Weapon of Ranged Arms","Duration|Minion|Spell|Physical",4],["Animate Weapon of Self Reflection","Duration|Minion|Spell|Physical",4],["Arc","Spell|Chaining|Lightning",12],["Arc of Oscillating","Spell|Chaining|Lightning",12],["Arc of Surging","Spell|Chaining|Lightning",12],["Arcane Cloak","Spell|Duration|Guard|Lightning|Arcane",16],["Arcanist Brand","Trigger|Spell|Duration|Brand",38],["Arctic Armour","Spell|Duration|Cold",16],["Armageddon Brand","Spell|AoE|Fire|Duration|Brand",28],["Armageddon Brand of Recall","Spell|AoE|Fire|Duration|Brand",28],["Armageddon Brand of Volatility","Spell|AoE|Fire|Duration|Brand",28],["Artillery Ballista","Attack|Totem|AoE|Fire|Projectile|Bow",28],["Artillery Ballista of Cross Strafe","Attack|Totem|AoE|Fire|Projectile|Bow",28],["Artillery Ballista of Focus Fire","Attack|Totem|AoE|Fire|Projectile|Bow",28],["Assassin's Mark","Critical|Spell|Curse|Mark",16],["Autoexertion","Warcry|Trigger|Spell",24],["Automation","Trigger|Spell",24],["Ball Lightning","Spell|Projectile|AoE|Lightning",28],["Ball Lightning of Orbiting","Spell|Projectile|AoE|Lightning",28],["Ball Lightning of Static","Spell|Projectile|AoE|Lightning",28],["Bane","Chaos|Trigger|Spell|AoE|Duration|Hex",24],["Bane of Condemnation","Chaos|Trigger|Spell|AoE|Duration|Hex",24],["Barrage","Attack|Projectile|Bow",12],["Barrage of Volley Fire","Attack|Projectile|Bow",12],["Battlemage's Cry","Warcry|Critical|Trigger|AoE|Duration",24],["Bear Trap","Trap|Spell|Duration|Physical",4],["Bear Trap of Skewers","Trap|Spell|Duration|Physical",4],["Berserk","Spell",34],["Blade Blast","Spell|AoE|Physical",16],["Blade Blast of Dagger Detonation","Spell|AoE|Physical",16],["Blade Blast of Unloading","Spell|AoE|Physical",16],["Blade Flurry","Attack|AoE|Channelling|Melee",28],["Blade Flurry of Incision","Attack|AoE|Channelling|Melee",28],["Blade Trap","Trap|Attack|AoE",12],["Blade Trap of Greatswords","Trap|Attack|AoE",12],["Blade Trap of Laceration","Trap|Attack|AoE",12],["Blade Vortex","Spell|AoE|Duration|Physical",12],["Blade Vortex of the Scythe","Spell|AoE|Duration|Physical",12],["Bladefall","Spell|AoE|Physical|Duration",28],["Bladefall of Impaling","Spell|AoE|Physical|Duration",28],["Bladefall of Volleys","Spell|AoE|Physical|Duration",28],["Bladestorm","Attack|Melee|AoE|Duration",28],["Bladestorm of Uncertainty","Attack|Melee|AoE|Duration",28],["Blast Rain","Fire|Attack|AoE|Projectile|Bow",28],["Blazing Salvo","Spell|AoE|Fire|Projectile",12],["Blight","Spell|Chaos|AoE|Channelling|Duration",1],["Blight of Atrophy","Spell|Chaos|AoE|Channelling|Duration",1],["Blight of Contagion","Spell|Chaos|AoE|Channelling|Duration",1],["Blink Arrow","Attack|Minion|Duration|Movement|Travel|Bow",10],["Blink Arrow of Bombarding Clones","Attack|Minion|Duration|Movement|Travel|Bow",10],["Blink Arrow of Prismatic Clones","Attack|Minion|Duration|Movement|Travel|Bow",10],["Blood and Sand","Spell|Stance",4],["Blood Rage","Spell|Duration|Physical",16],["Bodyswap","Movement|Spell|AoE|Fire|Travel",10],["Bodyswap of Sacrifice","Movement|Spell|AoE|Fire|Travel",10],["Bone Offering","Minion|Spell|Duration",12],["Boneshatter","Attack|Melee|Strike|AoE|Duration|Physical",28],["Boneshatter of Carnage","Attack|Melee|Strike|AoE|Duration|Physical",28],["Boneshatter of Complex Trauma","Attack|Melee|Strike|AoE|Duration|Physical",28],["Brand Recall","Brand|Spell",16],["Burning Arrow","Attack|Projectile|Fire|Bow",1],["Burning Arrow of Vigour","Attack|Projectile|Fire|Bow",1],["Caustic Arrow","Attack|Projectile|AoE|Duration|Chaos|Bow",1],["Caustic Arrow of Poison","Attack|Projectile|AoE|Duration|Chaos|Bow",1],["Chain Hook","Attack|AoE|Movement|Melee",12],["Charged Dash","Movement|AoE|Channelling|Attack|Melee|Lightning",28],["Charged Dash of Projection","Movement|AoE|Channelling|Attack|Melee|Lightning",28],["Clarity","Aura|Spell|AoE",10],["Cleave","Attack|AoE|Melee",1],["Cleave of Rage","Attack|AoE|Melee",1],["Cobra Lash","Attack|Projectile|Chaos",1],["Cold Snap","Spell|AoE|Cold|Duration",16],["Cold Snap of Power","Spell|AoE|Cold|Duration",16],["Conductivity","Spell|AoE|Duration|Lightning|Curse|Hex",24],["Conflagration","Attack|Fire|AoE|Projectile|Duration|Bow",28],["Consecrated Path","Fire|Melee|Attack|AoE|Movement|Duration|Slam",28],["Consecrated Path of Endurance","Fire|Melee|Attack|AoE|Movement|Duration|Slam",28],["Contagion","Spell|AoE|Duration|Chaos",4],["Contagion of Subsiding","Spell|AoE|Duration|Chaos",4],["Contagion of Transference","Spell|AoE|Duration|Chaos",4],["Conversion Trap","Trap|Spell|Duration",4],["Convocation","Minion|Spell|Duration",24],["Corrupting Fever","Spell|Duration|Physical",16],["Crackling Lance","Spell|AoE|Lightning",28],["Crackling Lance of Branching","Spell|AoE|Lightning",28],["Crackling Lance of Disintegration","Spell|AoE|Lightning",28],["Creeping Frost","Spell|Projectile|Duration|AoE|Cold",12],["Creeping Frost of Floes","Spell|Projectile|Duration|AoE|Cold",12],["Cremation","Spell|AoE|Fire|Duration|Projectile|Orb",28],["Cremation of Exhuming","Spell|AoE|Fire|Duration|Projectile|Orb",28],["Cremation of the Volcano","Spell|AoE|Fire|Duration|Projectile|Orb",28],["Crushing Fist","Attack|Melee|Slam|AoE|Retaliation",4],["Cyclone","Attack|AoE|Melee|Movement|Channelling",28],["Cyclone of Tumult","Attack|AoE|Melee|Movement|Channelling",28],["Dark Pact","Minion|Spell|AoE|Chaining|Chaos|Nova",28],["Dash","Spell|Movement|Travel|Blink",4],["Decoy Totem","Totem|Spell|AoE",4],["Defiance Banner","AoE|Spell|Duration|Aura",16],["Desecrate","Spell|AoE|Duration|Chaos",16],["Despair","Spell|AoE|Duration|Chaos|Curse|Hex",24],["Destructive Link","Critical|Spell|Duration|Link",34],["Determination","Aura|Spell|AoE|Physical",24],["Detonate Dead","Spell|AoE|Fire",4],["Detonate Dead of Chain Reaction","Spell|AoE|Fire",4],["Detonate Dead of Scavenging","Spell|AoE|Fire",4],["Detonate Mines","Mine|Spell",8],["Devouring Totem","Totem|Spell",4],["Discharge","Spell|AoE|Fire|Cold|Lightning|Nova",28],["Discharge of Misery","Spell|AoE|Fire|Cold|Lightning|Nova",28],["Discipline","Aura|Spell|AoE",24],["Divine Blast","AoE|Attack|Physical|Duration|Fire",28],["Divine Blast of Radiance","AoE|Attack|Physical|Duration|Fire",28],["Divine Ire","Lightning|Spell|AoE|Channelling|Physical",28],["Divine Ire of Disintegration","Lightning|Spell|AoE|Channelling|Physical",28],["Divine Ire of Holy Lightning","Lightning|Spell|AoE|Channelling|Physical",28],["Divine Retribution","Spell|AoE|Lightning|Physical|Retaliation",16],["Dominating Blow","Attack|Minion|Duration|Melee|Strike",28],["Dominating Blow of Inspiring","Attack|Minion|Duration|Melee|Strike",28],["Double Strike","Attack|Melee|Strike|Physical",1],["Double Strike of Impaling","Attack|Melee|Strike|Physical",1],["Double Strike of Momentum","Attack|Melee|Strike|Physical",1],["Dread Banner","AoE|Spell|Duration|Aura",24],["Dual Strike","Critical|Attack|Melee|Strike",1],["Dual Strike of Ambidexterity","Critical|Attack|Melee|Strike",1],["Earthquake","Attack|AoE|Melee|Duration|Slam",28],["Earthquake of Amplification","Attack|AoE|Melee|Duration|Slam",28],["Earthshatter","Attack|AoE|Melee|Slam|Duration",12],["Earthshatter of Fragility","Attack|AoE|Melee|Slam|Duration",12],["Earthshatter of Prominence","Attack|AoE|Melee|Slam|Duration",12],["Elemental Hit","Attack|Melee|Strike|Fire|Cold|Lightning|AoE|Prismatic",12],["Elemental Hit of the Spectrum","Attack|Melee|Strike|Fire|Cold|Lightning|AoE|Prismatic",12],["Elemental Weakness","Spell|AoE|Duration|Curse|Hex",24],["Enduring Cry","Warcry|AoE|Duration",10],["Energy Blade","Spell|Lightning",24],["Enfeeble","Spell|AoE|Duration|Curse|Hex",24],["Ensnaring Arrow","Attack|Projectile|AoE|Bow",16],["Essence Drain","Spell|Projectile|Duration|Chaos|AoE",12],["Essence Drain of Desperation","Spell|Projectile|Duration|Chaos|AoE",12],["Essence Drain of Wickedness","Spell|Projectile|Duration|Chaos|AoE",12],["Ethereal Knives","Spell|Projectile|Physical",1],["Ethereal Knives of Lingering Blades","Spell|Projectile|Physical",1],["Ethereal Knives of the Massacre","Spell|Projectile|Physical",1],["Eviscerate","Attack|Melee|AoE|Retaliation|Physical",16],["Explosive Arrow","Attack|Projectile|AoE|Duration|Fire|Bow",28],["Explosive Concoction","Attack|AoE|Fire|Cold|Lightning|Projectile",28],["Explosive Concoction of Destruction","Attack|AoE|Fire|Cold|Lightning|Projectile",28],["Explosive Trap","Trap|Spell|AoE|Fire|Physical",1],["Explosive Trap of Magnitude","Trap|Spell|AoE|Fire|Physical",1],["Explosive Trap of Shrapnel","Trap|Spell|AoE|Fire|Physical",1],["Exsanguinate","Spell|Chaining|Physical|Duration",12],["Exsanguinate of Transmission","Spell|Chaining|Physical|Duration",12],["Eye of Winter","Spell|Projectile|Cold",28],["Eye of Winter of Finality","Spell|Projectile|Cold",28],["Eye of Winter of Transience","Spell|Projectile|Cold",28],["Fire Trap","Trap|Spell|Duration|AoE|Fire",12],["Fire Trap of Blasting","Trap|Spell|Duration|AoE|Fire",12],["Fireball","Projectile|Spell|AoE|Fire",1],["Fireball of Radiation","Projectile|Spell|AoE|Fire",1],["Firestorm","Spell|AoE|Duration|Fire",28],["Firestorm of Meteors","Spell|AoE|Duration|Fire",28],["Firestorm of Pelting","Spell|AoE|Duration|Fire",28],["Flame Dash","Spell|Movement|Duration|Fire|Travel|Blink",10],["Flame Dash of Return","Spell|Movement|Duration|Fire|Travel|Blink",10],["Flame Link","Spell|Duration|Link|Fire",34],["Flame Surge","Spell|AoE|Fire|Duration",12],["Flame Surge of Combusting","Spell|AoE|Fire|Duration",12],["Flame Wall","Spell|AoE|Duration|Fire",4],["Flameblast","Spell|AoE|Fire|Channelling",28],["Flameblast of Celerity","Spell|AoE|Fire|Channelling",28],["Flameblast of Contraction","Spell|AoE|Fire|Channelling",28],["Flamethrower Trap","Trap|Spell|Duration|AoE|Fire",28],["Flamethrower Trap of Stability","Trap|Spell|Duration|AoE|Fire",28],["Flammability","Spell|AoE|Duration|Fire|Curse|Hex",24],["Flesh and Stone","Spell|Aura|AoE|Stance|Physical",16],["Flesh Offering","Minion|Spell|Duration",12],["Flicker Strike","Attack|Melee|Strike|Movement|Duration",10],["Flicker Strike of Power","Attack|Melee|Strike|Movement|Duration",10],["Forbidden Rite","Spell|AoE|Chaos|Projectile",16],["Forbidden Rite of Soul Sacrifice","Spell|AoE|Chaos|Projectile",16],["Freezing Pulse","Spell|Projectile|Cold",1],["Frenzy","Attack|Projectile|Bow",16],["Frenzy of Onslaught","Attack|Projectile|Bow",16],["Frost Blades","Attack|Projectile|Melee|Strike|Cold",1],["Frost Blades of Katabasis","Attack|Projectile|Melee|Strike|Cold",1],["Frost Bomb","Spell|AoE|Duration|Cold|Orb",4],["Frost Bomb of Forthcoming","Spell|AoE|Duration|Cold|Orb",4],["Frost Bomb of Instability","Spell|AoE|Duration|Cold|Orb",4],["Frost Shield","Critical|Spell|AoE|Duration|Cold",34],["Frost Wall","Spell|Duration|Cold",4],["Frostbite","Spell|AoE|Duration|Cold|Curse|Hex",24],["Frostblink","Spell|Movement|Duration|Cold|Travel|Blink|AoE",4],["Frostblink of Wintry Blast","Spell|Movement|Duration|Cold|Travel|Blink|AoE",4],["Frostbolt","Spell|Projectile|Cold",1],["Frozen Legion","Spell|Cold|Attack|Melee|AoE",34],["Frozen Legion of Rallying","Spell|Cold|Attack|Melee|AoE",34],["Galvanic Arrow","Lightning|Attack|Projectile|AoE|Bow",1],["Galvanic Arrow of Energy","Lightning|Attack|Projectile|AoE|Bow",1],["Galvanic Arrow of Surging","Lightning|Attack|Projectile|AoE|Bow",1],["Galvanic Field","Spell|AoE|Duration|Lightning|Chaining|Orb",16],["Galvanic Field of Intensity","Spell|AoE|Duration|Lightning|Chaining|Orb",16],["General's Cry","Warcry|AoE|Duration",24],["Glacial Cascade","Spell|AoE|Cold|Physical",28],["Glacial Cascade of the Fissure","Spell|AoE|Cold|Physical",28],["Glacial Hammer","Attack|Melee|Strike|Cold",1],["Glacial Hammer of Shattering","Attack|Melee|Strike|Cold",1],["Glacial Shield Swipe","Attack|Melee|AoE|Cold|Physical|Retaliation",16],["Grace","Aura|Spell|AoE",24],["Ground Slam","Attack|AoE|Melee|Slam",1],["Ground Slam of Earthshaking","Attack|AoE|Melee|Slam",1],["Haste","Aura|Spell|AoE",24],["Hatred","Aura|Spell|AoE|Cold",24],["Heavy Strike","Attack|Melee|Strike",1],["Herald of Agony","Spell|Herald|Minion|Chaos|Physical",16],["Herald of Ash","Spell|AoE|Fire|Herald|Duration",16],["Herald of Ice","Spell|AoE|Cold|Herald",16],["Herald of Purity","Spell|Herald|Minion|Duration|Physical",16],["Herald of Thunder","Spell|AoE|Duration|Lightning|Herald",16],["Hexblast","Spell|AoE|Chaos|Hex",28],["Hexblast of Contradiction","Spell|AoE|Chaos|Hex",28],["Hexblast of Havoc","Spell|AoE|Chaos|Hex",28],["Holy Flame Totem","Totem|Spell|Projectile|Fire|Channelling|Physical|AoE",4],["Holy Flame Totem of Ire","Totem|Spell|Projectile|Fire|Channelling|Physical|AoE",4],["Holy Hammers","Attack|Slam|Melee|AoE|Lightning",28],["Holy Hammers of Spirals","Attack|Slam|Melee|AoE|Lightning",28],["Holy Strike","Minion|Attack|Melee|Strike|Lightning|Duration",1],["Holy Sweep","Attack|AoE|Melee|Lightning",12],["Holy Sweep of Hammerfalls","Attack|AoE|Melee|Lightning",12],["Hydrosphere","Spell|AoE|Duration|Cold|Orb|Lightning|Physical",34],["Ice Crash","Attack|AoE|Melee|Cold|Slam",28],["Ice Crash of Cadence","Attack|AoE|Melee|Cold|Slam",28],["Ice Nova","Spell|AoE|Cold|Nova",12],["Ice Nova of Deep Freeze","Spell|AoE|Cold|Nova",12],["Ice Nova of Frostbolts","Spell|AoE|Cold|Nova",12],["Ice Shot","Attack|Projectile|AoE|Cold|Bow",1],["Ice Shot of Penetration","Attack|Projectile|AoE|Cold|Bow",1],["Ice Spear","Critical|Spell|Projectile|Cold",12],["Ice Spear of Splitting","Critical|Spell|Projectile|Cold",12],["Ice Trap","Trap|Spell|AoE|Cold",28],["Ice Trap of Hollowness","Trap|Spell|AoE|Cold",28],["Icicle Mine","Mine|Critical|Spell|Projectile|Cold|Aura|AoE",12],["Icicle Mine of Fanning","Mine|Critical|Spell|Projectile|Cold|Aura|AoE",12],["Icicle Mine of Sabotage","Mine|Critical|Spell|Projectile|Cold|Aura|AoE",12],["Immortal Call","Spell|Duration|Guard",34],["Incinerate","Spell|Fire|Channelling|AoE",12],["Incinerate of Expanse","Spell|Fire|Channelling|AoE",12],["Incinerate of Venting","Spell|Fire|Channelling|AoE",12],["Infernal Blow","Attack|AoE|Melee|Strike|Fire|Duration",12],["Infernal Blow of Immolation","Attack|AoE|Melee|Strike|Fire|Duration",12],["Infernal Cry","Warcry|AoE|Duration|Fire|Attack|Melee|Trigger",24],["Intimidating Cry","Warcry|AoE|Duration|Physical",10],["Intuitive Link","Trigger|Spell|Duration|Link",34],["Kinetic Blast","Attack|Projectile|AoE",28],["Kinetic Blast of Clustering","Attack|Projectile|AoE",28],["Kinetic Bolt","Attack|Projectile",1],["Kinetic Bolt of Fragmentation","Attack|Projectile",1],["Kinetic Fusillade","Attack|Projectile|Duration|AoE",12],["Kinetic Fusillade of Detonation","Attack|Projectile|Duration|AoE",12],["Kinetic Rain","Attack|AoE|Projectile|Duration|Trigger",28],["Kinetic Rain of Impact","Attack|AoE|Projectile|Duration|Trigger",28],["Lacerate","Attack|AoE|Melee|Physical",12],["Lacerate of Butchering","Attack|AoE|Melee|Physical",12],["Lacerate of Haemorrhage","Attack|AoE|Melee|Physical",12],["Lancing Steel","Attack|Projectile|Physical",28],["Lancing Steel of Spraying","Attack|Projectile|Physical",28],["Leap Slam","Attack|AoE|Melee|Movement|Travel|Slam",10],["Leap Slam of Groundbreaking","Attack|AoE|Melee|Movement|Travel|Slam",10],["Lightning Arrow","Attack|AoE|Projectile|Lightning|Bow",12],["Lightning Arrow of Electrocution","Attack|AoE|Projectile|Lightning|Bow",12],["Lightning Conduit","Spell|AoE|Lightning",28],["Lightning Conduit of the Heavens","Spell|AoE|Lightning",28],["Lightning Spire Trap","Trap|Critical|Spell|Duration|AoE|Lightning",28],["Lightning Spire Trap of Overloading","Trap|Critical|Spell|Duration|AoE|Lightning",28],["Lightning Spire Trap of Zapping","Trap|Critical|Spell|Duration|AoE|Lightning",28],["Lightning Strike","Attack|Projectile|Melee|Strike|Lightning",12],["Lightning Strike of Arcing","Attack|Projectile|Melee|Strike|Lightning",12],["Lightning Tendrils","Critical|Spell|AoE|Lightning|Channelling",1],["Lightning Tendrils of Eccentricity","Critical|Spell|AoE|Lightning|Channelling",1],["Lightning Tendrils of Escalation","Critical|Spell|AoE|Lightning|Channelling",1],["Lightning Trap","Trap|Critical|Spell|Projectile|Lightning",12],["Lightning Trap of Sparking","Trap|Critical|Spell|Projectile|Lightning",12],["Lightning Warp","Spell|AoE|Duration|Movement|Lightning|Travel",10],["Malevolence","Aura|Spell|AoE",24],["Manabond","Spell|AoE|Lightning|Arcane",12],["Mirror Arrow","Attack|Minion|Duration|Movement|Travel|Bow",10],["Mirror Arrow of Bombarding Clones","Attack|Minion|Duration|Movement|Travel|Bow",10],["Mirror Arrow of Prismatic Clones","Attack|Minion|Duration|Movement|Travel|Bow",10],["Molten Shell","Spell|AoE|Duration|Fire|Physical|Guard",16],["Molten Strike","Attack|Projectile|AoE|Melee|Strike|Fire",1],["Molten Strike of the Zenith","Attack|Projectile|AoE|Melee|Strike|Fire",1],["Orb of Storms","Lightning|Spell|AoE|Chaining|Orb",4],["Orb of Storms of Squalls","Lightning|Spell|AoE|Chaining|Orb",4],["Penance Brand","Spell|AoE|Physical|Lightning|Duration|Brand",28],["Penance Brand of Conduction","Spell|AoE|Physical|Lightning|Duration|Brand",28],["Penance Brand of Dissipation","Spell|AoE|Physical|Lightning|Duration|Brand",28],["Perforate","Attack|AoE|Melee|Slam",1],["Perforate of Bloodshed","Attack|AoE|Melee|Slam",1],["Perforate of Duality","Attack|AoE|Melee|Slam",1],["Pestilent Strike","Attack|Melee|Strike|AoE|Duration|Chaos",28],["Petrified Blood","Spell",24],["Phase Run","Spell|Duration|Movement|Physical|Travel",34],["Plague Bearer","Chaos|AoE",24],["Poacher's Mark","Physical|Spell|Curse|Mark",16],["Poisonous Concoction","Attack|AoE|Chaos|Projectile",12],["Poisonous Concoction of Bouncing","Attack|AoE|Chaos|Projectile",12],["Portal","Spell",10],["Power Siphon","Critical|Attack|Projectile",12],["Power Siphon of the Archmage","Critical|Attack|Projectile",12],["Precision","Aura|Critical|Spell|AoE",10],["Pride","Spell|AoE|Aura|Physical",24],["Protective Link","Spell|Duration|Link",34],["Puncture","Attack|Projectile|Duration|Physical|Bow",4],["Puncture of Shanking","Attack|Projectile|Duration|Physical|Bow",4],["Punishment","Spell|AoE|Duration|Curse|Hex",24],["Purifying Flame","Fire|Spell|AoE|Duration|Physical",1],["Purifying Flame of Revelations","Fire|Spell|AoE|Duration|Physical",1],["Purity of Elements","Aura|Spell|AoE",24],["Purity of Fire","Aura|Spell|AoE|Fire",24],["Purity of Ice","Aura|Spell|AoE|Cold",24],["Purity of Lightning","Aura|Spell|AoE|Lightning",24],["Pyroclast Mine","Mine|Spell|Projectile|Fire|AoE|Aura|Nova",28],["Pyroclast Mine of Sabotage","Mine|Spell|Projectile|Fire|AoE|Aura|Nova",28],["Quickstep","Spell|Movement|Travel|Blink",1],["Rage Vortex","Attack|Melee|AoE|Duration",28],["Rage Vortex of Berserking","Attack|Melee|AoE|Duration",28],["Rain of Arrows","Attack|AoE|Projectile|Bow",12],["Rain of Arrows of Artillery","Attack|AoE|Projectile|Bow",12],["Rain of Arrows of Saturation","Attack|AoE|Projectile|Bow",12],["Raise Spectre","Spell|Minion",28],["Raise Spectre of Transience","Spell|Minion",28],["Raise Zombie","Spell|Minion",1],["Raise Zombie of Falling","Spell|Minion",1],["Raise Zombie of Slamming","Spell|Minion",1],["Rallying Cry","Warcry|AoE|Duration",24],["Reap","Spell|Physical|AoE|Duration",28],["Reap of Butchery","Spell|Physical|AoE|Duration",28],["Reave","Attack|AoE|Melee",12],["Reave of Refraction","Attack|AoE|Melee",12],["Rejuvenation Totem","Totem|Aura|Spell|AoE",4],["Righteous Fire","Spell|AoE|Fire",16],["Righteous Fire of Arcane Devotion","Spell|AoE|Fire",16],["Rolling Magma","Spell|AoE|Fire|Projectile|Chaining",1],["Scorching Ray","Spell|Fire|Duration|Channelling",12],["Scorching Ray of Immolation","Spell|Fire|Duration|Channelling",12],["Scourge Arrow","Attack|Projectile|Channelling|Chaos|Bow",28],["Scourge Arrow of Menace","Attack|Projectile|Channelling|Chaos|Bow",28],["Searing Bond","Spell|Totem|Fire",12],["Searing Bond of Detonation","Spell|Totem|Fire",12],["Seismic Cry","Warcry|AoE|Duration",16],["Seismic Trap","Trap|Spell|Duration|AoE|Physical",28],["Seismic Trap of Swells","Trap|Spell|Duration|AoE|Physical",28],["Shattering Steel","Attack|Projectile|AoE|Physical",12],["Shattering Steel of Ammunition","Attack|Projectile|AoE|Physical",12],["Shield Charge","Attack|Melee|AoE|Movement|Travel|Physical",4],["Shield Crush","Attack|Melee|AoE|Physical",1],["Shield Crush of the Chieftain","Attack|Melee|AoE|Physical",1],["Shield of Light","Attack|Melee|AoE|Lightning|Physical|Retaliation",16],["Shock Nova","Spell|AoE|Lightning|Nova",28],["Shock Nova of Procession","Spell|AoE|Lightning|Nova",28],["Shockwave Totem","Totem|Spell|AoE|Physical|Nova",28],["Shockwave Totem of Authority","Totem|Spell|AoE|Physical|Nova",28],["Shrapnel Ballista","Attack|Projectile|Totem|Bow",4],["Shrapnel Ballista of Steel","Attack|Projectile|Totem|Bow",4],["Siege Ballista","Attack|Projectile|Totem|Bow",12],["Siege Ballista of Splintering","Attack|Projectile|Totem|Bow",12],["Sigil of Power","Spell|AoE|Duration|Lightning|Arcane",34],["Siphoning Trap","Trap|Spell|Duration|AoE|Cold",10],["Siphoning Trap of Pain","Trap|Spell|Duration|AoE|Cold",10],["Smite","Lightning|Melee|Attack|AoE|Duration|Strike|Aura",1],["Smite of Divine Judgement","Lightning|Melee|Attack|AoE|Duration|Strike|Aura",1],["Smoke Mine","Mine|Spell|AoE|Duration|Movement|Travel|Blink",10],["Snipe","Attack|Projectile|Channelling|Physical|Bow",34],["Sniper's Mark","Spell|Curse|Mark",4],["Somatic Shell","Duration|Physical|Attack|AoE|Projectile",28],["Soul Link","Spell|Duration|Link",34],["Soulrend","Chaos|Spell|AoE|Duration|Projectile",28],["Soulrend of Reaping","Chaos|Spell|AoE|Duration|Projectile",28],["Soulrend of the Spiral","Chaos|Spell|AoE|Duration|Projectile",28],["Spark","Spell|Projectile|Duration|Lightning",1],["Spark of the Nova","Spell|Projectile|Duration|Lightning",1],["Spark of Unpredictability","Spell|Projectile|Duration|Lightning",1],["Spectral Helix","Attack|Projectile",12],["Spectral Shield Throw","Attack|Projectile|Physical",28],["Spectral Shield Throw of Shattering","Attack|Projectile|Physical",28],["Spectral Throw","Attack|Projectile",1],["Spectral Throw of Materialising","Attack|Projectile",1],["Spellslinger","Trigger|Spell",24],["Spirit Offering","Minion|Spell|Duration",12],["Split Arrow","Attack|Projectile|Bow",1],["Split Arrow of Splitting","Attack|Projectile|Bow",1],["Splitting Steel","Attack|Projectile|AoE|Physical",1],["Splitting Steel of Ammunition","Attack|Projectile|AoE|Physical",1],["Static Strike","Attack|Melee|Strike|AoE|Duration|Lightning|Chaining",12],["Static Strike of Gathering Lightning","Attack|Melee|Strike|AoE|Duration|Lightning|Chaining",12],["Steelskin","Spell|Duration|Guard",4],["Storm Brand","Lightning|Spell|AoE|Chaining|Duration|Brand",12],["Storm Brand of Indecision","Lightning|Spell|AoE|Chaining|Duration|Brand",12],["Storm Burst","AoE|Spell|Lightning|Channelling|Duration|Physical",12],["Storm Burst of Repulsion","AoE|Spell|Lightning|Channelling|Duration|Physical",12],["Storm Call","Spell|AoE|Duration|Lightning",12],["Storm Rain","Attack|AoE|Lightning|Projectile|Bow",28],["Storm Rain of the Conduit","Attack|AoE|Lightning|Projectile|Bow",28],["Storm Rain of the Fence","Attack|AoE|Lightning|Projectile|Bow",28],["Stormbind","Spell|AoE|Channelling|Lightning|Duration|Arcane",28],["Stormbind of Teleportation","Spell|AoE|Channelling|Lightning|Duration|Arcane",28],["Stormblast Mine","Mine|Spell|AoE|Lightning|Aura|Nova",1],["Summon Carrion Golem","Physical|Minion|Spell|Golem",34],["Summon Carrion Golem of Hordes","Physical|Minion|Spell|Golem",34],["Summon Carrion Golem of Scavenging","Physical|Minion|Spell|Golem",34],["Summon Chaos Golem","Chaos|Minion|Spell|Golem",34],["Summon Chaos Golem of Hordes","Chaos|Minion|Spell|Golem",34],["Summon Chaos Golem of the Maelström","Chaos|Minion|Spell|Golem",34],["Summon Flame Golem","Fire|Minion|Spell|Golem",34],["Summon Flame Golem of Hordes","Fire|Minion|Spell|Golem",34],["Summon Flame Golem of the Meteor","Fire|Minion|Spell|Golem",34],["Summon Holy Relic","Minion|Spell",4],["Summon Holy Relic of Conviction","Minion|Spell",4],["Summon Ice Golem","Critical|Cold|Minion|Spell|Golem",34],["Summon Ice Golem of Hordes","Critical|Cold|Minion|Spell|Golem",34],["Summon Ice Golem of Shattering","Critical|Cold|Minion|Spell|Golem",34],["Summon Lightning Golem","Lightning|Minion|Spell|Golem",34],["Summon Lightning Golem of Hordes","Lightning|Minion|Spell|Golem",34],["Summon Raging Spirit","Spell|Minion|Duration|Fire",4],["Summon Raging Spirit of Enormity","Spell|Minion|Duration|Fire",4],["Summon Reaper","Physical|Minion|Spell",28],["Summon Reaper of Eviscerating","Physical|Minion|Spell",28],["Summon Reaper of Revenants","Physical|Minion|Spell",28],["Summon Skeletons","Spell|Minion|Duration",10],["Summon Skeletons of Archers","Spell|Minion|Duration",10],["Summon Skeletons of Mages","Spell|Minion|Duration",10],["Summon Skitterbots","Trap|Mine|Spell|Minion|Cold|Lightning|AoE|Aura",16],["Summon Stone Golem","Minion|Spell|Golem|Physical",34],["Summon Stone Golem of Hordes","Minion|Spell|Golem|Physical",34],["Summon Stone Golem of Safeguarding","Minion|Spell|Golem|Physical",34],["Sunder","Attack|AoE|Melee|Slam",12],["Sunder of Earthbreaking","Attack|AoE|Melee|Slam",12],["Swordstorm","Attack|Melee|AoE|Retaliation",16],["Tectonic Slam","Fire|Attack|AoE|Melee|Slam",28],["Tectonic Slam of Cataclysm","Fire|Attack|AoE|Melee|Slam",28],["Tempest Shield","Spell|Lightning|Chaining",16],["Temporal Chains","Spell|AoE|Duration|Curse|Hex",24],["Temporal Rift","Spell",34],["Thunderstorm","Attack|AoE|Duration|Lightning|Bow|Projectile|Trigger",28],["Tornado","Spell|Duration|Physical|AoE|Orb",34],["Tornado of Elemental Turbulence","Spell|Duration|Physical|AoE|Orb",34],["Tornado Shot","Attack|Projectile|Bow",28],["Tornado Shot of Cloudburst","Attack|Projectile|Bow",28],["Toxic Rain","Attack|AoE|Chaos|Duration|Projectile|Bow",12],["Toxic Rain of Sporeburst","Attack|AoE|Chaos|Duration|Projectile|Bow",12],["Toxic Rain of Withering","Attack|AoE|Chaos|Duration|Projectile|Bow",12],["Unearth","Spell|Projectile|AoE|Physical",10],["Vaal Absolution","Spell|Minion|Duration|Physical|Lightning|AoE|Vaal",12],["Vaal Animate Weapon","Duration|Minion|Spell|Physical|Vaal",4],["Vaal Arc","Spell|Chaining|Lightning|Vaal",12],["Vaal Arctic Armour","Spell|Duration|Cold|Vaal",16],["Vaal Blade Flurry","Attack|AoE|Channelling|Melee|Vaal",28],["Vaal Blade Vortex","Spell|AoE|Duration|Physical|Vaal",12],["Vaal Blight","Spell|Chaos|AoE|Channelling|Duration|Vaal",1],["Vaal Breach","Vaal",10],["Vaal Burning Arrow","Attack|Projectile|Fire|Bow|Vaal",1],["Vaal Caustic Arrow","Attack|Projectile|AoE|Duration|Chaos|Bow|Vaal",1],["Vaal Clarity","Aura|Spell|AoE|Vaal",10],["Vaal Cleave","Attack|AoE|Melee|Vaal",1],["Vaal Cold Snap","Spell|AoE|Cold|Duration|Vaal",16],["Vaal Cyclone","Attack|AoE|Melee|Movement|Channelling|Vaal",28],["Vaal Detonate Dead","Spell|AoE|Fire|Vaal",4],["Vaal Discipline","Aura|Spell|AoE|Vaal",24],["Vaal Domination","Attack|Minion|Duration|Melee|Strike|Vaal",28],["Vaal Double Strike","Attack|Melee|Strike|Physical|Vaal",1],["Vaal Earthquake","Attack|AoE|Melee|Duration|Slam|Vaal",28],["Vaal Fireball","Projectile|Spell|AoE|Fire|Vaal",1],["Vaal Firestorm","Spell|AoE|Duration|Fire|Vaal",28],["Vaal Flameblast","Spell|AoE|Fire|Channelling|Vaal",28],["Vaal Flicker Strike","Attack|Melee|Strike|Movement|Duration|Vaal",10],["Vaal Glacial Hammer","Attack|Melee|Strike|Cold|Vaal",1],["Vaal Grace","Aura|Spell|AoE|Vaal",24],["Vaal Ground Slam","Attack|AoE|Melee|Slam|Vaal",1],["Vaal Haste","Aura|Spell|AoE|Vaal",24],["Vaal Ice Nova","Spell|AoE|Cold|Nova|Vaal",12],["Vaal Ice Shot","Attack|Projectile|AoE|Cold|Bow|Vaal",1],["Vaal Immortal Call","Spell|Duration|Guard|Vaal",34],["Vaal Impurity of Fire","Aura|Spell|AoE|Fire|Duration|Vaal",24],["Vaal Impurity of Ice","Aura|Spell|AoE|Cold|Duration|Vaal",24],["Vaal Impurity of Lightning","Aura|Spell|AoE|Lightning|Duration|Vaal",24],["Vaal Lightning Arrow","Attack|AoE|Projectile|Lightning|Bow|Vaal",12],["Vaal Lightning Strike","Attack|Projectile|Melee|Strike|Lightning|Vaal",12],["Vaal Lightning Trap","Trap|Critical|Spell|Projectile|Lightning|Vaal",12],["Vaal Lightning Warp","Spell|AoE|Duration|Movement|Lightning|Travel|Vaal",10],["Vaal Molten Shell","Spell|AoE|Duration|Fire|Physical|Guard|Vaal",16],["Vaal Molten Strike","Attack|Projectile|AoE|Melee|Strike|Fire|Vaal",1],["Vaal Power Siphon","Critical|Attack|Projectile|Vaal",12],["Vaal Rain of Arrows","Attack|AoE|Projectile|Bow|Vaal",12],["Vaal Reap","Spell|Physical|AoE|Duration|Vaal",28],["Vaal Reave","Attack|AoE|Melee|Vaal",12],["Vaal Rejuvenation Totem","Totem|Aura|Spell|AoE|Vaal",4],["Vaal Righteous Fire","Spell|AoE|Fire|Vaal",16],["Vaal Smite","Lightning|Melee|Attack|AoE|Duration|Strike|Aura|Vaal",1],["Vaal Spark","Spell|Projectile|Duration|Lightning|Vaal",1],["Vaal Spectral Throw","Attack|Projectile|Vaal",1],["Vaal Storm Call","Spell|AoE|Duration|Lightning|Vaal",12],["Vaal Summon Skeletons","Spell|Minion|Duration|Vaal",10],["Vaal Venom Gyre","Attack|Projectile|Chaos|Duration|Vaal",12],["Vaal Volcanic Fissure","Melee|Attack|Projectile|AoE|Slam|Fire|Vaal",12],["Vampiric Link","Spell|Duration|Link",34],["Vengeful Cry","Warcry|AoE|Duration|Retaliation",24],["Venom Gyre","Attack|Projectile|Chaos|Duration",12],["Vigilant Strike","Attack|Melee|Strike",4],["Viper Strike","Attack|Duration|Melee|Strike|Chaos",1],["Viper Strike of the Mamba","Attack|Duration|Melee|Strike|Chaos",1],["Vitality","Aura|Spell|AoE",10],["Void Sphere","Spell|AoE|Duration|Physical|Chaos|Orb",34],["Void Sphere of Rending","Spell|AoE|Duration|Physical|Chaos|Orb",34],["Volatile Dead","Spell|AoE|Fire",12],["Volatile Dead of Confinement","Spell|AoE|Fire",12],["Volatile Dead of Seething","Spell|AoE|Fire",12],["Volcanic Fissure","Melee|Attack|Projectile|AoE|Slam|Fire",12],["Volcanic Fissure of Snaking","Melee|Attack|Projectile|AoE|Slam|Fire",12],["Voltaxic Burst","Spell|AoE|Chaos|Lightning|Nova|Duration",12],["Vortex","Spell|AoE|Cold|Duration|Nova",28],["Vortex of Projection","Spell|AoE|Cold|Duration|Nova",28],["Vulnerability","Spell|AoE|Duration|Curse|Physical|Hex",24],["Wall of Force","Spell|Duration",16],["War Banner","AoE|Spell|Duration|Aura|Physical",4],["Warlord's Mark","Spell|Curse|Mark",16],["Wave of Conviction","Spell|AoE|Duration|Fire|Lightning|Physical",16],["Whirling Blades","Attack|Melee|Movement|Travel",10],["Wild Strike","Attack|Melee|Strike|Lightning|Cold|Fire|Projectile|AoE|Chaining|Prismatic",28],["Wild Strike of Extremes","Attack|Melee|Strike|Lightning|Cold|Fire|Projectile|AoE|Chaining|Prismatic",28],["Winter Orb","Cold|Spell|Channelling|AoE|Duration|Projectile|Orb",28],["Wintertide Brand","Spell|AoE|Cold|Duration|Brand",12],["Wither","Spell|AoE|Duration|Chaos|Channelling",10],["Withering Step","Travel|AoE|Chaos|Movement|Blink|Spell|Duration",10],["Wrath","Aura|Spell|AoE|Lightning",24],["Zealotry","Aura|Critical|Spell|AoE",24]];
@@ -523,7 +524,8 @@ function itemDesc(it,advanced){
     if(fx)s+='<br><span style="color:#ff9a3c">'+fx+'</span>';
     if(uniq.flag==='culling')s+='<br><span style="color:#ff9a3c">Executa inimigos abaixo de 10% de vida</span>';
     if(uniq.flag==='onslaught')s+='<br><span style="color:#ff9a3c">Ao matar: Onslaught (+velocidade e dano por 4s)</span>';}
-  if(it.quality)s+=' · qualidade '+it.quality+'%';
+  if(it.quality)s+=' · '+qualityEffect(it); // F19: quality por tipo
+  if(it.corruptedImplicit)s+='<br><span style="color:#ff7a7a">Implícito corrompido: '+affixText(it.corruptedImplicit.affix,it.corruptedImplicit.value)+'</span>'; // F20
   if(it.sockets&&it.sockets.length){const req=itemReq(it);
     s+='<br>Requer For '+req.str+' · Des '+req.dex+' · Int '+req.int;
     s+='<br>Soquetes: '+it.sockets.map(c=>'<span style="color:'+({red:'#e06a5a',green:'#5ae08a',blue:'#5aaae0',white:'#eee'}[c])+'">●</span>').join(' ')+' ('+linkGroupLabel(it)+')';}
@@ -639,7 +641,7 @@ function invCurrencyCount(ch,name){
   return (ch?.inventory||[]).filter(e=>e.kind==='currency'&&e.name===name).reduce((a,e)=>a+(e.count||1),0)
     +(ch?.overflow||[]).filter(e=>e.kind==='currency'&&e.name===name).reduce((a,e)=>a+(e.count||1),0);
 }
-function currencyTotal(shared,ch,name){return ((shared&&shared.currency&&shared.currency[name])||0)+invCurrencyCount(ch,name);}
+function currencyTotal(shared,ch,name){return (isSSF(ch)?0:((shared&&shared.currency&&shared.currency[name])||0))+invCurrencyCount(ch,name);} // S20: SSF não enxerga o baú compartilhado
 function spendCurrency(shared,ch,name,n){
   if(currencyTotal(shared,ch,name)<n)return false;let left=n;
   for(const list of [ch.inventory,ch.overflow||[]]){
@@ -647,7 +649,7 @@ function spendCurrency(shared,ch,name,n){
       if(e.kind!=='currency'||e.name!==name)continue;
       const take=Math.min(left,e.count||1);e.count-=take;left-=take;
       if(e.count<=0)list.splice(i,1);}}
-  if(left>0&&shared&&shared.currency){shared.currency[name]-=left;
+  if(left>0&&shared&&shared.currency&&!isSSF(ch)){shared.currency[name]-=left;
     if(shared.currency[name]<=0)delete shared.currency[name];}
   refillOverflow(ch);return true;
 }
@@ -655,6 +657,7 @@ function giveCurrency(shared,ch,name,n){ // recompensa/compra: cai no inventári
   return addToInventory(ch,{kind:'currency',name,count:n});
 }
 function depositCurrency(shared,ch,name,count){
+  if(isSSF(ch))return 0; // S20
   shared.currency=shared.currency||{};let moved=0;
   for(const list of [ch.inventory,ch.overflow||[]]){
     for(let i=list.length-1;i>=0;i--){const e=list[i];
@@ -667,12 +670,14 @@ function depositCurrency(shared,ch,name,count){
   refillOverflow(ch);return moved;
 }
 function withdrawCurrency(shared,ch,name,count){
+  if(isSSF(ch))return 0; // S20
   const have=(shared.currency&&shared.currency[name])||0;const n=Math.min(have,count||have);
   if(n<=0)return 0;shared.currency[name]-=n;if(shared.currency[name]<=0)delete shared.currency[name];
   addToInventory(ch,{kind:'currency',name,count:n});return n;
 }
 function depositEntry(shared,ch,entry,tab){
   if(!entry)return{ok:false,msg:'Nada pra guardar.'};
+  if(isSSF(ch))return{ok:false,msg:'SSF: sem baú compartilhado — o loot mora no seu inventário.'}; // S20
   if(entry.kind==='currency'){const n=depositCurrency(shared,ch,entry.name,entry.count);
     return{ok:n>0,msg:n?entry.name+' ×'+n+' → baú (Moedas)':'Nada pra depositar.'};}
   removeEntry(ch,entry);
@@ -802,6 +807,7 @@ function trySocketGemInRun(ch,gemEntry,groupOk,target){
 }
 function equipItem(ch,item){
   if(!item||entryKind(item)!=='item')return{ok:false,msg:'Só equipamento equipa.'};
+  const missing=item.req?missingAttrs(bonuses(ch),itemReq(item)):[]; // S15 (antes de equipar)
   const slot=item.slot; // sem teto de ativas: quem manda é o gear/soquetes
   const old=ch.gear[slot]||null;
   ch.inventory=ch.inventory.filter(i=>i!==item);
@@ -809,7 +815,7 @@ function equipItem(ch,item){
   ch.gear[slot]=item;
   if(old)addToInventory(ch,old);
   refillOverflow(ch);syncLoadout(ch);
-  return{ok:true,msg:item.name+' equipado'+(old?' (troca com '+old.name+')':'')};
+  return{ok:true,warning:missing,msg:item.name+' equipado'+(old?' (troca com '+old.name+')':'')+(missing.length?' — '+reqWarningText(missing):'')};
 }
 function unequipItem(ch,slot){
   const it=ch.gear&&ch.gear[slot];if(!it)return{ok:false,msg:'Slot vazio.'};
@@ -841,7 +847,10 @@ function socketGem(ch,gemEntry,item,socketIndex){
   item.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:1,quality:clamp(gemEntry.quality||0,0,GEM_QUALITY_MAX)};
   if(displaced)addToInventory(ch,{kind:'gem',...displaced,count:1});
   discoverGem(ch,gemEntry.name);syncLoadout(ch);
-  return{ok:true,msg:gemEntry.name+' soquetada em '+item.name+(displaced?' (trocou com '+displaced.name+')':'')};
+  const gReq=gemAttrReq(gemColor(gemEntry.name),
+    (ACTIVE_MAP[gemEntry.name]||SUPPORT_MAP[gemEntry.name]||{}).req);
+  const gMissing=gReq?missingAttrs(bonuses(ch),gReq):[]; // S15
+  return{ok:true,warning:gMissing,msg:gemEntry.name+' soquetada em '+item.name+(displaced?' (trocou com '+displaced.name+')':'')+(gMissing.length?' — '+reqWarningText(gMissing):'')};
 }
 function unsocketGem(ch,item,socketIndex){
   const g=item&&item.gems&&item.gems[socketIndex];
@@ -1011,7 +1020,8 @@ const FLASK_TYPES=[
  {kind:'basalt',name:'Frasco de Basalto',icon:'⬛',color:'#8a8a9a',sprite:'granite',max:60,useCost:30,duration:5,fx:{lessTaken:15},desc:'15% menos dano recebido'},
  {kind:'silver',name:'Frasco de Prata',icon:'🌪️',color:'#e8e8f0',sprite:'quicksilver',max:50,useCost:20,duration:5,fx:{speed:20,cast:20},desc:'Onslaught: +20% velocidade e conjuração'},
  {kind:'diamond',name:'Frasco de Diamante',icon:'💎',color:'#a8e6ff',sprite:'mana',max:40,useCost:20,duration:4,fx:{crit:40},desc:'+40% chance de crítico (pontos)'},
- {kind:'quartz',name:'Frasco de Quartzo',icon:'👻',color:'#d8d2e8',sprite:'jade',max:50,useCost:20,duration:5,fx:{evasionInc:25,speed:10},desc:'Phasing: +25% evasão, +10% velocidade'}];
+ {kind:'quartz',name:'Frasco de Quartzo',icon:'👻',color:'#d8d2e8',sprite:'jade',max:50,useCost:20,duration:5,fx:{evasionInc:25,speed:10},desc:'Phasing: +25% evasão, +10% velocidade'},
+ {kind:'tincture',name:'Tintura da Warden',icon:'🌿',color:'#7fe08a',sprite:'jade',max:60,useCost:30,duration:8,fx:{dmg:25,crit:15},desc:'Tintura de arma: +25% dano e +15 crítico enquanto durar — mana burn empilha a cada segundo e derruba o efeito sem mana'}]; // S5
 const FLASK_TYPE_MAP={};for(const t of FLASK_TYPES)FLASK_TYPE_MAP[t.kind]=t;
 const FLASK_DEFS=FLASK_TYPES.slice(0,5); // os 5 iniciais (compat)
 const FLASK_AFFIX=[
@@ -1045,7 +1055,7 @@ function makeFlask(kind,opts){
 function rollFlask(ilvl,forceKind,forceRarity,rng){
   rng=rng||Math.random;ilvl=clamp(Math.round(ilvl)||1,1,100);
   // tipos novos liberam com ilvl (utilitário elemental cedo, resto depois)
-  const pool=FLASK_TYPES.filter((t,i)=>i<5||ilvl>=4+(i-5)*3);
+  const pool=FLASK_TYPES.filter((t,i)=>t.kind==='tincture'?ilvl>=10:i<5||ilvl>=4+(i-5)*3); // S5 tintura do Ato ~4+
   const t=forceKind&&FLASK_TYPE_MAP[forceKind]?FLASK_TYPE_MAP[forceKind]
     :pool[Math.floor(rng()*pool.length)];
   const rarity=forceRarity||(rng()<0.45?'magic':'normal');
@@ -1104,12 +1114,12 @@ function gainFlaskCharges(ch,amount){
   if(!ch||!Array.isArray(ch.flasks))return;
   for(const f of ch.flasks)if(f)
     f.charges=Math.min(f.max,f.charges+amount*(1+((f.affixes&&f.affixes.flaskCharges)||0)/100));}
-function newCharacter(name,cls){
+function newCharacter(name,cls,opts){opts=opts||{};
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,ascNodes:[],ascAltar:false,level:1,charXP:0,points:1,passives:[],masteries:{},ascPoints:0,
     gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls],STARTER_SUPPORT[cls]],noGemLevelUp:false,
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0,supports:[STARTER_SUPPORT[cls]],socketIndex:0,groupSize:2}],gemBag:[],jewels:{},labEnchant:null,lootFilter:'padrao',pantheon:{major:null,minor:null},pantheonUpgrades:{},prophecy:null,labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
-    flasks:defaultFlasks()};
+    flasks:defaultFlasks(),bandit:null,league:normalizeLeague(opts.league||leagueFromFlags(opts.hardcore,opts.ssf))}; // S16/S20
 }
 
 /* Migração defensiva p/ campanha. Personagem antigo sem actUnlocked: estima atos
@@ -1199,6 +1209,7 @@ function migrateChar(c){
   normalizeJewels(c); // joia em soquete não alocado volta pro inventário
   if(c.expedition&&(!Array.isArray(c.expedition.rogOffers)||!Array.isArray(c.expedition.tujenOffers)))
     c.expedition=null; // 8C: estoque corrompido regenera no mercador
+  c.league=normalizeLeague(c.league);c.bandit=BANDIT_MAP[c.bandit]?c.bandit:null; // S20/S16 save antigo = standard sem escolha
   c.discoveredGems=c.discoveredGems||[];c.noGemLevelUp=!!c.noGemLevelUp; // preferência persiste no personagem
   discoverGem(c,STARTER_GEM[c.cls]);if(STARTER_SUPPORT[c.cls])discoverGem(c,STARTER_SUPPORT[c.cls]);
   for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
@@ -1375,9 +1386,15 @@ function bonuses(ch){
   ch=ch||cur();const cls=CLASS_MAP[ch.cls];
   const b={dmg:0,life:0,speed:0,armor:0,armorFlat:0,armorInc:0,evasion:0,evasionFlat:0,evasionInc:0,es:0,esFlat:0,esInc:0,block:0,spellBlock:0,crit:0,critInc:0,critMulti:0,regen:0,ailmentChance:0,reserveEff:0,maxFrenzy:0,maxPower:0,maxEndurance:0,frenzyOnKill:0,powerOnKill:0,enduranceOnKill:0,cast:0,minion:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,leech:0,leechMana:0,aoe:0,proj:0,mana:0,
     str:cls.startStats.str,dex:cls.startStats.dex,int:cls.startStats.int};
-  b.uniqueFlags=[];
+  b.uniqueFlags=[];b.manaRegen=0;
+  {const bf=banditFx(ch.bandit);for(const k in bf)b[k]=(b[k]||0)+bf[k];} // S16
+  const attrs0={str:b.str,dex:b.dex,int:b.int};
+  for(const slot in ch.gear){const it0=ch.gear[slot];if(it0&&it0.identified)
+    for(const k of['str','dex','int'])attrs0[k]+=(it0.affixes&&it0.affixes[k])||0;} // S15: atributo do gear conta pro requisito
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
-    for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k];
+    const reqMul=it.req&&missingAttrs(attrs0,itemReq(it)).length?0.5:1; // S15: requisito gravado no item; sem atender, metade do efeito
+    for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k]*reqMul;
+    if(it.corruptedImplicit)b[it.corruptedImplicit.affix]=(b[it.corruptedImplicit.affix]||0)+it.corruptedImplicit.value; // F20
     if(it.implicit)b[it.implicit.affix]=(b[it.implicit.affix]||0)+it.implicit.value; // S6
     if(it.deliriumImplicit)b[it.deliriumImplicit.affix]=(b[it.deliriumImplicit.affix]||0)+it.deliriumImplicit.value; // 15A orb
     if(it.crucible)b[it.crucible.affix]=(b[it.crucible.affix]||0)+it.crucible.value; // 26C passiva da arma
@@ -1387,14 +1404,14 @@ function bonuses(ch){
         if(u.flag&&!b.uniqueFlags.includes(u.flag))b.uniqueFlags.push(u.flag);}}
     if(it.enchant)for(const k in it.enchant.affixes)b[k]=(b[k]||0)+it.enchant.affixes[k]; // S3
     if(it.anoint)parseEffectBonus(it.anoint.effect,b); // S2: notável ungido sem alocar
-    if(it.quality)b.dmg+=it.quality*0.15;}
+    if(it.quality&&it.slot==='weapon')b.dmg+=it.quality*0.5;} // F19: quality de arma = dano local; defesa é na baseDefense, joia no catalisador
   for(const nodeId in ch.jewels||{}){const j=ch.jewels[nodeId]; // S1
     if(!j||!(ch.passives||[]).includes(nodeId))continue;
     for(const k in j.affixes)b[k]=(b[k]||0)+j.affixes[k];
     if(j.cluster){for(const k in j.cluster.perPassive)
         b[k]=(b[k]||0)+j.cluster.perPassive[k]*(j.cluster.passives||0);
       if(j.cluster.notable)parseEffectBonus(j.cluster.notable.effect,b);}}
-  for(const pid of ch.passives){const n=TREE_NODES[pid];if(!n)continue;
+  for(const pid of ch.passives||[]){const n=TREE_NODES[pid];if(!n)continue;
     if(n.attr){const m=/\+(\d+) to (Strength|Dexterity|Intelligence)/.exec(n.effect||'');
       if(m)b[n.attr]+= +m[1];}
     parseEffectBonus(n.effect,b);}
@@ -1498,9 +1515,9 @@ function defenses(ch){
       es=(b.es||0)+(b.esFlat||0),block=b.block||0;
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
     const d=baseDefense(it);armor+=d.armor;evasion+=d.evasion;es+=d.es;block+=d.block;}
-  armor*=1+(b.armorInc||0)/100;evasion*=1+(b.evasionInc||0)/100;es*=1+(b.esInc||0)/100;
+  armor*=1+(b.armorInc||0)/100;evasion*=1+(b.evasionInc||0)/100;
+  es*=1+((b.esInc||0)+esIntBonusPct(b.int))/100; // F4: +1% ES a cada 5 de Int (PoE)
   evasion+=b.dex*2; // PoE: +2 evasão por destreza
-  es+=Math.round((b.int||0)*0.2); // ES base de inteligência (simplificado)
   return{ailmentChance:b.ailmentChance||0,armor:Math.round(armor),evasion:Math.round(evasion),es:Math.round(es),
     block:clamp(Math.round(block),0,75),spellBlock:clamp(Math.round(b.spellBlock||0),0,75),
     critChance:critChanceOf(ch,b),critMulti:150+(b.critMulti||0),regen:b.regen||0,
@@ -1579,7 +1596,7 @@ function trimItemGems(ch,it){ // soquete sumiu/mudou de cor: gema volta pro inve
   it.gems.forEach((g,i)=>{if(g&&(i>=it.sockets.length||!socketFits(it.sockets[i],g.name))){
     addToInventory(ch,{kind:'gem',...g,count:1});it.gems[i]=null;}});
   it.gems.length=it.sockets.length;syncLoadout(ch);}
-function applyCurrency(name,it){
+function applyCurrency(name,it,rng){rng=rng||Math.random;
   // retorna {ok,msg}; consome a currency só em caso de sucesso (quem chama decide)
   const ch=cur();
   if(!it){
@@ -1654,12 +1671,22 @@ function applyCurrency(name,it){
       return done('Links refeitos: '+linkGroupLabel(it)+'! Suporte só vale no grupo da ativa.');
     case 'Chromatic Orb': if(!it.sockets||!it.sockets.length)return{ok:false,msg:'Sem soquetes.'};
       it.sockets=socketColors(it.slot,it.sockets.length,it);trimItemGems(ch,it);return done('Cores refeitas: '+it.sockets.join(', ')+'. (peso pelos requisitos do item)');
-    case 'Vaal Orb': {it.corrupted=true;const r=Math.random();
-      if(r<0.3&&it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]){it.sockets.push('white');
+    case 'Vaal Orb': {it.corrupted=true; // F20: resultado variado
+      const outcome=rollCorruptOutcome(rng,!!(it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]));
+      if(outcome==='white-socket'){it.sockets.push('white');
         it.linkGroups=[...linkGroups(it),[it.sockets.length-1]];normalizeLinkGroups(it);
         trimItemGems(ch,it);return done('Corrompido: ganhou soquete branco (solto)!');}
-      if(r<0.6){Object.assign(it.affixes,rollAffixes(1,it.ilvl));return done('Corrompido: novo afixo!');}
-      if(r<0.8){rerollItem(it,'rare');it.corrupted=true;return done('Corrompido: item refeito.');}
+      if(outcome==='implicit'){const rolled=rollAffixes(1,it.ilvl);
+        const k=Object.keys(rolled)[0];
+        it.corruptedImplicit={affix:k,value:rolled[k]};
+        return done('Corrompido: implícito corrompido — '+affixText(k,rolled[k])+'!');}
+      if(outcome==='affix'){Object.assign(it.affixes,rollAffixes(1,it.ilvl));
+        return done('Corrompido: novo afixo!');}
+      if(outcome==='quality'){it.quality=Math.min(30,(it.quality||0)+10);
+        return done('Corrompido: qualidade subiu pra '+it.quality+'% (acima do teto)!');}
+      if(outcome==='brick'){rerollItem(it,'rare');it.corrupted=true;it.quality=0;
+        delete it.corruptedImplicit;
+        return done('Corrompido: BRICK — item refeito raro, qualidade zerada.');}
       return done('Corrompido: nada mudou... dessa vez.');}
     case 'Ancient Orb': if(it.rarity!=='unique')return{ok:false,msg:'Só em item único.'};
       rerollItem(it,'unique');return done('Único transformado em '+it.name);
@@ -1764,6 +1791,112 @@ function applyBenchCraft(it,craftId,currency,wallet){
   it.craftedAffix=craft.affix;it.power=itemPower(it);
   return{ok:true,msg:'Bancada: '+affixText(craft.affix,it.affixes[craft.affix])+' (crafted) em '+it.name};
 }
+
+/* ---------- Onda 7: S16 bandits · F13 bancada soquete/cor/link · S23 build ---------- */
+function chooseBandit(ch,id){
+  const b=BANDIT_MAP[id];
+  if(!ch||!b)return{ok:false,msg:'Escolha Alira, Kraityn, Oak ou matar todos.'};
+  if(ch.bandit)return{ok:false,msg:'Bandits já resolvidos: '
+    +(BANDIT_MAP[ch.bandit]?.name||ch.bandit)+' — escolha permanente.'};
+  if((ch.actUnlocked||1)<2)return{ok:false,msg:'Os bandits são do Ato 2 — vença o Ato 1 primeiro.'};
+  ch.bandit=id;
+  if(b.points)ch.points=(ch.points||0)+b.points;
+  return{ok:true,msg:b.icon+' '+b.name+': '+b.desc};}
+/* F13: soquete/cor/link garantidos por preço (bancada do PoE, escala
+   do survivors). Gema que não cabe mais volta pro inventário. */
+function applyBenchSocketCraft(it,craftId,wallet){
+  const craft=BENCH_SOCKET_MAP[craftId];const ch=cur();
+  if(!it)return{ok:false,msg:'Selecione um item na bancada.'};
+  if(!craft)return{ok:false,msg:'Craft de soquete desconhecido.'};
+  if(it.corrupted)return{ok:false,msg:'Item corrompido não aceita bancada.'};
+  if(it.mirrored)return{ok:false,msg:'Item espelhado não aceita craft.'};
+  if(!it.identified)return{ok:false,msg:'Identifique o item antes da bancada.'};
+  const maxS=MAX_SOCKETS[it.slot]||0;
+  if(!maxS)return{ok:false,msg:'Esse item não tem soquetes.'};
+  if(craft.kind==='sockets'&&craft.n>maxS)
+    return{ok:false,msg:'Esse item comporta no máximo '+maxS+' soquetes.'};
+  if(craft.kind==='links'&&craft.n>(it.sockets||[]).length)
+    return{ok:false,msg:'Link de '+craft.n+' pede '+craft.n+' soquetes (tem '
+      +((it.sockets||[]).length)+') — faça soquetes primeiro.'};
+  if(craft.kind==='color'&&!(it.sockets||[]).length)
+    return{ok:false,msg:'Sem soquete pra colorir.'};
+  const have=name=>wallet?wallet.count(name):0;
+  for(const name in craft.cost)if(have(name)<craft.cost[name])
+    return{ok:false,msg:'Falta '+name+' ×'+craft.cost[name]
+      +' (você tem '+have(name)+').'};
+  for(const name in craft.cost)if(wallet)wallet.spend(name,craft.cost[name]);
+  it.sockets=Array.isArray(it.sockets)?it.sockets:[];
+  if(craft.kind==='sockets'){
+    const old=it.sockets.slice(0,craft.n);
+    while(old.length<craft.n)old.push(rollSocketColor(itemReq(it)));
+    it.sockets=old;
+    it.linkGroups=linkGroups(it).map(g=>g.filter(i=>i<craft.n)).filter(g=>g.length);
+    const covered=new Set(it.linkGroups.flat());
+    for(let i=0;i<craft.n;i++)if(!covered.has(i))it.linkGroups.push([i]);
+    normalizeLinkGroups(it);}
+  else if(craft.kind==='links'){
+    it.linkGroups=[Array.from({length:craft.n},(_,i)=>i)];
+    for(let i=craft.n;i<it.sockets.length;i++)it.linkGroups.push([i]);
+    normalizeLinkGroups(it);}
+  else{ // cor garantida no primeiro soquete que ainda não é dela
+    const idx=it.sockets.findIndex(c=>c!==craft.color);
+    if(idx>=0)it.sockets[idx]=craft.color;}
+  if(ch)trimItemGems(ch,it);syncLoadout(ch);it.power=itemPower(it);
+  return{ok:true,msg:'Bancada: '+craft.label+' em '+it.name
+    +' ('+linkGroupLabel(it)+')'};}
+/* S23: build compartilhável por código (classe/árvore/gear/gemas/frascos).
+   Importar cria personagem NOVO com a build (validado e clampado). */
+function exportBuildCode(ch){
+  if(!ch)return'';
+  const gear={};
+  for(const slot of GEAR_SLOTS){const it=ch.gear&&ch.gear[slot];if(!it)continue;
+    gear[slot]={name:it.name,baseName:it.baseName,rarity:it.rarity,ilvl:it.ilvl,
+      affixes:it.affixes||{},implicit:it.implicit||null,quality:it.quality||0,
+      sockets:it.sockets||[],linkGroups:linkGroups(it),
+      gems:(it.gems||[]).map(g=>g?{name:g.name,gemKind:g.gemKind,quality:g.quality||0}:null)};}
+  return encodeBuildCode({v:1,name:ch.name,cls:ch.cls,asc:ch.asc||null,
+    bandit:ch.bandit||null,passives:ch.passives||[],masteries:ch.masteries||{},
+    ascNodes:ch.ascNodes||[],gear,
+    flasks:(ch.flasks||[]).map(f=>f.flaskKind)});}
+function importBuildCode(code){
+  const build=decodeBuildCode(code);
+  if(!build||!CLASS_MAP[build.cls])
+    return{ok:false,msg:'Código de build inválido — confere se copiou inteiro (começa com POSBUILD1.).'};
+  const ch=newCharacter((build.name||'Build importada').slice(0,24),build.cls);
+  ch.passives=(build.passives||[]).map(String).filter(id=>TREE_NODES[id]);
+  ch.masteries={};
+  for(const id in build.masteries||{})
+    if(TREE_NODES[id])ch.masteries[id]=build.masteries[id];
+  ch.points=1+ch.passives.length+Object.keys(ch.masteries).length;
+  if(build.bandit&&BANDIT_MAP[build.bandit])ch.bandit=build.bandit;
+  for(const slot of GEAR_SLOTS){const g=build.gear&&build.gear[slot];
+    if(!g||!baseByName(g.baseName||g.name))continue;
+    const maxS=MAX_SOCKETS[slot]||0;
+    const sockets=(g.sockets||[]).slice(0,maxS)
+      .map(c=>['red','green','blue','white'].includes(c)?c:'white');
+    const affixes={};
+    for(const k in g.affixes||{})
+      if(AFFIX_MAP[k]&&Number.isFinite(g.affixes[k]))
+        affixes[k]=clamp(Math.round(g.affixes[k]),-50,200);
+    const it={id:uid(),slot,name:g.name,baseName:g.baseName,
+      rarity:['normal','magic','rare','unique'].includes(g.rarity)?g.rarity:'rare',
+      ilvl:clamp(Math.round(g.ilvl||20),1,100),affixes,
+      implicit:g.implicit&&AFFIX_MAP[g.implicit.affix]?g.implicit:null,
+      req:null,sockets,links:1,linkGroups:g.linkGroups||[],
+      quality:clamp(Math.round(g.quality||0),0,20),corrupted:false,identified:true,
+      gems:sockets.map((c,i)=>{const gem=(g.gems||[])[i];
+        if(!gem||!(ACTIVE_MAP[gem.name]||SUPPORT_MAP[gem.name]))return null;
+        if(!socketFits(c,gem.name))return null;
+        return{name:gem.name,gemKind:SUPPORT_MAP[gem.name]?'support':'active',
+          level:1,quality:clamp(Math.round(gem.quality||0),0,GEM_QUALITY_MAX)};})};
+    it.req=baseReq(baseByName(it.baseName),it.ilvl);
+    normalizeLinkGroups(it);it.power=itemPower(it);ch.gear[slot]=it;}
+  if(Array.isArray(build.flasks))build.flasks.slice(0,5).forEach((kind,i)=>{
+    if(FLASK_TYPE_MAP[kind])ch.flasks[i]=makeFlask(kind);});
+  normalizeFlasks(ch);syncLoadout(ch);
+  return{ok:true,ch,msg:'Build importada: '+ch.name+' ('+ch.cls+') — '
+    +ch.passives.length+' passivas, '+ch.loadout.length+' ativas soquetadas.'};}
+
 /* ---------- Onda 5: Harvest 10A (craft direcionado) · Betrayal 11B
    (veiled) · Expedition 8C (Rog/Tujen/Gwennen/Dannig) ---------- */
 function applyHarvestCraft(it,craftId,wallet){
@@ -2252,7 +2385,7 @@ export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTA
  loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,normalizeLinkGroups,rollLinkGroups,linkGroupLabel,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR,
  JEWEL_TYPES,rollJewel,rollClusterJewel,normalizeJewel,jewelDesc,normalizeJewels,socketJewel,unsocketJewel,
  OILS,anointRecipe,anointAmulet,ENCHANT_POOLS,rollEnchant,applyLabEnchant,useLabEnchant,
- FLASK_TYPES,FLASK_TYPE_MAP,FLASK_AFFIX,rollFlask,makeFlask,normalizeFlaskInstance,normalizeFlasks,flaskDesc,flaskAffixText,equipFlask,gainFlaskCharges};
+ FLASK_TYPES,FLASK_TYPE_MAP,FLASK_AFFIX,rollFlask,makeFlask,normalizeFlaskInstance,normalizeFlasks,flaskDesc,flaskAffixText,equipFlask,gainFlaskCharges,BANDITS,BANDIT_MAP,chooseBandit,leagueLabel,isHardcore,isSSF,leagueAfterDeath,BENCH_SOCKET_CRAFTS,applyBenchSocketCraft,exportBuildCode,importBuildCode};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}

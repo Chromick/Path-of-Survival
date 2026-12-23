@@ -224,7 +224,7 @@ test('S13 DPS: suporte e quality sobem, aura mostra reserva sem DPS',()=>{
   assert.ok(comSuporte.dps>sem.dps,'suporte de dano sobe o DPS');
   assert.ok(comQuality.dps>sem.dps,'quality sobe o DPS');
   assert.ok(nivelAlto.dps>sem.dps,'nível da gema sobe o DPS');
-  assert.equal(sem.manaCost,0,'sem custo inventado');
+  assert.ok(sem.manaCost>0,'S14 Onda 7: cast custa mana');
   const aura=skillDps(ch,{active:'Determination',supports:[],quality:0,piece:'armor'});
   assert.equal(aura.dps,0);assert.equal(aura.reserve,50);
   const linhas=skillTooltipLines(ch,base).lines.join(' ');

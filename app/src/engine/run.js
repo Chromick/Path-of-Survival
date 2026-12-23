@@ -36,6 +36,7 @@ import {eventEligible,EVENT_KINDS,EVENT_SCHEDULE,EVENT_META,SHRINE_DURATION,shri
  KALANDRA_DURATION,KALANDRA_RADIUS,KALANDRA_ALIVE_CAP,kalandraReward,
  crucibleReward,synthesisReward,mapBossKitForTier,mapBossReward,vesselDropChance} from './events.js'; // Ondas 1+2B+3+4+5+6: eventos (lógica pura)
 import {evaluateLoot,normalizeLootFilter,nextLootFilter,lootFilterLabel,LOOT_FILTERS} from './lootfilter.js'; // S24
+import {manaCostFor,manaRegenFor,enemyDamageType,blockChanceFor,esRechargeAmount,tinctureBurnPerSec,trapCap,flaskChargesForKill,buffList,weatherFor,isHardcore,isSSF,leagueAfterDeath,leagueLabel} from './onda7.js'; // Onda 7
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
    base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
    com a diferença anotada em spec.variantNote */
@@ -48,10 +49,10 @@ export function setMode(m){mode=m;}
 export function getMode(){return mode;}
 export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,mana:P.mana,maxmana:P.maxmana,
   reserve:P.reserve,lvl:P.lvl,xp:P.xp,xpNext:P.xpNext,es:Math.ceil(P.es||0),maxes:P.maxes||0,resist:P.resist,resPenalty:P.resPenalty,
-  armor:Math.round(P.armor+(P.flaskFx?.armorFlat||0)),evasion:Math.round(P.evasion*(1+(P.flaskFx?.evasionInc||0)/100)),block:P.block,
+  armor:Math.round(P.armor+(P.flaskFx?.armorFlat||0)),evasion:Math.round(P.evasion*(1+(P.flaskFx?.evasionInc||0)/100)),block:P.block,spellBlock:P.spellBlock||0,buffs:buffList(P),weather:weatherFor(runSel),league:ch?leagueLabel(ch):'STANDARD',
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,blightedMap:!!(mapItem&&mapItem.blighted),runLabel:(mapItem&&mapItem.blighted)?'🍄 Mapa Blighted Tier '+runSel.tier:(mapItem&&mapItem.logbook)?'📖 Logbook de Dannig Tier '+runSel.tier:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name+' ('+mapBossKitRun.bandLabel+')':'Chefe do mapa'):runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
-  noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
+  noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g),manaCost:manaCostFor({req:g.meta.req,level:g.level,supports:g.supports.length,behavior:effectiveBehavior(g)})})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   events:eventSnapshot(),lootFilter:{id:lootFilterPreset,label:lootFilterLabel(lootFilterPreset)},flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
@@ -378,10 +379,10 @@ function newRun(sel){
   mapItem=null;mapFxNow=mapFx([]);atlasFx=atlasBonuses(ch);
   if(runSel.kind==='map'){
     const invIdx=(ch.inventory||[]).findIndex(e=>e.kind==='map'&&(runSel.mapId?e.map.id===runSel.mapId:e.map.tier===runSel.tier));
-    const idx=runSel.mapId?save.shared.maps.findIndex(m=>m.id===runSel.mapId):save.shared.maps.findIndex(m=>m.tier===runSel.tier);
+    const idx=isSSF(ch)?-1:(runSel.mapId?save.shared.maps.findIndex(m=>m.id===runSel.mapId):save.shared.maps.findIndex(m=>m.tier===runSel.tier)); // S20
     if(invIdx>=0){mapItem=ch.inventory.splice(invIdx,1)[0].map;runSel.tier=mapItem.tier;}
     else if(idx>=0){mapItem=save.shared.maps.splice(idx,1)[0];runSel.tier=mapItem.tier;}
-    else{mapItem=rollMapItem(runSel.tier,'normal');toast('Sem item de mapa Tier '+runSel.tier+' no inventário/baú — entrou num mapa branco (compre/drop).');}
+    else{mapItem=rollMapItem(runSel.tier,'normal');toast('⚠ MAPA BRANCO Tier '+runSel.tier+': sem item no inventário/baú, entrou sem modificadores nem bônus de quantidade/raridade (dropa de elite/chefe de mapa, vende no mercador).');}
     mapFxNow=mapFx(mapItem.mods);
   }
   runTier=runSel.kind==='map'?runSel.tier:runSel.act;runEnded=false;
@@ -395,9 +396,9 @@ function newRun(sel){
   const def=defenses(ch);
   P={x:0,y:0,r:16,maxhp:Math.round(110+b.life+auraBuff.life),speed:235*(1+(b.speed+auraBuff.speed)/100),
     dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:Math.round(def.armor*(1+(auraBuff.armorInc||0)/100)),evasion:def.evasion+(auraBuff.evasionFlat||0),block:def.block,
-    es:def.es+(auraBuff.esFlat||0),maxes:def.es+(auraBuff.esFlat||0),lastHurt:-99,buffs:{},flaskBuffs:{},flaskFx:{},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
+    es:def.es+(auraBuff.esFlat||0),maxes:def.es+(auraBuff.esFlat||0),spellBlock:def.spellBlock||0,tincture:null,lastHurt:-99,buffs:{},flaskBuffs:{},flaskFx:{},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
     charges:{frenzy:0,power:0,endurance:0},chargeT:{frenzy:0,power:0,endurance:0},maxCharges:{frenzy:3+(b.maxFrenzy||0),power:3+(b.maxPower||0),endurance:3+(b.maxEndurance||0)},auras:aurasAtivas,herald,heralds,pride,lessTaken,bloodRage:0,ailments:{},
-    pantheon:pantheonFx(ch),crit:def.critChance*(1+(auraBuff.critInc||0)/100),critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen+(auraBuff.regen||0),dotMul:1+(auraBuff.dot||0)/100,manaRegen:14+(auraBuff.manaRegen||0),chargeOnKill:{frenzy:b.frenzyOnKill||0,power:b.powerOnKill||0,endurance:b.enduranceOnKill||0},leechPool:0,leechManaPool:0,castMul:1+(b.cast+(auraBuff.cast||0))/100,
+    pantheon:pantheonFx(ch),crit:def.critChance*(1+(auraBuff.critInc||0)/100),critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen+(auraBuff.regen||0),dotMul:1+(auraBuff.dot||0)/100,manaRegen:manaRegenFor(Math.round(80+b.mana+(auraBuff.mana||0)),(b.manaRegen||0)+(auraBuff.manaRegen||0)),chargeOnKill:{frenzy:b.frenzyOnKill||0,power:b.powerOnKill||0,endurance:b.enduranceOnKill||0},leechPool:0,leechManaPool:0,castMul:1+(b.cast+(auraBuff.cast||0))/100,
     minionMul:1+b.minion/100,res:b.res,leechMana:def.leechMana,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,movePhase:0,moving:0,atkT:0,atkColor:'#fff',ghostT:0,
     maxmana:Math.round(80+b.mana+(auraBuff.mana||0)),reserve,
@@ -669,11 +670,11 @@ function hurtEnemy(e,dmg,crit,opts){
     runCharXP+=charXpForKill(e.boss?'boss':e.elite?'elite':e.kind,monsterLevelFor(runSel),charLevelOf(cur()))*(1+runDepth*0.4);
     if((e.spec&&e.spec.behavior==='exploder')||(e.affix&&e.affix.explode)){ // Retch/Magmático explode
       lines.push({nova:true,x:e.x,y:e.y,r:10,maxR:118,life:.34,color:'#ff7a2a'});
-      if(dist2(e,P)<118*118)hurtPlayer(e.dmg*1.5,(e.affix&&e.affix.explode)||e.element);}
+      if(dist2(e,P)<118*118)hurtPlayer(e.dmg*1.5,(e.affix&&e.affix.explode)||e.element,{type:'secondary'});}
     burst(e.x,e.y,e.color,e.elite||e.boss?44:12,e.boss?270:175);
     if(dissolves.length<40)dissolves.push({x:e.x,y:e.y,r:e.r,boss:e.boss,elite:e.elite,kind:e.kind,spec:e.spec,kit:e.kit,seed:e.seed||0,face:e.face||1,life:e.boss?0.9:0.45,lifeMax:e.boss?0.9:0.45,color:e.color});
     if(gems.length<GEM_CAP)gems.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),v:e.xp,r:5});else gems[0].v+=e.xp; // merge: sem teto de entidades
-    const ch=cur();const fc=(e.boss?10:e.elite?3:0.5)*(1+((P.pantheon&&P.pantheon.flaskGain)||0)/100);gainFlaskCharges(ch,fc);
+    const ch=cur();const fc=flaskChargesForKill(e)*(1+((P.pantheon&&P.pantheon.flaskGain)||0)/100);gainFlaskCharges(ch,fc); // F18
     dropRoll(e);eventOnKill(e); // Onda 1: tributo do ritual / essência / possuído
     if(e.boss){shake=8;bossesKilled++;bossActive=false;spawnQueue=0;setTimeout(()=>{if(mode==='playing'&&!runEnded)bossChoice();},650);}
   }
@@ -784,11 +785,13 @@ function enemyElement(kind){
 
 /* Dano de projétil/telegraph inimigo: mesmas defesas do melee (evasão,
    bloqueio, armadura, resistência, ES, guard), sem duplicar o bloco inteiro. */
-function hurtPlayer(raw,element){
+function hurtPlayer(raw,element,opts){
   if(!P||P.hp<=0||P.dashT>0||mode!=='playing')return;
+  const type=(opts&&opts.type)||enemyDamageType({element,source:'projectile'}); // F16
   const acc=120+monsterLevelFor(runSel)*14;
-  if(Math.random()<evadeChance(P.evasion*(1+(P.flaskFx?.evasionInc||0)/100),acc)){floater(P.x,P.y-26,'ESQUIVA','#a8e6ff');return;}
-  if(Math.random()*100<P.block){floater(P.x,P.y-26,'BLOQUEIO','#ffe9a8');return;}
+  if(type==='attack'&&Math.random()<evadeChance(P.evasion*(1+(P.flaskFx?.evasionInc||0)/100),acc)){floater(P.x,P.y-26,'ESQUIVA','#a8e6ff');return;}
+  const blockC=blockChanceFor(type,P.block+(P.tempestT>0?15:0),P.spellBlock); // F3: spell block vale
+  if(Math.random()*100<blockC){floater(P.x,P.y-26,type==='spell'?'BLOQUEIO DE MAGIA':'BLOQUEIO','#ffe9a8');return;}
   const share=element==='physical'?0:0.65;
   const phys=raw*(1-share)*(1-armorReduction(P.armor+(P.flaskFx?.armorFlat||0),raw*(1-share)));
   const flaskRes=(P.flaskFx?.res||0)+({fire:P.flaskFx?.resFire,cold:P.flaskFx?.resCold,lightning:P.flaskFx?.resLightning,chaos:P.flaskFx?.resChaos}[element]||0);
@@ -804,10 +807,12 @@ function hurtPlayer(raw,element){
 function enemyShoot(e,ang,spd,dmgMul=1){
   if(eprojs.length>=140)return;
   eprojs.push({x:e.x,y:e.y-18,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:9,
-    dmg:e.dmg*dmgMul,element:e.element,color:ELEM_COLOR[e.element]||'#ff7a7a',life:3.2});}
-function telegraph(x,y,r,t,dmg,element,color){ // círculo no chão que enche e bate
+    dmg:e.dmg*dmgMul,element:e.element,color:ELEM_COLOR[e.element]||'#ff7a7a',life:3.2,
+    type:enemyDamageType({behavior:e.spec&&e.spec.behavior,element:e.element,boss:e.boss,source:'projectile'})});}
+function telegraph(x,y,r,t,dmg,element,color,type){ // círculo no chão que enche e bate
   if(ezones.length>=40)return;
-  ezones.push({x,y,r,t,tMax:t,dmg,element,color:color||ELEM_COLOR[element]||'#ff5a3c'});}
+  ezones.push({x,y,r,t,tMax:t,dmg,element,color:color||ELEM_COLOR[element]||'#ff5a3c',
+    type:type||enemyDamageType({element,source:'telegraph'})});}
 /* Ataques próprios do boss por kit (catálogo), telegrafados, fases 66/33%. */
 function bossAttack(e){
   const kit=e.kit||bossKitFor(runSel),phase=bossPhase(e.hp,e.maxhp);
@@ -815,17 +820,17 @@ function bossAttack(e){
   const atk=pool[Math.floor(Math.random()*pool.length)];
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ang=Math.atan2(dy,dx);
   e.atkAnim=0.45;floater(e.x,e.y-e.r-34,'⚠ '+atk.toUpperCase(),'#f3d27a');
-  if(atk==='slam')telegraph(P.x,P.y,150,0.85,e.dmg*2.1,e.element);
+  if(atk==='slam')telegraph(P.x,P.y,150,0.85,e.dmg*2.1,e.element,null,'attack');
   else if(atk==='mortar'||atk==='rain'){const n=atk==='rain'?7:4;
     for(let i=0;i<n;i++)telegraph(P.x+rnd(-230,230),P.y+rnd(-180,180),92,0.95,e.dmg*1.5,e.element);}
-  else if(atk==='spikes')for(let i=0;i<5;i++)telegraph(e.x+dx/d*(90+i*95),e.y+dy/d*(90+i*95),74,0.7,e.dmg*1.6,e.element);
+  else if(atk==='spikes')for(let i=0;i<5;i++)telegraph(e.x+dx/d*(90+i*95),e.y+dy/d*(90+i*95),74,0.7,e.dmg*1.6,e.element,null,'attack');
   else if(atk==='spread'){const n=phase===3?9:6;
     for(let i=0;i<n;i++)enemyShoot(e,ang+(i-(n-1)/2)*0.17,330,1.15);}
   else if(atk==='nova'){const n=phase===3?16:12;
     for(let i=0;i<n;i++)enemyShoot(e,i/n*6.283,265,1.05);}
   else if(atk==='laser'){lines.push({x1:e.x,y1:e.y-24,x2:e.x+Math.cos(ang)*620,y2:e.y-24+Math.sin(ang)*620,life:.4,color:ELEM_COLOR[e.element],width:7});
     const px=P.x-e.x,py=P.y-(e.y-24),proj=px*Math.cos(ang)+py*Math.sin(ang);
-    if(proj>0&&proj<620&&Math.abs(-px*Math.sin(ang)+py*Math.cos(ang))<34)hurtPlayer(e.dmg*1.8,e.element);}
+    if(proj>0&&proj<620&&Math.abs(-px*Math.sin(ang)+py*Math.cos(ang))<34)hurtPlayer(e.dmg*1.8,e.element,{type:'spell'});}
   else if(atk==='wave')for(let i=-2;i<=2;i++)enemyShoot(e,ang+i*0.13,300,1.25);
   else if(atk==='hooks'){enemyShoot(e,ang,430,0.8); // gancho puxa (Brutus)
     after(0.35,()=>{if(mode==='playing'&&dist2(e,P)<560*560){P.x+=(e.x-P.x)*0.38;P.y+=(e.y-P.y)*0.38;
@@ -1499,8 +1504,8 @@ function castGroup(g,origin,opts){opts=opts||{};
       for(let i=0;i<n;i++){const bx=t?t.x:P.x+rnd(-120,120),by=t?t.y:P.y+rnd(-120,120);
         const e=spawnEntity(traps,g,'trap',bx+rnd(-46,46),by+rnd(-46,46),m);
         e.subtype=spec&&spec.trapEffect;e.mine=!!(spec&&spec.mine);e.manualOnly=!!(spec&&spec.manualOnly);}
-      const mine=traps.filter(t2=>t2.group===g);
-      while(mine.length>st.cap+2+m.trapCount){const old=mine.shift();old.dead=true;}
+      const mine=traps.filter(t2=>t2.group===g&&!t2.dead);
+      while(mine.length>trapCap(m)){const old=mine.shift();old.dead=true;} // F9: cap fino (5 + supports de trap)
       return cdOf(1.35);}
     case 'movement': { // move o JOGADOR (antes: linha até o inimigo, parado)
       if(spec&&spec.move){const mv=spec.move;
@@ -2652,6 +2657,11 @@ function useFlask(i){
     P.flaskRegen.life=P.maxhp*0.22*mul/4;P.flaskRegen.lifeT=4;floater(P.x,P.y-30,'+'+Math.round(inst),'#7fe08a');}
   else if(f.flaskKind==='mana'){const inst=P.maxmana*0.22*mul;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+inst);
     P.flaskRegen.mana=P.maxmana*0.26*mul/4;P.flaskRegen.manaT=4;}
+  else if(f.flaskKind==='tincture'){ // S5: tintura de arma + mana burn
+    const fx={};for(const k in f.fx||{})fx[k]=f.fx[k]*mul;
+    P.flaskBuffs.tincture={t:f.duration||8,fx};P.buffs.tincture=f.duration||8;
+    P.tincture={t:f.duration||8,stacks:0,tick:0};refreshFlaskFx();
+    floater(P.x,P.y-30,'🌿 Tintura ativa — mana burn empilhando','#7fe08a');}
   else{ // utilitário: fx do tipo × efeito + afixos ativos (speed/crit/dmg)
     const fx={};for(const k in f.fx||{})fx[k]=f.fx[k]*mul;
     for(const k of['speed','crit','dmg'])if(f.affixes&&f.affixes[k])fx[k]=(fx[k]||0)+f.affixes[k];
@@ -2793,7 +2803,13 @@ function update(dt){
   if(P.bloodRage>0){P.bloodRage-=dt;P.hp-=P.maxhp*0.004*dt;divineFloor();if(P.hp<=0)return endRun(false);}
   if(P.flaskRegen.lifeT>0){P.flaskRegen.lifeT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.flaskRegen.life*dt);}
   if(P.flaskRegen.manaT>0){P.flaskRegen.manaT-=dt;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.flaskRegen.mana*dt);}
-  if(P.maxes>0&&P.es<P.maxes&&time-P.lastHurt>3)P.es=Math.min(P.maxes,P.es+P.maxes*0.18*dt); // recarga após 3s sem dano
+  if(P.maxes>0&&P.es<P.maxes)P.es=Math.min(P.maxes,P.es+esRechargeAmount(P.maxes,dt,time-P.lastHurt)); // F4: 2s sem dano, 33%/s
+  if(P.tincture){P.tincture.t-=dt;P.tincture.tick+=dt; // S5 mana burn
+    if(P.tincture.tick>=1){P.tincture.tick-=1;P.tincture.stacks++;}
+    P.mana-=tinctureBurnPerSec(P.tincture.stacks,P.maxmana)*dt;
+    if(P.mana<=0||P.tincture.t<=0){P.mana=Math.max(0,P.mana);P.tincture=null;
+      delete P.flaskBuffs.tincture;delete P.buffs.tincture;refreshFlaskFx();
+      floater(P.x,P.y-44,'🌿 Tintura caiu (mana/duração)','#a8e6a1');}}
   if(P.leechPool>0&&!ultFxCache.noLeech){const drain=Math.min(P.leechPool,P.maxhp*0.12*dt,Math.max(0,P.maxhp-P.hp)); // teto 12% vida/s
     P.hp+=drain;P.leechPool-=drain;if(P.hp>=P.maxhp)P.leechPool=0;}
   if(P.leechManaPool>0){const cap=P.maxmana*(1-P.reserve);
@@ -2835,7 +2851,12 @@ function update(dt){
       if(g._chanTrigT<=0){g._chanTrigT=1.1;triggerCast(g,'Cast while Channelling','#7fd8ff');}}
     if(gm.triggers.includes('manaforged')){g._manaTrigT=(g._manaTrigT||0)-dt;
       if(g._manaTrigT<=0){g._manaTrigT=1.4;triggerCast(g,'Manaforged Arrows','#a8d8ff');}}
-    if(g.cd<=0){const cd=castGroup(g);g.cd=cd*gm.cooldownMul/shrineNow().castMul; // Cooldown Recovery/Second Wind/Urgent
+    if(g.cd<=0){const cost=manaCostFor({req:g.meta.req,level:g.level,supports:g.supports.length,behavior:effectiveBehavior(g)}); // S14
+      if(cost>0&&P.mana<cost){g.cd=0.25; // sem mana: espera regen/frasco/leech
+        if(time-(P._noManaT||-9)>2.5){P._noManaT=time;floater(P.x,P.y-58,'💧 sem mana pra '+g.active,'#9ac4ff');}
+        continue;}
+      P.mana-=cost;
+      const cd=castGroup(g);g.cd=cd*gm.cooldownMul/shrineNow().castMul; // Cooldown Recovery/Second Wind/Urgent
       if(gm.repeat>0&&!['minion','aura','totem','trap','stance','banner','guard','wall','orb','mark','detonate-mines','movement','cone-channel','crushing-fist','portal','offering','absolution','brand','brand-recall','retaliation','channel','player-aura','rain','kinetic','volatile','manabond','storm-call','voltaxic','blade-blast','cold-snap','desecrate','buff','warcry','trigger','link','convocation','dark-pact','bane','hexblast','lance','cascade','conduit','divine-blast','rage-vortex','reap','discharge','shock-nova','vortex','sphere','thunderstorm','sigil','frozen-legion','temporal-rift','curse'].includes(effectiveBehavior(g)))
         for(let i=1;i<=gm.repeat;i++)after(i*0.17,()=>{if(mode!=='playing')return;
           // Multistrike repete a animação; Spell Echo/Unleash: eco translúcido + selos
@@ -3285,12 +3306,12 @@ function update(dt){
   for(const a of totems)allies.push(a);for(const a of traps)allies.push(a);
   for(const a of enemies)if(a.converted>0&&!a.dead)allies.push(a);
   for(const pr of eprojs){pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;
-    if(pr.life>0&&dist2(pr,P)<(pr.r+P.r)*(pr.r+P.r)){pr.life=0;hurtPlayer(pr.dmg,pr.element);}}
+    if(pr.life>0&&dist2(pr,P)<(pr.r+P.r)*(pr.r+P.r)){pr.life=0;hurtPlayer(pr.dmg,pr.element,{type:pr.type});}}
   eprojs=eprojs.filter(pr=>pr.life>0);
   for(const z of ezones){z.t-=dt;
     if(z.t<=0&&!z.done){z.done=true;burst(z.x,z.y,z.color,20,220);shake=Math.max(shake,2.5);
       lines.push({nova:true,x:z.x,y:z.y,r:12,maxR:z.r,life:.3,color:z.color});
-      if(dist2(z,P)<z.r*z.r){hurtPlayer(z.dmg,z.element);if(z.slowPlayer)P.slowT=Math.max(P.slowT||0,2.2);}}}
+      if(dist2(z,P)<z.r*z.r){hurtPlayer(z.dmg,z.element,{type:z.type});if(z.slowPlayer)P.slowT=Math.max(P.slowT||0,2.2);}}}
   ezones=ezones.filter(z=>!z.done);
   for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;if(e.legionFrozen)continue; // 5A: congelado não ageif(e.atkAnim>0)e.atkAnim-=dt;if(mapFxNow.enemyRegen&&e.hp<e.maxhp)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*mapFxNow.enemyRegen/100*dt);
     if(e.dot>0)e.hp-=e.dot*dt;
@@ -3428,7 +3449,7 @@ function update(dt){
         }else if(attack&&attack.kind==='minion'){
           attack.m.hp-=e.dmg*1.5;attack.m.flash=0.12;
         }else if(attack&&attack.kind==='player'){
-          hurtPlayer(e.dmg,e.element);
+          hurtPlayer(e.dmg,e.element,{type:'attack'});
         }else{
           const bx=blight.x,by=blight.y;
           damagePump(e.dmg*1.15,e); // mordendo a bomba (pode derrubá-la: blight vira null)
@@ -3459,7 +3480,7 @@ function update(dt){
        e.affixT-=dt;
        if(e.affixT<=0){e.affixT=e.affix.zap?3.4:e.affix.summon?9:4;
          if(e.affix.zap&&dp<560){lines.push({x1:e.x,y1:e.y-30,x2:P.x,y2:P.y-20,life:.18,color:'#a8d8ff',width:4});
-           hurtPlayer(e.dmg*0.9,'lightning');}
+           hurtPlayer(e.dmg*0.9,'lightning',{type:'spell'});}
          if(e.affix.summon&&enemies.length<ENEMY_CAP)spawnEnemy('fast');}}
      if(e.boss){const ph=bossPhase(e.hp,e.maxhp);
        if(ph>e.phase){e.phase=ph;shake=6;burst(e.x,e.y,'#f3d27a',36,260);
@@ -3468,7 +3489,7 @@ function update(dt){
        if(e.bossAtkT<=0&&dp<900){e.bossAtkT=ph===3?3.4:ph===2?4.2:5.2;bossAttack(e);}
        if(e.chargeT>0){e.chargeT-=dt;e.x+=Math.cos(e.chargeAng)*520*dt;e.y+=Math.sin(e.chargeAng)*520*dt;
          e.walkPhase=(e.walkPhase||0)+dt*14;
-         if(dp<e.r+P.r+10&&!e.chargeHit){e.chargeHit=true;hurtPlayer(e.dmg*1.7,e.element);}
+         if(dp<e.r+P.r+10&&!e.chargeHit){e.chargeHit=true;hurtPlayer(e.dmg*1.7,e.element,{type:'attack'});}
          if(e.chargeT<=0)e.chargeHit=false;continue;}}
      const beh=e.spec&&e.spec.behavior;
      if(e.rogue&&!(e.converted>0)){ // 22A: exilado com build — kite, skill, fuga
@@ -3512,13 +3533,13 @@ function update(dt){
          continue;}
        if(e.chargeT>0){e.chargeT-=dt;e.x+=Math.cos(e.chargeAng)*560*dt;e.y+=Math.sin(e.chargeAng)*560*dt;
          e.walkPhase=(e.walkPhase||0)+dt*15;
-         if(dp<e.r+P.r+8&&!e.chargeHit){e.chargeHit=true;hurtPlayer(e.dmg*1.45,e.element);}
+         if(dp<e.r+P.r+8&&!e.chargeHit){e.chargeHit=true;hurtPlayer(e.dmg*1.45,e.element,{type:'attack'});}
          continue;}
        if(e.chargeCd<=0&&dp>170&&dp<520){e.windupT=0.55;e.chargeCd=rnd(2.6,4);continue;}}
      if(beh==='exploder'&&!e.boss&&dp<86&&!(e.converted>0)&&!e.essenceDrop&&!e.possessed){
        e.fuseT=(e.fuseT??0.65)-dt;e.flash=0.06;
        if(e.fuseT<=0&&!e.dead){e.dead=true;lines.push({nova:true,x:e.x,y:e.y,r:10,maxR:118,life:.34,color:'#9fe870'});
-         burst(e.x,e.y,'#9fe870',26,240);if(dp<118)hurtPlayer(e.dmg*1.6,e.element);
+         burst(e.x,e.y,'#9fe870',26,240);if(dp<118)hurtPlayer(e.dmg*1.6,e.element,{type:'secondary'});
          addScore(2);kills++;}
        continue;}}
     // Inimigo ataca entidade aliada próxima (minion/totem/trap) em vez do jogador
@@ -6284,6 +6305,9 @@ function endRun(alive,reason){
   if(blight){if(!alive)toast('🍄 Você caiu durante a defesa — a bomba de Cassia ficou pra trás.');blight=null;}
   breach=null;abyss=null;harbinger=null;rogue=null;beyond.portal=null; // Onda 4
   const ch=cur();const before=charLevelOf(ch);ch.level=before;
+  let hardcoreMsg='';
+  if(reason==='death'||!alive){if(isHardcore(ch)){ch.league=leagueAfterDeath(ch);ch.hardcoreDead=true;
+    hardcoreMsg='☠ HARDCORE: '+ch.name+' morreu e virou '+leagueLabel(ch)+' (personagem preservado, como no PoE).';}}
   reason=reason||(alive?'portal':'death');
   const bankPct=reason==='boss'?1:reason==='portal'?0.75:0.5;
   const banked=Math.round(runCharXP*bankPct); // banca XP de personagem (score é só placar)
@@ -6340,7 +6364,7 @@ function endRun(alive,reason){
   const candidates=[...new Set(runFound)].map(name=>{const g=groups.find(x=>x.active===name);
     return{name,tags:ACTIVE_MAP[name].tags.slice(0,3),level:g?g.level:1,quality:g?g.quality||0:0,
       already:ch.loadout.some(x=>x.active===name)};});
-  cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,unlockMsg,runDepth,kills,bossesKilled,
+  cb.onEvent&&cb.onEvent({type:'end',alive,reason,time,runTier,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,unlockMsg:[unlockMsg,hardcoreMsg].filter(Boolean).join(' '),hardcoreMsg,runDepth,kills,bossesKilled,
     runScore,runCharXP:Math.round(runCharXP),banked,lost,penalty,level:ch.level,before,ascUnlocked,ascPoints:ch.ascPoints,
     xpInto:xp.into,xpSpan:xp.span,xpPct:xp.pct,candidates,ascChoice:!ch.asc&&ascPointsOf(ch)>=2,ascChange:!!ch.asc&&!!ch.ascAltar&&!(ch.ascNodes||[]).length,
     labEnchant:ch.labEnchant&&ch.labEnchant.pending?{tier:ch.labEnchant.tier,
@@ -6920,6 +6944,15 @@ function draw(){
     if(fx<-60||fy<-30||fx>W+60||fy>H+30)continue;
     ctx.globalAlpha=clamp(f.life*1.6,0,1);ctx.fillStyle=f.color;
     ctx.fillText(f.text,fx,fy);}
+  {const wth=weatherFor(runSel); // V12: clima leve por ato (sem estado, teto por qualidade)
+   const wn=perf.quality==='baixa'?18:perf.quality==='media'?40:wth.n;
+   ctx.strokeStyle=wth.color;ctx.fillStyle=wth.color;ctx.lineWidth=1.4;
+   for(let i=0;i<wn;i++){const seed=i*127.1;
+     const fall=wth.kind==='rain'?420:wth.kind==='sand'?90:55;
+     const x=((seed*7+time*(wth.kind==='sand'?160:26))%(W+60))-30;
+     const y=((seed*13+time*fall)%(H+40))-20;
+     if(wth.kind==='rain'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+13);ctx.stroke();}
+     else{ctx.beginPath();ctx.arc(x+Math.sin(time*2+seed)*8,y,wth.kind==='embers'?2.2:2.8,0,6.29);ctx.fill();}}}
   ctx.globalAlpha=1;ctx.drawImage(vignette(),0,0);
   /* adaptativo: orçamento de desenho ~11ms; acima, corta partículas/
      floaters (dynScale), abaixo recupera — horda não engasga */

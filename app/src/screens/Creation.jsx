@@ -6,6 +6,7 @@ const ORDER=['Templar','Duelist','Marauder','Scion','Ranger','Shadow','Witch'];
 
 export default function Creation({onCreate,onBack}){
   const [cls,setCls]=useState('Witch');const [name,setName]=useState('');const [gemTip,setGemTip]=useState(null);
+  const [hardcore,setHardcore]=useState(false);const [ssf,setSsf]=useState(false); // S20
   const c=CLASS_MAP[cls];
   return <div className="fixed inset-0 overflow-hidden bg-ink-950 flex flex-col">
     <div className="relative flex-1 min-h-0 flex">
@@ -48,11 +49,15 @@ export default function Creation({onCreate,onBack}){
     {/* barra inferior separada, nunca sob os personagens */}
     <div className="relative z-[5] shrink-0 bg-black/90 border-t border-gold-800 px-4 py-2.5 flex flex-wrap gap-2.5 items-center">
       <div className="w-full text-parchment text-sm">{cls}, insira seu nome. Mude sua classe clicando em outro exilado.</div>
-      <span className="text-gold-500 tracking-wide2 border border-gold-800 bg-[#241a0e] px-3.5 py-1.5">LIGA&nbsp;&nbsp;STANDARD</span>
+      <span className="text-gold-500 tracking-wide2 border border-gold-800 bg-[#241a0e] px-3.5 py-1.5">LIGA&nbsp;&nbsp;{hardcore&&ssf?'HARDCORE SSF':hardcore?'HARDCORE':ssf?'SSF':'STANDARD'}</span>
+      <button title="Morreu, vira Standard (personagem preservado)" onClick={()=>setHardcore(v=>!v)}
+        className={`tracking-wide2 border px-3.5 py-1.5 ${hardcore?'text-[#ff8a7a] border-[#a33] bg-[#2a0e0e]':'text-gold-700 border-gold-900 bg-black/50'}`}>{hardcore?'☠ ':''}HARDCORE</button>
+      <button title="Solo Self-Found: sem baú compartilhado nem currency de outros personagens" onClick={()=>setSsf(v=>!v)}
+        className={`tracking-wide2 border px-3.5 py-1.5 ${ssf?'text-[#9ac4ff] border-[#3a5a8a] bg-[#0e1626]':'text-gold-700 border-gold-900 bg-black/50'}`}>{ssf?'◆ ':''}SSF</button>
       <span className="text-gold-500 tracking-wide2 border border-gold-800 bg-[#241a0e] px-3.5 py-1.5">NOME</span>
       <input className="poe-input w-[min(420px,60vw)]" value={name} maxLength={24}
         onChange={e=>setName(e.target.value)} placeholder="Nome do personagem"/>
-      <PoeButton big onClick={()=>name.trim()&&onCreate(name.trim(),cls)}>OK</PoeButton>
+      <PoeButton big onClick={()=>name.trim()&&onCreate(name.trim(),cls,{hardcore,ssf})}>OK</PoeButton>
     </div>
     <GemTooltip tip={gemTip}/>
   </div>;

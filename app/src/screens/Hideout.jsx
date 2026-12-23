@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip,ItemIcon} from '../components/ui.jsx';
+import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip,ItemIcon,drawnIconUri} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {matchesSearch,filterSearch,currencySearchFields,gemSearchFields,itemSearchFields,mapSearchFields,flaskSearchFields,jewelSearchFields,benchSearchFields,vendorSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
@@ -17,7 +17,7 @@ const curCell=(name,effect,n,sel,onClick,dragProps)=>(
   <button key={name} title={`${name} — ${effect}`} onClick={e=>onClick(name,e)}
     onContextMenu={e=>{e.preventDefault();onClick(name,{...e,button:2});}} {...(dragProps||{})}
     className={`relative aspect-square border bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)] ${sel?'!border-gold-300':n?CURRENCY_BORDER:'border-[#1a1f28]'}`}>
-    <img src={`/sprites/cur/${slug(name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt=""
+    <img src={`/sprites/cur/${slug(name)}.png`} onError={e=>{e.currentTarget.src=drawnIconUri(name);}} alt=""
       className={`absolute inset-0 h-full w-full object-contain p-[3px] ${n?'':'grayscale opacity-30'}`}/>
     <span className={`absolute bottom-0 right-[3px] text-[11px] [text-shadow:0_1px_2px_#000,0_0_4px_#000] ${n?'text-[#e8e2d0]':'text-[#6a6a6a]'}`}>{n}</span>
   </button>);
@@ -341,7 +341,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       title={entry.kind==='gem'?undefined:entryTitle(entry)}
       className={`relative min-h-0 overflow-hidden cursor-grab border-2 ${search.trim()&&!matchesSearch(search,entryFields(entry))?'opacity-35 grayscale':''} ${search.trim()&&matchesSearch(search,entryFields(entry))?'outline outline-2 outline-gold-300':''} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${entryBorder(entry)} ${sel?.item===entry?'!border-white':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
       {isItem&&<><ItemIcon item={entry} className="absolute inset-0 pointer-events-none"/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
-      {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
+      {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src=drawnIconUri(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='card'&&<img src="/sprites/cur/stacked-deck.png" onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
@@ -415,6 +415,20 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               </button>;})}
             {benchSearch.trim()&&!filterSearch(E.BENCH_CRAFTS,benchSearch,c=>benchSearchFields(c,{slotLabels:(c.slots||[]).map(x=>E.SLOT_LABEL[x]),currencyFields:Object.keys(c.cost).map(n=>currencyFields(currencyByName(n)||[n,'basic','']))})).length&&
               <p className="text-muted text-sm text-center py-3">Nenhum craft com “{benchSearch.trim()}” — tente nome, tag ou efeito (minion, fogo, vida…).</p>}
+          </div>
+          {/* F13: bancada de soquete/cor/link garantidos */}
+          <div className="mt-4 border-t border-gold-900 pt-3">
+            <h3 className="text-gold-300 tracking-[.18em] text-sm">🔗 SOQUETE · COR · LINK (garantido)</h3>
+            <p className="text-muted text-[12px] mt-1">Preço fechado, sem reroll: soquetes (Jeweller), links (Fusing), cor (Chromatic). Gema que não couber volta pro inventário.</p>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {E.BENCH_SOCKET_CRAFTS.map(c=>{const cost=Object.entries(c.cost).map(([n,v])=>`${n} ×${v} (tem ${E.curCount(n)})`).join(' + ');
+                const afford=Object.entries(c.cost).every(([n,v])=>E.curCount(n)>=v);
+                return <button key={c.id} disabled={!sel?.item||!afford} title={cost}
+                  onClick={()=>act(()=>{const r=E.applyBenchSocketCraft(sel.item,c.id,{count:n=>E.curCount(n),spend:(n,v)=>E.spendCurrency(save.shared,ch,n,v)});setMsg(r.msg);})}
+                  className={`border px-2.5 py-1.5 text-[13px] ${sel?.item&&afford?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
+                  {c.kind==='color'?<span style={{color:{red:'#ff7a6a',green:'#7fe08a',blue:'#7fb2ff'}[c.color]}}>● </span>:c.kind==='links'?'🔗 ':'◯ '}{c.label}
+                  <span className="block text-[11px] text-muted">{cost}</span></button>;})}
+            </div>
           </div>
           {/* 11B: revelar afixo velado do Sindicato (1 de 3) */}
           {sel?.item?.veiled&&<div className="mt-4 border-2 border-[#c9a0ff] bg-black/50 p-3">

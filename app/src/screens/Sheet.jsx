@@ -19,7 +19,7 @@ const Section=({title,rows})=>(
   </section>);
 
 export default function Sheet({save,ch,refresh}){
-  const [gemTip,setGemTip]=useState(null);
+  const [gemTip,setGemTip]=useState(null);const [buildCode,setBuildCode]=useState('');const [buildMsg,setBuildMsg]=useState(''); // S23
   if(!ch)return null;
   E.syncLoadout(ch);
   const sh=characterSheet(ch,save.shared);
@@ -30,7 +30,7 @@ export default function Sheet({save,ch,refresh}){
     <h1 className="text-gold-200 text-3xl tracking-[.14em] mt-3">{ch.name}</h1>
     <p className="text-[#d8c9a3] tracking-[.2em] text-sm">
       NÍVEL {sh.level} · {(sh.asc||sh.cls).toUpperCase()}{sh.asc?' · '+sh.cls.toUpperCase():''}
-      {' '}· XP {sh.xp.pct}% pro próximo nível</p>
+      {' '}· XP {sh.xp.pct}% pro próximo nível · LIGA {E.leagueLabel(ch)}{ch.bandit?' · bandit: '+(E.BANDIT_MAP[ch.bandit]?.name||ch.bandit):''}</p>
     <p className="text-muted text-sm mt-1 max-w-[720px] mx-auto">
       Números do <b className="text-gold-300">início da run</b> (gema nv.1, quality definitiva,
       suportes ligados) — na run o nível da gema sobe e o DPS passa daqui.</p>
@@ -86,7 +86,7 @@ export default function Sheet({save,ch,refresh}){
       :<p className="text-muted text-sm">Nenhuma gema ativa soquetada no gear equipado.</p>}
       <p className="text-muted text-[12px] mt-2">
         DPS de alvo único (1 impacto por conjuração), com crítico médio.
-        Conjuração é automática e sem custo de mana — mana aqui é reserva de aura e frasco.</p>
+        Conjuração automática cobra mana por cast (suporte encarece; aura reserva) — regen, leech e frasco decidem se a build sustenta.</p>
     </div>
 
     <div className="max-w-[1180px] mx-auto mt-4 poe-panel p-4 text-left">
@@ -106,6 +106,18 @@ export default function Sheet({save,ch,refresh}){
             </div>
           </div>))}
       </div>
+    </div>
+    <div className="max-w-[1180px] mx-auto mt-4 poe-panel p-4 text-left">
+      <h3 className="text-gold-300 tracking-[.25em] text-sm border-b border-gold-900 pb-1.5 mb-2">🧩 CÓDIGO DE BUILD (exportar/importar)</h3>
+      <p className="text-muted text-[12px]">Exporta classe, passivas, bandit, gear com soquetes/links/gemas e frascos. Importar cria um personagem novo com a build (validado).</p>
+      <textarea className="poe-input w-full mt-2 h-20 text-[12px]" value={buildCode}
+        onChange={e=>setBuildCode(e.target.value)} placeholder="POSBUILD1.…"/>
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        <PoeButton onClick={()=>{setBuildCode(E.exportBuildCode(ch));setBuildMsg('Código gerado — copie e compartilhe.');}}>Exportar esta build</PoeButton>
+        <PoeButton onClick={()=>{const r=E.importBuildCode(buildCode);setBuildMsg(r.msg);
+          if(r.ok){save.characters.push(r.ch);save.currentId=r.ch.id;E.persist();refresh();}}}>Importar como novo personagem</PoeButton>
+      </div>
+      {buildMsg&&<p className="text-gold-200 text-sm mt-2">{buildMsg}</p>}
     </div>
     <GemTooltip tip={gemTip}/>
   </div>;

@@ -1,3 +1,5 @@
+import {drawnIconUri} from '../engine/onda7.js'; // V13 fallback desenhado
+export {drawnIconUri};
 import React from 'react';
 import {gemInfo} from '../engine/geminfo.js';
 import {iconForItem} from '../engine/items.js';

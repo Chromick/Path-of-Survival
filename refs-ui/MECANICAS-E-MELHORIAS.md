@@ -91,6 +91,38 @@
 > empilhar. Gaps declarados: ícones de Azurite/Silver Coin/Allflame
 > Ember ainda sem arte própria (fallback orb-chaos da aba), verificação
 > visual no navegador não feita (build+suíte+simulações headless verdes).
+> **Onda 7 implementada e publicada (correções/sistemas/visuais restantes,
+> sem modo grande):** S5 tincture (frasco de arma ilvl 10+, +dano/crítico,
+> mana burn empilha e derruba sem mana), S16 bandits do Ato 2 (Alira/
+> Kraityn/Oak/matar todos +1 passiva, permanente, na escolha de fase),
+> S20 Hardcore/SSF na criação (morreu no HC vira Standard/SSF preservado;
+> SSF sem baú compartilhado/currency/mapa do baú), S23 código de build
+> `POSBUILD1.` exportar/importar na tela Personagem (importa como novo
+> personagem, validado/clampado), S14 custo de mana por cast (suporte
+> encarece, aura reserva, totem/trap pagam na invocação; regen 10+6% do
+> pool/s + bônus — sheet/HUD mostram custo), S15 requisito de atributo
+> suave (aviso ao equipar/soquetar; item sem requisito atendido rende
+> metade dos afixos), F3/F16 tipo de dano do monstro (attack esquiva+
+> bloqueio, spell só spell block — caster/boss elemental é spell,
+> secondary explosão/armadilha não bloqueia), F4 ES fórmula PoE (+1% ES
+> a cada 5 Int; recharge 33%/s após 2s), F9 cap fino de trap (5+supports;
+> totem/trap pagam mana), F13 bancada soquete/cor/link garantidos por
+> preço fechado, F15 aviso de mapa branco antes de entrar e na run,
+> F18 cargas de frasco por raridade (0,5/1,5/4/12), F19 quality por tipo
+> (arma dano local, defesa base, joia catalisador, frasco efeito/cargas),
+> F20 corrupção variada (implícito corrompido/soquete branco/afixo/
+> quality até 30/brick/nada), V7 minimapa com ícones de mecânica dos
+> markers, V8 buffs/debuffs com tempo no HUD, V10 cursor dourado SVG +
+> fonte Fontin/Palatino local (sem baixar fonte), V12 clima leve por ato
+> (chuva/folhas/cinzas/brasas/esporos/areia, teto por qualidade), V13
+> fallback de ícone desenhado por categoria (tattoo/runegraft/gema/
+> currency sem arte nunca cai no orb genérico). Lógica pura em
+> `app/src/engine/onda7.js`, testes em `app/test/onda7.test.mjs` (15).
+> Save compatível (campos opcionais: `ch.league`, `ch.bandit`,
+> `it.corruptedImplicit`; save antigo = standard sem bandit). Restos
+> declarados: metamods de bancada (F13 parcial), arte própria dos
+> ícones faltantes (V13 é fallback desenhado, não arte), verificação
+> visual no navegador não feita (build+suíte verdes).
 > Restam só os modos grandes (Delve A, Templo A, Heist A, Kingsmarch,
 > Sanctum, pinnacles A) — um por vez, escolha do Bruno.
 >

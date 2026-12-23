@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
+import {whiteMapWarning} from '../engine/onda7.js'; // F15
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
@@ -109,7 +110,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
             </div>
           </div>
           <h1 className="mt-1 shrink-0 text-[clamp(26px,5dvh,46px)] leading-tight text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
-          <p className="mt-0.5 shrink-0 text-[#d8c9a3] tracking-[.25em] text-[clamp(11px,1.8dvh,15px)] [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA STANDARD</p>
+          <p className="mt-0.5 shrink-0 text-[#d8c9a3] tracking-[.25em] text-[clamp(11px,1.8dvh,15px)] [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA {E.leagueLabel(c)}</p>
         </>:<div className="text-center py-8">
           <p className="text-gold-300 tracking-[.3em] text-xl">NENHUM EXILADO</p>
           <p className="text-muted mt-2">Wraeclast espera o seu primeiro personagem.</p>
@@ -151,7 +152,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
             </div>))}
         </div>
         <div className="shrink-0 border-t border-gold-800 px-3 py-2 flex justify-between text-xs text-muted tracking-widest">
-          <span>{save.characters.length} PERSONAGEM{save.characters.length===1?'':'S'}</span><span>LIGA STANDARD</span>
+          <span>{save.characters.length} PERSONAGEM{save.characters.length===1?'':'S'}</span><span>LIGA {c?E.leagueLabel(c):'STANDARD'}</span>
         </div>
       </aside>
     {confirm&&c&&<div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 px-4">
@@ -256,7 +257,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
         {ch?<>
           <h1 className="shrink-0 max-w-full truncate text-[clamp(22px,4.2dvh,40px)] leading-tight text-gold-200 tracking-[.14em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{ch.name}</h1>
           <p className="shrink-0 text-[#d8c9a3] tracking-[.22em] text-[clamp(10px,1.7dvh,15px)] text-center [text-shadow:0_2px_5px_#000]">
-            NÍVEL {ch.level} · {(ch.asc||ch.cls).toUpperCase()}{ch.asc?' · '+ch.cls.toUpperCase():''} · LIGA STANDARD</p>
+            NÍVEL {ch.level} · {(ch.asc||ch.cls).toUpperCase()}{ch.asc?' · '+ch.cls.toUpperCase():''} · LIGA {E.leagueLabel(ch)}</p>
           <div className="relative flex-1 min-h-0 w-full flex items-end justify-center">
             <div className="absolute bottom-[6%] w-[420px] max-w-[86%] h-[420px] max-h-[52dvh] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.18),transparent_65%)] pointer-events-none"/>
             <img src={`/sprites/player-${ch.cls.toLowerCase()}-v5.webp`} alt={ch.cls}
@@ -329,6 +330,17 @@ export function PhaseSelect({ch,onStart,refresh}){
                   {locked?'🔒 ':''}Ato {a.act}</PoeButton>;})}
             </div>
             {sel.kind==='act'&&<p className="text-muted text-sm mt-2 text-center break-words"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap}{sel.act>=9?' · Vaal e transfiguradas possíveis':sel.act===8?' · gemas Vaal possíveis':''} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
+          </PhaseSection>
+          <PhaseSection title="⚔ BANDITS — Ato 2">
+            {(ch.actUnlocked||1)<2?<p className="text-muted text-sm mt-2 text-center">🔒 Vença o Ato 1: no Ato 2 você escolhe ajudar Alira, Kraityn ou Oak — ou matar todos. Escolha permanente.</p>
+            :ch.bandit?<p className="text-center text-sm mt-2" style={{color:E.BANDIT_MAP[ch.bandit]?.color}}>{E.BANDIT_MAP[ch.bandit]?.icon} <b>{E.BANDIT_MAP[ch.bandit]?.name}</b> — {E.BANDIT_MAP[ch.bandit]?.desc} <span className="text-muted">(permanente)</span></p>
+            :<div className="grid sm:grid-cols-2 gap-1.5 mt-2.5">{E.BANDITS.map(b=>(
+              <button key={b.id} title="Escolha permanente"
+                onClick={()=>{const r=E.chooseBandit(ch,b.id);setPantheonMsg(r.msg);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
+                className="min-w-0 border border-gold-900 bg-black/55 px-2.5 py-2 text-left hover:border-gold-400">
+                <span style={{color:b.color}}>{b.icon} <b>{b.name}</b></span>
+                <span className="block text-[12px] text-muted break-words">{b.desc}</span></button>))}</div>}
+            {pantheonMsg&&<p className="text-center text-sm text-gold-200 mt-1.5">{pantheonMsg}</p>}
           </PhaseSection>
           <PhaseSection title="MAPAS">
             {mapsUnlocked(ch)?<>
@@ -420,7 +432,9 @@ export function PhaseSelect({ch,onStart,refresh}){
     {/* barra fixa: fase escolhida + entrar */}
     <div className="fixed bottom-0 inset-x-0 z-[150] border-t border-gold-800 bg-[linear-gradient(rgba(23,15,5,.94),rgba(10,6,2,.97))] px-3 py-2.5">
       <div className="mx-auto max-w-[1240px] flex items-center justify-center gap-3 lg:gap-5 flex-wrap">
-        <p className="min-w-0 text-center text-sm lg:text-base text-[#d8c9a3] break-words">{summary}</p>
+        <p className="min-w-0 text-center text-sm lg:text-base text-[#d8c9a3] break-words">{summary}
+          {whiteMapWarning(sel,[...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(E.isSSF(ch)?[]:(save.shared.maps||[]))])&&
+          <span className="block text-[13px] text-[#ffb03c]">{whiteMapWarning(sel,[...(ch.inventory||[]).filter(e=>e.kind==='map').map(e=>e.map),...(E.isSSF(ch)?[]:(save.shared.maps||[]))])}</span>}</p>
         <PoeButton big onClick={()=>onStart(sel)}
           className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
           ▶ &nbsp;ENTRAR NA HORDA</PoeButton>

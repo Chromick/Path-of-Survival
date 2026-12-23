@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip,ItemIcon} from '../components/ui.jsx';
+import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip,ItemIcon,drawnIconUri} from '../components/ui.jsx';
 import {gemColor,cur} from '../engine/engine.js';
 import {skillTooltipLines} from '../engine/sheet.js'; // S13: DPS no hover
 import * as R from '../engine/run.js';
@@ -184,6 +184,11 @@ export default function Run({sel,onExit}){
         title="Filtro de loot (tecla Z alterna): esconde o comum, destaca o prêmio"
         className="pointer-events-auto bg-black/60 border border-gold-800 text-[#cbbd97] px-2 py-1 text-left">
         🔍 Filtro: <b className="text-gold-200">{hud.lootFilter.label}</b> (Z)</button>}
+      {hud?.buffs?.length>0&&<div className="absolute top-[84px] left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-1 max-w-[70vw] pointer-events-none z-10">
+        {hud.buffs.map((b,i)=><span key={i} title={b.label+(b.t?' · '+b.t+'s':'')}
+          className={`text-[12px] px-1.5 py-0.5 border bg-black/65 ${b.kind==='debuff'?'border-[#a33] text-[#ffb0a0]':'border-gold-800 text-gold-100'}`}>
+          {b.icon} {b.label}{b.t?' '+b.t+'s':''}</span>)}
+      </div>}
       {hud?.events?.markers?.filter(m=>m.dist>520).map((m,i)=>(
         <div key={i} className="bg-black/45 border border-white/15 px-2 py-0.5 text-[#cbbd97]">
           <span style={{color:m.color}}>{m.icon} {m.label}</span> · {m.dist}m — siga a seta</div>))}
@@ -245,7 +250,7 @@ export default function Run({sel,onExit}){
     <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
       Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
       {P?.maxes>0&&<><br/><span className="text-[#8cdcff]">Escudo&nbsp;&nbsp;{P.es}/{P.maxes}</span></>}
-      {P&&<><br/><span className="text-[12px] text-muted" title="Armadura (fórmula PoE) · Evasão · Bloqueio · Crítico">🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%</span></>}
+      {P&&<><br/><span className="text-[12px] text-muted" title="Armadura (fórmula PoE) · Evasão · Bloqueio · Crítico">🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}%/{P.spellBlock||0}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%</span></>}
       {P?.charges&&(P.charges.frenzy+P.charges.power+P.charges.endurance)>0&&<><br/><span className="text-[13px]" title="Charges: Frenzy +velocidade/dano · Power +crítico · Endurance -dano/+resistência">
         {P.charges.frenzy>0&&<span className="text-green-400">🟢{P.charges.frenzy}/{P.maxCharges.frenzy} </span>}
         {P.charges.power>0&&<span className="text-blue-300">🔵{P.charges.power}/{P.maxCharges.power} </span>}
@@ -275,7 +280,7 @@ export default function Run({sel,onExit}){
     <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.groups.map(g=>(
         <div key={g.active+g.piece+g.socketIndex} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'+(g.supports.length?' · suportes: '+g.supports.join(', '):'')})} onMouseLeave={()=>setGemTip(null)} className="w-[54px] h-[54px] border-2 border-gold-700 cursor-help bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
-          {/* desenho do ataque: SÓ aqui, quadro inferior direito do HUD */}<img src={skillImg(g.active)} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+          {/* desenho do ataque: SÓ aqui, quadro inferior direito do HUD */}<img src={skillImg(g.active)} onError={e=>{e.currentTarget.src=drawnIconUri(g.active);}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
       {Array.from({length:Math.max(0,6-(hud?.groups.length||0))}).map((_,i)=>(
         <div key={'e'+i} className="w-[54px] h-[54px] border-2 border-[#3a2c12] bg-[radial-gradient(circle_at_50%_42%,#1c150a,#070503_75%)] shadow-[inset_0_0_12px_#000]"/>))}
@@ -288,6 +293,9 @@ export default function Run({sel,onExit}){
       <span className="absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full bg-gold-300"/>
       {hud.mini.map(([x,y,k],i)=><span key={i} className={`absolute w-[5px] h-[5px] rounded-full ${k===2?'bg-purple-400 w-2 h-2':k===1?'bg-orange-400':'bg-red-500'}`}
         style={{left:60+Math.max(-56,Math.min(56,x)),top:60+Math.max(-56,Math.min(56,y))}}/>)}
+      {(hud.events?.markers||[]).slice(0,12).map((m,i)=>{const x=Math.max(-62,Math.min(62,(m.dx||0)/18)),y=Math.max(-62,Math.min(62,(m.dy||0)/18));
+        return <span key={'mk'+i} title={m.label} className="absolute text-[13px] leading-none -translate-x-1/2 -translate-y-1/2 [text-shadow:0_1px_3px_#000]"
+          style={{left:75+x,top:75+y,color:m.color||'#ffe9a8'}}>{m.icon||'◆'}</span>;})}
     </div>}
     {/* barra de XP */}
     <div className="absolute left-0 right-0 bottom-0 h-[12px] bg-black/80 border-t border-gold-900"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_9.7%,rgba(0,0,0,.85)_9.7%_10%)] z-10 pointer-events-none"/>

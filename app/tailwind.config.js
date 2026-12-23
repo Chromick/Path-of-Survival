@@ -12,7 +12,7 @@ export default {
       rarity:{normal:'#e8e2d4',magic:'#8aa8ff',rare:'#f3d27a',unique:'#ff9a4a'},
       parchment:'#e8dfc9',muted:'#b8a888'
     },
-    fontFamily:{display:['Georgia','"Times New Roman"','serif']},
+    fontFamily:{display:['Fontin','"Palatino Linotype"','Book Antiqua','Georgia','"Times New Roman"','serif']},
     boxShadow:{panel:'0 0 0 1px #2c1e0c,0 26px 70px rgba(0,0,0,.9),inset 0 0 46px rgba(0,0,0,.75)',
       btn:'0 4px 12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,233,187,.25)',
       glow:'0 0 18px rgba(201,162,39,.35)'},

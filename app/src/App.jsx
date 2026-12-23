@@ -44,7 +44,7 @@ export default function App(){
   const save=E.getSave();
   if(screen==='login'||!save)return <Login onLogin={onLogin}/>;
   if(screen==='creation')return <><BackButton onClick={()=>setScreen('select')}/><Creation onBack={()=>setScreen('select')}
-    onCreate={(name,cls)=>{const c=E.newCharacter(name,cls);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/></>;
+    onCreate={(name,cls,opts)=>{const c=E.newCharacter(name,cls,opts);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/></>;
   if(screen==='options')return <><BackButton onClick={()=>setScreen('menu')}/><Options onClose={()=>setScreen('menu')}/></>;
   if(screen==='sheet')return <><BackButton onClick={()=>setScreen('menu')}/><Sheet save={save} ch={E.cur()} refresh={refresh}/></>;
   if(screen==='hideout')return <><BackButton onClick={()=>setScreen('menu')}/><Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh} initialPanel={hideoutPanel}/></>;
