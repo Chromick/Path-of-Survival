@@ -216,3 +216,62 @@ test('drop no soquete: compatível verde, incompatível vermelho, não-gema neut
   assert.equal(socketDropState({type:'entry',entry:{kind:'item'}},'blue'),null);
   assert.equal(socketDropState(null,'blue'),null);
 });
+
+import {newCharacter,STARTER_GEM,STARTER_SUPPORT,trySocketGemInRun,linkGroups} from '../src/engine/engine.js';
+test('começo PoE: ativa+suporte da classe soquetados e ligados na arma',()=>{
+  for(const cls of Object.keys(STARTER_GEM)){
+    const ch=newCharacter('Teste',cls);
+    assert.equal(ch.gear.weapon.gems[0].name,STARTER_GEM[cls]);
+    assert.equal(ch.gear.weapon.gems[1].name,STARTER_SUPPORT[cls]);
+    assert.equal(ch.gear.weapon.links,2);
+    assert.equal(ch.loadout.length,1);
+    assert.deepEqual(ch.loadout[0].supports,[STARTER_SUPPORT[cls]]);
+    assert.equal(ch.flasks.length,5); // 5 frascos equipados são os da run
+  }
+});
+test('build completa do gear: sem teto de ativas, suporte só no grupo ligado',()=>{
+  const gem=(name,kind)=>({name,gemKind:kind,level:1,quality:0});
+  const ch={cls:'Witch',inventory:[],overflow:[],discoveredGems:[],gear:{
+    // 4L: 1 ativa + 2 suportes + 1 ativa (suportes valem pras duas, como no PoE)
+    weapon:{slot:'weapon',name:'Cajado',sockets:['blue','red','green','blue'],links:4,
+      gems:[gem('Fireball','active'),gem('Added Fire Damage Support','support'),gem('Added Cold Damage Support','support'),gem('Arc','active')]},
+    // 2 soquetes soltos (links=1): ativa entra, suporte solto fica inerte
+    armor:{slot:'armor',name:'Manto',sockets:['blue','red'],links:1,
+      gems:[gem('Frostbolt','active'),gem('Added Fire Damage Support','support')]},
+    helmet:{slot:'helmet',name:'Capuz',sockets:['green','green'],links:2,
+      gems:[gem('Cobra Lash','active'),gem('Chance to Poison Support','support')]},
+    gloves:{slot:'gloves',name:'Luvas',sockets:['red'],links:1,gems:[gem('Ground Slam','active')]},
+  }};
+  const lo=syncLoadout(ch);
+  assert.equal(lo.length,5); // 5 ativas: teto de 3 removido
+  assert.deepEqual(lo.find(g=>g.active==='Fireball').supports,
+    ['Added Fire Damage Support','Added Cold Damage Support']);
+  assert.deepEqual(lo.find(g=>g.active==='Arc').supports,lo.find(g=>g.active==='Fireball').supports);
+  assert.deepEqual(lo.find(g=>g.active==='Frostbolt').supports,[]); // suporte solto não vale
+  assert.deepEqual(lo.find(g=>g.active==='Cobra Lash').supports,['Chance to Poison Support']);
+});
+test('gema na run respeita soquete/cor/link; sem lugar fica no inventário',()=>{
+  const gem=(name,kind)=>({name,gemKind:kind,level:1,quality:0});
+  const ch={cls:'Witch',inventory:[],overflow:[],discoveredGems:[],gear:{
+    weapon:{slot:'weapon',name:'Varinha',sockets:['blue','white'],links:2,
+      gems:[gem('Fireball','active'),null]},
+    armor:{slot:'armor',name:'Manto',sockets:['red'],links:1,gems:[null]}, // solto, sem ativa
+  }};
+  // suporte cabe no link da Fireball (branco)
+  let e=addToInventory(ch,{kind:'gem',name:'Added Fire Damage Support',gemKind:'support',level:1,quality:0,count:1}).entry;
+  let r=trySocketGemInRun(ch,e);assert.ok(r.ok);assert.equal(r.piece,'weapon');
+  assert.deepEqual(syncLoadout(ch)[0].supports,['Added Fire Damage Support']);
+  // suporte sem link livre: NÃO entra fantasma, fica no inventário
+  e=addToInventory(ch,{kind:'gem',name:'Added Cold Damage Support',gemKind:'support',level:1,quality:0,count:1}).entry;
+  r=trySocketGemInRun(ch,e);assert.ok(!r.ok);
+  assert.ok(ch.inventory.some(x=>x.kind==='gem'&&x.name==='Added Cold Damage Support'));
+  // ativa vermelha cabe no soquete solto vermelho da armadura
+  e=addToInventory(ch,{kind:'gem',name:'Ground Slam',gemKind:'active',level:1,quality:0,count:1}).entry;
+  r=trySocketGemInRun(ch,e);assert.ok(r.ok);assert.equal(r.piece,'armor');
+  // ativa azul sem soquete azul/branco livre: inventário
+  e=addToInventory(ch,{kind:'gem',name:'Arc',gemKind:'active',level:1,quality:0,count:1}).entry;
+  r=trySocketGemInRun(ch,e);assert.ok(!r.ok);
+  assert.ok(ch.inventory.some(x=>x.kind==='gem'&&x.name==='Arc'));
+  assert.equal(syncLoadout(ch).length,2);
+  assert.deepEqual(linkGroups({sockets:['red','red','red','red'],links:3}),[[0,1,2],[3]]);
+});

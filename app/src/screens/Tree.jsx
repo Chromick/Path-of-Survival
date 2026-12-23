@@ -106,12 +106,12 @@ export function Loadout({ch,onBack,refresh}){
   const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');
   const discovered=new Set(ch.discoveredGems||[]);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg-v3.webp)] bg-cover text-center pt-20 pb-6 px-4">
-    <Plaque>GEMAS INICIAIS</Plaque>
-    <p className="text-muted mt-3 max-w-[680px] mx-auto">Até <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.
-      Os links da peça dizem quantos suportes cada uma aceita; a cor do soquete precisa combinar com a gema
-      (vermelho=Força, verde=Destreza, azul=Inteligência, branco=qualquer).</p>
+    <Plaque>GEMAS DO GEAR</Plaque>
+    <p className="text-muted mt-3 max-w-[680px] mx-auto">Você entra na run com <b className="text-gold-300">todas as gemas soquetadas no gear equipado</b>, como no PoE — sem teto de ativas.
+      Suporte só vale ligado à ativa no mesmo grupo de links; a cor do soquete precisa combinar com a gema
+      (vermelho=Força, verde=Destreza, azul=Inteligência, branco=qualquer). Gema pega na run sem soquete/link livre vai pro inventário.</p>
     <div className="flex gap-4 justify-center flex-wrap mt-6">
-      {[0,1,2].map(i=>{const g=ch.loadout[i];const piece=g&&ch.gear[g.piece];return (
+      {(ch.loadout.length?ch.loadout:[null]).map((g,i)=>{const piece=g&&ch.gear[g.piece];return (
         <div key={i} className="poe-panel w-[300px] p-5">
           {g?<>
             <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
@@ -119,10 +119,10 @@ export function Loadout({ch,onBack,refresh}){
             <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVE_MAP[g.active]?.tags||[]).join(' · ')} · req. nível {E.ACTIVE_MAP[g.active]?.req||1}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g} gemColorOf={x=>E.gemColor(x.name)}/>}</div>
             <div className="text-sm">Suportes: {g.supports?.length?<span className="inline-flex flex-wrap gap-2 justify-center align-middle">{g.supports.map(sp=><span key={sp} className="inline-flex items-center gap-1"><img src={`/sprites/support-${sp.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-6 w-6 object-contain"/>{sp}</span>)}</span>:'nenhum ainda — caem durante a run'}</div>
-            <PoeButton className="mt-3" onClick={()=>{const found=E.itemActiveGem(piece);
-              const r=found?E.unsocketGem(ch,piece,found.index):{msg:'Gema não encontrada no item.'};
+            <PoeButton className="mt-3" onClick={()=>{
+              const r=piece?E.unsocketGem(ch,piece,g.socketIndex):{msg:'Gema não encontrada no item.'};
               E.persist();refresh();setMsg(r.msg);}}>Remover pro inventário</PoeButton>
-          </>:<p className="text-muted">Slot vazio.<br/>Pegue gemas na run (caem no inventário) e arraste pro soquete do item no Baú/Inventário.</p>}
+          </>:<p className="text-muted">Nenhuma ativa soquetada.<br/>Pegue gemas na run (caem no inventário) e arraste pro soquete do item no Baú/Inventário.</p>}
         </div>);})}
     </div>
     <p className="mt-5 text-sm">Gemas no inventário: {(ch.inventory||[]).filter(e=>e.kind==='gem').length?(ch.inventory||[]).filter(e=>e.kind==='gem').map(g=>`${g.name} (nv.${g.level}, q${g.quality}%${g.count>1?' ×'+g.count:''})`).join(' · '):'nenhuma — arraste da grade do inventário pro soquete do item'}</p>

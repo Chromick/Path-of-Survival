@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {Plaque,PoeButton,ClassIcon} from '../components/ui.jsx';
-import {CLASS_MAP,CLASS_LORE,STARTER_GEM} from '../engine/engine.js';
+import {CLASS_MAP,CLASS_LORE,STARTER_GEM,STARTER_SUPPORT} from '../engine/engine.js';
 
 const ORDER=['Templar','Duelist','Marauder','Scion','Ranger','Shadow','Witch'];
 
@@ -32,7 +32,7 @@ export default function Creation({onCreate,onBack}){
         <h3 className="text-gold-400 tracking-[.28em] text-xl mt-2 mb-3">{cls}</h3>
         {CLASS_LORE[cls].slice(0,2).map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}
         <p className="text-muted text-sm">For {c.startStats.str} · Des {c.startStats.dex} · Int {c.startStats.int}<br/>
-          Gema inicial: {STARTER_GEM[cls]}<br/>Ascendência no nível 33</p>
+          Gema inicial: {STARTER_GEM[cls]} + {STARTER_SUPPORT[cls]} (ligadas na arma)<br/>Ascendência no nível 33</p>
       </aside>
     </div>
 

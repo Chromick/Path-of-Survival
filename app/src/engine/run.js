@@ -2,7 +2,7 @@
    UI/HUD vivem em React; aqui só callbacks. */
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
- ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,
+ ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid} from './engine.js';
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
@@ -15,7 +15,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   armor:Math.round(P.armor+(P.buffs.granite>0?900:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.45:1)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
-  groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
+  groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
@@ -232,14 +232,22 @@ function vignette(){const k=W+'x'+H;
   const vg=g.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.62)');
   g.fillStyle=vg;g.fillRect(0,0,W,H);return _vignette=c;}
-function makeGroup(active,level,quality,piece,supports){
+function makeGroup(active,level,quality,piece,supports,socketIndex,groupSize){
   const meta=ACTIVE_MAP[active]||{name:active,tags:[],req:1};
   return{active,level:level||1,quality:quality||0,piece:piece||null,supports:supports||[],
+    socketIndex:socketIndex??null,groupSize:groupSize||1,
     meta,behavior:gemBehavior(meta),element:gemElement(meta),cd:rnd(0.1,0.5)};
 }
-function groupCapacityRun(g){
-  if(!g.piece)return 3; // ativa achada na run: 1 ativa + 2 suportes
-  return groupCapacity(cur(),g);
+function groupCapacityRun(g){return groupCapacity(cur(),g);} // grupo ligado da gema no gear
+/* Re-deriva os grupos da run do gear equipado, preservando nível/cd dos
+   grupos que já estavam rodando (identidade = peça + soquete). */
+function refreshGroupsFromGear(){
+  const ch=cur();syncLoadout(ch);
+  const old=new Map(groups.map(g=>[g.piece+':'+g.socketIndex,g]));
+  groups=ch.loadout.map(g=>{
+    const prev=old.get(g.piece+':'+g.socketIndex);
+    if(prev&&prev.active===g.active){prev.supports=[...g.supports];prev.groupSize=g.groupSize;prev._mods=null;return prev;}
+    return makeGroup(g.active,g.level,g.quality,g.piece,[...g.supports],g.socketIndex,g.groupSize);});
 }
 function newRun(sel){
   const ch=cur();if(!ch)return;
@@ -262,7 +270,7 @@ function newRun(sel){
   }
   runTier=runSel.kind==='map'?runSel.tier:runSel.act;runEnded=false;
   const b=bonuses(ch);
-  syncLoadout(ch);groups=ch.loadout.slice(0,3).map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[...(g.supports||[])]));
+  syncLoadout(ch);groups=ch.loadout.map(g=>makeGroup(g.active,g.level,g.quality,g.piece,[...(g.supports||[])],g.socketIndex,g.groupSize)); // build inteira do gear, sem teto
   runFound=[];
   let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,cast:0,regen:0,critInc:0,dot:0,mana:0,manaRegen:0};
   const aurasAtivas=[];let herald=null,pride=0,lessTaken=0;
@@ -440,7 +448,16 @@ function supportPool(){
 }
 function randomSupportName(){
   const all=supportPool();
-  const pool=all.filter(s=>groups.some(g=>supportCompatible(s[0],g)&&g.supports.length<groupCapacityRun(g)-1));
+  const ch=cur();
+  const fits=s=>{ // soquete livre da cor num grupo ligado com ativa compatível
+    for(const slot in ch.gear||{}){const it=ch.gear[slot];if(!it||!it.sockets)continue;
+      for(const group of linkGroups(it)){
+        const actives=group.filter(i=>it.gems&&it.gems[i]&&it.gems[i].gemKind==='active');
+        if(!actives.length)continue;
+        if(!actives.some(i=>supportCompatible(s[0],{active:it.gems[i].name,supports:[]})))continue;
+        if(group.some(i=>!(it.gems&&it.gems[i])&&socketFits(it.sockets[i],s[0])))return true;}}
+    return false;};
+  const pool=all.filter(fits);
   return pick(pool.length?pool:all)[0];
 }
 /* Parcela elemental do dano dos monstros, por tema do ato — é o que faz
@@ -595,16 +612,17 @@ function levelUp(){
   const choices=[];
   const newActive=randomActiveName();
   choices.push({icon:'◆',tag:'Gema ativa',name:newActive,
-    desc:(ACTIVE_MAP[newActive].tags.join(', '))+' — entra na run agora; no fim você pode levá-la pra próxima.',
-    apply:()=>{addToInventory(cur(),{kind:'gem',name:newActive,gemKind:'active',level:1,quality:0,count:1});discoverGem(cur(),newActive);addActiveToRun(newActive);}});
+    desc:(ACTIVE_MAP[newActive].tags.join(', '))+' — soqueta e entra na run se houver soquete livre da cor no gear; senão vai pro inventário.',
+    apply:()=>{const r=addToInventory(cur(),{kind:'gem',name:newActive,gemKind:'active',level:1,quality:0,count:1});discoverGem(cur(),newActive);socketGemFromRun(r.entry);}});
   const supName=randomSupportName();const sp=SUPPORT_MAP[supName];
   choices.push({icon:'◆',tag:'Suporte '+({red:'vermelho',green:'verde',blue:'azul'}[sp?.color]||''),name:supName,
-    desc:'Soqueta na primeira ativa compatível com ligação livre.',
-    apply:()=>{addToInventory(cur(),{kind:'gem',name:supName,gemKind:'support',level:1,quality:0,count:1});discoverGem(cur(),supName);socketSupport(supName);}});
+    desc:'Soqueta se houver soquete livre da cor ligado a uma ativa compatível no gear; senão vai pro inventário.',
+    apply:()=>{const r=addToInventory(cur(),{kind:'gem',name:supName,gemKind:'support',level:1,quality:0,count:1});discoverGem(cur(),supName);socketGemFromRun(r.entry);}});
   const g=pick(groups);
   choices.push({icon:'▲',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
     desc:'Mais dano e efeito nessa ativa.',
-    apply:()=>{g.level++;const lo=cur().loadout.find(x=>x.active===g.active);if(lo)lo.level=g.level;}});
+    apply:()=>{g.level++;const it=cur().gear[g.piece];const gem=it&&it.gems&&it.gems[g.socketIndex];
+      if(gem&&gem.name===g.active)gem.level=g.level;syncLoadout(cur());}});
   choices.push({icon:'♥',tag:'Atributo',name:'Vitalidade',desc:'+28 de vida máxima e cura 28.',
     apply:()=>{P.maxhp+=28;P.hp=Math.min(P.maxhp,P.hp+28);}});
   choices.push({icon:'◆',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
@@ -613,25 +631,18 @@ function levelUp(){
   while(picks.length<3&&copy.length)picks.push(copy.splice(irnd(0,copy.length-1),1)[0]);
   mode='levelup';cb.onEvent&&cb.onEvent({type:'levelup',level:P.lvl,picks});
 }
-function addActiveToRun(name){
-  if(!runFound.includes(name))runFound.push(name);
-  if(groups.some(g=>g.active===name)){const g=groups.find(g=>g.active===name);g.level++;toast(name+' subiu de nível!');return;}
-  groups.push(makeGroup(name,1,0,null,[]));
-  save.shared.gemsSeen[name]=1;discoverGem(cur(),name);toast('Nova ativa na run: '+name);
-}
-function socketSupport(name){
-  save.shared.gemsSeen[name]=1;discoverGem(cur(),name);
-  const ch=cur();
-  const g=groups.find(g=>{
-    if(!supportCompatible(name,g)||g.supports.length>=groupCapacityRun(g)-1)return false;
-    if(!g.piece)return true; // ativa achada na run: grupo temporário
-    const it=ch.gear[g.piece];if(!it)return true;
-    const free=linkedSockets(it).slice(1+g.supports.length);
-    return free.some(c=>socketFits(c,name));
-  });
-  if(g){g.supports.push(name);g._mods=null;toast('◆ '+name+' → '+g.active);}
-  else toast('◆ '+name+' ('+COLOR_PT[gemColor(name)]+') sem soquete ligado da cor livre agora');
-  updateBuild();
+/* Gema pegada/escolhida na run: já caiu no inventário; só entra na build se
+   couber no gear atual (soquete livre da cor; suporte exige link com ativa
+   compatível). Sem lugar, fica no inventário — como no PoE. */
+function socketGemFromRun(entry){
+  if(!entry)return;
+  if(!runFound.includes(entry.name))runFound.push(entry.name);
+  save.shared.gemsSeen[entry.name]=1;discoverGem(cur(),entry.name);
+  const r=trySocketGemInRun(cur(),entry,
+    entry.gemKind==='support'?a=>supportCompatible(entry.name,a):null);
+  if(r.ok){refreshGroupsFromGear();toast('◆ '+r.msg+' — já valendo na run.');}
+  else toast('◆ '+entry.name+': '+r.msg);
+  persist();updateBuild();
 }
 function updateBuild(){hudT=0.1;cb.onHud&&cb.onHud(snapshot());}
 function updateFlasks(){cb.onHud&&cb.onHud(snapshot());}
@@ -853,7 +864,7 @@ function pickup(l){
     save.shared.gemsSeen[l.name]=1;discoverGem(ch,l.name);
     const r=addToInventory(ch,{kind:'gem',name:l.name,gemKind:l.gemKind,level:1,quality:0,count:1});
     toast('◆ '+l.name+' → '+where(r));
-    if(l.gemKind==='active')addActiveToRun(l.name);else socketSupport(l.name);
+    socketGemFromRun(r.entry);
   }else if(l.kind==='item'){
     const it=l.item;
     if(it.rarity==='unique'&&!save.shared.uniques.includes(it.name))save.shared.uniques.push(it.name);
@@ -917,8 +928,9 @@ function endRun(alive,reason){
       if(runSel.tier>=(ch.mapTierUnlocked||1)&&runSel.tier<16){
         ch.mapTierUnlocked=runSel.tier+1;ch.tierUnlocked=ch.mapTierUnlocked;
         unlockMsg=[unlockMsg,'🔓 Mapa Tier '+ch.mapTierUnlocked+' desbloqueado!'].filter(Boolean).join(' ');}}}
-  for(const g of groups){const lo=ch.loadout.find(x=>x.active===g.active);
-    if(lo){lo.level=Math.max(lo.level,g.level);lo.quality=Math.max(lo.quality,g.quality);}}
+  for(const g of groups){const it=ch.gear[g.piece];const gem=it&&it.gems&&it.gems[g.socketIndex];
+    if(gem&&gem.name===g.active){gem.level=Math.max(gem.level||1,g.level);gem.quality=Math.max(gem.quality||0,g.quality);}}
+  syncLoadout(ch);
   persist();
   mode='carry';const xp=xpProgress(ch);
   const candidates=[...new Set(runFound)].map(name=>{const g=groups.find(x=>x.active===name);
@@ -932,17 +944,11 @@ function endRun(alive,reason){
 function doCarry(name){
   const ch=cur();
   if(!runFound.includes(name))return 'Só pode levar gema que você pegou na run.';
-  const g=groups.find(x=>x.active===name);
-  const existing=ch.loadout.find(x=>x.active===name);
-  if(existing){
-    existing.level=Math.max(existing.level,(g?g.level:1))+1;
-    existing.quality=Math.max(existing.quality||0,g?g.quality||0:0);
-    persist();return name+' subiu para o nível '+existing.level+' (quality '+existing.quality+'%) já soquetada em '+SLOT_LABEL[existing.piece]+'.';
-  }
-  const owned=(ch.inventory||[]).find(e=>e.kind==='gem'&&e.name===name);
-  if(owned){owned.level=Math.max(owned.level||1,g?g.level:1);owned.quality=Math.max(owned.quality||0,g?g.quality||0:0);}
-  else addGemToBag(ch,name,g?g.level:1,g?g.quality||0:0);
-  persist();return name+' já está no seu inventário. Arraste ela pro soquete do item que quiser.';
+  // A gema já está onde o gear mandou: soquetada (valendo) ou no inventário.
+  const socketed=ch.loadout.find(x=>x.active===name);
+  persist();
+  return socketed?name+' já está soquetada em '+SLOT_LABEL[socketed.piece]+' e entra na próxima run.'
+    :name+' está no seu inventário. Arraste ela pro soquete do item que quiser.';
 }
 
 /* ---------- Desenho ---------- */

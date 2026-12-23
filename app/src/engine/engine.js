@@ -30,6 +30,9 @@ const SUPPORT_MAP={};for(const s of SUPPORTS)SUPPORT_MAP[s[0]]={name:s[0],color:
 const CURRENCY_MAP={};for(const c of CURRENCIES)CURRENCY_MAP[c[0]]={name:c[0],cat:c[1],effect:c[2]};
 const CLASS_MAP={};for(const c of CLASSES)CLASS_MAP[c.name]=c;
 const STARTER_GEM={Marauder:'Ground Slam',Ranger:'Lightning Arrow',Witch:'Fireball',Duelist:'Cleave',Templar:'Glacial Hammer',Shadow:'Cobra Lash',Scion:'Spectral Throw'};
+/* Suporte inicial de cada classe (como a recompensa das primeiras quests no PoE):
+   já vem soquetado e ligado à ativa na arma inicial. */
+const STARTER_SUPPORT={Marauder:'Ruthless Support',Ranger:'Momentum Support',Witch:'Elemental Proliferation Support',Duelist:'Chance to Bleed Support',Templar:'Ruthless Support',Shadow:'Chance to Poison Support',Scion:'Momentum Support'};
 /* ---------- Campanha: Atos 1-10 -> Mapas (progressão PoE) ---------- */
 const ACTS=[
  {act:1,name:'Costa do Crepúsculo',theme:'Praia e prisão de Lioneye',boss:'Brutus, o Guarda',gemCap:8,monsterLevel:13,color:'#5a7a8a',ilvlCap:10},
@@ -321,10 +324,12 @@ function itemDesc(it){
 /* ---------- Save (personagens + baú compartilhado) ---------- */
 let SAVE_KEY='path-of-survival-v1';
 function starterGear(cls){
-  // Todo personagem começa com 2 itens, cada um com 2 ligações = 1 ativa + 1 suporte.
+  // Começo como no PoE: ativa + suporte da classe, soquetados e ligados (2L)
+  // na arma inicial. O resto da build é o que o jogador soquetar no gear.
   const g={};
-  const w=rollItem(1,'weapon','magic');w.sockets=[gemColor(STARTER_GEM[cls]),'white'];w.links=2;w.identified=true;g.weapon=w;
-  w.gems=[{name:STARTER_GEM[cls],gemKind:'active',level:1,quality:0},null];
+  const w=rollItem(1,'weapon','magic');w.sockets=[gemColor(STARTER_GEM[cls]),gemColor(STARTER_SUPPORT[cls])];w.links=2;w.identified=true;g.weapon=w;
+  w.gems=[{name:STARTER_GEM[cls],gemKind:'active',level:1,quality:0},
+          {name:STARTER_SUPPORT[cls],gemKind:'support',level:1,quality:0}];
   const a=rollItem(1,'armor','magic');a.sockets=['white','white'];a.links=2;a.identified=true;a.gems=[null,null];g.armor=a;
   return g;
 }
@@ -442,35 +447,75 @@ function depositEntry(shared,ch,entry,tab){
   shared.stashItems=shared.stashItems||[];shared.stashItems.push(entry);
   return{ok:true,msg:entry.name+' → baú ('+entry._tab+')'};
 }
-/* Gemas moram nos soquetes do item (item.gems[i]); loadout é derivado dos
-   itens equipados (máx. 3 ativas ligadas). Equipar/desequipar leva as gemas. */
+/* Gemas moram nos soquetes do item (item.gems[i]); quem manda na build é o
+   GEAR equipado, como no PoE — sem teto de ativas. Modelo de links: os
+   primeiros `links` soquetes formam um grupo ligado; os demais são soquetes
+   soltos. Cada ativa soquetada em item equipado entra na run; suporte só
+   vale se estiver no MESMO grupo ligado de uma ativa (e vale pra todas as
+   ativas daquele grupo). Suporte em soquete solto/sem ativa fica inerte,
+   igual ao PoE. Equipar/desequipar leva as gemas junto. */
+function linkGroups(it){
+  const n=(it&&it.sockets&&it.sockets.length)||0;if(!n)return[];
+  const linked=clamp(it.links||1,1,n);
+  const groups=[Array.from({length:linked},(_,i)=>i)];
+  for(let i=linked;i<n;i++)groups.push([i]);
+  return groups;
+}
 function itemActiveGem(it){
   if(!it||!Array.isArray(it.gems))return null;
-  const linked=Math.max(1,it.links||1);
-  for(let i=0;i<Math.min(linked,it.gems.length);i++)
+  for(let i=0;i<it.gems.length;i++)
     if(it.gems[i]&&it.gems[i].gemKind==='active')return{gem:it.gems[i],index:i};
   return null;
 }
+const GEAR_SLOTS=['weapon','offhand','helmet','armor','gloves','boots','amulet','belt','ring1','ring2'];
 function syncLoadout(ch){
   const out=[];
-  for(const slot of ['weapon','offhand','helmet','armor','gloves','boots']){
-    const it=ch.gear&&ch.gear[slot];const found=itemActiveGem(it);if(!found)continue;
-    const linked=Math.max(1,it.links||1);const supports=[];
-    for(let i=0;i<Math.min(linked,it.gems.length);i++){
-      const g=it.gems[i];if(g&&i!==found.index&&g.gemKind==='support')supports.push(g.name);}
-    out.push({piece:slot,active:found.gem.name,level:found.gem.level||1,quality:found.gem.quality||0,supports});
-    if(out.length>=3)break;}
+  for(const slot of GEAR_SLOTS){
+    const it=ch.gear&&ch.gear[slot];if(!it||!Array.isArray(it.gems))continue;
+    for(const group of linkGroups(it)){
+      const supports=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='support').map(i=>it.gems[i].name);
+      for(const i of group){const g=it.gems[i];
+        if(g&&g.gemKind==='active')
+          out.push({piece:slot,active:g.name,level:g.level||1,quality:g.quality||0,
+            supports:[...supports],socketIndex:i,groupSize:group.length});}}}
   ch.loadout=out;return out;
 }
-function equippedActiveCount(ch,exceptSlot){
-  let n=0;for(const slot in ch.gear||{}){if(slot===exceptSlot)continue;
-    if(itemActiveGem(ch.gear[slot]))n++;}return n;
+function equippedActiveCount(ch){
+  let n=0;for(const slot of GEAR_SLOTS){const it=ch.gear&&ch.gear[slot];
+    if(it&&Array.isArray(it.gems))n+=it.gems.filter(g=>g&&g.gemKind==='active').length;}
+  return n;
+}
+/* Soquetar durante a run (drop/escolha de nível): respeita soquete, cor e
+   link do gear ATUAL. Ativa: soquete livre da cor em item equipado. Suporte:
+   soquete livre da cor num grupo ligado que já tenha ativa (predicate opcional
+   filtra compatibilidade com as ativas do grupo). Sem lugar = não soqueta,
+   a gema fica no inventário — nada de ativa fantasma nem suporte grátis. */
+function trySocketGemInRun(ch,gemEntry,groupOk){
+  if(!gemEntry||gemEntry.kind!=='gem')return{ok:false,msg:'Isso não é uma gema.'};
+  const isSupport=gemEntry.gemKind==='support';
+  for(const slot of GEAR_SLOTS){
+    const it=ch.gear&&ch.gear[slot];if(!it||!it.sockets||!it.sockets.length)continue;
+    it.gems=Array.isArray(it.gems)?it.gems:[];
+    for(const group of linkGroups(it)){
+      const actives=group.filter(i=>it.gems[i]&&it.gems[i].gemKind==='active')
+        .map(i=>({active:it.gems[i].name,supports:group.filter(j=>it.gems[j]&&it.gems[j].gemKind==='support').map(j=>it.gems[j].name)}));
+      if(isSupport&&(!actives.length||(groupOk&&!actives.some(a=>groupOk(a)))))continue;
+      const idx=group.find(i=>!it.gems[i]&&socketFits(it.sockets[i],gemEntry.name));
+      if(idx===undefined)continue;
+      const one=removeEntry(ch,gemEntry,1);
+      if(!one)return{ok:false,msg:'Gema não está no inventário.'};
+      it.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
+      discoverGem(ch,gemEntry.name);syncLoadout(ch);
+      return{ok:true,piece:slot,socketIndex:idx,item:it,
+        msg:gemEntry.name+' soquetada em '+it.name+(isSupport?' (ligada a '+actives.map(a=>a.active).join(', ')+')':'')};}
+  }
+  return{ok:false,msg:isSupport
+    ?'Sem soquete livre da cor de '+gemEntry.name+' ligado a uma ativa no gear — foi pro inventário.'
+    :'Sem soquete livre da cor de '+gemEntry.name+' no gear — foi pro inventário.'};
 }
 function equipItem(ch,item){
   if(!item||entryKind(item)!=='item')return{ok:false,msg:'Só equipamento equipa.'};
-  const slot=item.slot;
-  if(itemActiveGem(item)&&!itemActiveGem(ch.gear[slot])&&equippedActiveCount(ch,slot)>=3)
-    return{ok:false,msg:'Já são 3 ativas equipadas — tire uma gema ativa antes.'};
+  const slot=item.slot; // sem teto de ativas: quem manda é o gear/soquetes
   const old=ch.gear[slot]||null;
   ch.inventory=ch.inventory.filter(i=>i!==item);
   ch.overflow=(ch.overflow||[]).filter(i=>i!==item);
@@ -491,17 +536,19 @@ function socketGem(ch,gemEntry,item,socketIndex){
   item.gems=Array.isArray(item.gems)?item.gems:[];
   let idx=socketIndex;
   if(idx===undefined||idx===null){
-    idx=item.sockets.findIndex((c,i)=>!item.gems[i]&&socketFits(c,gemEntry.name));
+    // suporte: prefere soquete ligado a uma ativa (senão fica inerte, como no PoE)
+    if(gemEntry.gemKind==='support')
+      for(const group of linkGroups(item)){
+        if(!group.some(i=>item.gems[i]&&item.gems[i].gemKind==='active'))continue;
+        const j=group.find(i=>!item.gems[i]&&socketFits(item.sockets[i],gemEntry.name));
+        if(j!==undefined){idx=j;break;}}
+    if(idx===undefined||idx===null)
+      idx=item.sockets.findIndex((c,i)=>!item.gems[i]&&socketFits(c,gemEntry.name));
     if(idx<0)return{ok:false,msg:'Sem soquete livre da cor de '+gemEntry.name+' ('+COLOR_PT[gemColor(gemEntry.name)]+') em '+item.name+'.'};}
   if(idx<0||idx>=item.sockets.length)return{ok:false,msg:'Soquete inválido.'};
   if(!socketFits(item.sockets[idx],gemEntry.name))
     return{ok:false,msg:'Cor não combina: soquete '+COLOR_PT[item.sockets[idx]]+', gema '+COLOR_PT[gemColor(gemEntry.name)]+'.'};
-  const equipped=Object.values(ch.gear||{}).includes(item);
-  const displaced=item.gems[idx]||null;
-  if(equipped&&gemEntry.gemKind==='active'&&idx<Math.max(1,item.links||1)
-     &&!(displaced&&displaced.gemKind==='active')&&!itemActiveGem(item)
-     &&equippedActiveCount(ch)>=3)
-    return{ok:false,msg:'Já são 3 ativas equipadas — tire uma antes.'};
+  const displaced=item.gems[idx]||null; // sem teto: soquete livre = pode
   const one=removeEntry(ch,gemEntry,1);
   if(!one)return{ok:false,msg:'Gema não está no inventário.'};
   item.gems[idx]={name:gemEntry.name,gemKind:gemEntry.gemKind,level:gemEntry.level||1,quality:gemEntry.quality||0};
@@ -540,8 +587,8 @@ function normalizeFlasks(ch){
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,level:1,charXP:0,points:1,passives:[],ascPoints:0,
-    gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls]],
-    loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
+    gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls],STARTER_SUPPORT[cls]],
+    loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0,supports:[STARTER_SUPPORT[cls]],socketIndex:0,groupSize:2}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
     flasks:defaultFlasks()};
 }
 
@@ -593,10 +640,17 @@ function migrateChar(c){
   // bolsa de gemas antiga -> inventário (loot mora no inventário agora)
   for(const g of c.gemBag||[])addToInventory(c,{kind:'gem',name:g.active,gemKind:SUPPORT_MAP[g.active]?'support':'active',level:g.level||1,quality:g.quality||0,count:1});
   c.gemBag=[];
+  // Personagem criado antes do suporte inicial e que ainda não jogou:
+  // completa a dupla ativa+suporte na arma (quem já jogou não ganha loot).
+  if(!c.runs&&STARTER_SUPPORT[c.cls]&&c.gear&&c.gear.weapon&&Array.isArray(c.gear.weapon.gems)
+     &&c.gear.weapon.gems[0]&&c.gear.weapon.gems[0].name===STARTER_GEM[c.cls]
+     &&!c.gear.weapon.gems[1]&&(c.gear.weapon.sockets||[]).length>=2){
+    c.gear.weapon.sockets[1]=gemColor(STARTER_SUPPORT[c.cls]);c.gear.weapon.links=Math.max(2,c.gear.weapon.links||1);
+    c.gear.weapon.gems[1]={name:STARTER_SUPPORT[c.cls],gemKind:'support',level:1,quality:0};}
   normalizeInventory(c);syncLoadout(c);
   normalizeFlasks(c);
   c.discoveredGems=c.discoveredGems||[];
-  discoverGem(c,STARTER_GEM[c.cls]);
+  discoverGem(c,STARTER_GEM[c.cls]);if(STARTER_SUPPORT[c.cls])discoverGem(c,STARTER_SUPPORT[c.cls]);
   for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
   for(const g of c.gemBag)discoverGem(c,g.active);
   return c;
@@ -1093,8 +1147,8 @@ const CLASS_LORE={
 const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion',46,12],['Ranger',58,12],['Shadow',70,12],['Witch',83,12]];
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
- CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem};
+ CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,equippedActiveCount};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}
@@ -1131,5 +1185,9 @@ export {TREE_NODES,TREE_EDGES,TREE_STARTS,canAllocate,GROUP_PIECES,
  applyCurrency,itemTitle,itemDesc,bonuses,esc};
 
 export {defenses,armorReduction,evadeChance,FLASK_DEFS,AURAS,auraInfo,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,parseEffectBonus,rnd,irnd,pick,clamp,dist2,fmtT,rollItem,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,timeToDieSurrounded,createSpatialGrid};
-export function groupCapacity(ch,g){const it=ch.gear[g.piece];if(!it||!it.links)return 1;return Math.max(1,it.links);}
+export function groupCapacity(ch,g){ // tamanho do grupo ligado daquela gema
+  if(g&&g.groupSize)return g.groupSize;
+  const it=g&&ch.gear[g.piece];if(!it)return 1;
+  const group=linkGroups(it).find(gr=>gr.includes(g.socketIndex??0));
+  return group?group.length:1;}
 export {CLASS_ICON};

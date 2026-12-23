@@ -227,7 +227,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
       <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
         <NavBtn icon="/sprites/item-belt.webp" label="Baú e inventário" sub="equipamento e loot" onClick={()=>onNav('hideout')}/>
         <NavBtn icon="/sprites/orb-vaal.webp" label="Árvore de passivas" sub={ch?`${ch.points-ch.passives.length} pts livres`:''} onClick={()=>onNav('tree')}/>
-        <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length}/3 ativas soquetadas`:''} onClick={()=>onNav('loadout')}/>
+        <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length} ativas no gear`:''} onClick={()=>onNav('loadout')}/>
         <NavBtn icon="/sprites/item-helmet.webp" accent={!!ch&&!ch.asc&&(ch.ascPoints||0)>=2}
           label={ch?.asc?ch.asc:'Ascendência'}
           sub={ch?(ch.asc?`${ch.ascPoints}/8 pontos`:(ch.ascPoints||0)>=2?'escolher agora!':'pelo Labirinto'):''}
@@ -297,7 +297,7 @@ export function PhaseSelect({ch,onStart,refresh}){
     <div className="mx-auto w-full max-w-[1240px] px-3 lg:px-6 pt-[76px] pb-28">
       <header className="text-center">
         <Plaque>ESCOLHER FASE</Plaque>
-        <p className="mt-2 text-muted text-sm max-w-[680px] mx-auto">Sobreviva à horda. Todo o loot cai no <b className="text-gold-300">inventário</b> — você decide depositar no baú ou vender. Comece com no máximo <b className="text-gold-300">3 ativas</b> soquetadas no equipamento.</p>
+        <p className="mt-2 text-muted text-sm max-w-[680px] mx-auto">Sobreviva à horda. Todo o loot cai no <b className="text-gold-300">inventário</b> — você decide depositar no baú ou vender. Você entra com <b className="text-gold-300">todas as gemas soquetadas no gear</b> — quem manda é soquete e link, como no PoE.</p>
         <p className="mt-1 text-[#d8c9a3]">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
       </header>
       <div className="mt-4 grid lg:grid-cols-2 gap-3 lg:gap-4 items-start">

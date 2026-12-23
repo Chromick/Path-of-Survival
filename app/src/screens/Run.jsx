@@ -68,7 +68,7 @@ export default function Run({sel,onExit}){
     {/* build */}
     <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
-        <div key={g.active} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
+        <div key={g.active+g.piece+g.socketIndex} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
           <span className="text-[#a98fd6]">◆</span><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
           {Array.from({length:g.cap-1},(_,i)=>(
             <span key={i} className="flex items-center gap-1"><span className="w-3 h-[3px] bg-gold-500 inline-block"/>
@@ -109,8 +109,8 @@ export default function Run({sel,onExit}){
       {P?.auras?.length>0&&<><br/><span className="text-[12px] text-gold-200" title={P.auras.map(a=>`${a.name}: ${a.desc} (reserva ${a.reserve}%)`).join('\n')}>✦ {P.auras.map(a=>a.name).join(' · ')}</span></>}</div>
     <img src="/sprites/statue-mana.webp" alt="" className="absolute right-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
     <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
-      {hud?.groups.slice(0,6).map(g=>(
-        <div key={g.active} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
+      {hud?.groups.map(g=>(
+        <div key={g.active+g.piece+g.socketIndex} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
           <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
       {Array.from({length:Math.max(0,6-(hud?.groups.length||0))}).map((_,i)=>(
@@ -156,7 +156,7 @@ export default function Run({sel,onExit}){
       sub={`Sobreviveu ${fmtT(event.time)} · ${event.runLabel||('tier '+event.runTier)} · ${event.kills} abates · ${event.bossesKilled} chefe(s) — ${event.runScore.toLocaleString('pt-BR')} XP → bancou +${event.banked.toLocaleString('pt-BR')}${event.lost?` · perdeu ${event.lost.toLocaleString('pt-BR')}`:''}${event.penalty?` · punição −${event.penalty.toLocaleString('pt-BR')} XP`:''} · nível ${event.level}${event.unlockMsg?' · '+event.unlockMsg:''}`}>
       <div className="w-full text-center">
         <h3 className="text-gold-300">Gemas pegas na run já estão no seu inventário</h3>
-        <p className="text-muted text-sm">Arraste pro soquete do item no inventário. Soquetadas ({event.loadout.length}/3): {event.loadout.join(', ')}</p>
+        <p className="text-muted text-sm">Arraste pro soquete do item no inventário. Soquetadas no gear ({event.loadout.length}): {event.loadout.join(', ')||'nenhuma'}</p>
       </div>
       {event.candidates.map(c=>(
         <button key={c.name} onClick={()=>{const m=R.doCarry(c.name);onExit(m);}}
