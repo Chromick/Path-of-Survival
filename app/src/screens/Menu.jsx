@@ -245,6 +245,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
         <NavBtn icon="/sprites/item-belt.webp" label="Baú e inventário" sub="equipamento e loot" onClick={()=>onNav('hideout')}/>
         <NavBtn icon="/sprites/orb-vaal.webp" label="Árvore de passivas" sub={ch?`${E.pointsFree(ch)} pts livres`:''} onClick={()=>onNav('tree')}/>
         <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length} ativas no gear`:''} onClick={()=>onNav('loadout')}/>
+        <NavBtn icon="/sprites/item-amulet.webp" label="Personagem" sub="ofensa, defesa e DPS por skill" onClick={()=>onNav('sheet')}/>
         <NavBtn icon="/sprites/item-helmet.webp" accent={!!ch&&!ch.asc&&(ch.ascPoints||0)>=2}
           label={ch?.asc?ch.asc:'Ascendência'}
           sub={ch?(ch.asc?`${E.ascPointsFree(ch)} pts livres · ${ch.ascPoints}/8`:(ch.ascPoints||0)>=2?'escolher no altar!':'pelo Labirinto'):''}

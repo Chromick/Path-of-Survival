@@ -1,6 +1,7 @@
 import React,{useRef,useEffect,useState,useMemo} from 'react';
 import {Plaque,PoeButton,SearchBox,RARITY_HEX,gemImg,GemTooltip} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
+import {skillTooltipLines} from '../engine/sheet.js'; // S13 DPS
 import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields,jewelSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
 import ASC_ICONS from '../data/asc-icons.json';
@@ -633,8 +634,9 @@ export function Loadout({ch,onBack,refresh}){
       {(ch.loadout.length?ch.loadout:[null]).map((g,i)=>{const piece=g&&ch.gear[g.piece];return (
         <div key={i} className="poe-panel w-[300px] p-5" style={piece?{borderColor:RARITY_HEX[piece.rarity]||undefined}:undefined}>
           {g?<>
-            <img src={gemImg(g.active,'active')} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Soquetada em '+E.SLOT_LABEL[g.piece]})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/sprites/gem-'+(E.gemColor(g.active)==='white'?'blue':E.gemColor(g.active))+'.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
+            <img src={gemImg(g.active,'active')} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Soquetada em '+E.SLOT_LABEL[g.piece]+' · '+skillTooltipLines(ch,g).lines.join(' · ')})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/sprites/gem-'+(E.gemColor(g.active)==='white'?'blue':E.gemColor(g.active))+'.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
             <p className="text-muted text-sm">começa nv.1 na run · qualidade {g.quality}% (definitiva) · em {E.SLOT_LABEL[g.piece]}</p>
+            <p className="text-[13px] text-gold-200 mt-1">{skillTooltipLines(ch,g).lines.join(' · ')}</p>
             <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVE_MAP[g.active]?.tags||[]).join(' · ')} · req. nível {E.ACTIVE_MAP[g.active]?.req||1}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g} gemColorOf={x=>E.gemColor(x.name)}/>}</div>
             <div className="text-sm">Suportes: {g.supports?.length?<span className="inline-flex flex-wrap gap-2 justify-center align-middle">{g.supports.map(sp=><span key={sp} className="inline-flex items-center gap-1 cursor-help" onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:sp,gemKind:'support'},extra:'Ligada a '+g.active})} onMouseLeave={()=>setGemTip(null)}><img src={`/sprites/support-${sp.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-6 w-6 object-contain"/>{sp}</span>)}</span>:'nenhum ainda — caem durante a run'}</div>

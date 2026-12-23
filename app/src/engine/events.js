@@ -14,9 +14,11 @@ export function eventEligible(kind,sel){
   if(kind==='shrine'||kind==='strongbox')return act>=1; // 20A: desde o Ato 1
   if(kind==='essence'||kind==='torment')return act>=2;  // 1A: atos 2+
   if(kind==='ritual')return act>=3;                     // 7A: atos 3+
+  if(kind==='ultimatum')return act>=4;                  // 16A: atos 4+
+  if(kind==='legion')return act>=6;                     // 5A: atos 6+
   return false;
 }
-export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual'];
+export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum'];
 /* Primeiro aparecimento escalonado (o jogador conhece um por vez; ritual
    aos 100s pra caber os 40s dele antes do chefe ~140s, que ainda espera
    se o ritual estiver ativo) e intervalo entre repetições. */
@@ -26,6 +28,8 @@ export const EVENT_SCHEDULE={
   torment:  {first:58, min:115,max:175},
   essence:  {first:78, min:125,max:185},
   ritual:   {first:100,min:175,max:255},
+  legion:   {first:125,min:220,max:320},   // 5A: encontro grande, raro
+  ultimatum:{first:155,min:240,max:340},   // 16A: idem (5 rodadas)
 };
 export const EVENT_META={
   strongbox:{icon:'🧰',label:'Baú Forte',color:'#f3d27a'},
@@ -33,6 +37,8 @@ export const EVENT_META={
   torment:  {icon:'👻',label:'Espírito Atormentado',color:'#ffd94d'},
   essence:  {icon:'💎',label:'Cristal de Essência',color:'#7fe0c8'},
   ritual:   {icon:'🕯',label:'Altar do Ritual',color:'#ff5a3c'},
+  legion:   {icon:'🗿',label:'Monólito da Legião',color:'#d8b13c'},
+  ultimatum:{icon:'🔺',label:'Círculo do Ultimato',color:'#ff3c5a'},
 };
 
 /* ---------- 21A Shrine ---------- */
@@ -255,4 +261,143 @@ export function rollRitualRewards(sel,rng=Math.random,deferred=null){
         label:'Mapa'+(sel&&sel.kind==='map'?' Tier '+(sel.tier+up):' Tier 1'),icon:'🗺'});}
   }
   return out.slice(0,4).map((r,i)=>({...r,id:'rw'+i+'-'+Math.floor(rng()*1e6)}));
+}
+
+/* ---------- 16A Ultimatum ----------
+   Trial em círculo: rodadas com objetivo (sobreviver / matar marcados /
+   ficar no círculo); entre rodadas, escolher 1 de 3 modificadores ruins
+   por recompensa maior — ou sair com o acumulado. Falhar o objetivo ou
+   morrer perde o acumulado (como no PoE). 5 rodadas na adaptação. */
+export const ULTIMATUM_RADIUS=300;
+export const ULTIMATUM_ROUNDS=5;
+export const ULTIMATUM_MODS=[
+  {id:'haste',name:'Monstros Velozes',icon:'💨',desc:'Monstros 25% mais rápidos',fx:{enemySpeedMul:1.25}},
+  {id:'brutal',name:'Monstros Brutais',icon:'💢',desc:'Monstros causam 30% mais dano',fx:{enemyDmgMul:1.30}},
+  {id:'tanky',name:'Monstros Resistentes',icon:'🧱',desc:'Monstros têm 40% mais vida',fx:{enemyHpMul:1.40}},
+  {id:'glass',name:'Vidro Quebrado',icon:'🪟',desc:'Você recebe 25% mais dano',fx:{takenMul:1.25}},
+  {id:'dampen',name:'Dano Amortecido',icon:'🫧',desc:'Você causa 20% menos dano',fx:{dmgMul:0.80}},
+  {id:'mud',name:'Lama do Trial',icon:'🐌',desc:'Você anda 20% mais devagar',fx:{speedMul:0.80}},
+  {id:'noflask',name:'Frascos Selados',icon:'🚫',desc:'Frascos não ganham cargas',fx:{noFlaskCharges:true}},
+  {id:'ruin',name:'Chamas da Ruína',icon:'🔥',desc:'Chamas explodem sob seus pés de tempos em tempos',fx:{ruin:true}},
+  {id:'storm',name:'Tempestade do Trial',icon:'⚡',desc:'Raios caem perto de você de tempos em tempos',fx:{storm:true}},
+  {id:'blades',name:'Lâminas Giratórias',icon:'🌀',desc:'Lâminas orbitam o círculo e cortam quem encosta',fx:{blades:true}},
+  {id:'regen',name:'Monstros Regeneram',icon:'💚',desc:'Monstros regeneram 2% da vida/s',fx:{enemyRegenPct:2}},
+  {id:'crit',name:'Monstros Críticos',icon:'🎯',desc:'Monstros têm 25% de chance de crítico (×1,6)',fx:{enemyCrit:25}},
+  {id:'leechless',name:'Sem Roubo de Vida',icon:'🩸',desc:'Roubo de vida não funciona',fx:{noLeech:true}},
+  {id:'resminus',name:'Resistências Rachadas',icon:'💔',desc:'−20% em todas as resistências',fx:{resMinus:20}},
+  {id:'smaller',name:'Círculo Apertado',icon:'⭕',desc:'O círculo do trial encolhe 25%',fx:{radiusMul:0.75}},
+];
+const ULT_NEUTRAL={enemySpeedMul:1,enemyDmgMul:1,enemyHpMul:1,takenMul:1,dmgMul:1,
+  speedMul:1,noFlaskCharges:false,ruin:false,storm:false,blades:false,
+  enemyRegenPct:0,enemyCrit:0,noLeech:false,resMinus:0,radiusMul:1};
+export function ultimatumFx(chosenIds){
+  const fx={...ULT_NEUTRAL};
+  for(const id of chosenIds||[]){
+    const mod=ULTIMATUM_MODS.find(m=>m.id===id);if(!mod)continue;
+    for(const k in mod.fx){
+      if(typeof mod.fx[k]==='number'&&k.endsWith('Mul'))fx[k]*=mod.fx[k];
+      else if(typeof mod.fx[k]==='number')fx[k]+=mod.fx[k];
+      else fx[k]=mod.fx[k];}}
+  return fx;
+}
+export function rollUltimatumOffer(chosenIds,rng=Math.random){
+  const pool=ULTIMATUM_MODS.filter(m=>!(chosenIds||[]).includes(m.id));
+  const out=[];
+  while(out.length<3&&pool.length)
+    out.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
+  return out;
+}
+export function ultimatumObjective(round,rng=Math.random){
+  const kinds=['survive','slay','circle'];
+  const kind=kinds[Math.min(2,Math.floor(rng()*3))];
+  if(kind==='slay')return{kind,label:'Mate os monstros marcados',
+    quota:4+round*2,duration:30};
+  if(kind==='circle')return{kind,label:'Fique dentro do círculo',
+    quota:16+round*2,duration:45}; // quota = segundos dentro; duration = teto
+  return{kind,label:'Sobreviva',quota:18+round*2,duration:18+round*2};
+}
+const CATALYSTS=['Abrasive Catalyst','Accelerating Catalyst','Fertile Catalyst',
+  'Imbued Catalyst','Intrinsic Catalyst','Noxious Catalyst','Prismatic Catalyst',
+  'Tempering Catalyst','Turbulent Catalyst','Unstable Catalyst'];
+/* Recompensa da rodada (descritor, mesmo formato do Ritual): escala com a
+   rodada; última rodada paga único ou Inscribed Ultimatum. */
+export function ultimatumReward(round,sel,rng=Math.random){
+  const r=rng();
+  if(round>=ULTIMATUM_ROUNDS)
+    return r<0.55?{kind:'item',rarity:'unique',label:'Item único nomeado',icon:'👑'}
+      :{kind:'currency',name:'Inscribed Ultimatum',count:1,label:'Inscribed Ultimatum',icon:'🔺'};
+  if(round===1)
+    return r<0.6?{kind:'currency',name:pickR(rng,CATALYSTS),count:1,label:'Catalisador',icon:'🧪'}
+      :{kind:'currency',name:pickR(rng,['Chaos Orb','Orb of Alchemy','Regal Orb']),count:1,label:'Currency',icon:'◆'};
+  if(round===2)
+    return r<0.5?{kind:'currency',name:pickR(rng,CATALYSTS),count:2,label:'Catalisadores ×2',icon:'🧪'}
+      :{kind:'item',rarity:'rare',label:'Item raro',icon:'⚔'};
+  if(round===3)
+    return r<0.4?{kind:'map',tierUp:1,label:'Mapa +1 tier',icon:'🗺'}
+      :r<0.75?{kind:'item',rarity:'rare',label:'Item raro',icon:'⚔'}
+      :{kind:'quality',amount:10+Math.floor(rng()*7),label:'Quality alta de gema',icon:'✦'};
+  return r<0.45?{kind:'currency',name:pickR(rng,['Divine Orb','Exalted Orb','Chaos Orb']),count:1,label:'Currency valiosa',icon:'◆'}
+    :r<0.75?{kind:'currency',name:pickR(rng,CATALYSTS),count:3,label:'Catalisadores ×3',icon:'🧪'}
+    :{kind:'item',rarity:'rare',label:'Item raro',icon:'⚔'};
+}
+
+/* ---------- 5A Legion ----------
+   Monólito congela dois exércitos em formação; 12s pra "quebrar" o
+   máximo (dano marca, não mata); ao fim, só os quebrados acordam hostis
+   e dropam a recompensa do ícone sobre eles. Generais e baús marcados. */
+export const LEGION_BREAK_TIME=12;
+export const LEGION_FACTIONS=[
+  {id:'karui',name:'Karui',color:'#ff8a3c',splinter:'Timeless Karui Splinter'},
+  {id:'maraketh',name:'Maraketh',color:'#7fe0a8',splinter:'Timeless Maraketh Splinter'},
+  {id:'eternal',name:'Eternal Empire',color:'#d8b13c',splinter:'Timeless Eternal Empire Splinter'},
+  {id:'templar',name:'Templar',color:'#a8d8ff',splinter:'Timeless Templar Splinter'},
+  {id:'vaal',name:'Vaal',color:'#ff5a3c',splinter:'Timeless Vaal Splinter'},
+];
+export const LEGION_REWARDS={
+  currency:{icon:'◆',label:'Currency',color:'#e8c987'},
+  item:{icon:'⚔',label:'Item',color:'#f3d27a'},
+  map:{icon:'🗺',label:'Mapa',color:'#d8b13c'},
+  essence:{icon:'💎',label:'Essência',color:'#7fe0c8'},
+  quality:{icon:'✦',label:'Quality',color:'#a8e6ff'},
+  splinter:{icon:'🧩',label:'Fragmento atemporal',color:'#c9a0ff'},
+  chest:{icon:'🧰',label:'Baú da Legião',color:'#ffd94d'},
+};
+/* Plano da formação: dois exércitos frente a frente. count total,
+   generals (elite) e recompensa marcada em parte dos soldados. */
+export function legionPlan(sel,rng=Math.random){
+  const factions=[...LEGION_FACTIONS];
+  const a=factions.splice(Math.floor(rng()*factions.length),1)[0];
+  const b=factions[Math.floor(rng()*factions.length)];
+  const count=32+Math.floor(rng()*9); // ~32–40, como no doc
+  const rewardKinds=['currency','currency','item','essence','quality','splinter','map'];
+  const soldiers=[];
+  for(let i=0;i<count;i++){
+    const general=i<2; // 1 general por exército
+    soldiers.push({
+      side:i%2===0?0:1,
+      kind:general?'elite':(rng()<0.18?'tank':rng()<0.42?'fast':'chaser'),
+      general,
+      reward:general?'chest':(rng()<0.38?rewardKinds[Math.floor(rng()*rewardKinds.length)]:null),
+    });
+  }
+  return{factions:[a,b],count,soldiers};
+}
+/* Dano pra quebrar: fração da vida máxima (general quebra mais fácil em
+   % pra valer o foco, como no PoE). */
+export function legionBreakThreshold(maxhp,general){
+  return Math.max(1,(maxhp||1)*(general?0.22:0.38));
+}
+export function legionRewardDrop(kind,faction,sel,rng=Math.random){
+  switch(kind){
+    case 'chest':return[{kind:'currency',name:faction.splinter},
+      {kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb','Orb of Alchemy'])},
+      {kind:'item',rarity:'rare'}];
+    case 'splinter':return[{kind:'currency',name:faction.splinter}];
+    case 'essence':{const e=rollEssence(sel&&sel.kind==='act'&&sel.act<2?{kind:'act',act:3}:sel,rng);
+      return[{kind:'currency',name:e.name}];}
+    case 'map':return[{kind:'map',tierUp:rng()<0.35?1:0}];
+    case 'quality':return[{kind:'quality',amount:5+Math.floor(rng()*9)}];
+    case 'item':return[{kind:'item',rarity:rng()<0.45?'rare':'magic'}];
+    default:return[{kind:'currency',name:pickR(rng,BOX_CURRENCY)}];
+  }
 }

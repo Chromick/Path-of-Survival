@@ -1,5 +1,6 @@
 import React from 'react';
 import {gemInfo} from '../engine/geminfo.js';
+import {iconForItem} from '../engine/items.js';
 /* Borda de raridade estilo PoE (pedido do Bruno): item em qualquer tela
    mostra a raridade na borda — normal cinza, mágico azul, raro
    amarelo/dourado, único laranja/marrom. Gema usa a cor dela e currency
@@ -54,6 +55,20 @@ export const GemTooltip=({tip})=>{
     <p className="text-[13px] text-parchment mt-1">{info.desc}</p>
     {tip.extra&&<p className="text-[11px] text-gold-200/90 mt-1.5 border-t border-white/10 pt-1.5">{tip.extra}</p>}
   </div>;};
+/* V1: ícone do item pela base/unique. A biblioteca de ícones por base
+   (12.114 arquivos do Bruno) ainda não está no repo — usa o ícone
+   genérico existente do tipo com o matiz da base/unique por cima,
+   pra bases diferentes não parecerem o mesmo item. */
+export const ItemIcon=({item,className='',style})=>{
+  const ic=iconForItem(item);
+  return <span className={`relative block ${className}`} style={style} title={ic.label||undefined}>
+    <img src={ic.src} alt="" draggable={false}
+      onError={e=>{e.currentTarget.style.display='none';}}
+      className="absolute inset-0 h-full w-full object-contain pointer-events-none"
+      style={ic.tint?{filter:`drop-shadow(0 0 6px ${ic.tint}) saturate(1.15)`}:undefined}/>
+    {ic.tint&&<span className="absolute inset-0 pointer-events-none mix-blend-overlay"
+      style={{background:`radial-gradient(ellipse at 50% 42%, ${ic.tint}55, transparent 72%)`}}/>}
+  </span>;};
 export const Plaque=({children,className=''})=>(
   <span className={`inline-block px-9 py-1.5 text-gold-200 tracking-plaque text-lg bg-gradient-to-b from-gold-700 via-bronze-700 to-bronze-900 border border-gold-500 [clip-path:polygon(4%_0,96%_0,100%_50%,96%_100%,4%_100%,0_50%)] [text-shadow:0_2px_4px_#000] ${className}`}>{children}</span>);
 export const PoeButton=({big,children,className='',...p})=>(

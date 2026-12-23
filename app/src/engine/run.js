@@ -13,7 +13,11 @@ import {ACT_ENEMIES,LAB_ENEMIES,ELITE_AFFIXES,enemiesFor,bossKitFor,bossPhase} f
 import {eventEligible,EVENT_KINDS,EVENT_SCHEDULE,EVENT_META,SHRINE_DURATION,shrineFx,rollShrine,
  rollStrongbox,strongboxInfo,strongboxCurrencyActions,applyStrongboxCurrency,strongboxLoot,
  rollEssence,TORMENT_NAMES,possessedStats,RITUAL_RADIUS,RITUAL_DURATION,ritualTributeFor,
- ritualRerollCost,rollRitualRewards} from './events.js'; // Onda 1: shrine/strongbox/essence/torment/ritual (lógica pura)
+ ritualRerollCost,rollRitualRewards,
+ ULTIMATUM_RADIUS,ULTIMATUM_ROUNDS,ULTIMATUM_MODS,ultimatumFx,rollUltimatumOffer,
+ ultimatumObjective,ultimatumReward,LEGION_BREAK_TIME,LEGION_REWARDS,legionPlan,
+ legionBreakThreshold,legionRewardDrop} from './events.js'; // Ondas 1+2B: eventos (lógica pura)
+import {evaluateLoot,normalizeLootFilter,nextLootFilter,lootFilterLabel,LOOT_FILTERS} from './lootfilter.js'; // S24
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
    base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
    com a diferença anotada em spec.variantNote */
@@ -30,7 +34,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
-  events:eventSnapshot(),flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
+  events:eventSnapshot(),lootFilter:{id:lootFilterPreset,label:lootFilterLabel(lootFilterPreset)},flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
   if(t.includes('Fire'))return{name:'fire',color:'#ff8a3c'};
@@ -92,6 +96,9 @@ let runCharXP=0,bossActive=false,bossAddT=0; // XP de personagem acumulado na ru
    (pausa spawn comum, igual boss). Nada disso vai pro save, exceto a
    recompensa adiada do ritual (ch.ritualDeferred, campo novo opcional). */
 let evObjects=[],evTimers={},spirit=null,ritual=null,ritualWindow=null,essenceFight=null;
+let ultimatum=null,ultWindow=null,legion=null; // Onda 2B: 16A + 5A
+let ultFxCache=ultimatumFx([]); // fx agregados dos mods escolhidos (neutro fora do trial)
+let lootFilterPreset='padrao'; // S24: preset do personagem, lido no newRun
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
 /* Performance: teto de inimigos simultâneos com fila de spawn (elite/boss
    furam a fila), grid espacial p/ colisão/AoE/nearest, HUD a 10Hz (antes:
@@ -335,6 +342,10 @@ function newRun(sel){
   normalizeFlasks(ch);ch.flasks.forEach(f=>f.charges=f.max); // equipados, cheios como ao sair da cidade
   enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];ghosts=[];dissolves=[];corpses=[];walls=[];eprojs=[];ezones=[];timers=[];spawnQueue=0;hudT=0;allies=[];grid.clear();
   evObjects=[];spirit=null;ritual=null;ritualWindow=null;essenceFight=null;P.shrine=null;
+  ultimatum=null;ultWindow=null;legion=null;ultFxCache=ultimatumFx([]);
+  lootFilterPreset=normalizeLootFilter(ch.lootFilter); // S24
+  P.culling=(b.uniqueFlags||[]).includes('culling')?0.10:0; // S7: efeito de unique
+  P.onslaughtCapable=(b.uniqueFlags||[]).includes('onslaught');P.onslaughtT=0;
   evTimers={};for(const k of EVENT_KINDS)evTimers[k]=eventEligible(k,runSel)?EVENT_SCHEDULE[k].first+(runSel.kind==='lab'?25:0):Infinity;
   time=0;kills=0;spawnT=0;eliteT=38;bossT=runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
@@ -364,7 +375,7 @@ function groupDamage(g,base){
   return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1+(m.levelBonus||0))*0.16)*(1+((g.quality||0)+(m.qualityBonus||0))*0.015)*(1+(g.supportQuality||0)*0.0075)*(time-(g._pulseT||-9)<0.3?(g._pulseMul||1):1)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01)
     *(P.energyBladeT>0?1.16:1)*(P.berserkT>0?1.25:1)*(P.rallyT>0?1+(P.rallyBonus||0):1)
     *(P.sigilT>0?1+(P.sigilStage||0)*0.09:1)*(P.petrifiedT>0&&P.hp<P.maxhp/2?1.18:1)
-    *(P.golemBuffs&&P.golemBuffs.damage>0?1.14:1)*(1+(P.bloodCharges||0)*0.03)*shrineNow().dmgMul*(1+(P.flaskFx?.dmg||0)/100); // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
+    *(P.golemBuffs&&P.golemBuffs.damage>0?1.14:1)*(1+(P.bloodCharges||0)*0.03)*shrineNow().dmgMul*(1+(P.flaskFx?.dmg||0)/100)*(P.onslaughtT>0?1.15:1)*ultFxCache.dmgMul; // S7 onslaught · 16A dano amortecido // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
 }
 function applyAilment(e,element,dmg,crit,chanceBonus){
   // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
@@ -385,6 +396,16 @@ function applyAilment(e,element,dmg,crit,chanceBonus){
 function hurtEnemy(e,dmg,crit,opts){
   opts=opts||{};
   if(e.converted>0&&!opts.allowConverted)return; // aliado temporário não apanha do jogador
+  if(e.legionFrozen){ // 5A: dano quebra o gelo, não mata
+    e.legionBreakDmg=(e.legionBreakDmg||0)+Math.max(0,dmg);e.flash=0.08;
+    if(!e.legionBroken&&e.legionBreakDmg>=legionBreakThreshold(e.maxhp,e.legionGeneral)){
+      e.legionBroken=true;if(legion)legion.broken++;
+      burst(e.x,e.y,'#a8e6ff',26,220);
+      floater(e.x,e.y-e.r-40,'🗿 QUEBRADO!','#a8e6ff');sfx('impact-shatter');
+      if(legion&&legion.broken>=legion.total)wakeLegion();
+    }else if(!e.legionBroken&&Math.random()<0.25)
+      floater(e.x,e.y-e.r-24,'❄ rachando…','#a8d8ff');
+    return;}
   if(e.ail&&e.ail.shock&&e.ail.shock.t>0)dmg*=1+e.ail.shock.pct/100;
   if(e.curse&&e.curse.t>0){const cn=e.curse.name;
     if(/Punishment/.test(cn))dmg*=e.hp<e.maxhp/2?1.55:1.06; // Punishment: low-life toma muito mais
@@ -429,7 +450,8 @@ function hurtEnemy(e,dmg,crit,opts){
         ailment:0,pierce:0,chain:0,fork:0,dot:0,knock:0,leech:0,spec:specOf('Somatic Shell'),group:sg,hit:new Set([e])});}}
   const _sm=opts.group?modsOf(opts.group):null; // ETAPA 4
   if(_sm&&_sm.vsBleed>1&&e.ail&&e.ail.bleed&&e.ail.bleed.t>0)dmg*=_sm.vsBleed; // Bloodlust
-  if(_sm&&_sm.execute>0&&e.hp-dmg>0&&e.hp-dmg<=e.maxhp*_sm.execute*(e.boss?0.5:1)){
+  const _exec=Math.max(_sm?_sm.execute:0,P.culling||0); // S7: unique executa
+  if(_exec>0&&e.hp-dmg>0&&e.hp-dmg<=e.maxhp*_exec*(e.boss?0.5:1)){
     dmg=e.hp;floater(e.x,e.y-e.r-34,'⚔ EXECUÇÃO','#ffd94d');} // Culling/Behead/Cull the Weak
   if(e.shield>0){const ab=Math.min(e.shield,dmg);e.shield-=ab;dmg-=ab;
     if(ab>0)floater(e.x,e.y-e.r-30,'◆ escudo','#ffd94d');}
@@ -458,6 +480,7 @@ function hurtEnemy(e,dmg,crit,opts){
   if(e.hp<=0&&!e.dead){e.dead=true;kills++;cur().totalKills++;
     if(_sm)supportOnKill(e,opts.group,_sm,opts); // ETAPA 4 phantasm/on-kill/gatilho melee
     P.valor=Math.min(50,(P.valor||0)+1); // War Banner acumula Valor ao matar
+    if(P.onslaughtCapable)P.onslaughtT=4; // S7: Onslaught ao matar
     if(corpses.length<40)corpses.push({x:e.x,y:e.y,maxhp:e.maxhp,r:e.r,life:14,seed:e.seed||0});
     if(e.contagion&&e.contagion.t>0){const cg=e.contagion;let spread=0; // Contagion pula do cadáver
       grid.query(e.x,e.y,230,o=>{if(o!==e&&o.hp>0&&!o.dead&&spread<3&&dist2(e,o)<230*230){
@@ -650,8 +673,9 @@ function hurtPlayer(raw,element){
   const share=element==='physical'?0:0.65;
   const phys=raw*(1-share)*(1-armorReduction(P.armor+(P.flaskFx?.armorFlat||0),raw*(1-share)));
   const flaskRes=(P.flaskFx?.res||0)+({fire:P.flaskFx?.resFire,cold:P.flaskFx?.resCold,lightning:P.flaskFx?.resLightning,chaos:P.flaskFx?.resChaos}[element]||0);
-  const elem=raw*share*(1-clamp((P.resist[element]||0)+flaskRes+P.charges.endurance*4+shrineNow().resAdd,-60,75)/100);
-  let dmg=Math.max(1,(phys+elem)*(1-P.charges.endurance*0.04)*(P.fortifyT>0?0.8:1)*(1-shrineNow().lessTaken/100)*(1-(P.flaskFx?.lessTaken||0)/100));
+  const elem=raw*share*(1-clamp((P.resist[element]||0)+flaskRes+P.charges.endurance*4+shrineNow().resAdd-ultFxCache.resMinus,-60,75)/100); // 16A resistências rachadas
+  let dmg=Math.max(1,(phys+elem)*(1-P.charges.endurance*0.04)*(P.fortifyT>0?0.8:1)*(1-shrineNow().lessTaken/100)*(1-(P.flaskFx?.lessTaken||0)/100)*ultFxCache.takenMul); // 16A vidro quebrado
+  if(ultFxCache.enemyCrit&&Math.random()*100<ultFxCache.enemyCrit){dmg*=1.6;floater(P.x,P.y-44,'🎯 CRÍTICO!','#ff5a3c');} // 16A monstros críticos
   P.lastHurt=time;
   if(P.es>0&&element!=='chaos'){const ab=Math.min(P.es,dmg);P.es-=ab;dmg-=ab;}
   if(P.guard&&dmg>0){const ab=Math.min(P.guard.amt,dmg);P.guard.amt-=ab;dmg-=ab;}
@@ -720,6 +744,8 @@ function spawnEnemy(kind,at){ // at={x,y} opcional: pack do baú/ritual/essênci
      if(base.affix.shield)base.shield=base.maxhp*base.affix.shield;
      base.affixT=rnd(2,4);}
    if(kind==='boss'){base.kit=bossKitFor(runSel);base.name=base.kit.name;base.bossAtkT=3.2;base.phase=1;}}
+  if(ultimatum){base.hp*=ultFxCache.enemyHpMul;base.maxhp=base.hp; // 16A mods nos spawns
+    base.dmg*=ultFxCache.enemyDmgMul;base.speed*=ultFxCache.enemySpeedMul;}
   base.dmg*=1+((mapFxNow.enemyDmg||0)+(atlasFx.enemyDmg||0))/100;
   base.speed*=1+(mapFxNow.enemySpeed||0)/100;
   if(mapFxNow.extraElement&&Math.random()<0.5){base.element=mapFxNow.extraElement;base.elemShare=Math.min(0.75,(base.elemShare||0.3)+0.2);}
@@ -2522,10 +2548,10 @@ function update(dt){
   if(ml>0){mx/=ml;my/=ml;P.face=mx<0?-1:mx>0?1:P.face;P.moveDir={x:mx,y:my};
     const sp=P.speed*(P.stance==='sand'?1.12:1)*(1+P.charges.frenzy*0.04)*(P.phaseT>0?1.45:1)*(P.berserkT>0?1.2:1)
       *(P.golemBuffs&&P.golemBuffs.speed>0?1.14:1)*(P.vaalBuffT>0&&/Haste/.test(P.vaalBuffKind||'')?1.25:1)
-      *(P.slowT>0?0.72:1)*shrineNow().speedMul*(P.cycloneT>0?1.12:1)*(1+(P.flaskFx?.speed||0)/100)*(P.ailments.chill&&P.ailments.chill.t>0?1-0.2*(1-(((P.pantheon&&P.pantheon.chillLess)||0)/100)):1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;
+      *(P.slowT>0?0.72:1)*shrineNow().speedMul*ultFxCache.speedMul*(P.onslaughtT>0?1.2:1)*(P.cycloneT>0?1.12:1)*(1+(P.flaskFx?.speed||0)/100)*(P.ailments.chill&&P.ailments.chill.t>0?1-0.2*(1-(((P.pantheon&&P.pantheon.chillLess)||0)/100)):1)*(P.dashT>0?3.1:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;
     P.movePhase+=dt*(P.dashT>0?22:11);
     if(P.dashT>0){P.ghostT-=dt;if(P.ghostT<=0){P.ghostT=0.03;if(ghosts.length<24)ghosts.push({x:P.x,y:P.y,face:P.face,life:0.32,phase:P.movePhase});}}}
-  if(P.dashT>0)P.dashT-=dt;if(P.slowT>0)P.slowT-=dt;
+  if(P.dashT>0)P.dashT-=dt;if(P.slowT>0)P.slowT-=dt;if(P.onslaughtT>0)P.onslaughtT-=dt;
   if(P.fortifyT>0)P.fortifyT-=dt;if(P.smiteT>0)P.smiteT-=dt;
   if(P.bannerT>0)P.bannerT-=dt;if(P.relicCd>0)P.relicCd-=dt;
   if(P.retaliationT>0){P.retaliationT-=dt;if(P.retaliationT<=0)P.retaliation=false;} // janela de retaliação
@@ -2636,7 +2662,7 @@ function update(dt){
   if(P.flaskRegen.lifeT>0){P.flaskRegen.lifeT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.flaskRegen.life*dt);}
   if(P.flaskRegen.manaT>0){P.flaskRegen.manaT-=dt;P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.flaskRegen.mana*dt);}
   if(P.maxes>0&&P.es<P.maxes&&time-P.lastHurt>3)P.es=Math.min(P.maxes,P.es+P.maxes*0.18*dt); // recarga após 3s sem dano
-  if(P.leechPool>0){const drain=Math.min(P.leechPool,P.maxhp*0.12*dt,Math.max(0,P.maxhp-P.hp)); // teto 12% vida/s
+  if(P.leechPool>0&&!ultFxCache.noLeech){const drain=Math.min(P.leechPool,P.maxhp*0.12*dt,Math.max(0,P.maxhp-P.hp)); // teto 12% vida/s
     P.hp+=drain;P.leechPool-=drain;if(P.hp>=P.maxhp)P.leechPool=0;}
   if(P.leechManaPool>0){const cap=P.maxmana*(1-P.reserve);
     const drain=Math.min(P.leechManaPool,P.maxmana*0.20*dt,Math.max(0,cap-P.mana));
@@ -2651,14 +2677,14 @@ function update(dt){
   const interval=clamp(0.95-time/140-(runDiff()-1)*0.04,0.12,0.95)/(1+(mapFxNow.pack||0)/100);
   if(bossActive){spawnQueue=0; // boss final em campo: PARA spawn comum/elite, só adds raros do boss
     bossAddT-=dt;if(bossAddT<=0){bossAddT=18;spawnEnemy('chaser');spawnEnemy('fast');}}
-  else if(essenceFight||ritual){spawnQueue=0;} // Essence/Ritual: sem spawn comum junto (doc 1A/7A), só o evento
+  else if(essenceFight||ritual||legion){spawnQueue=0;} // Essence/Ritual/Legion: sem spawn comum junto, só o evento
   else if(spawnT<=0){spawnT=interval;
     const want=1+(time>45&&Math.random()<0.5?1:0)+(time>150&&Math.random()<0.4?1:0);
     for(let i=0;i<want;i++){
       if(enemies.length<ENEMY_CAP){const r=Math.random();
         spawnEnemy(r<0.1+time/900?'tank':r<0.3?'fast':'chaser');}
       else spawnQueue=Math.min(140,spawnQueue+1);}} // fila: pressão sem explodir entidades
-  if(!bossActive&&!essenceFight&&!ritual){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
+  if(!bossActive&&!essenceFight&&!ritual&&!legion){let budget=3;while(spawnQueue>0&&enemies.length<ENEMY_CAP&&budget-->0){
      spawnQueue--;const r=Math.random();
      spawnEnemy(r<0.12?'tank':r<0.32?'fast':'chaser');}}
   rebuildGrid(); // posições atuais p/ casts/projéteis deste frame
@@ -2667,8 +2693,8 @@ function update(dt){
     if(labTrapT<=0){labTrapT=9;const a=rnd(0,6.28),d=rnd(90,260);
       zones.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,r:105,life:3.2,tick:0,group:groups[0],color:'#c9a227',labTrap:true});
       toast('⚙ Armadilha do Labirinto! Saia da zona dourada.');}}
-  eliteT-=dt;if(eliteT<=0&&!bossActive&&!essenceFight&&!ritual){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
-  bossT-=dt;if(bossT<=0&&(essenceFight||ritual))bossT=5; // chefe espera o evento acabar
+  eliteT-=dt;if(eliteT<=0&&!bossActive&&!essenceFight&&!ritual&&!legion){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
+  bossT-=dt;if(bossT<=0&&(essenceFight||ritual||legion||ultimatum))bossT=5; // chefe espera o evento acabar
   if(bossT<=0&&!bossActive){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
   for(const g of groups){g.cd-=dt;if(g._reaveT>0){g._reaveT-=dt;if(g._reaveT<=0)g._reave=0;}
     const gm=modsOf(g);
@@ -3134,7 +3160,7 @@ function update(dt){
       lines.push({nova:true,x:z.x,y:z.y,r:12,maxR:z.r,life:.3,color:z.color});
       if(dist2(z,P)<z.r*z.r){hurtPlayer(z.dmg,z.element);if(z.slowPlayer)P.slowT=Math.max(P.slowT||0,2.2);}}}
   ezones=ezones.filter(z=>!z.done);
-  for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;if(e.atkAnim>0)e.atkAnim-=dt;if(mapFxNow.enemyRegen&&e.hp<e.maxhp)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*mapFxNow.enemyRegen/100*dt);
+  for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;if(e.legionFrozen)continue; // 5A: congelado não ageif(e.atkAnim>0)e.atkAnim-=dt;if(mapFxNow.enemyRegen&&e.hp<e.maxhp)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*mapFxNow.enemyRegen/100*dt);
     if(e.dot>0)e.hp-=e.dot*dt;
     if(e.ail){const a=e.ail;let dotDps=0;
       if(a.ignite&&a.ignite.t>0){a.ignite.t-=dt;dotDps+=a.ignite.dps;}
@@ -3355,8 +3381,14 @@ function update(dt){
     if(d2<30*30){gm.got=true;P.xp+=gm.v;}}
   gems=gems.filter(g=>!g.got);
   if(P.xp>=P.xpNext&&mode==='playing')levelUp();
-  // loot
-  for(const l of loots){l.bob+=dt*3;const ld=Math.sqrt(dist2(l,P))||1;
+  // loot (S24: filtro decide mostrar/esconder/destacar)
+  const lootIlvl=ilvlNow();
+  for(const l of loots){l.bob+=dt*3;
+    l._filter=evaluateLoot(l,lootFilterPreset,{ilvl:lootIlvl});
+    if(!l._filter.show)continue; // escondido: não atrai, não coleta
+    if(l._filter.highlight&&!l._announced){l._announced=true;sfx('loot');
+      floater(l.x,l.y-34,'★','#ffd94d');}
+    const ld=Math.sqrt(dist2(l,P))||1;
     if(ld<120){l.x+=(P.x-l.x)/ld*290*dt;l.y+=(P.y-l.y)/ld*290*dt;}
     if(dist2(l,P)<44*44){l.got=true;pickup(l);}}
   loots=loots.filter(l=>!l.got);
@@ -3429,6 +3461,10 @@ function spawnEvent(kind){
     toast('💎 Cristal de essência por perto: '+obj.essence.name+' preso dentro. Encoste pra quebrar — o monstro sai buffado, sem horda junto.');}
   else if(kind==='ritual'){
     toast('🕯 Altar do Ritual surgiu por perto — encoste pra começar: mate dentro do círculo pra gerar tributo e trocar por recompensas.');}
+  else if(kind==='legion'){
+    toast('🗿 Monólito da Legião surgiu por perto — encoste pra congelar os dois exércitos: quebre o máximo em '+LEGION_BREAK_TIME+'s, só os quebrados acordam (e dropam a recompensa do ícone).');}
+  else if(kind==='ultimatum'){
+    toast('🔺 Círculo do Ultimato surgiu por perto — encoste pra começar o trial: '+ULTIMATUM_ROUNDS+' rodadas, modificador ruim a cada rodada por recompensa maior. Pode sair com o acumulado entre rodadas; falhar perde tudo.');}
   evObjects.push(obj);
 }
 function ilvlNow(bonus){
@@ -3601,7 +3637,225 @@ export function ritualClose(){
   toast('🕯 Ritual encerrado.'+(left>0?' Tributo não gasto ('+left+') se perdeu — como no PoE.':''));
   updateBuild();
 }
+
+/* ---------- Onda 2B: Ultimatum 16A ---------- */
+function ultRadius(){return ULTIMATUM_RADIUS*ultFxCache.radiusMul;}
+function activateUltimatum(obj){
+  ultimatum={x:obj.x,y:obj.y,round:0,mods:[],accumulated:[],
+    objective:null,t:0,progress:0,kills:0,packT:0.3,hazardT:2.6,
+    bladeAng:0,bladeCd:0,outsideT:0,nextReward:null,pendingReward:null,
+    flaskSnapshot:null};
+  ultFxCache=ultimatumFx([]);
+  burst(obj.x,obj.y,'#ff3c5a',44,280);
+  lines.push({nova:true,x:obj.x,y:obj.y,r:14,maxR:ULTIMATUM_RADIUS,life:.5,color:'#ff3c5a'});
+  toast('🔺 O trial começou! Fique no círculo. Entre rodadas você escolhe 1 modificador ruim por recompensa maior — ou sai com o acumulado. Falhar ou morrer perde o acumulado.');
+  sfx('impact-warcry');
+  startUltimatumRound(1,ultimatumReward(1,runSel));
+}
+function startUltimatumRound(round,reward){
+  const u=ultimatum;u.round=round;u.nextReward=reward;u.pendingReward=null;
+  u.objective=ultimatumObjective(round);
+  u.t=u.objective.duration;u.progress=0;u.kills=0;u.packT=0.3;u.outsideT=0;
+  for(const e of enemies)delete e.ultMarked;
+  toast('🔺 Rodada '+round+'/'+ULTIMATUM_ROUNDS+': '+u.objective.label
+    +(u.objective.kind==='slay'?' ('+u.objective.quota+' marcados)':'')
+    +' — recompensa: '+reward.icon+' '+reward.label);
+  floater(u.x,u.y-ULTIMATUM_RADIUS*0.78-30,'🔺 RODADA '+round,'#ff8aa0');
+}
+function ultimatumPack(){
+  const u=ultimatum,R=ultRadius();
+  const n=5+u.round+(u.objective.kind==='slay'?2:0);
+  for(let i=0;i<n&&enemies.length<ENEMY_CAP;i++){
+    const a=rnd(0,6.28),d=rnd(R*0.45,R*0.92);
+    const r=Math.random();
+    const e=spawnEnemy(r<0.14?'tank':r<0.42?'fast':'chaser',
+      {x:u.x+Math.cos(a)*d,y:u.y+Math.sin(a)*d});
+    if(u.objective.kind==='slay')e.ultMarked=true;
+  }
+}
+function completeUltimatumRound(){
+  const u=ultimatum;
+  u.accumulated.push(u.nextReward);
+  burst(u.x,u.y,'#ffd94d',40,260);sfx('levelup');
+  if(u.round>=ULTIMATUM_ROUNDS){
+    const labels=u.accumulated.map(r=>r.icon+' '+r.label).join(' · ');
+    for(const r of u.accumulated)grantRitualReward(r);
+    toast('🔺 TRIAL COMPLETO! Todas as recompensas no inventário: '+labels);
+    endUltimatum(true);return;
+  }
+  u.pendingReward=ultimatumReward(u.round+1,runSel);
+  ultWindow={round:u.round,accumulated:u.accumulated.map(r=>({...r})),
+    nextReward:{...u.pendingReward},offers:rollUltimatumOffer(u.mods).map(m=>({...m,fx:undefined})),
+    mods:[...u.mods]};
+  mode='ultimatum';
+  cb.onEvent&&cb.onEvent({type:'ultimatum',...ultWindow});
+  updateBuild();
+}
+function failUltimatum(reason){
+  const lost=ultimatum?ultimatum.accumulated.length:0;
+  toast('🔺 Trial falhou ('+reason+'). '+(lost?'As '+lost+' recompensa(s) acumuladas se perderam — como no PoE.':'Nada acumulado ainda.'));
+  sfx('impact-warcry');
+  endUltimatum(false);
+}
+function endUltimatum(completed){
+  ultimatum=null;ultWindow=null;ultFxCache=ultimatumFx([]);
+  for(const e of enemies)delete e.ultMarked;
+  if(mode==='ultimatum')mode='playing';
+  scheduleEvent('ultimatum');updateBuild();
+}
+export function ultimatumChoose(modId){
+  if(mode!=='ultimatum'||!ultimatum||!ultWindow)return;
+  const offer=ultWindow.offers.find(m=>m.id===modId);
+  if(!offer)return;
+  const oldFx=ultFxCache;
+  ultimatum.mods.push(modId);
+  ultFxCache=ultimatumFx(ultimatum.mods);
+  // mods de monstro valem pros que já estão em campo também
+  for(const e of enemies){if(e.dead||e.boss)continue;
+    e.speed*=ultFxCache.enemySpeedMul/oldFx.enemySpeedMul;
+    e.dmg*=ultFxCache.enemyDmgMul/oldFx.enemyDmgMul;
+    const hpMul=ultFxCache.enemyHpMul/oldFx.enemyHpMul;
+    e.hp*=hpMul;e.maxhp*=hpMul;}
+  if(ultFxCache.noLeech)P.leechPool=0;
+  if(ultFxCache.noFlaskCharges){const ch=cur();
+    ultimatum.flaskSnapshot=ch?ch.flasks.map(f=>f.charges):null;}
+  const mod=ULTIMATUM_MODS.find(m=>m.id===modId);
+  toast('🔺 Modificador aceito: '+mod.icon+' '+mod.name+' — '+mod.desc);
+  ultWindow=null;mode='playing';
+  startUltimatumRound(ultimatum.round+1,ultimatum.pendingReward);
+  updateBuild();
+}
+export function ultimatumExit(){
+  if(mode!=='ultimatum'||!ultimatum)return;
+  const labels=ultimatum.accumulated.map(r=>r.icon+' '+r.label).join(' · ');
+  for(const r of ultimatum.accumulated)grantRitualReward(r);
+  toast('🔺 Você saiu do trial com o acumulado: '+labels+' → inventário.');
+  sfx('loot');
+  endUltimatum(false);
+}
+function updateUltimatum(dt){
+  const u=ultimatum;if(!u)return;
+  const R=ultRadius(),inside=dist2(P,u)<=R*R;
+  u.t-=dt;u.packT-=dt;u.hazardT-=dt;u.bladeCd-=dt;
+  if(u.packT<=0){u.packT=2.3;ultimatumPack();}
+  // objetivo
+  if(u.objective.kind==='circle'){
+    if(inside)u.progress+=dt;
+    if(u.progress>=u.objective.quota)return completeUltimatumRound();
+    if(u.t<=0)return failUltimatum('tempo no círculo insuficiente');
+  }else if(u.objective.kind==='slay'){
+    if(u.kills>=u.objective.quota)return completeUltimatumRound();
+    if(u.t<=0)return failUltimatum('marcados vivos demais');
+  }else{ // survive
+    u.progress=u.objective.duration-u.t;
+    if(u.t<=0)return completeUltimatumRound();
+  }
+  // sair do círculo por muito tempo falha (graça de 5s)
+  if(!inside&&u.objective.kind!=='circle'){
+    u.outsideT+=dt;
+    if(u.outsideT>2&&Math.random()<dt*2)floater(P.x,P.y-56,'🔺 VOLTE PRO CÍRCULO!','#ff5a3c');
+    if(u.outsideT>=5)return failUltimatum('saiu do círculo');
+  }else u.outsideT=0;
+  // perigos dos mods
+  const dmgBase=12*enemyDamageMul(runDiff(),runDepth);
+  if((ultFxCache.ruin||ultFxCache.storm)&&u.hazardT<=0){
+    u.hazardT=2.6;
+    if(ultFxCache.ruin)telegraph(P.x,P.y,95,0.95,dmgBase*1.5,'fire','#ff7a2a');
+    if(ultFxCache.storm)for(let i=0;i<3;i++)
+      telegraph(P.x+rnd(-200,200),P.y+rnd(-160,160),88,1.0,dmgBase*1.4,'lightning','#a8d8ff');
+  }
+  if(ultFxCache.blades){
+    u.bladeAng+=dt*1.15;
+    if(u.bladeCd<=0)for(let i=0;i<3;i++){
+      const a=u.bladeAng+i/3*6.283;
+      const bx=u.x+Math.cos(a)*R*0.62,by=u.y+Math.sin(a)*R*0.62*0.78;
+      if(dist2({x:bx,y:by},P)<38*38){u.bladeCd=0.8;
+        hurtPlayer(dmgBase*1.3,'physical');
+        floater(P.x,P.y-48,'🌀 lâmina!','#ff8aa0');break;}}
+  }
+  if(ultFxCache.enemyRegenPct>0)
+    for(const e of enemies)if(!e.dead&&e.hp>0&&e.hp<e.maxhp)
+      e.hp=Math.min(e.maxhp,e.hp+e.maxhp*ultFxCache.enemyRegenPct/100*dt);
+  if(ultFxCache.noFlaskCharges&&u.flaskSnapshot){
+    const ch=cur();
+    if(ch)ch.flasks.forEach((f,i)=>{
+      if(f.charges>u.flaskSnapshot[i])f.charges=u.flaskSnapshot[i];
+      u.flaskSnapshot[i]=f.charges;});
+  }
+}
+
+/* ---------- Onda 2B: Legion 5A ---------- */
+function activateLegion(obj){
+  const plan=legionPlan(runSel);
+  const room=Math.max(16,Math.min(plan.count,175-enemies.length));
+  const soldiers=plan.soldiers.slice(0,room);
+  legion={x:obj.x,y:obj.y,t:LEGION_BREAK_TIME,factions:plan.factions,
+    total:soldiers.length,broken:0,members:[]};
+  const perSide=[0,0];
+  for(const s of soldiers){
+    const idx=perSide[s.side]++;
+    const dir=s.side===0?-1:1;
+    const col=idx%5,row=Math.floor(idx/5);
+    const x=obj.x+dir*(105+col*48),y=obj.y+(row-1.6)*56+rnd(-6,6);
+    const e=spawnEnemy(s.kind,{x,y});
+    e.legionFrozen=true;e.legionBroken=false;e.legionBreakDmg=0;
+    e.legionGeneral=s.general;e.legionReward=s.reward;
+    e.legionFaction=plan.factions[s.side];
+    e.color=plan.factions[s.side].color;e.face=-dir;
+    if(s.general){e.hp=e.maxhp=Math.round(e.maxhp*2.1);e.dmg*=1.45;e.r+=7;
+      e.name='General '+plan.factions[s.side].name;}
+    legion.members.push(e);
+  }
+  burst(obj.x,obj.y,'#d8b13c',48,300);shake=Math.max(shake,4);
+  lines.push({nova:true,x:obj.x,y:obj.y,r:14,maxR:340,life:.5,color:'#d8b13c'});
+  toast('🗿 '+plan.factions[0].name+' × '+plan.factions[1].name+' congelados! '
+    +LEGION_BREAK_TIME+'s pra quebrar o máximo — dano marca, não mata. '
+    +'Ícone sobre o soldado = recompensa ao matar depois que acordar. Generais 👑 valem baú.');
+  sfx('impact-shatter');
+}
+function wakeLegion(){
+  if(!legion)return;
+  const broken=legion.members.filter(e=>e.legionBroken&&!e.dead);
+  for(const e of legion.members){
+    if(e.dead)continue;
+    if(e.legionBroken){e.legionFrozen=false;
+      burst(e.x,e.y,e.legionFaction.color,18,200);}
+    else{ // não quebrado volta pro tempo: some sem recompensa nem kill
+      e.legionFrozen=false;e.dead=true;
+      if(dissolves.length<40)dissolves.push({x:e.x,y:e.y,r:e.r,elite:e.elite,
+        kind:e.kind,spec:e.spec,seed:e.seed||0,face:e.face||1,life:0.45,lifeMax:0.45,color:'#a8d8ff'});}
+  }
+  toast('🗿 O tempo voltou! '+broken.length+'/'+legion.total
+    +' quebrados acordaram hostis — mate pra pegar a recompensa do ícone. Os outros voltaram pra história.');
+  sfx('impact-warcry');shake=Math.max(shake,3);
+  legion=null;scheduleEvent('legion');updateBuild();
+}
+function updateLegion(dt){
+  if(!legion)return;
+  legion.t-=dt;
+  if(legion.t<=0)wakeLegion();
+}
+
+/* ---------- S24: alternar filtro de loot na run (tecla Z) ---------- */
+export function cycleLootFilter(){
+  lootFilterPreset=nextLootFilter(lootFilterPreset);
+  const ch=cur();if(ch){ch.lootFilter=lootFilterPreset;persist();}
+  const f=LOOT_FILTERS.find(x=>x.id===lootFilterPreset);
+  toast('🔍 Filtro de loot: '+f.label+' — '+f.desc);
+  updateBuild();
+  return lootFilterPreset;
+}
+export function getLootFilter(){return lootFilterPreset;}
+
 function eventOnKill(e){
+  if(e.legionReward){ // 5A: recompensa do ícone cai ao matar o acordado
+    dropEventLoot(legionRewardDrop(e.legionReward,e.legionFaction,runSel),e.x,e.y);
+    const rw=LEGION_REWARDS[e.legionReward];
+    floater(e.x,e.y-e.r-36,rw.icon+' '+rw.label,rw.color);
+    burst(e.x,e.y,rw.color,30,240);}
+  if(ultimatum&&e.ultMarked){ // 16A: objetivo matar marcados
+    ultimatum.kills++;
+    floater(e.x,e.y-e.r-36,'🔺 marcado '+ultimatum.kills+'/'+ultimatum.objective.quota,'#ff8aa0');}
   if(ritual&&dist2(e,ritual)<=RITUAL_RADIUS*RITUAL_RADIUS){
     const gain=ritualTributeFor(e,true);
     ritual.tribute+=gain;ritual.kills++;
@@ -3631,7 +3885,7 @@ function updateEvents(dt){
     evTimers[kind]-=dt;
     if(evTimers[kind]>0)continue;
     if(bossActive&&kind!=='shrine'&&kind!=='strongbox'){evTimers[kind]=6;continue;}
-    if((essenceFight||ritual)&&kind!=='shrine'){evTimers[kind]=6;continue;}
+    if((essenceFight||ritual||legion||ultimatum)&&kind!=='shrine'){evTimers[kind]=6;continue;}
     spawnEvent(kind);
   }
   // santuário ativo
@@ -3651,10 +3905,14 @@ function updateEvents(dt){
       toast(EVENT_META[obj.kind].icon+' '+EVENT_META[obj.kind].label+' sumiu sem ser usado.');continue;}
     if(dist2(obj,P)>62*62)continue;
     if(obj.kind==='shrine'){evObjects=evObjects.filter(o=>o!==obj);activateShrine(obj);}
-    else if(obj.kind==='essence'&&!bossActive&&!ritual){
+    else if(obj.kind==='essence'&&!bossActive&&!ritual&&!legion&&!ultimatum){
       evObjects=evObjects.filter(o=>o!==obj);activateEssence(obj);}
-    else if(obj.kind==='ritual'&&!bossActive&&!essenceFight){
+    else if(obj.kind==='ritual'&&!bossActive&&!essenceFight&&!legion&&!ultimatum){
       evObjects=evObjects.filter(o=>o!==obj);activateRitual(obj);}
+    else if(obj.kind==='legion'&&!bossActive&&!essenceFight&&!ritual&&!ultimatum&&!legion){
+      evObjects=evObjects.filter(o=>o!==obj);activateLegion(obj);}
+    else if(obj.kind==='ultimatum'&&!bossActive&&!essenceFight&&!ritual&&!legion&&!ultimatum){
+      evObjects=evObjects.filter(o=>o!==obj);activateUltimatum(obj);}
   }
   // essência: se o monstro sumiu sem morrer (fugiu pra longe), libera o spawn
   if(essenceFight&&!essenceFight.dead&&!enemies.includes(essenceFight)){
@@ -3716,6 +3974,8 @@ function updateEvents(dt){
       toast('🕯 Um elite entrou no círculo do Ritual — vale muito tributo!');}
     if(ritual.t<=0)openRitualWindow();
   }
+  updateUltimatum(dt); // 16A
+  updateLegion(dt);    // 5A
 }
 function eventSnapshot(){
   if(!P)return null;
@@ -3740,6 +4000,12 @@ function eventSnapshot(){
   if(ritual)markers.push({kind:'ritual',icon:'🕯',color:'#ff5a3c',label:'Ritual ativo',
     dx:Math.round(ritual.x-P.x),dy:Math.round(ritual.y-P.y),
     dist:Math.round(Math.hypot(ritual.x-P.x,ritual.y-P.y))});
+  if(ultimatum)markers.push({kind:'ultimatum',icon:'🔺',color:'#ff3c5a',label:'Trial ativo',
+    dx:Math.round(ultimatum.x-P.x),dy:Math.round(ultimatum.y-P.y),
+    dist:Math.round(Math.hypot(ultimatum.x-P.x,ultimatum.y-P.y))});
+  if(legion)markers.push({kind:'legion',icon:'🗿',color:'#d8b13c',label:'Legião congelada',
+    dx:Math.round(legion.x-P.x),dy:Math.round(legion.y-P.y),
+    dist:Math.round(Math.hypot(legion.x-P.x,legion.y-P.y))});
   return{
     shrine:P.shrine&&P.shrine.t>0?{name:P.shrine.name,icon:P.shrine.icon,
       color:P.shrine.color,desc:P.shrine.desc,t:Math.ceil(P.shrine.t)}:null,
@@ -3747,6 +4013,16 @@ function eventSnapshot(){
       inside:dist2(P,ritual)<=RITUAL_RADIUS*RITUAL_RADIUS}:null,
     essence:essenceFight?{name:essenceFight.essenceDrop,
       hpPct:Math.max(0,Math.round(essenceFight.hp/essenceFight.maxhp*100))}:null,
+    ultimatum:ultimatum?{round:ultimatum.round,rounds:ULTIMATUM_ROUNDS,
+      objective:ultimatum.objective.label,kind:ultimatum.objective.kind,
+      t:Math.ceil(ultimatum.t),inside:dist2(P,ultimatum)<=ultRadius()*ultRadius(),
+      progress:ultimatum.objective.kind==='slay'?ultimatum.kills:Math.floor(ultimatum.progress),
+      quota:ultimatum.objective.quota,accumulated:ultimatum.accumulated.length,
+      reward:ultimatum.nextReward?ultimatum.nextReward.icon+' '+ultimatum.nextReward.label:'',
+      mods:ultimatum.mods.map(id=>{const m=ULTIMATUM_MODS.find(x=>x.id===id);
+        return m?m.icon+' '+m.name:id;})}:null,
+    legion:legion?{t:Math.ceil(legion.t),broken:legion.broken,total:legion.total,
+      factions:legion.factions.map(f=>f.name).join(' × ')}:null,
     prompt,markers};
 }
 function drawEvents(S){
@@ -3778,6 +4054,37 @@ function drawEvents(S){
       ctx.fillText('🕯',p.x+Math.cos(a)*RITUAL_RADIUS,p.y+Math.sin(a)*RITUAL_RADIUS*0.78);}
     label(p.x,p.y-RITUAL_RADIUS*0.78-16,
       '🕯 RITUAL · tributo '+ritual.tribute+' · '+Math.ceil(ritual.t)+'s','#ff9a7a');}
+  if(ultimatum){const p=S(ultimatum),R=ultRadius();
+    ctx.fillStyle='rgba(255,60,90,.07)';
+    ctx.beginPath();ctx.ellipse(p.x,p.y,R,R*0.78,0,0,6.29);ctx.fill();
+    ctx.strokeStyle='#ff3c5a';ctx.lineWidth=3.4;ctx.globalAlpha=.92;
+    ctx.beginPath();ctx.ellipse(p.x,p.y,R,R*0.78,0,0,6.29);ctx.stroke();
+    ctx.strokeStyle='rgba(255,138,160,.55)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(p.x,p.y,R*0.94,R*0.73,0,0,6.29);ctx.stroke();
+    ctx.globalAlpha=1;ctx.font='15px serif';ctx.textAlign='center';
+    for(let i=0;i<10;i++){const a=-time*0.3+i/10*6.28;
+      ctx.fillText('🔺',p.x+Math.cos(a)*R,p.y+Math.sin(a)*R*0.78);}
+    if(ultFxCache.blades)for(let i=0;i<3;i++){const a=ultimatum.bladeAng+i/3*6.283;
+      const bx=p.x+Math.cos(a)*R*0.62,by=p.y+Math.sin(a)*R*0.62*0.78;
+      ctx.save();ctx.translate(bx,by);ctx.rotate(time*14+i);
+      ctx.fillStyle='#d8dee8';ctx.beginPath();
+      for(let k=0;k<4;k++){ctx.rotate(1.57);ctx.moveTo(0,0);ctx.lineTo(22,-5);ctx.lineTo(22,5);}
+      ctx.fill();ctx.restore();}
+    const obj=ultimatum.objective;
+    const prog=obj.kind==='slay'?ultimatum.kills+'/'+obj.quota+' marcados'
+      :obj.kind==='circle'?Math.floor(ultimatum.progress)+'/'+obj.quota+'s dentro'
+      :Math.ceil(ultimatum.t)+'s';
+    label(p.x,p.y-R*0.78-16,'🔺 TRIAL rodada '+ultimatum.round+'/'+ULTIMATUM_ROUNDS
+      +' · '+obj.label+' · '+prog+' · acumulado '+ultimatum.accumulated.length,'#ff8aa0');}
+  if(legion){const p=S(legion);
+    beam(p,'#d8b13c',150);
+    ctx.fillStyle='#3a3428';ctx.strokeStyle='#d8b13c';ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.moveTo(p.x-20,p.y+10);ctx.lineTo(p.x-12,p.y-92);
+    ctx.lineTo(p.x+12,p.y-92);ctx.lineTo(p.x+20,p.y+10);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🗿',p.x,p.y-46);
+    label(p.x,p.y+30,'🗿 LEGIÃO · quebre! '+Math.ceil(legion.t)+'s · '
+      +legion.broken+'/'+legion.total+' quebrados','#f3d27a');}
   for(const obj of evObjects){const p=S(obj);
     if(p.x<-140||p.y<-160||p.x>W+140||p.y>H+140)continue;
     const bob=Math.sin(time*3+obj.seed)*4;
@@ -3808,6 +4115,21 @@ function drawEvents(S){
       ctx.fill();ctx.stroke();ctx.globalAlpha=1;
       ctx.font='30px serif';ctx.textAlign='center';ctx.fillText('👹',p.x,p.y-26+bob*0.5);
       label(p.x,p.y+28,'💎 '+obj.essence.name+' — encoste pra quebrar',col);}
+    else if(obj.kind==='legion'){beam(p,'#d8b13c',140);
+      ctx.fillStyle='#3a3428';ctx.strokeStyle='#d8b13c';ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.moveTo(p.x-20,p.y+10);ctx.lineTo(p.x-12,p.y-92);
+      ctx.lineTo(p.x+12,p.y-92);ctx.lineTo(p.x+20,p.y+10);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🗿',p.x,p.y-46+bob);
+      label(p.x,p.y+28,'Monólito da Legião — encoste pra congelar os exércitos','#f3d27a');}
+    else if(obj.kind==='ultimatum'){beam(p,'#ff3c5a',125);
+      ctx.strokeStyle='#ff3c5a';ctx.lineWidth=3;ctx.globalAlpha=.85;
+      ctx.beginPath();ctx.ellipse(p.x,p.y,120,94,0,0,6.29);ctx.stroke();ctx.globalAlpha=1;
+      ctx.fillStyle='#33202a';ctx.strokeStyle='#ff3c5a';ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.moveTo(p.x,p.y-72+bob);ctx.lineTo(p.x+30,p.y-14);
+      ctx.lineTo(p.x-30,p.y-14);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.font='24px serif';ctx.textAlign='center';ctx.fillText('🔺',p.x,p.y-30+bob);
+      label(p.x,p.y+28,'Círculo do Ultimato — encoste pra começar o trial','#ff8aa0');}
     else if(obj.kind==='ritual'){beam(p,'#ff5a3c',115);
       ctx.fillStyle='#33202a';ctx.strokeStyle='#ff5a3c';ctx.lineWidth=2.2;
       ctx.fillRect(p.x-26,p.y-34,52,42);ctx.strokeRect(p.x-26,p.y-34,52,42);
@@ -3832,6 +4154,8 @@ function drawEvents(S){
     color:o.kind==='shrine'?o.shrine.color:o.kind==='essence'?o.essence.color:EVENT_META[o.kind].color});
   if(spirit)arrows.push({x:spirit.x,y:spirit.y,icon:'👻',color:'#ffd94d'});
   if(ritual)arrows.push({x:ritual.x,y:ritual.y,icon:'🕯',color:'#ff5a3c'});
+  if(ultimatum)arrows.push({x:ultimatum.x,y:ultimatum.y,icon:'🔺',color:'#ff3c5a'});
+  if(legion)arrows.push({x:legion.x,y:legion.y,icon:'🗿',color:'#d8b13c'});
   for(const a of arrows){const p=S(a);
     if(p.x>50&&p.x<W-50&&p.y>50&&p.y<H-50)continue;
     const cx=clamp(p.x,44,W-44),cy=clamp(p.y,64,H-64);
@@ -3853,6 +4177,10 @@ function bossChoice(){
 function endRun(alive,reason){
   if(runEnded)return;runEnded=true;
   evObjects=[];spirit=null;ritual=null;ritualWindow=null;essenceFight=null;if(P)P.shrine=null;
+  if(ultimatum&&ultimatum.accumulated.length&&(reason==='death'||(!alive&&!reason)))
+    toast('🔺 O trial cobrou o preço: '+ultimatum.accumulated.length+' recompensa(s) acumuladas se perderam.');
+  ultimatum=null;ultWindow=null;ultFxCache=ultimatumFx([]);
+  if(legion){for(const e of legion.members)e.legionFrozen=false;legion=null;}
   const ch=cur();const before=charLevelOf(ch);ch.level=before;
   reason=reason||(alive?'portal':'death');
   const bankPct=reason==='boss'?1:reason==='portal'?0.75:0.5;
@@ -3990,7 +4318,14 @@ function draw(){
     if(z.kind==='frostbomb')drawProjectileShape(ctx,p.x,p.y-12,0,
       Object.assign({},z.vfx,{size:1.5+Math.sin(time*10)*0.18}),time,glowSprite);}
   drawEvents(S); // Onda 1: objetos/círculo/espírito/setas
-  for(const l of loots){const p=S(l);if(p.x<-80||p.y<-80||p.x>W+80||p.y>H+80)continue;const bob=Math.sin(l.bob)*4;ctx.textAlign='center';
+  for(const l of loots){const p=S(l);if(p.x<-80||p.y<-80||p.x>W+80||p.y>H+80)continue;
+    if(l._filter&&!l._filter.show)continue; // S24: escondido não desenha
+    const bob=Math.sin(l.bob)*4;ctx.textAlign='center';
+    if(l._filter&&l._filter.highlight){ // S24: destaque = feixe alto + anel pulsante
+      ctx.fillStyle='#ffd94d';ctx.globalAlpha=.30;
+      ctx.fillRect(p.x-3,p.y-130+bob,6,130);ctx.globalAlpha=1;
+      ctx.strokeStyle='#ffd94d';ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.ellipse(p.x,p.y+6,30+Math.sin(time*5)*5,11,0,0,6.29);ctx.stroke();}
     if(l.kind==='item'){const col=l.item.rarity==='unique'?'#ff9a3c':l.item.rarity==='rare'?'#f3d27a':l.item.rarity==='magic'?'#7fb2ff':'#ccc';
       ctx.fillStyle=col;ctx.globalAlpha=.28;ctx.fillRect(p.x-2,p.y-64+bob,4,64);ctx.globalAlpha=1;
       ctx.font='21px serif';ctx.fillText(SLOT_ICON[l.item.slot],p.x,p.y+bob);
@@ -4227,6 +4562,21 @@ function draw(){
       ctx.drawImage(spr,-sw/2,-sz*0.92,sw,sz);ctx.restore();ctx.globalAlpha=1;
       if(e.hp<e.maxhp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-e.r-1,p.y-sz*0.82-1,e.r*2+2,6);ctx.fillStyle='#d63a3a';ctx.fillRect(p.x-e.r,p.y-sz*0.82,e.r*2*clamp(e.hp/e.maxhp,0,1),4);}}
     else{ctx.fillStyle=e.flash>0?'#ffffff':e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,6.29);ctx.fill();}
+    if(e.legionFrozen){ // 5A: gelo + ícone da recompensa + rachadura
+      ctx.fillStyle=e.legionBroken?'rgba(168,230,255,.28)':'rgba(140,190,230,.42)';
+      ctx.beginPath();ctx.ellipse(p.x,p.y-e.r*0.7,e.r*1.05,e.r*1.5,0,0,6.29);ctx.fill();
+      ctx.strokeStyle=e.legionFaction?e.legionFaction.color:'#a8d8ff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(p.x,p.y-e.r*0.7,e.r*1.05,e.r*1.5,0,0,6.29);ctx.stroke();
+      if(e.legionBroken){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.moveTo(p.x-e.r*0.6,p.y-e.r*1.9);ctx.lineTo(p.x,p.y-e.r*0.9);
+        ctx.lineTo(p.x+e.r*0.5,p.y-e.r*1.6);ctx.moveTo(p.x,p.y-e.r*0.9);
+        ctx.lineTo(p.x-e.r*0.3,p.y);ctx.stroke();}
+      ctx.font=(e.legionGeneral?'22px':'17px')+' serif';ctx.textAlign='center';
+      ctx.fillText(e.legionGeneral?'👑':(e.legionReward?LEGION_REWARDS[e.legionReward].icon:'❄'),
+        p.x,p.y-e.r*2.35+Math.sin(time*3+e.seed)*3);}
+    if(e.ultMarked){ctx.strokeStyle='rgba(255,60,90,.95)';ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.ellipse(p.x,p.y+e.r*0.85,e.r+8,(e.r+8)*0.4,0,0,6.29);ctx.stroke();
+      ctx.font='16px serif';ctx.textAlign='center';ctx.fillText('🔺',p.x,p.y-e.r-26);}
     if(e.ail){const icons=[e.ail.ignite&&e.ail.ignite.t>0?'🔥':'',e.ail.freeze>0?'🧊':e.ail.chill>0?'❄':'',
       e.ail.shock&&e.ail.shock.t>0?'⚡':'',e.ail.poison&&e.ail.poison.length?'☠':'',e.ail.bleed&&e.ail.bleed.t>0?'🩸':''].join('');
       if(icons){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText(icons,p.x,p.y-e.r-24);}}

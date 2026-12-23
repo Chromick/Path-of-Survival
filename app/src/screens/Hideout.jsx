@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip} from '../components/ui.jsx';
+import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip,ItemIcon} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {matchesSearch,filterSearch,currencySearchFields,gemSearchFields,itemSearchFields,mapSearchFields,flaskSearchFields,jewelSearchFields,benchSearchFields,vendorSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
@@ -11,12 +11,7 @@ const POS={weapon:'1/1/5/3',swapL:'1/3/2/4',helmet:'1/4/3/6',swapR:'1/6/2/7',off
 const TAB_PT={Premium:'Premium',Currency:'Moedas',Essence:'Essências',Divination:'Divinação',Map:'Mapas',Fragment:'Fragmentos',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultimato',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Mercador'};
 const TAB_COLOR=['#7a2e22','#5e3a7a','#8a6d1f','#2e5e46','#7a4a1f','#33527a','#6e2434','#3f6e5a','#7a5e1f','#4a2e6e','#2e6e7a','#6e5a2e','#5e2e4a','#335e2e','#7a3a2e'];
 const STONE="bg-[linear-gradient(rgba(10,12,16,.82),rgba(6,7,10,.94)),url(/arena-ground.webp)] bg-[length:auto,420px]";
-// Ícone pelo tipo base: o nome do item carrega a base (Arco de Cinzas, Varinha…)
-const itemIcon=(it)=>{const n=it?.name||'';
-  if(/Arco/.test(n))return 'bow';
-  if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';
-  if(/Aljava/.test(n))return 'quiver';
-  return it.slot.replace(/\d$/,'');};
+// V1: ícone pela base/unique (items.js) com matiz próprio — ver ItemIcon.
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
 const curCell=(name,effect,n,sel,onClick,dragProps)=>(
   <button key={name} title={`${name} — ${effect}`} onClick={e=>onClick(name,e)}
@@ -302,8 +297,10 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {...dropProps('slot'+slot,d=>dropOnSlot(slot,d))}
       className={`relative overflow-hidden ${it&&search.trim()&&!matchesSearch(search,itemFields(it))?'opacity-35 grayscale':''} ${it&&search.trim()&&matchesSearch(search,itemFields(it))?'outline outline-2 outline-gold-300':''} ${it?'cursor-grab':'cursor-default'} border-2 bg-[radial-gradient(ellipse_at_50%_42%,#232a36,#0a0c10_80%)] shadow-[inset_0_0_18px_rgba(0,0,0,.9),inset_0_0_0_1px_rgba(216,185,120,.14)] ${over==='slot'+slot?'!border-gold-300 brightness-150':sel?.item===it&&it?'!border-white':it?rarityBorder(it.rarity):'border-[#57492c]'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it)+' · clique desequipa · arraste pro inventário/baú · botão direito seleciona':' (vazio) — solte um item aqui')}>
-      <img src={`/sprites/item-${it?itemIcon(it):slot.replace(/\d$/,'')}.webp`} alt="" draggable={false}
-        className={`absolute inset-0 w-full h-full object-contain p-1 pointer-events-none ${it?'':'opacity-35 grayscale'}`} onError={e=>{e.currentTarget.style.display='none';}}/>
+      {it?<ItemIcon item={it} className="absolute inset-0 pointer-events-none"/>
+        :<img src={`/sprites/item-${slot.replace(/\d$/,'')}.webp`} alt="" draggable={false}
+          className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none opacity-35 grayscale"
+          onError={e=>{e.currentTarget.style.display='none';}}/>}
       {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?27:['gloves','boots','belt'].includes(slot)?19:14,{type:'gear',slot,item:it},'doll'+slot)}
     </div>;};
   const entryTitle=e=>e.kind==='currency'?e.name+' ×'+e.count+' — clique seleciona pra aplicar · arraste pro baú pra depositar'
@@ -341,7 +338,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
       title={entry.kind==='gem'?undefined:entryTitle(entry)}
       className={`relative min-h-0 overflow-hidden cursor-grab border-2 ${search.trim()&&!matchesSearch(search,entryFields(entry))?'opacity-35 grayscale':''} ${search.trim()&&matchesSearch(search,entryFields(entry))?'outline outline-2 outline-gold-300':''} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${entryBorder(entry)} ${sel?.item===entry?'!border-white':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
-      {isItem&&<><img src={`/sprites/item-${itemIcon(entry)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
+      {isItem&&<><ItemIcon item={entry} className="absolute inset-0 pointer-events-none"/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
       {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
@@ -359,7 +356,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       onClick={e=>{if(!it)return;if(armed&&currency)applyTo(it,e.shiftKey);else onClick(it);}} onContextMenu={e=>{e.preventDefault();if(it)itemRightClick(it,'stash');}} onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       title={it?E.itemTitle(it)+' — clique/arraste pro inventário':''}
       className={`relative min-h-0 border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab '+rarityBorder(it.rarity):'border-[#1d2431]'} ${sel?.item===it&&it?'!border-white':''}`}>
-      {it&&<><img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
+      {it&&<><ItemIcon item={it} className="absolute inset-0 pointer-events-none"/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
     </div>);
   /* Cabeçalho sem sobreposição em qualquer largura: título e botões em
      fluxo flex (nada absoluto, nada vazando pra baixo da placa). Em tela
@@ -389,8 +386,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             className={`relative mx-auto mt-2 w-[150px] h-[150px] border-2 bg-[radial-gradient(ellipse_at_50%_42%,#2a2114,#0a0c10_80%)] shadow-[inset_0_0_24px_rgba(0,0,0,.9)] ${over==='bench'?'!border-gold-300 brightness-150':sel?.item?rarityBorder(sel.item.rarity):'border-[#6a5a34]'}`}
             title="Solte um item aqui pra craftar">
             {sel?.item?<>
-              <img src={`/sprites/item-${itemIcon(sel.item)}.webp`} alt="" draggable={false}
-                className="absolute inset-0 w-full h-full object-contain p-2 pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>
+              <ItemIcon item={sel.item} className="absolute inset-0 pointer-events-none"/>
               <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
                 {sel.item.sockets?.length>0&&<SocketOverlay item={sel.item} size={26} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
               <button onClick={()=>setSel(null)} title="Tirar da bancada"
@@ -610,11 +606,20 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   </div>))}
               </Section>))}
           </>}
-          {tab==='Unique'&&<Section hideEmpty={!!search.trim()} title="Coleção de únicos" cols={10}>
-            {filterSearch(save.shared.uniques||[],search,u=>[u,'unique unico colecao']).map((u,i)=>(<div key={i} title={u} className={`relative aspect-square border-2 ${rarityBorder('unique')} bg-[radial-gradient(ellipse_at_50%_40%,#2a1c08,#05070b_80%)] flex items-center justify-center`}>
-              <span className="text-[#e8a34a] text-[10px] text-center px-0.5 leading-tight">{u}</span></div>))}
-            {!search.trim()&&Array.from({length:Math.max(0,50-(save.shared.uniques||[]).length)},(_,i)=>(
-              <div key={'u'+i} className="aspect-square border border-[#241c10] bg-[#05070b] flex items-center justify-center"><span className="text-[#3a3226] text-lg">?</span></div>))}
+          {tab==='Unique'&&<Section title={`Coleção de únicos — ${(save.shared.uniques||[]).filter(u=>E.uniqueByName(u)).length}/${E.UNIQUES.length} encontrados`} cols={7}>
+            {filterSearch(E.UNIQUES,search,u=>[u.name,u.base,E.SLOT_LABEL[u.slot]||u.slot,'unique unico colecao',u.flavor]).map(u=>{
+              const found=(save.shared.uniques||[]).includes(u.name);
+              return <div key={u.name}
+                title={found?u.name+' · '+u.base+' — '+u.flavor
+                  :'Ainda não encontrado · '+(E.SLOT_LABEL[u.slot]||u.slot)+' · base '+u.base+' · cai de ilvl '+u.minIlvl+'+'}
+                className={`relative border-2 p-1.5 text-center ${found?rarityBorder('unique')+' bg-[radial-gradient(ellipse_at_50%_40%,#241a10,#05070b_80%)]':'border-[#241c10] bg-[#05070b] opacity-55'}`}>
+                <ItemIcon item={{name:u.name,baseName:u.base,slot:u.slot,rarity:'unique'}}
+                  className={`h-12 w-12 mx-auto ${found?'':'grayscale opacity-40'}`}/>
+                <div className={`text-[10px] leading-tight mt-0.5 ${found?'text-[#e8a34a]':'text-[#5a5040]'}`}>
+                  {found?u.name:'???'}</div>
+                <div className="text-[9px] text-muted leading-tight">
+                  {E.SLOT_LABEL[u.slot]||u.slot} · ilvl {u.minIlvl}+</div>
+              </div>;})}
           </Section>}
           {tab==='Unique'&&filterSearch((save.shared.stashItems||[]).filter(it=>(it._tab||'')==='Unique'),search,itemFields).length>0&&
             <Section hideEmpty={!!search.trim()} title="Únicos guardados" cols={10}>
@@ -785,8 +790,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                       setMsg('Vendeu '+E.itemTitle(it)+': '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');});}
                     else setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id]);}}
                   className={`relative aspect-square border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${rarityBorder(it.rarity)} ${on?'!border-white brightness-150':'hover:!border-gold-500'}`}>
-                  <img src={`/sprites/item-${itemIcon(it)}.webp`} alt="" draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>
+                  <ItemIcon item={it} className="absolute inset-0 pointer-events-none"/>
                   <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
                     {it.sockets?.length>0&&<SocketOverlay item={it} size={13} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
                   {on&&<span className="absolute top-0 left-1 text-gold-300 text-[13px]">☑</span>}
@@ -826,7 +830,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       >
       <div style={{background:tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':tip.item.rarity==='unique'?'#3a1f08':'#222',margin:'-12px -12px 8px',padding:6}}><b className="text-gold-200">{E.itemTitle(tip.item)}</b></div>
       {tip.item.sockets?.length>0&&<div className={`relative mx-auto mb-2 w-[92px] h-[92px] border-2 ${rarityBorder(tip.item.rarity)} bg-black/40`}>
-        <img src={`/sprites/item-${itemIcon(tip.item)}.webp`} alt="" className="absolute inset-0 w-full h-full object-contain opacity-90" onError={e=>{e.currentTarget.style.display='none';}}/>
+        <ItemIcon item={tip.item} className="absolute inset-0 opacity-90"/>
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <SocketOverlay item={tip.item} size={27} gemColorOf={g=>E.gemColor(g.name)}/></span>
       </div>}

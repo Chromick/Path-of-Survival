@@ -3,6 +3,7 @@ import Login from './screens/Login.jsx';
 import Creation from './screens/Creation.jsx';
 import {Select,Menu,Options,PhaseSelect} from './screens/Menu.jsx';
 import Hideout from './screens/Hideout.jsx';
+import Sheet from './screens/Sheet.jsx';
 import Run from './screens/Run.jsx';
 import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
 import * as E from './engine/engine.js';
@@ -40,6 +41,7 @@ export default function App(){
   if(screen==='creation')return <><BackButton onClick={()=>setScreen('select')}/><Creation onBack={()=>setScreen('select')}
     onCreate={(name,cls)=>{const c=E.newCharacter(name,cls);save.characters.push(c);save.currentId=c.id;E.persist();setScreen('menu');refresh();}}/></>;
   if(screen==='options')return <><BackButton onClick={()=>setScreen('menu')}/><Options onClose={()=>setScreen('menu')}/></>;
+  if(screen==='sheet')return <><BackButton onClick={()=>setScreen('menu')}/><Sheet save={save} ch={E.cur()} refresh={refresh}/></>;
   if(screen==='hideout')return <><BackButton onClick={()=>setScreen('menu')}/><Hideout save={save} ch={E.cur()} onBack={()=>setScreen('menu')} refresh={refresh} initialPanel={hideoutPanel}/></>;
   if(screen==='phases')return <><BackButton onClick={()=>setScreen('menu')} title="Voltar pro personagem"/><PhaseSelect ch={E.cur()} refresh={refresh}
     onStart={sel=>{setRunSel(sel);setScreen('run');}}/></>;

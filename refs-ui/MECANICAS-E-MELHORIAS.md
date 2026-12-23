@@ -12,7 +12,15 @@
 > **Onda 2A implementada e publicada:** S1 joias na árvore (+cluster simples),
 > S2 anoint de amuleto (3 óleos), S3 enchant de labirinto (elmo/luvas/botas),
 > S4 frascos reais (drop/afixo/quality/troca), F1 dois grupos de link (3+3).
-> Ondas seguintes ainda não.
+"> **Onda 2B implementada e publicada (Top 10 restante):** S12 character
+> sheet (Ofensa/Defesa/Diversos) + S13 DPS/tooltip de skill, V1 ícone por
+> base/unique (matiz próprio — biblioteca de 12.114 ícones ainda fora do
+> repo, gap declarado), Ultimatum 16A (5 rodadas, 1 de 3 modificadores,
+> sair com acumulado/falhar perde), Legion 5A (monólito, 12s pra quebrar,
+> recompensa do ícone), S6 bases reais (57 bases, implícito, req por
+> atributo) + S7 uniques nomeados (28, efeito próprio, coleção na aba
+> Únicos), S24 filtro de loot (4 presets, tecla Z).
+> Ondas seguintes (demais mecânicas recomendadas + Blight) ainda não.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção

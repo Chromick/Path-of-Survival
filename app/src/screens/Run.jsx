@@ -1,7 +1,7 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip} from '../components/ui.jsx';
-import {gemColor} from '../engine/engine.js';
-const itemIcon=(it)=>{const n=it?.name||'';if(/Arco/.test(n))return 'bow';if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';if(/Aljava/.test(n))return 'quiver';return (it?.slot||'weapon').replace(/\d$/,'');};
+import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip,ItemIcon} from '../components/ui.jsx';
+import {gemColor,cur} from '../engine/engine.js';
+import {skillTooltipLines} from '../engine/sheet.js'; // S13: DPS no hover
 import * as R from '../engine/run.js';
 import {startAmbient,sfx} from '../engine/audio.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -45,6 +45,7 @@ export default function Run({sel,onExit}){
       if(['1','2','3','4','5'].includes(e.key))R.useFlask(+e.key-1);
       if(e.key.toLowerCase()==='v')R.portal();
       if(e.key.toLowerCase()==='e')R.openStrongbox();
+      if(e.key.toLowerCase()==='z')R.cycleLootFilter(); // S24
       if(e.key.toLowerCase()==='q')R.strongboxCurrency('reroll');
       if(e.key.toLowerCase()==='f')R.strongboxCurrency('upgrade');
       if(e.key.toLowerCase()==='p'||e.key==='Escape'){pausedRef.current=!pausedRef.current;setPaused(pausedRef.current);}
@@ -71,12 +72,14 @@ export default function Run({sel,onExit}){
       <span title="XP de personagem acumulada na run (banca no fim)">XP <b>{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
     </div>
     <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
-      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar<br/>Perto de baú: E abrir · Q/F currency</div>
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar · Z filtro de loot<br/>Perto de baú: E abrir · Q/F currency</div>
     {/* build */}
     <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
         <div key={g.active+g.piece+g.socketIndex} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
-          <img src={gemImg(g.active,'active')} alt="" onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} className="h-5 w-5 object-contain cursor-help"/><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
+          <img src={gemImg(g.active,'active')} alt="" onMouseMove={e=>{const ch=cur();
+            const dps=ch?skillTooltipLines(ch,{active:g.active,supports:g.supports,quality:g.quality,piece:g.piece},{gemLevel:g.level}).lines.join(' · '):'';
+            setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run · '+dps});}} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} className="h-5 w-5 object-contain cursor-help"/><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
           {Array.from({length:g.cap-1},(_,i)=>(
             <span key={i} className="flex items-center gap-1"><span className="w-3 h-[3px] bg-gold-500 inline-block"/>
             {g.supports[i]?<img src={gemImg(g.supports[i],'support')} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.supports[i],gemKind:'support'},extra:'Ligada a '+g.active})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-5 w-5 object-contain cursor-help"/>:<span className="text-muted" title="soquete livre">·</span>}</span>))}
@@ -98,6 +101,20 @@ export default function Run({sel,onExit}){
         🕯 Ritual · tributo <b>{hud.events.ritual.tribute}</b> · {hud.events.ritual.t}s{hud.events.ritual.inside?'':' · VOLTE PRO CÍRCULO!'}</div>}
       {hud?.events?.essence&&<div className="bg-black/60 border border-[#7fe0c8] text-[#7fe0c8] px-2 py-1">
         💎 {hud.events.essence.name} · monstro {hud.events.essence.hpPct}%</div>}
+      {hud?.events?.ultimatum&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.ultimatum.inside?'border-[#ff3c5a] text-[#ff8aa0]':'border-red-500 text-red-300 animate-pulse'}`}
+        title={'Modificadores: '+(hud.events.ultimatum.mods.join(' · ')||'nenhum ainda')}>
+        🔺 Trial {hud.events.ultimatum.round}/{hud.events.ultimatum.rounds} · {hud.events.ultimatum.objective}
+        {' '}· {hud.events.ultimatum.kind==='slay'?hud.events.ultimatum.progress+'/'+hud.events.ultimatum.quota+' marcados · ':''}
+        {hud.events.ultimatum.t}s · recompensa {hud.events.ultimatum.reward}
+        {' '}· acumulado {hud.events.ultimatum.accumulated}
+        {hud.events.ultimatum.inside?'':' · VOLTE PRO CÍRCULO!'}</div>}
+      {hud?.events?.legion&&<div className="bg-black/60 border border-[#d8b13c] text-[#f3d27a] px-2 py-1">
+        🗿 Legião {hud.events.legion.factions} · quebre! {hud.events.legion.t}s
+        {' '}· {hud.events.legion.broken}/{hud.events.legion.total} quebrados</div>}
+      {hud?.lootFilter&&<button onClick={()=>R.cycleLootFilter()}
+        title="Filtro de loot (tecla Z alterna): esconde o comum, destaca o prêmio"
+        className="pointer-events-auto bg-black/60 border border-gold-800 text-[#cbbd97] px-2 py-1 text-left">
+        🔍 Filtro: <b className="text-gold-200">{hud.lootFilter.label}</b> (Z)</button>}
       {hud?.events?.markers?.filter(m=>m.dist>520).map((m,i)=>(
         <div key={i} className="bg-black/45 border border-white/15 px-2 py-0.5 text-[#cbbd97]">
           <span style={{color:m.color}}>{m.icon} {m.label}</span> · {m.dist}m — siga a seta</div>))}
@@ -211,9 +228,7 @@ export default function Run({sel,onExit}){
         <div key={d0.slot} className="poe-panel w-[300px] p-4 text-left">
           <h3 style={{color:RARITY_HEX[d0.item.rarity]||'#f3d9a4'}}>{d0.itemName} <span className="text-muted text-xs">({d0.slotLabel})</span></h3>
           <div className={`relative mx-auto my-2 w-[150px] h-[150px] border-2 ${rarityBorder(d0.item.rarity)} bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]`}>
-            <img src={`/sprites/item-${itemIcon(d0.item)}.webp`} alt="" draggable={false}
-              onError={e=>{e.currentTarget.style.display='none';}}
-              className="absolute inset-0 w-full h-full object-contain p-1 opacity-90 pointer-events-none"/>
+            <ItemIcon item={d0.item} className="absolute inset-0 opacity-90 pointer-events-none"/>
             <span className="absolute inset-0 flex items-center justify-center">
               <SocketOverlay item={d0.item} size={38} gemColorOf={g=>gemColor(g.name)}
                 renderSocket={(idx,visual,style)=>{
@@ -277,6 +292,21 @@ export default function Run({sel,onExit}){
           className={`border px-4 py-2 text-sm ${event.tribute<event.rerollCost?'border-gold-900 text-muted opacity-55':'border-gold-500 text-gold-200 bg-black/60'}`}>
           🎲 Rerrolar recompensas ({event.rerollCost} tributo)</button>
         <PoeButton big onClick={()=>{setEvent(null);R.ritualClose();}}>Fechar e voltar pra luta</PoeButton>
+      </div>
+    </Overlay>}
+    {event?.type==='ultimatum'&&<Overlay title="🔺 ULTIMATO 🔺"
+      sub={`Rodada ${event.round} completa! Acumulado: ${event.accumulated.map(r=>r.icon+' '+r.label).join(' · ')}. Escolha 1 modificador ruim pra rodada ${event.round+1} (recompensa: ${event.nextReward.icon} ${event.nextReward.label}) — ou saia agora com o acumulado. Falhar ou morrer perde tudo.`}>
+      {event.offers.map(m=>(
+        <button key={m.id} onClick={()=>{setEvent(null);R.ultimatumChoose(m.id);}}
+          className="poe-panel w-[250px] p-5 text-center hover:!border-[#ff3c5a]">
+          <div className="text-4xl">{m.icon}</div>
+          <h3 className="text-[#ff8aa0] mt-1">{m.name}</h3>
+          <p className="text-sm text-muted mt-1">{m.desc}</p>
+          <p className="text-xs text-gold-200 mt-2">Aceitar e lutar a rodada {event.round+1}</p>
+        </button>))}
+      <div className="w-full flex gap-3 justify-center">
+        <PoeButton big onClick={()=>{setEvent(null);R.ultimatumExit();}}>
+          🏃 Sair com o acumulado ({event.accumulated.length} recompensa(s))</PoeButton>
       </div>
     </Overlay>}
     {event?.type==='end'&&<Overlay title={event.alive?'VOCÊ VOLTOU AO ESCONDERIJO':'VOCÊ CAIU'}
