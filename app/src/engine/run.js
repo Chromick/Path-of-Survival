@@ -37,6 +37,7 @@ import {eventEligible,EVENT_KINDS,EVENT_SCHEDULE,EVENT_META,SHRINE_DURATION,shri
  crucibleReward,synthesisReward,mapBossKitForTier,mapBossReward,vesselDropChance} from './events.js'; // Ondas 1+2B+3+4+5+6: eventos (lógica pura)
 import {evaluateLoot,normalizeLootFilter,nextLootFilter,lootFilterLabel,LOOT_FILTERS} from './lootfilter.js'; // S24
 import {manaCostFor,manaRegenFor,enemyDamageType,blockChanceFor,esRechargeAmount,tinctureBurnPerSec,trapCap,flaskChargesForKill,buffList,weatherFor,isHardcore,isSSF,leagueAfterDeath,leagueLabel} from './onda7.js'; // Onda 7
+import {applyMinionDamage,gemDamageFactor,omenSpec,sceneDepthSpec} from './onda8.js'; // Onda 8
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
    base (prefixo mais longo: Eye of Winter of Finality -> Eye of Winter)
    com a diferença anotada em spec.variantNote */
@@ -223,8 +224,36 @@ function drawGroundDetail(ctx,camX,camY,W,H,tint){
       const h2=hash2(cx+71,cy+37),h3=hash2(cx+91,cy+53);
       const x=cx*pc2+h2*pc2-camX,y=cy*pc2+h3*pc2-camY,sz=190+h2*90;
       if(x<-sz||y<-sz||x>W+sz||y>H+sz)continue;
+      ctx.globalAlpha=.34;ctx.fillStyle='#000';ctx.beginPath();
+      ctx.ellipse(x+16,y+sz*0.3,sz*0.42,sz*0.11,0.2,0,6.29);ctx.fill(); // V5 sombra do prop
       ctx.globalAlpha=.5;ctx.drawImage(prop,x-sz/2,y-sz*prop.height/prop.width/2,sz,sz*prop.height/prop.width);}}
    ctx.globalAlpha=1;}
+  /* V5: profundidade leve — silhuetas em parallax (cam*0.35), tiles de
+     borda/estrutura com sombra projetada. Sem colisão, teto por qualidade. */
+  {const spec=sceneDepthSpec(runSel,perf.quality);
+   const pcx=camX*spec.parallax,pcy=camY*spec.parallax,cellP=520;
+   ctx.fillStyle='rgba(6,8,14,'+spec.silhouetteAlpha+')';
+   for(let cy=Math.floor(pcy/cellP)-1;cy<Math.floor((pcy+H)/cellP)+1;cy++)
+    for(let cx=Math.floor(pcx/cellP)-1;cx<Math.floor((pcx+W)/cellP)+1;cx++){
+     const h1=hash2(cx*17+9,cy*19+4);if(h1<.45)continue;
+     const x=cx*cellP+h1*cellP-pcx,y=cy*cellP+hash2(cy,cx+7)*cellP-pcy;
+     const w=90+h1*150,h=46+h1*70;
+     ctx.beginPath();ctx.moveTo(x-w/2,y+h/2);ctx.lineTo(x-w*0.28,y-h/2);
+     ctx.lineTo(x+w*0.1,y-h*0.72);ctx.lineTo(x+w/2,y+h/2);ctx.closePath();ctx.fill();}
+   const ec=360;let drawn=0;
+   for(let cy=Math.floor(camY/ec)-1;cy<Math.floor((camY+H)/ec)+1&&drawn<spec.edgeTiles;cy++)
+    for(let cx=Math.floor(camX/ec)-1;cx<Math.floor((camX+W)/ec)+1&&drawn<spec.edgeTiles;cx++){
+     const h1=hash2(cx*23+1,cy*29+6);if(h1<.62)continue;drawn++;
+     const x=cx*ec+hash2(cx+3,cy+8)*ec-camX,y=cy*ec+h1*ec-camY;
+     const w=54+h1*46,h=26+h1*30;
+     ctx.fillStyle='rgba(0,0,0,'+spec.shadowAlpha+')'; // sombra projetada
+     ctx.beginPath();ctx.ellipse(x+14,y+h*0.52,w*0.62,h*0.3,0.25,0,6.29);ctx.fill();
+     ctx.fillStyle='rgba(28,30,38,.72)'; // bloco de borda/estrutura
+     ctx.beginPath();ctx.moveTo(x-w/2,y+h/2);ctx.lineTo(x-w*0.34,y-h/2);
+     ctx.lineTo(x+w*0.3,y-h*0.66);ctx.lineTo(x+w/2,y+h/2);ctx.closePath();ctx.fill();
+     ctx.strokeStyle=tint;ctx.globalAlpha=.22;ctx.lineWidth=1.6;
+     ctx.beginPath();ctx.moveTo(x-w*0.34,y-h/2);ctx.lineTo(x+w*0.3,y-h*0.66);ctx.stroke();
+     ctx.globalAlpha=1;}}
   // props espalhados por célula de mundo (240px): pedra, osso, planta, poça
   const pc=240;
   for(let cy=Math.floor(camY/pc)-1;cy<Math.floor((camY+H)/pc)+1;cy++)
@@ -303,7 +332,7 @@ function refreshGroupsFromGear(){
 function computeAuraState(grps,b){
   let reserve=0;const buff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,cast:0,regen:0,critInc:0,dot:0,mana:0,manaRegen:0,armorInc:0,evasionFlat:0,esFlat:0};
   const auras=[];let herald=null;const heralds=[];let pride=0,lessTaken=0,arroganceLife=0;
-  for(const g of grps){const ai=auraInfo(g.active);if(!ai)continue;
+  for(const g of grps){const ai=auraInfo(g.active,g.level||1);if(!ai)continue; // F5
     const sm=supportMods(g); // Enlighten/Eternal/Arrogance mudam a reserva
     if(sm.auraModes.includes('eternal')){/* sem reserva */}
     else if(sm.auraModes.includes('arrogance'))arroganceLife+=ai.reserve/100*0.55;
@@ -414,6 +443,14 @@ function newRun(sel){
   if(arroganceLife>0){P.maxhp=Math.round(P.maxhp*(1-Math.min(0.45,arroganceLife)));} // Arrogance reserva vida
   P._aura=_auraState;P._defArmor=def.armor; // F2: base pra delta de aura no meio da run
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
+  {const om=ch.omen?omenSpec(ch.omen):null; // S10 omen vale nesta run e consome
+   P.omen=om?{name:ch.omen,...om}:null;
+   if(om){ch.omen=null;persist();
+     if(om.fx.speed)P.speed*=1+om.fx.speed/100;
+     if(om.fx.dmg)P.dmgMul*=1+om.fx.dmg/100;
+     if(om.fx.crit)P.crit+=om.fx.crit;
+     if(om.fx.leech)P.leech=(P.leech||0)+om.fx.leech;
+     toast('🔮 '+P.omen.name+': '+om.label+'.');}}
   // Auras Purity somam resistência por cima (cap 75), já com a maldição aplicada
   P.resist.fire=clamp(P.resist.fire+(auraBuff.res||0)+(auraBuff.resFire||0),-60,75);
   P.resist.cold=clamp(P.resist.cold+(auraBuff.res||0)+(auraBuff.resCold||0),-60,75);
@@ -468,7 +505,9 @@ function nearest(x,y,maxD,exclude){let best=null,bd=maxD*maxD;
 function gainCharge(kind,n){if(!P)return;
   P.charges[kind]=Math.min(P.maxCharges[kind],P.charges[kind]+(n||1));P.chargeT[kind]=10;}
 function shrineNow(){return P&&P.shrine&&P.shrine.t>0?shrineFx(P.shrine.id):shrineFx(null);}
-function divineFloor(){if(P&&shrineNow().cannotDie&&P.hp<1)P.hp=1;} // Santuário Divino: não morre
+function divineFloor(){if(P&&shrineNow().cannotDie&&P.hp<1)P.hp=1;
+  if(P&&P.hp<1&&P.omen&&P.omen.fx.cheatDeath&&!P._omenSaved){P._omenSaved=true;P.hp=1;
+    floater(P.x,P.y-52,"🔮 Omen of Death's Door!",'#c9a0ff');}} // S10
 function refreshFlaskFx(){ // soma fx dos frascos ativos (cache; só muda ao usar/expirar)
   const fx={};for(const k in P.flaskBuffs){const b=P.flaskBuffs[k];if(b.t<=0)continue;
     for(const key in b.fx)fx[key]=(fx[key]||0)+b.fx[key];}
@@ -476,7 +515,7 @@ function refreshFlaskFx(){ // soma fx dos frascos ativos (cache; só muda ao usa
 function critChanceNow(m){return clamp(P.crit*(1+((m?m.crit:0)+P.charges.power*40)/100)+shrineNow().critAdd+(P.flaskFx?.crit||0)+(P.mercCrit||0),0,100);} // 26A aura do mercenário
 function groupDamage(g,base){
   const m=supportMods(g);
-  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1+(m.levelBonus||0))*0.16)*(1+((g.quality||0)+(m.qualityBonus||0))*0.015)*(1+(g.supportQuality||0)*0.0075)*(time-(g._pulseT||-9)<0.3?(g._pulseMul||1):1)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01)
+  return base*(1+(g.meta.req||1)*0.045)*gemDamageFactor((g.level||1)+(m.levelBonus||0))*(1+((g.quality||0)+(m.qualityBonus||0))*0.015)*(1+(g.supportQuality||0)*0.0075)*(time-(g._pulseT||-9)<0.3?(g._pulseMul||1):1)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01)
     *(P.energyBladeT>0?1.16:1)*(P.berserkT>0?1.25:1)*(P.rallyT>0?1+(P.rallyBonus||0):1)
     *(P.sigilT>0?1+(P.sigilStage||0)*0.09:1)*(P.petrifiedT>0&&P.hp<P.maxhp/2?1.18:1)
     *(P.golemBuffs&&P.golemBuffs.damage>0?1.14:1)*(1+(P.bloodCharges||0)*0.03)*shrineNow().dmgMul*(1+(P.flaskFx?.dmg||0)/100)*(P.onslaughtT>0?1.15:1)*ultFxCache.dmgMul*(P.blightEmpowerT>0?1.15:1)*(P.mercDmgMul||1); // S7 onslaught · 26A aura do mercenário · 16A dano amortecido · 3A aura de empoderamento // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
@@ -667,7 +706,7 @@ function hurtEnemy(e,dmg,crit,opts){
         hurtEnemy(o,16,false,{element:'lightning',noChain:true,heraldProc:true});});}
     addScore((e.boss?320:e.elite?65:e.r>=24?5:2)*(e.boss&&runSel.kind==='map'?1+(atlasFx.bossScore||0)/100:1));
     // XP de personagem: fixa por monstro (base PoE/divisor de densidade), separada do score e do nível da run
-    runCharXP+=charXpForKill(e.boss?'boss':e.elite?'elite':e.kind,monsterLevelFor(runSel),charLevelOf(cur()))*(1+runDepth*0.4);
+    runCharXP+=charXpForKill(e.boss?'boss':e.elite?'elite':e.kind,monsterLevelFor(runSel),charLevelOf(cur()))*(1+runDepth*0.4)*(1+((P&&P.omen&&P.omen.fx.xp)||0)/100);
     if((e.spec&&e.spec.behavior==='exploder')||(e.affix&&e.affix.explode)){ // Retch/Magmático explode
       lines.push({nova:true,x:e.x,y:e.y,r:10,maxR:118,life:.34,color:'#ff7a2a'});
       if(dist2(e,P)<118*118)hurtPlayer(e.dmg*1.5,(e.affix&&e.affix.explode)||e.element,{type:'secondary'});}
@@ -733,7 +772,7 @@ function dropRoll(e){
     loots.push({x:e.x+24,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
     if(Math.random()<0.65)loots.push({x:e.x-24,y:e.y,kind:'currency',name:weightedDrop(),bob:0});
   }
-  else if(Math.random()<0.028*(1+((mapFxNow.quantity||0)+(atlasFx.quantity||0)+(mapFxNow.currency||0)+(atlasFx.currency||0)+groups.reduce((a,g)=>a+modsOf(g).quantity,0))/100))loots.push({x:e.x,y:e.y,kind:'currency',name:weightedDrop(),bob:rnd(0,6)});
+  else if(Math.random()<0.028*(1+((mapFxNow.quantity||0)+(atlasFx.quantity||0)+(mapFxNow.currency||0)+(atlasFx.currency||0)+((P&&P.omen&&P.omen.fx.quantity)||0)+groups.reduce((a,g)=>a+modsOf(g).quantity,0))/100))loots.push({x:e.x,y:e.y,kind:'currency',name:weightedDrop(),bob:rnd(0,6)});
   else if(Math.random()<0.006)dropQuality(e,0);
   else if(Math.random()<0.004*(1+((mapFxNow.gems||0)+(atlasFx.gems||0))/100))dropQuality(e,0); // bônus de gemas do Atlas/mapa vira quality no chão
 }
@@ -890,7 +929,8 @@ function effectiveBehavior(g){ // ETAPA 4: support troca quem usa a skill
 function spawnEntity(list,g,kind,x,y,m){
   const st=entityStats(kind,g.level,P.maxhp,m);
   const e={x,y,cd:rnd(0,.3),group:g,color:g.element.color,kind,icon:st.icon,
-    hp:st.maxhp,maxhp:st.maxhp,r:st.r,speed:st.speed,dmgMul:st.dmgMul,
+    hp:st.maxhp,maxhp:st.maxhp,es:st.es||0,maxes:st.maxes||0,defense:st.defense,
+    behavior:st.behavior,r:st.r,speed:st.speed,dmgMul:st.dmgMul,
     life:st.life,lifeMax:st.life,armT:kind==='trap'?0.45*(m.trapArmMul||1):0,flash:0,dead:false,seed:rnd(0,6.28),face:1,walkPhase:rnd(0,6.28),atkT:0,moving:0,
     supportFx:m.minionFx||[],entityFx:m.entityFx||[],mineMode:m.mineMode,trapMode:m.trapMode,bornAt:time}; // ETAPA 4
   list.push(e);if(g.vfx)burstFx(parts,PART_CAP,x,y,g.vfx,12,150);else burst(x,y,g.element.color,10,130);return e;
@@ -3058,6 +3098,8 @@ function update(dt){
       mn.x+=(tx-mn.x)*Math.min(1,dt*5);mn.y+=(ty-mn.y)*Math.min(1,dt*5);
       if(dist2(mn,P)<220*220)P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.004*dt);continue;}
     mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.006*dt); // regen leve de minion
+    if(mn.maxes>0&&time-(mn.lastHurtAt??-99)>2) // F8: ES recarrega após 2s sem apanhar
+      mn.es=Math.min(mn.maxes,(mn.es||0)+mn.maxes*0.33*dt);
     if(mn.kind==='golem'){const gk=mn.golemKind||(/Flame/.test(g.active)?'flame':/Ice/.test(g.active)?'ice':
         /Lightning/.test(g.active)?'lightning':/Chaos/.test(g.active)?'chaos':
         /Carrion/.test(g.active)?'carrion':'stone');
@@ -3073,10 +3115,11 @@ function update(dt){
         grid.query(mn.x,mn.y,165,e=>{if(e.hp>0&&dist2(mn,e)<165*165){e.ail=e.ail||{};
           if(mn.bot==='shock')e.ail.shock={pct:15,t:2};
           else e.ail.chill=Math.max(e.ail.chill||0,1.6);}});}}
-    const ranged=['clone','spectre','skitterbot','sentinel','crawler','phantasm','wisp','hextoad'].includes(mn.kind)||
+    const beh=mn.defense?.behavior||mn.behavior||'aggressive'; // F8 comportamento por tipo
+    const ranged=beh==='ranged'||beh==='kite'||['clone','spectre','skitterbot','sentinel','crawler','phantasm','wisp','hextoad'].includes(mn.kind)||
       (mn.supportFx&&mn.supportFx.includes('frostmage'))|| // Frostmage conjura gelo
       (mn.kind==='golem'&&(mn.golemKind==='flame'||mn.golemKind==='lightning')); // golems elementais atiram
-    let t=nearest(mn.x,mn.y,ranged?560:520);
+    let t=nearest(mn.x,mn.y,mn.defense?.aggro||(ranged?560:520));
     if(mn.supportFx&&mn.supportFx.includes('predator')){ // Predator: minions focam a presa marcada
       let marked=null;grid.query(mn.x,mn.y,640,e=>{if(e.mark&&e.mark.t>0&&e.mark.kind==='predator')marked=e;});
       if(marked)t=marked;}
@@ -3084,12 +3127,15 @@ function update(dt){
     const tx=t?t.x:P.x+Math.cos(time*1.4+minions.indexOf(mn)*2.1)*66;
     const ty=t?t.y:P.y+Math.sin(time*1.4+minions.indexOf(mn)*2.1)*66;
     const dx=tx-mn.x,dy=ty-mn.y,d=Math.hypot(dx,dy)||1;
-    const wantD=ranged?230:34;
-    if(mn.speed>0&&(followD>620||!t||d>wantD)){
-      const gx=followD>620?P.x:tx,gy=followD>620?P.y:ty;
+    const wantD=mn.defense?.wantDist??(ranged?230:34);
+    const leash=beh==='guard'?260:620; // guardião não abandona o dono
+    if(mn.speed>0&&(followD>leash||!t||d>wantD||(beh==='kite'&&t&&d<wantD*0.55))){
+      const kiteBack=beh==='kite'&&t&&d<wantD*0.55&&followD<=leash;
+      const gx=kiteBack?mn.x-(t.x-mn.x):followD>leash?P.x:tx;
+      const gy=kiteBack?mn.y-(t.y-mn.y):followD>leash?P.y:ty;
       const gdx=gx-mn.x,gdy=gy-mn.y,gd=Math.hypot(gdx,gdy)||1;
-      const sp=mn.speed*(followD>620?1.8:1);
-      if(gd>(t&&followD<=620?wantD:8)){mn.x+=gdx/gd*sp*dt;mn.y+=gdy/gd*sp*dt;}}
+      const sp=mn.speed*(followD>leash?1.8:1);
+      if(kiteBack||gd>(t&&followD<=leash?wantD:8)){mn.x+=gdx/gd*sp*dt;mn.y+=gdy/gd*sp*dt;}}
     if(mn.supportFx&&mn.supportFx.length){mn._fxT=(mn._fxT||0)-dt; // ETAPA 4 aura/comportamento
       if(mn._fxT<=0){mn._fxT=0.55;const fx=mn.supportFx;
         if(fx.includes('infernal')){lines.push({vfx:g.vfx,nova:true,x:mn.x,y:mn.y,r:8,maxR:105,life:.3,color:'#ff7a2a'});
@@ -3447,7 +3493,7 @@ function update(dt){
             toast('🍄 A '+BLIGHT_TOWER_MAP[tw.id].name+' foi destruída — o ponto ficou livre pra reconstruir.');
             attack.spot.tower=null;}
         }else if(attack&&attack.kind==='minion'){
-          attack.m.hp-=e.dmg*1.5;attack.m.flash=0.12;
+          applyMinionDamage(attack.m,e.dmg*1.5,'physical',{now:time}); // F8
         }else if(attack&&attack.kind==='player'){
           hurtPlayer(e.dmg,e.element,{type:'attack'});
         }else{
@@ -3564,8 +3610,11 @@ function update(dt){
       if(!blocked){e.x=nx;e.y=ny;} // Frost Wall: muralha de verdade
       e.walkPhase=(e.walkPhase||0)+dt*(e.boss?5:e.elite?7:9);}
     if(target!==P&&d<e.r+target.r+4&&e.atkCd<=0){
-      e.atkCd=(e.atkInterval||1)*rnd(0.9,1.1);target.hp-=e.dmg*1.35;target.flash=0.1;
-      floater(target.x,target.y-target.r-8,'-'+Math.round(e.dmg*1.35),'#ffb0a3');
+      e.atkCd=(e.atkInterval||1)*rnd(0.9,1.1);
+      const hit=applyMinionDamage(target,e.dmg*1.35,
+        (e.elemShare||0)>0.5?e.element:'physical',
+        {accuracy:120+monsterLevelFor(runSel)*14,now:time}); // F8 defesa/ES do minion
+      floater(target.x,target.y-target.r-8,hit.evaded?'ESQUIVA':'-'+hit.taken,'#ffb0a3');
       if(target.hp<=0){target.dead=true;burst(target.x,target.y,target.color,18,180);
         floater(target.x,target.y-24,target.kind==='totem'?'Totem caiu!':target.kind==='trap'?'Trap destruída':'Minion morreu','#ff7a7a');}
       continue;}
@@ -6309,11 +6358,12 @@ function endRun(alive,reason){
   if(reason==='death'||!alive){if(isHardcore(ch)){ch.league=leagueAfterDeath(ch);ch.hardcoreDead=true;
     hardcoreMsg='☠ HARDCORE: '+ch.name+' morreu e virou '+leagueLabel(ch)+' (personagem preservado, como no PoE).';}}
   reason=reason||(alive?'portal':'death');
-  const bankPct=reason==='boss'?1:reason==='portal'?0.75:0.5;
+  const bankPct=reason==='boss'?1:reason==='portal'?((P&&P.omen&&P.omen.fx.portalBank)?P.omen.fx.portalBank/100:0.75):0.5; // S10 omen
   const banked=Math.round(runCharXP*bankPct); // banca XP de personagem (score é só placar)
   const lost=Math.round(runCharXP)-banked;
   let penalty=0;
-  if(reason==='death'&&before<MAX_LEVEL){
+  if(reason==='death'&&P&&P.omen&&P.omen.fx.noXpLoss){penalty=0;}
+  else if(reason==='death'&&before<MAX_LEVEL){
     const xp=xpProgress(ch);
     penalty=Math.min(xp.into,Math.round(xp.span*0.10));
     ch.charXP=Math.max(xpForLevel(before),(ch.charXP||0)-penalty);

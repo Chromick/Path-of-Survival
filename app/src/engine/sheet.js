@@ -10,6 +10,7 @@ import {supportMods} from './supports.js';
 import {resolveSpec} from './skills-high.js';
 import {lootFilterLabel,normalizeLootFilter} from './lootfilter.js';
 import {manaCostFor,manaRegenFor} from './onda7.js'; // S14
+import {gemDamageFactor} from './onda8.js'; // F5
 
 /* Base de dano/cooldown por comportamento — os mesmos padrões do
    castGroup (spec.dmg/spec.cd vencem quando a skill tem identidade). */
@@ -53,7 +54,7 @@ export function auraTotals(ch){
     armorInc:0,evasionFlat:0,esFlat:0,life:0};
   const list=[];
   for(const g of ch.loadout||[]){
-    const ai=auraInfo(g.active);if(!ai)continue;
+    const ai=auraInfo(g.active,g.level||1);if(!ai)continue; // F5 nível da gema
     const sm=supportMods(g.supports);
     let res=ai.reserve;
     if(sm.auraModes.includes('eternal'))res=0;
@@ -82,12 +83,12 @@ export function skillDps(ch,group,opts){
   const def=defenses(ch);
   const critChance=Math.min(100,def.critChance*(1+(buff.critInc||0)/100)*(1+(m.crit||0)/100));
   const critMulti=def.critMulti+(m.critMulti||0);
-  const ai=auraInfo(group.active);
+  const ai=auraInfo(group.active,gemLevel); // F5
   const isAura=behavior==='aura'||!!ai;
   // mesma fórmula do groupDamage (run.js), sem buffs temporários da run
   const hitBase=(spec&&spec.dmg)||base.dmg;
   const hit=hitBase*(1+(meta.req||1)*0.045)
-    *(1+(gemLevel-1+(m.levelBonus||0))*0.16)
+    *gemDamageFactor(gemLevel+(m.levelBonus||0))
     *(1+((group.quality||0)+(m.qualityBonus||0))*0.015)
     *(1+(group.supportQuality||0)*0.0075)
     *dmgMul*m.dmg

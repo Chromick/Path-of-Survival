@@ -441,6 +441,21 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   🎭 {o.label}</button>))}
             </div>
           </div>}
+          {/* S9: metamods (crafted, Divine) */}
+          <div className="mt-4 border-t border-gold-900 pt-3">
+            <h3 className="text-gold-300 tracking-[.18em] text-sm">⚒ METAMODS</h3>
+            <p className="text-muted text-[12px] mt-1">Um por item. Prefixo/sufixo travado sobrevive a Chaos/Annul/Exalt/Divine; multimod libera até 3 crafted.{sel?.item?.metamod?` Atual: ${E.METAMOD_MAP[sel.item.metamod]?.label||sel.item.metamod}.`:''}</p>
+            <div className="grid gap-1.5 mt-2">
+              {E.METAMODS.map(m=>{const cost=Object.entries(m.cost).map(([n,v])=>`${n} ×${v} (tem ${E.curCount(n)})`).join(' + ');
+                const afford=Object.entries(m.cost).every(([n,v])=>E.curCount(n)>=v);
+                const on=sel?.item?.metamod===m.id;
+                return <button key={m.id} disabled={!sel?.item||!afford||on} title={m.desc+' · custo '+cost}
+                  onClick={()=>act(()=>{const r=E.applyMetamod(sel.item,m.id,{count:n=>E.curCount(n),spend:(n,v)=>E.spendCurrency(save.shared,ch,n,v)});setMsg(r.msg);})}
+                  className={`border px-3 py-2 text-left text-sm ${on?'border-[#7fd8ff] text-[#bfe9ff] bg-black/60':sel?.item&&afford?'border-gold-800 hover:border-gold-400 text-parchment':'border-[#2a2114] text-muted opacity-50'}`}>
+                  <b className="text-gold-200">{on?'◆ ':''}{m.label}</b>
+                  <span className="block text-[12px] text-muted">{m.desc} · custo: {cost}</span></button>;})}
+            </div>
+          </div>
           {/* 10A: craft direcionado de Harvest (lifeforce) */}
           <div className="mt-4 border-t border-gold-900 pt-3">
             <h3 className="text-gold-300 tracking-[.18em] text-sm">🌱 HARVEST — reforge direcionado</h3>

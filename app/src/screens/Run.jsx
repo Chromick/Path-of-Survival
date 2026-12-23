@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip,ItemIcon,drawnIconUri} from '../components/ui.jsx';
+import {PoeButton,Orb,StatueOrb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip,ItemIcon,drawnIconUri} from '../components/ui.jsx';
 import {gemColor,cur} from '../engine/engine.js';
 import {skillTooltipLines} from '../engine/sheet.js'; // S13: DPS no hover
 import * as R from '../engine/run.js';
@@ -15,7 +15,7 @@ export default function Run({sel,onExit}){
   const [gemTip,setGemTip]=useState(null);
   const pausedRef=useRef(false);const joyOrigin=useRef(null);const hudRef=useRef(null);
   useEffect(()=>{
-    startAmbient();const cv=canvasRef.current;
+    startAmbient(sel); // S22 trilha do ato/mapaconst cv=canvasRef.current;
     const ar=window.innerWidth/window.innerHeight;
     if(ar<1){cv.width=720;cv.height=Math.round(720/ar);}else{cv.width=1280;cv.height=720;}
     R.initRun(cv,{
@@ -262,7 +262,7 @@ export default function Run({sel,onExit}){
         <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span>{' '}
         <span style={{color:'#a8d8ff'}}>⚡{P.resist.lightning}%</span>{' '}
         <span style={{color:'#b78bff'}}>☠{P.resist.chaos}%</span></span></>}</div>
-    <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
+    <div className="absolute left-3.5 bottom-3"><StatueOrb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
     <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.flasks.map((f,i)=>(
         <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name}${f.quality?` q${f.quality}%`:''} — ${f.desc||''} · tecla ${i+1} · ${f.charges}/${f.max} cargas (uso: ${f.useCost})${f.active>0?` · ativo ${f.active.toFixed(1)}s`:''}`}
@@ -276,7 +276,7 @@ export default function Run({sel,onExit}){
     <div className="absolute right-4 bottom-[268px] lg:bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
       Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}
       {P?.auras?.length>0&&<><br/><span className="text-[12px] text-gold-200" title={P.auras.map(a=>`${a.name}: ${a.desc} (reserva ${a.reserve}%)`).join('\n')}>✦ {P.auras.map(a=>a.name).join(' · ')}</span></>}</div>
-    <img src="/sprites/statue-mana.webp" alt="" className="absolute right-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
+    <div className="absolute right-3.5 bottom-3"><StatueOrb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
     <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.groups.map(g=>(
         <div key={g.active+g.piece+g.socketIndex} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'+(g.supports.length?' · suportes: '+g.supports.join(', '):'')})} onMouseLeave={()=>setGemTip(null)} className="w-[54px] h-[54px] border-2 border-gold-700 cursor-help bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">

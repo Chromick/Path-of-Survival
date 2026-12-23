@@ -123,7 +123,42 @@
 > declarados: metamods de bancada (F13 parcial), arte própria dos
 > ícones faltantes (V13 é fallback desenhado, não arte), verificação
 > visual no navegador não feita (build+suíte verdes).
-> Restam só os modos grandes (Delve A, Templo A, Heist A, Kingsmarch,
+> **Onda 8 implementada e publicada (restantes S/F/V sem modo grande):**
+> S8 pool de afixos prefixo/sufixo com tier T5–T1 por ilvl, tag, peso e
+> teto 3+3 (magnitude calibrada na escala antiga pra não nerfar o loot;
+> Alt mostra tier/faixa/lado/tags), S9 craft avançado (metamods na
+> bancada — prefixo/sufixo travado sobrevive a Chaos/Annul/Exalt/Divine,
+> cannot-roll attack/caster, multimod 3 crafted; fossil com viés de tag
+> more/less por nome + resonador por tamanho; essence completa — tier
+> Whispering→Deafening manda no valor garantido; eldritch Ember/Ichor
+> implícito dominante + Eldritch Chaos/Exalted/Annulment respeitando o
+> lado dominante), S10 currency com efeito (tattoo permanente teto 8,
+> runegraft permanente teto 4, omen vale pra próxima run e consome —
+> XP/quantidade/cheat-death/sem perda de XP/portal 90% de verdade),
+> S17 quests de ato (NPC por ato, recompensa passiva/gema/currency 1 vez,
+> waypoint aberto, na escolha de fase), S22 som/música leve por ato
+> (drone retuna raiz/escala/onda/tempo por ato/mapa/lab, sem empilhar
+> nós), F5 valor de gema por nível (curva 1–30; aura escala com o nível
+> da gema, catálogo = nv.16, reserva fixa; sheet e run na mesma curva),
+> F8 minion com defesa própria (armadura/evasão/ES com recharge/resistência
+> por tipo; comportamento aggressive/ranged/kite/guard/stationary com
+> distância e leash próprios), F10 atlas com pontos por tier completado,
+> árvore em SVG leve e Orb of Unmaking refundindo nó folha (respec grátis
+> acabou), V6 orbe segurado pela estátua integrada ao HUD (pedestal +
+> brilho), V14 frame de grupo da árvore desenhado (anéis de órbita, aro
+> duplo, rebites, raios), V2 retrato distinto por ascendência (arte
+> asc-*.webp + cor/sigilo programáticos no ícone e no medalhão da
+> árvore), V5 profundidade do cenário (silhuetas em parallax, tiles de
+> borda/estrutura com sombra projetada, sombra nos props, teto por
+> qualidade). Lógica pura em `app/src/engine/onda8.js`, testes em
+> `app/test/onda8.test.mjs` (10). Save compatível (campos opcionais:
+> `ch.questsDone/waypoints/tattoos/runegrafts/omen`, `it.affixMeta/
+> metamod/eldritchImplicit/craftedAffixes`). Gaps declarados: tattoo/
+> runegraft são bônus permanente com teto (não substituem nó da árvore
+> como no PoE), atlas é SVG leve (não o gráfico completo com voidstones
+> — S11 segue aberto), música é drone sintetizado por ato (sem trilha/
+> voz), verificação visual no navegador não feita (build+suíte verdes).
+> Restam só os modos grandes e S11 atlas gráfico completo (Delve A, Templo A, Heist A, Kingsmarch,
 > Sanctum, pinnacles A) — um por vez, escolha do Bruno.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os

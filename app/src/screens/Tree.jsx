@@ -5,6 +5,7 @@ import {skillTooltipLines} from '../engine/sheet.js'; // S13 DPS
 import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields,jewelSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
 import ASC_ICONS from '../data/asc-icons.json';
+import {treeFrameSpec,ascPortraitSpec} from '../engine/onda8.js'; // V14/V2
 /* Mini-árvore de ascendência igual ao jogo: nós/posições/efeitos reais 3.30,
    ícone real (atlas asc-icons), caminho aceso, sem label (só tooltip). */
 function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520,query=''}){
@@ -243,6 +244,8 @@ export function Tree({ch,save,onBack,refresh}){
       i.src='/sprites/tree-icons'+(variant==='dim'?'-dim':'')+'-'+s+'.webp';sheets[variant].push(i);}
     const CLASS_ART={};for(const c of['Marauder','Ranger','Witch','Duelist','Templar','Shadow','Scion']){
       const i=new Image();i.onload=()=>draw();i.src='/sprites/player-'+c.toLowerCase()+'-v5.webp';CLASS_ART[c]=i;}
+    const ASC_ART=ch.asc?(()=>{const i=new Image();i.onload=()=>draw();
+      i.src=ascPortraitSpec(ch.asc,ch.cls).src;return i;})():null; // V2 retrato da ascendência
     const allocSet=new Set([...ch.passives,...Object.keys(ch.masteries||{})]);
     const pend=pendingRef.current;
     const trialCh={...ch,passives:[...ch.passives,...pend.ids]};
@@ -271,13 +274,24 @@ export function Tree({ch,save,onBack,refresh}){
         if(!bg)continue;const[x,y]=px(gx,gy),r=BG_R[bg]*s;
         if(x<-r||x>W+r||y<-r||y>H+r)continue;
         const g=ctx.createRadialGradient(x,y,r*.1,x,y,r);
-        g.addColorStop(0,'rgba(46,40,30,.20)');g.addColorStop(.75,'rgba(30,26,20,.12)');
+        g.addColorStop(0,'rgba(52,44,30,.26)');g.addColorStop(.75,'rgba(30,26,20,.14)');
         g.addColorStop(1,'rgba(20,18,14,0)');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
-        ctx.strokeStyle='rgba(122,102,64,.16)';ctx.lineWidth=Math.max(1,.22*s);
-        ctx.beginPath();ctx.arc(x,y,r*.82,0,7);ctx.stroke();
-        ctx.strokeStyle='rgba(122,102,64,.12)';
-        ctx.beginPath();ctx.arc(x,y,r*.55,0,7);ctx.stroke();
+        /* V14 frame de grupo desenhado (PSGroupBackground): anéis de órbita,
+           aro duplo ornado, rebites e raios curtos — sem sprite */
+        const spec=treeFrameSpec('group','locked');
+        for(const f of spec.orbitRings){
+          ctx.strokeStyle=f===1?'rgba(160,132,78,.34)':'rgba(122,102,64,.18)';
+          ctx.lineWidth=Math.max(1,(f===1?.3:.2)*s);
+          ctx.beginPath();ctx.arc(x,y,r*f,0,7);ctx.stroke();}
+        ctx.strokeStyle='rgba(232,200,119,.22)';ctx.lineWidth=Math.max(1,.16*s);
+        ctx.beginPath();ctx.arc(x,y,r*.94,0,7);ctx.stroke();
+        ctx.fillStyle='rgba(200,168,102,.5)';
+        for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;
+          ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,Math.max(1,.18*s),0,7);ctx.fill();
+          ctx.strokeStyle='rgba(122,102,64,.28)';ctx.lineWidth=Math.max(1,.14*s);
+          ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*.82,y+Math.sin(a)*r*.82);
+          ctx.lineTo(x+Math.cos(a)*r*.97,y+Math.sin(a)*r*.97);ctx.stroke();}
       }
       // arte da classe bem esmaecida nos inícios, como o fundo do jogo
       for(const c in E.TREE_STARTS){const n=E.TREE_NODES[E.TREE_STARTS[c]];const img=CLASS_ART[c];
@@ -341,7 +355,7 @@ export function Tree({ch,save,onBack,refresh}){
           ctx.drawImage(sheet,cell[1],cell[2],TREE_ICONS.cell,TREE_ICONS.cell,
             x-ir,y-ir,ir*2,ir*2);ctx.restore();}
         // frame por tipo/estado, como PSSkillFrame/Allocated/Highlighted
-        const frame=alloc||isStart?'#e8c877':can?'#c9a44e':'#5d4c2e';
+        const frame=treeFrameSpec(n.kind,alloc||isStart?'allocated':can?'available':'locked').ring; // V14
         const ring=(rr,width,style)=>{ctx.beginPath();ctx.arc(x,y,rr,0,7);
           ctx.strokeStyle=style;ctx.lineWidth=width;ctx.stroke();};
         if(n.kind==='mastery'){
@@ -396,7 +410,7 @@ export function Tree({ch,save,onBack,refresh}){
         ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.stroke();
         ctx.strokeStyle='rgba(232,200,119,.5)';ctx.lineWidth=Math.max(1,.26*s);
         ctx.beginPath();ctx.arc(cx,cy,cr*.82,0,7);ctx.stroke();
-        const ascArt=ch.asc?CLASS_ART[ch.cls]:null;
+        const ascArt=ch.asc?(ASC_ART&&ASC_ART.complete&&ASC_ART.naturalWidth?ASC_ART:CLASS_ART[ch.cls]):null; // V2
         if(ascArt&&ascArt.complete&&ascArt.naturalWidth){
           ctx.save();ctx.beginPath();ctx.arc(cx,cy,cr*.8,0,7);ctx.clip();
           ctx.drawImage(ascArt,cx-cr*.8,cy-cr*1.15,cr*1.6,cr*2.4);ctx.restore();

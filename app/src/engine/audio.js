@@ -1,16 +1,30 @@
 // Trilha e efeitos sintetizados (WebAudio) — sem arquivos
+import {musicSpecFor} from './onda8.js'; // S22 música leve por ato
 let ctx=null,master=null,drone=null;
 function ensure(){if(ctx)return ctx;
   ctx=new (window.AudioContext||window.webkitAudioContext)();
   master=ctx.createGain();master.gain.value=.5;master.connect(ctx.destination);return ctx;}
 function settings(){try{return JSON.parse(localStorage.getItem('pos-settings'))||{};}catch{return{};}}
-export function startAmbient(){const s=settings();if(s.music===false||drone)return;ensure();ctx.resume();
+/* S22: drone afina por ato/mapa/lab (raiz, escala, onda, tempo do LFO).
+   Trocar de ato retuna os osciladores existentes, sem empilhar nós. */
+let _musicKey='';
+export function startAmbient(sel){const s=settings();if(s.music===false)return;ensure();ctx.resume();
+  const spec=musicSpecFor(sel||{kind:'act',act:1});
+  const freqs=spec.scale.map(n=>spec.root*Math.pow(2,n/12));
+  const key=spec.kind+':'+spec.root+':'+spec.wave;
+  if(drone){if(key!==_musicKey){_musicKey=key;
+      drone.oscs.forEach((o,i)=>{o.type=i<2?'sine':spec.wave;
+        o.frequency.linearRampToValueAtTime(freqs[i%freqs.length]*(i>1?2:1),ctx.currentTime+1.2);});
+      drone.lfo.frequency.linearRampToValueAtTime(spec.tempo/840,ctx.currentTime+1.2);}
+    return;}
+  _musicKey=key;
   const g=ctx.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(.06,ctx.currentTime+3);g.connect(master);
-  const oscs=[55,82.4,110,164.8].map((f,i)=>{const o=ctx.createOscillator();o.type=i<2?'sine':'triangle';
-    o.frequency.value=f;o.detune.value=(i-1.5)*4;o.connect(g);o.start();return o;});
-  const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.07;lg.gain.value=.025;
+  const oscs=freqs.map((f,i)=>{const o=ctx.createOscillator();o.type=i<2?'sine':spec.wave;
+    o.frequency.value=f*(i>1?2:1);o.detune.value=(i-1.5)*4;o.connect(g);o.start();return o;});
+  const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=spec.tempo/840;lg.gain.value=.025;
   lfo.connect(lg);lg.connect(g.gain);lfo.start();
-  drone={g,oscs,lfo};}
+  drone={g,oscs,lfo,spec};}
+export function ambientSpec(){return drone?drone.spec:null;}
 const _lastSfx={};
 export function sfx(kind){const s=settings();if(s.sfx===false)return;
   const now=performance.now(); // throttle: cast automático não vira metralhadora

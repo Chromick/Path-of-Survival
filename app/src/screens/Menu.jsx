@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {whiteMapWarning} from '../engine/onda7.js'; // F15
+import {atlasLayout} from '../engine/onda8.js'; // F10
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
@@ -331,6 +332,18 @@ export function PhaseSelect({ch,onStart,refresh}){
             </div>
             {sel.kind==='act'&&<p className="text-muted text-sm mt-2 text-center break-words"><b className="text-gold-200">{actInfo(sel.act).name}</b> — {actInfo(sel.act).theme} · monstros nível {actInfo(sel.act).monsterLevel} · gemas até req. {actInfo(sel.act).gemCap}{sel.act>=9?' · Vaal e transfiguradas possíveis':sel.act===8?' · gemas Vaal possíveis':''} · boss: <b className="text-gold-200">{actInfo(sel.act).boss}</b></p>}
           </PhaseSection>
+          <PhaseSection title="📜 QUESTS DE ATO — NPC, recompensa, waypoint">
+            <div className="grid sm:grid-cols-2 gap-1.5 mt-2.5">
+              {E.ACT_QUESTS.map(q=>{const st=E.questState(ch,q.act);
+                return <button key={q.act} disabled={st!=='claimable'}
+                  title={st==='done'?'Recompensa coletada · waypoint '+q.waypoint:st==='claimable'?'Coletar com '+q.npc:'Vença o boss do Ato '+q.act}
+                  onClick={()=>{const r=E.claimActQuest(ch,q.act);setPantheonMsg(r.msg);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
+                  className={`min-w-0 border px-2.5 py-2 text-left text-[13px] ${st==='claimable'?'border-gold-400 text-parchment bg-[#3a2a10] hover:border-white':st==='done'?'border-[#3a5a3a] text-[#a8d8a8] opacity-80':'border-[#2a2114] text-muted opacity-50'}`}>
+                  {st==='done'?'✓ ':st==='claimable'?'📜 ':'🔒 '}<b>{q.npc}</b> — {q.name} (Ato {q.act})
+                  <span className="block text-[12px] text-muted break-words">{q.label} · waypoint {q.waypoint}</span></button>;})}
+            </div>
+            {(ch.waypoints||[]).length>0&&<p className="text-center text-[12px] text-muted mt-2">Waypoints abertos: {ch.waypoints.join(' · ')}</p>}
+          </PhaseSection>
           <PhaseSection title="⚔ BANDITS — Ato 2">
             {(ch.actUnlocked||1)<2?<p className="text-muted text-sm mt-2 text-center">🔒 Vença o Ato 1: no Ato 2 você escolhe ajudar Alira, Kraityn ou Oak — ou matar todos. Escolha permanente.</p>
             :ch.bandit?<p className="text-center text-sm mt-2" style={{color:E.BANDIT_MAP[ch.bandit]?.color}}>{E.BANDIT_MAP[ch.bandit]?.icon} <b>{E.BANDIT_MAP[ch.bandit]?.name}</b> — {E.BANDIT_MAP[ch.bandit]?.desc} <span className="text-muted">(permanente)</span></p>
@@ -374,6 +387,18 @@ export function PhaseSelect({ch,onStart,refresh}){
             {mapsUnlocked(ch)?<>
               <p className="text-center text-sm text-muted mt-1">Pontos {ch.atlas?.allocated?.length||0}/{ch.atlas?.points||0} usados
                 <span> (1 ponto ao vencer chefe de tier novo)</span></p>
+              {/* F10: árvore do atlas em SVG leve (layout onda8), sem gráfico pesado */}
+              <svg viewBox="0 0 100 100" className="w-full max-w-[420px] mx-auto mt-2 border border-gold-900 bg-black/60" role="img" aria-label="Árvore do Atlas">
+                {atlasLayout(ATLAS_NODES).filter(n=>n.req).map(n=>{const r=atlasLayout(ATLAS_NODES).find(x=>x.id===n.req);
+                  const on=(ch.atlas?.allocated||[]).includes(n.id);
+                  return <line key={'l'+n.id} x1={r.x} y1={r.y} x2={n.x} y2={n.y} stroke={on?'#e8c877':'#5d4c2e'} strokeWidth={on?1.1:0.6}/>;})}
+                {atlasLayout(ATLAS_NODES).map(n=>{const on=(ch.atlas?.allocated||[]).includes(n.id);
+                  const can=canAllocateAtlas(ch,n.id);const node=ATLAS_NODES.find(x=>x.id===n.id);
+                  return <g key={n.id} onClick={()=>{if(can&&E.allocateAtlas(ch,n.id)){E.persist();forceMenu(x=>x+1);refresh&&refresh();}}}
+                    style={{cursor:can?'pointer':'default'}}>
+                    <title>{node.name} — {node.desc}</title>
+                    <circle cx={n.x} cy={n.y} r={on?3.4:2.8} fill={on?'#e8c877':can?'#8a6f34':'#241a0e'} stroke={can?'#ffe9b0':'#5d4c2e'} strokeWidth="0.7"/></g>;})}
+              </svg>
               <div className="flex flex-wrap gap-1.5 justify-center mt-2">
                 {ATLAS_NODES.map(n=>{const on=(ch.atlas?.allocated||[]).includes(n.id);const can=canAllocateAtlas(ch,n.id);
                   return <button key={n.id} disabled={!on&&!can} title={n.desc+(n.req?' · requer '+n.req:'')}
@@ -381,7 +406,12 @@ export function PhaseSelect({ch,onStart,refresh}){
                     className={`border px-2 py-1 text-[12px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':can?'border-gold-700 text-parchment hover:border-gold-400':'border-[#2a2114] text-muted opacity-45'}`}>{on?'◆ ':'◇ '}{n.name}</button>;})}
               </div>
               {(ch.atlas?.allocated?.length||0)>0&&<div className="text-center mt-2.5">
-                <PoeButton onClick={()=>{ch.atlas.allocated=[];E.persist();forceMenu(x=>x+1);refresh&&refresh();}}>Respec do Atlas (grátis)</PoeButton></div>}
+                <PoeButton disabled={E.currencyTotal(save.shared,ch,'Orb of Unmaking')<1}
+                  title="Orb of Unmaking refunde 1 ponto (nó folha) — cai em mapas"
+                  onClick={()=>{const r=E.applyCurrency('Orb of Unmaking',null);
+                    if(r.ok)E.spendCurrency(save.shared,ch,'Orb of Unmaking',1);
+                    setPantheonMsg(r.msg);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}>
+                  🧭 Refundir 1 ponto · Orb of Unmaking ×1 (tem {E.currencyTotal(save.shared,ch,'Orb of Unmaking')})</PoeButton></div>}
             </>:<p className="text-muted text-sm mt-2 text-center">🔒 O Atlas abre junto com os mapas, após o Ato 10.</p>}
           </PhaseSection>
         </div>

@@ -1,4 +1,5 @@
 import {drawnIconUri} from '../engine/onda7.js'; // V13 fallback desenhado
+import {ascPortraitSpec,statueOrbSpec} from '../engine/onda8.js'; // V2/V6
 export {drawnIconUri};
 import React from 'react';
 import {gemInfo} from '../engine/geminfo.js';
@@ -106,12 +107,19 @@ export const SearchBox=({value,onChange,placeholder='Buscar por nome, tag ou efe
   </div>);
 export const Toggle=({on,onClick})=>(
   <button onClick={onClick} className={`w-[34px] h-[34px] rounded-full border-2 border-gold-700 text-white shrink-0 ${on?'bg-[radial-gradient(circle_at_38%_32%,#ffb27a,#8e3a12_72%)]':'bg-[radial-gradient(circle_at_38%_32%,#9a9aa2,#33333c_72%)] text-[#888]'}`}>{on?'✓':'✕'}</button>);
-export const ClassIcon=({cls,asc,size=54})=>(
-  <span className="relative inline-block">
-    <img src={`icon-${cls.toLowerCase()}.webp`} alt={cls} style={{width:size,height:size}}
-      className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)] [image-rendering:pixelated]"/>
-    {asc&&<span className="absolute -right-1.5 -bottom-1.5 bg-gradient-to-b from-bronze-500 to-bronze-900 border border-gold-500 text-gold-300 text-[10px] px-1.5 rounded-full">★ {asc.split(' ')[0]}</span>}
-  </span>);
+/* V2: com ascendência, o retrato é o DELA (arte asc-*.webp + cor/sigilo
+   programáticos por ascendência), não mais busto da classe + medalhão. */
+export const ClassIcon=({cls,asc,size=54})=>{
+  const spec=ascPortraitSpec(asc,cls);
+  return <span className="relative inline-block" title={spec.label}>
+    <img src={asc?spec.src:`icon-${cls.toLowerCase()}.webp`} alt={asc||cls}
+      onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=`icon-${cls.toLowerCase()}.webp`;}}
+      style={{width:size,height:size,filter:spec.filter,borderColor:asc?spec.color:undefined,
+        boxShadow:asc?`0 4px 14px rgba(0,0,0,.7),0 0 10px ${spec.color}66`:undefined}}
+      className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)]"/>
+    {asc&&<span className="absolute -right-1.5 -bottom-1.5 bg-gradient-to-b from-bronze-500 to-bronze-900 border text-[10px] px-1.5 rounded-full"
+      style={{borderColor:spec.color,color:spec.color}}>{spec.sigil} {asc.split(' ')[0]}</span>}
+  </span>;};
 /* ===== Soquetes como OVERLAY (igual PoE, refs-ui/socket.png) =====
    A arte do item é limpa, sem soquete desenhado. Por cima dela:
    - soquete vazio: anel metálico dourado ornado + buraco escuro com aro
@@ -210,3 +218,15 @@ export const Orb=({kind,value,max})=>(
     <div className="absolute inset-0 bg-[radial-gradient(circle_at_32%_24%,rgba(255,255,255,.28),transparent_42%)]"/>
     <div className="absolute inset-0 flex items-center justify-center font-bold [text-shadow:0_2px_5px_#000]">{Math.ceil(value)}/{max}</div>
   </div></div>);
+
+/* V6: orbe segurado pela estátua (arte statue-*.webp integrada ao orbe:
+   figura atrás, pedestal embaixo, brilho do orbe na pedra). */
+export const StatueOrb=({kind,value,max})=>{
+  const spec=statueOrbSpec(kind);
+  return <div className="relative pointer-events-none" title={spec.label}>
+    <img src={`/sprites/statue-${kind}.webp`} alt="" aria-hidden="true"
+      className={`absolute bottom-6 ${kind==='life'?'left-0':'right-0'} h-[150px] lg:h-[190px] opacity-95 drop-shadow-[0_10px_18px_rgba(0,0,0,.9)]`}/>
+    <div className="relative"><Orb kind={kind} value={value} max={max}/></div>
+    <div className="mx-auto -mt-1 h-2.5 w-[86%] rounded-sm border border-gold-800 bg-gradient-to-b from-[#4a3a20] via-[#2a1e0e] to-black shadow-[0_6px_14px_rgba(0,0,0,.9)]"
+      style={{boxShadow:`0 6px 14px rgba(0,0,0,.9),0 -2px 10px ${spec.accent}55`}}/>
+  </div>;};
