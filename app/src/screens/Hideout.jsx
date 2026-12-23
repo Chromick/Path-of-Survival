@@ -224,7 +224,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it)+' · clique desequipa · arraste pro inventário/baú · botão direito seleciona':' (vazio) — solte um item aqui')}>
       <img src={`/sprites/item-${it?itemIcon(it):slot.replace(/\d$/,'')}.webp`} alt="" draggable={false}
         className={`absolute inset-0 w-full h-full object-contain p-1 pointer-events-none ${it?'':'opacity-35 grayscale'}`} onError={e=>{e.currentTarget.style.display='none';}}/>
-      {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?25:19,{type:'gear',slot,item:it},'doll'+slot)}
+      {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?27:['gloves','boots','belt'].includes(slot)?19:14,{type:'gear',slot,item:it},'doll'+slot)}
     </div>;};
   const entryTitle=e=>e.kind==='currency'?e.name+' ×'+e.count+' — clique seleciona pra aplicar · arraste pro baú pra depositar'
     :e.kind==='gem'?e.name+(e.quality?' q'+e.quality+'%':'')+' (nv.1 na run)'+' — arraste pro soquete do item'
@@ -252,8 +252,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       onMouseMove={e=>isItem&&!drag&&setTip({x:e.clientX,y:e.clientY,item:entry})} onMouseLeave={()=>setTip(null)}
       {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
       title={entryTitle(entry)}
-      className={`relative min-h-0 cursor-grab border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] border-[#3a4356] ${sel?.item===entry?'!border-gold-300':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
-      {isItem&&<><img src={`/sprites/item-${itemIcon(entry)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(entry,15,{type:'entry',entry},'inv'+i)}</>}
+      className={`relative min-h-0 overflow-hidden cursor-grab border bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] border-[#3a4356] ${sel?.item===entry?'!border-gold-300':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
+      {isItem&&<><img src={`/sprites/item-${itemIcon(entry)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
       {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
@@ -285,7 +285,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     return <div className="fixed inset-0 h-[100dvh] flex flex-col overflow-hidden bg-black pt-[62px]">
     <div className="flex flex-col lg:flex-row flex-1 min-h-0">
       {/* ===== BAÚ ===== */}
-      <section {...dropProps('stash',d=>dropOnStash(tab,d))} className={`lg:w-[52%] min-h-0 flex-1 lg:flex-none flex flex-col lg:flex-row border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)] ${over==='stash'?'outline outline-2 outline-gold-400':''}`}>
+      <section {...dropProps('stash',d=>dropOnStash(tab,d))} className={`lg:w-[40%] min-h-0 flex-1 lg:flex-none flex flex-col lg:flex-row border-r-2 border-[#4a3a1c] ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)] ${over==='stash'?'outline outline-2 outline-gold-400':''}`}>
         <div className="flex-1 min-w-0 flex flex-col order-2 lg:order-1">
         {header('BAÚ',null)}
         <div className="px-2 pt-1 flex items-center gap-2">
@@ -422,30 +422,36 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('bench')}>⚒ Bancada</PoeButton>
           <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}>⛁ Mercador</PoeButton>
         </>)}
-        <div className="px-3 pt-1 flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(420px,97%,calc((50dvh-215px)*0.72))] lg:w-[min(560px,97%,calc((100dvh-335px)*0.72))]"
+        {/* Doll+frascos à esquerda, grade à direita (lg): ocupa o painel
+            inteiro sem metade vazia; mobile empilha com largura pela altura. */}
+        <div className="px-3 pt-1 flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-hidden">
+         <div className="flex flex-col min-h-0 lg:flex-1 lg:min-w-0">
+          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(460px,97%,calc((50dvh-205px)*0.86))] lg:w-[min(640px,98%,calc((100dvh-330px)*1.28))]"
             style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
             <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
           </div>
-          <div className="mx-auto mt-1.5 shrink-0 w-[min(420px,97%,calc((50dvh-215px)*0.72))] lg:w-[min(560px,97%,calc((100dvh-335px)*0.72))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
-            <div className="grid grid-cols-5 gap-1 w-[380px] max-w-full mx-auto">
+          <div className="mx-auto mt-1.5 shrink-0 w-[min(460px,97%,calc((50dvh-205px)*0.86))] lg:w-[min(640px,98%,calc((100dvh-330px)*1.28))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
+            <div className="grid grid-cols-5 gap-1 w-[460px] max-w-full mx-auto">
               {ch.flasks.map((f,i)=>(
                 <div key={i} title={`${f.name} — tecla ${i+1} · cargas ${f.charges}/${f.max}`} className="text-center">
-                  <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-10 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)]"/>
+                  <img src={`/sprites/flask-${['life','mana','quicksilver','granite','jade'][i]}.webp`} alt="" className="h-12 lg:h-14 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)]"/>
                 </div>))}
             </div>
           </div>
-          {/* grade 12x5 com ouro no canto da moldura */}
-          <div className="mx-auto mt-2 shrink-0 w-[min(420px,97%,calc((50dvh-215px)*0.72))] lg:w-[min(560px,97%,calc((100dvh-335px)*0.72))] border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
+          <div className="flex-1"/>
+         </div>
+         <div className="flex flex-col min-h-0 lg:w-[38%] lg:shrink-0">
+          {/* grade: 12x5 mobile, 6x10 lg preenchendo a altura do painel */}
+          <div className="mx-auto mt-2 lg:mt-0 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 flex flex-col w-[min(460px,97%,calc((50dvh-205px)*0.86))] lg:w-full border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
               <span className="text-gold-300 text-[13px] whitespace-nowrap shrink-0" title="loot cai aqui; você decide depositar no baú ou vender"><span className="text-gold-500">◆</span> {ch.inventory.length}/60{(ch.overflow||[]).length?` · fila ${(ch.overflow||[]).length}`:''}</span>
               <span className="text-[11px] leading-tight text-right text-[#9a8a68]">Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes</span>
             </div>
-            <div className="grid grid-cols-12 gap-[2px] p-[3px]" {...dropProps('invgrid',dropOnInventory)}>
+            <div className="grid grid-cols-12 lg:grid-cols-6 lg:grid-rows-10 lg:flex-1 lg:min-h-0 gap-[2px] p-[3px]" {...dropProps('invgrid',dropOnInventory)}>
               {Array.from({length:60},(_,i)=>(
-                <div key={i} className="aspect-square grid">{entryCell(ch.inventory[i],i)}</div>))}
+                <div key={i} className="aspect-square lg:aspect-auto lg:min-h-0 grid">{entryCell(ch.inventory[i],i)}</div>))}
             </div>
           </div>
           <div className="min-h-[58px] shrink-0 flex flex-col items-center justify-start pt-1 pb-1 border-t border-[#3d3423] bg-black/45">
@@ -459,6 +465,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               {sel&&<PoeButton className="!px-3 !py-1 text-[12px]" onClick={()=>act(()=>{say(E.depositEntry(save.shared,ch,sel.item,tab));setSel(null);})}>Guardar no baú</PoeButton>}
             </div>
           </div>
+         </div>
         </div>
       </section>
     </div>
