@@ -1,10 +1,12 @@
-import React,{useRef,useEffect,useState} from 'react';
-import {Plaque,PoeButton,RARITY_HEX} from '../components/ui.jsx';
+import React,{useRef,useEffect,useState,useMemo} from 'react';
+import {Plaque,PoeButton,SearchBox,RARITY_HEX} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
+import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields} from '../engine/search.js';
+import {supportSpec} from '../engine/supports.js';
 import ASC_ICONS from '../data/asc-icons.json';
 /* Mini-árvore de ascendência igual ao jogo: nós/posições/efeitos reais 3.30,
    ícone real (atlas asc-icons), caminho aceso, sem label (só tooltip). */
-function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520}){
+function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520,query=''}){
   const nodes=Object.values(tree.nodes);
   const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
   const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
@@ -25,6 +27,7 @@ function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520}){
     {nodes.map(n=>{const[x,y]=px(n);
       const d=n.kind==='start'?size*.14:n.kind==='notable'?size*.09:size*.06;
       const isAlloc=allocSet.has(n.id)||n.kind==='start';
+      const isMatch=!query.trim()||matchesSearch(query,treeNodeSearchFields(n,{kindLabel:n.kind==='notable'?'notavel ascendencia':'ascendencia'}));
       const isPend=pendSet.has(n.id),can=canSet&&canSet.has(n.id);
       const cell=ASC_ICONS.icons[n.icon];
       const sheet=(isAlloc||can||isPend)?'asc-icons':'asc-icons-dim';
@@ -40,9 +43,10 @@ function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520}){
         style={{left:x-d/2,top:y-d/2,width:d,height:d,...bg,
           backgroundColor:'#0b0a09',
           border:`${n.kind==='notable'||n.kind==='start'?3:2}px solid ${isPend?'#ffffff':isAlloc?'#e8c877':can?'#c9a44e':'#5d4c2e'}`,
-          boxShadow:isPend?'0 0 0 3px rgba(255,220,120,.9),0 0 18px rgba(255,233,168,.8)'
+          boxShadow:query.trim()&&isMatch?'0 0 0 3px #ffe9a8,0 0 18px rgba(255,233,168,.9)'
+            :isPend?'0 0 0 3px rgba(255,220,120,.9),0 0 18px rgba(255,233,168,.8)'
             :isAlloc?'0 0 16px rgba(243,210,122,.55)':can?'0 0 0 2px rgba(255,233,168,.55)':'inset 0 0 10px #000',
-          opacity:isAlloc||can||isPend?1:.82}}>
+          opacity:query.trim()&&!isMatch?.22:isAlloc||can||isPend?1:.82}}>
         {!cell&&<span className="text-gold-400" style={{fontSize:d*.5,lineHeight:1}}>
           {n.kind==='start'?'✦':n.kind==='notable'?'◆':'·'}</span>}
       </button>;})}
@@ -54,6 +58,7 @@ export function AscTreePanel({ch,refresh,onClose}){
   const [pending,setPending]=useState([]);
   const [info,setInfo]=useState('');
   const [tip,setTip]=useState(null);
+  const [ascQuery,setAscQuery]=useState('');
   const tree=E.ascTreeOf(ch);
   if(!tree)return <div className="poe-panel p-6 text-center">
     <p className="text-muted">Sem ascendência ainda — complete o Labirinto Normal e escolha no altar de Izaro.</p>
@@ -90,8 +95,12 @@ export function AscTreePanel({ch,refresh,onClose}){
       {onClose&&<button onClick={onClose} title="Fechar e voltar pra árvore"
         className="ml-auto shrink-0 w-10 h-10 border border-gold-700 bg-black/60 text-gold-200 text-lg hover:border-gold-400">✕</button>}
     </div>
+    <SearchBox className="shrink-0 px-4 pt-2" value={ascQuery} onChange={setAscQuery}
+      placeholder="Buscar na ascendência por nome ou efeito… (ex.: minion, fogo)"
+      count={filterSearch(Object.values(tree.nodes),ascQuery,n=>treeNodeSearchFields(n,{kindLabel:n.kind==='notable'?'notavel ascendencia':'ascendencia'})).length}
+      total={Object.values(tree.nodes).length}/>
     <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center py-2">
-      <AscMiniTree tree={tree} alloc={ch.ascNodes} pending={pending} canSet={canSet}
+      <AscMiniTree tree={tree} alloc={ch.ascNodes} pending={pending} canSet={canSet} query={ascQuery}
         onNode={clickNode} size={Math.min(560,typeof innerWidth!=='undefined'?innerWidth*.86:560)}
         onHover={(n,e)=>setTip(n?{n,x:e.clientX,y:e.clientY}:null)}/>
     </div>
@@ -212,7 +221,7 @@ export function Tree({ch,onBack,refresh}){
   const pendingCost=E.pendingPointCost(ch,pendingIds,pendingMasteries);
   const masteryKey=JSON.stringify(ch.masteries||{});
   const pendingKey=pendingIds.join(',')+'|'+JSON.stringify(pendingMasteries);
-  const queryRef=useRef('');queryRef.current=query.trim().toLowerCase();
+  const queryRef=useRef('');queryRef.current=query;
   useEffect(()=>{drawRef.current&&drawRef.current();},[query,pendingKey,masteryPick]);
   useEffect(()=>{
     // saves antigos podem ter proxy/maestria alocados: devolve o ponto
@@ -301,8 +310,8 @@ export function Tree({ch,onBack,refresh}){
         const[x,y]=px(n.x,n.y),r=NODE_R[n.kind]*s;
         if(x<-r-8||x>W+r+8||y<-r-8||y>H+r+8)return;
         const alloc=allocSet.has(id),isStart=n.kind==='start',can=canAlloc.has(id);
-        const match=q&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(q);
-        const dim=q&&!match&&n.kind!=='mastery';
+        const match=q.trim()&&matchesSearch(q,treeNodeSearchFields(n,{kindLabel:KIND_PT[n.kind]||n.kind}));
+        const dim=q.trim()&&!match;
         ctx.save();if(dim)ctx.globalAlpha=.22;
         if(match){ctx.beginPath();ctx.arc(x,y,r+4,0,7);
           ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2;ctx.stroke();
@@ -462,13 +471,18 @@ export function Tree({ch,onBack,refresh}){
     v.scale=Math.max(.32,Math.min(10,v.scale*f));drawRef.current&&drawRef.current();};
   const centerStart=()=>{const n=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
     view.current={x:n.x,y:n.y,scale:3.4};drawRef.current&&drawRef.current();};
-  const gotoMatch=()=>{const q=query.trim().toLowerCase();if(!q)return;
-    const hit=Object.values(E.TREE_NODES).find(n=>n.kind!=='proxy'&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(q));
-    if(hit){view.current={x:hit.x,y:hit.y,scale:Math.max(view.current?.scale||3.4,3.2)};
-      drawRef.current&&drawRef.current();setInfo(hit.name);}
-    else setInfo('Nenhum nó com "'+query+'".');};
-  const matchCount=query.trim()?Object.values(E.TREE_NODES)
-    .filter(n=>n.kind!=='proxy'&&n.kind!=='mastery'&&(n.name+' '+n.effect).toLowerCase().includes(query.trim().toLowerCase())).length:0;
+  const matchNodes=useMemo(()=>query.trim()?Object.values(E.TREE_NODES)
+    .filter(n=>n.kind!=='proxy'&&matchesSearch(query,treeNodeSearchFields(n,{kindLabel:KIND_PT[n.kind]||n.kind}))):[],[query]);
+  const gotoRef=useRef({q:'',i:-1});
+  const gotoMatch=()=>{if(!query.trim())return;
+    if(!matchNodes.length){setInfo('Nenhum nó com "'+query+'" — tente tag/efeito: minion, fogo, vida…');return;}
+    if(gotoRef.current.q!==query)gotoRef.current={q:query,i:-1};
+    gotoRef.current.i=(gotoRef.current.i+1)%matchNodes.length;
+    const hit=matchNodes[gotoRef.current.i];
+    view.current={x:hit.x,y:hit.y,scale:Math.max(view.current?.scale||3.4,3.2)};
+    drawRef.current&&drawRef.current();
+    setInfo(`${hit.name} (${gotoRef.current.i+1}/${matchNodes.length}) — Enter vai pro próximo`);};
+  const matchCount=matchNodes.length;
   const confirmAll=()=>{if(!pendingCount)return;
     const r=E.allocatePending(ch,pendingIds,pendingMasteries);
     if(r.ok){E.persist();
@@ -499,11 +513,9 @@ export function Tree({ch,onBack,refresh}){
       <p className="text-muted text-[13px]">Pontos: <b className="text-gold-300">{E.pointsFree(ch)-pendingCost}</b> livres de {ch.points}
         {pendingCount>0&&<span className="text-gold-200"> · {pendingCount} pendente(s)</span>}
         {' '}· ascendência <b className="text-gold-300">{ch.ascPoints||0}/8</b></p>
-      <input value={query} onChange={e=>setQuery(e.target.value)}
-        onKeyDown={e=>{if(e.key==='Enter')gotoMatch();}}
-        placeholder="Buscar nó… (Enter centraliza)" className="poe-input mt-2 w-full text-sm"/>
-      {query.trim()&&<p className="text-[12px] text-muted mt-1">{matchCount} nó(s) destacado(s)
-        <button className="text-gold-300 ml-2 underline" onClick={()=>setQuery('')}>limpar</button></p>}
+      <SearchBox className="mt-2" value={query} onChange={setQuery} onEnter={gotoMatch}
+        placeholder="Buscar nó, tag ou efeito… (ex.: minion, fogo)"
+        count={matchCount} total={Object.values(E.TREE_NODES).filter(n=>n.kind!=='proxy').length}/>
       <p className="text-[11px] text-muted mt-1.5">Arraste pra navegar · roda do mouse zoom · clique marca pendente(s) · CONFIRMAR (canto inferior) aplica todos de uma vez</p>
     </div>
     <div className="absolute bottom-3 right-3 z-10 flex flex-col items-end gap-1.5">
@@ -570,7 +582,7 @@ export function Tree({ch,onBack,refresh}){
   </div>;
 }
 export function Loadout({ch,onBack,refresh}){
-  const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');
+  const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');const [catSearch,setCatSearch]=useState('');
   const discovered=new Set(ch.discoveredGems||[]);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg-v3.webp)] bg-cover text-center pt-20 pb-6 px-4">
     <Plaque>GEMAS DO GEAR</Plaque>
@@ -602,8 +614,12 @@ export function Loadout({ch,onBack,refresh}){
         <PoeButton onClick={()=>setCatTab('active')} className={catTab==='active'?'!border-white':'opacity-65'}>Ativas ({E.ACTIVES.filter(a=>discovered.has(a[0])).length}/{E.ACTIVES.length})</PoeButton>
         <PoeButton onClick={()=>setCatTab('support')} className={catTab==='support'?'!border-white':'opacity-65'}>Suportes ({E.SUPPORTS.filter(a=>discovered.has(a[0])).length}/{E.SUPPORTS.length})</PoeButton>
       </div>
+      <SearchBox className="mt-3 max-w-[560px] mx-auto text-left" value={catSearch} onChange={setCatSearch}
+        placeholder="Buscar gema por nome, tag ou efeito… (ex.: minion)"
+        count={filterSearch(catTab==='active'?E.ACTIVES:E.SUPPORTS,catSearch,g=>gemSearchFields({name:g[0],kind:catTab,tags:catTab==='active'?String(g[1]).split('|'):[],color:E.COLOR_PT[E.gemColor(g[0])],req:g[2],spec:catTab==='support'?supportSpec(g[0]):null})).length}
+        total={(catTab==='active'?E.ACTIVES:E.SUPPORTS).length}/>
       <div className="flex flex-wrap gap-1 justify-center mt-3 max-h-[320px] overflow-y-auto border border-gold-900 bg-black/40 p-2">
-        {(catTab==='active'?E.ACTIVES:E.SUPPORTS).map(g=>{const name=g[0],req=catTab==='active'?g[2]:g[2],known=discovered.has(name);
+        {filterSearch(catTab==='active'?E.ACTIVES:E.SUPPORTS,catSearch,g=>gemSearchFields({name:g[0],kind:catTab,tags:catTab==='active'?String(g[1]).split('|'):[],color:E.COLOR_PT[E.gemColor(g[0])],req:g[2],spec:catTab==='support'?supportSpec(g[0]):null})).map(g=>{const name=g[0],req=catTab==='active'?g[2]:g[2],known=discovered.has(name);
           const slug=name.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
           return known
             ?<span key={name} title={name+' · req. nível '+req} className="inline-flex items-center gap-1 border border-gold-800 bg-[#241a0e] px-1.5 py-0.5 text-[11px] text-gold-200">

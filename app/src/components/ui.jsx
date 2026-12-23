@@ -22,6 +22,21 @@ export const BackButton=({onClick,label='← Voltar',title})=>(
   <button onClick={onClick} title={title||label} aria-label={label}
     className="fixed top-3 left-3 z-[200] min-h-[48px] px-5 py-2.5 text-[16px] font-bold tracking-wide text-gold-100 bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900 border-2 border-gold-400 shadow-[0_6px_22px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,232,175,.5)] [text-shadow:0_2px_3px_#000] hover:border-white hover:brightness-125 active:brightness-90 cursor-pointer">
     {label}</button>);
+/* Busca unificada (nome/tag/efeito) com contador e limpar — mesmo
+   comportamento em baú, mercador, bancada e passive tree. */
+export const SearchBox=({value,onChange,placeholder='Buscar por nome, tag ou efeito…',count=null,total=null,className='',onEnter})=>(
+  <div className={`min-w-0 ${className}`}>
+    <div className="flex items-center gap-1.5">
+      <input value={value} onChange={e=>onChange(e.target.value)}
+        onKeyDown={e=>{if(e.key==='Enter'&&onEnter)onEnter();if(e.key==='Escape')onChange('');}}
+        placeholder={placeholder} aria-label={placeholder}
+        className="flex-1 min-w-0 bg-[#0a0c10] border border-[#4a3a1c] text-parchment px-2.5 py-[3px] text-sm outline-none focus:border-gold-500"/>
+      {value&&<button type="button" onClick={()=>onChange('')} title="Limpar busca"
+        className="shrink-0 border border-gold-800 text-gold-200 px-2 py-[3px] text-[12px] hover:border-gold-400">limpar ✕</button>}
+    </div>
+    {value.trim()&&count!==null&&<p className="text-[12px] text-muted mt-1">
+      {count} resultado(s){total!==null?` de ${total}`:''} para “{value.trim()}”</p>}
+  </div>);
 export const Toggle=({on,onClick})=>(
   <button onClick={onClick} className={`w-[34px] h-[34px] rounded-full border-2 border-gold-700 text-white shrink-0 ${on?'bg-[radial-gradient(circle_at_38%_32%,#ffb27a,#8e3a12_72%)]':'bg-[radial-gradient(circle_at_38%_32%,#9a9aa2,#33333c_72%)] text-[#888]'}`}>{on?'✓':'✕'}</button>);
 export const ClassIcon=({cls,asc,size=54})=>(
