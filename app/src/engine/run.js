@@ -2,7 +2,7 @@
    UI/HUD vivem em React; aqui só callbacks. */
 import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP,SUPPORT_MAP,COLOR_PT,
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
- ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,charXpForKill,
+ ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,freeSocketCount,charXpForKill,
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid} from './engine.js';
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx,setVfxPerf} from './vfx.js';
 import {PERF_PRESETS,normalizePerf} from './perf.js';
@@ -25,7 +25,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   armor:Math.round(P.armor+(P.buffs.granite>0?900:0)),evasion:Math.round(P.evasion*(P.buffs.jade>0?1.45:1)),block:P.block,
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,runLabel:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?'Chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
-  groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
+  noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g)})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
   flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.kind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
@@ -2401,7 +2401,7 @@ function levelUp(){
   const newActive=randomActiveName();
   const destA=gemDestinations(ch,newActive,'active',null)
     .map(d=>({...d,slotLabel:SLOT_LABEL[d.slot]||d.slot}));
-  choices.push({icon:'◆',img:'/sprites/skill-'+slug(newActive)+'.png',tag:'Gema ativa · '+COLOR_PT[gemColor(newActive)],
+  choices.push({icon:'◆',img:'/sprites/gem/'+slug(newActive)+'.png',tag:'Gema ativa · '+COLOR_PT[gemColor(newActive)],
     name:newActive,desc:activeDesc(newActive),gemKind:'active',destinations:destA,
     apply:target=>{const r=addToInventory(cur(),{kind:'gem',name:newActive,gemKind:'active',level:1,quality:0,count:1});
       discoverGem(cur(),newActive);socketGemFromRun(r.entry,target);}});
@@ -2414,18 +2414,32 @@ function levelUp(){
     apply:target=>{const r=addToInventory(cur(),{kind:'gem',name:supName,gemKind:'support',level:1,quality:0,count:1});
       discoverGem(cur(),supName);socketGemFromRun(r.entry,target);}});
   const g=pick(groups);
-  if(g)choices.push({icon:'▲',img:'/sprites/skill-'+slug(g.active)+'.png',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
+  if(g)choices.push({icon:'▲',img:'/sprites/gem/'+slug(g.active)+'.png',tag:'Subir gema',name:g.active+' → nível '+(g.level+1),
     desc:'Mais dano e efeito nessa ativa — só nesta run (nível reseta; quality é o que fica).',
     apply:()=>{g.level++;}}); // nível é da run, NÃO grava na instância da gema
   choices.push({icon:'♥',tag:'Atributo',name:'Vitalidade',desc:'+28 de vida máxima e cura 28.',
     apply:()=>{P.maxhp+=28;P.hp=Math.min(P.maxhp,P.hp+28);}});
   choices.push({icon:'◆',tag:'Atributo',name:'Agilidade',desc:'+8% de velocidade e +32 de ímã de XP.',
     apply:()=>{P.speed*=1.08;P.magnet+=32;}});
-  // Gema sempre entre as 3 escolhas (é a única fonte de gema na run)
-  const gemPicks=choices.filter(c=>c.gemKind);
-  const picks=[gemPicks[irnd(0,gemPicks.length-1)]];
-  const copy=choices.filter(c=>c!==picks[0]);
-  while(picks.length<3&&copy.length)picks.push(copy.splice(irnd(0,copy.length-1),1)[0]);
+  choices.push({icon:'⚔',tag:'Melhoria',name:'Poder',desc:'+10% de dano nesta run.',
+    apply:()=>{P.dmgMul*=1.10;}});
+  choices.push({icon:'🛡',tag:'Melhoria',name:'Pele de Pedra',desc:'+180 de armadura e +60 de evasão nesta run.',
+    apply:()=>{P.armor+=180;P.evasion+=60;}});
+  choices.push({icon:'✦',tag:'Melhoria',name:'Fôlego',desc:'Cura 35% da vida e +25 de vida máxima.',
+    apply:()=>{P.maxhp+=25;P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.35);}});
+  let picks;
+  if(ch.noGemLevelUp){
+    // Sem soquete livre (ou preferência do jogador): level-up SÓ melhorias,
+    // nenhuma gema nova — subir gema já soquetada continua valendo.
+    const pool=choices.filter(c=>!c.gemKind);picks=[];
+    while(picks.length<3&&pool.length)picks.push(pool.splice(irnd(0,pool.length-1),1)[0]);
+  }else{
+    // Gema sempre entre as 3 escolhas (é a única fonte de gema na run)
+    const gemPicks=choices.filter(c=>c.gemKind);
+    picks=[gemPicks[irnd(0,gemPicks.length-1)]];
+    const copy=choices.filter(c=>c!==picks[0]);
+    while(picks.length<3&&copy.length)picks.push(copy.splice(irnd(0,copy.length-1),1)[0]);
+  }
   picks.sort(()=>Math.random()-0.5);
   mode='levelup';cb.onEvent&&cb.onEvent({type:'levelup',level:P.lvl,picks});
 }
@@ -3904,6 +3918,10 @@ function draw(){
 
 export {newRun,update,draw,useFlask,dash,doCarry,endRun,keys};
 export function chooseLevel(c,target){c.apply(target);mode='playing';updateBuild();}
+/* Toggle "sem gemas no level-up": persiste no personagem (vale nas próximas
+   runs até desligar). Ligado = level-up só oferece melhorias. */
+export function setNoGemLevelUp(v){const ch=cur();if(!ch)return;ch.noGemLevelUp=!!v;persist();updateBuild();
+  toast(ch.noGemLevelUp?'Level-up sem gemas: só melhorias.':'Gemas voltaram ao level-up.');}
 export function bossContinue(){runDepth++;bossT=120;bossActive=false;mode='playing';toast('Profundidade '+(runDepth+1)+' — score +40%, monstros mais fortes. Sobreviva!');}
 export function bossEnd(){endRun(true,'boss');}
 export function portal(){if(mode==='playing')endRun(true,'portal');}

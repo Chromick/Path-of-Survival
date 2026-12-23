@@ -609,6 +609,11 @@ function equippedActiveCount(ch){
    QUALQUER gema -> todo soquete livre da cor, sem trava de ativa/suporte
    (6 ativas num item pode; suporte sozinho pode, fica inerte até linkar
    com ativa). `affected` só informa quais ativas o suporte afetaria. */
+/* Soquetes livres no gear equipado (qualquer cor): quando zera, o jogador
+   pode ligar "sem gemas no level-up" e só receber melhorias. */
+function freeSocketCount(ch){let n=0;for(const slot of GEAR_SLOTS){const it=ch&&ch.gear&&ch.gear[slot];
+  if(!it||!Array.isArray(it.sockets))continue;const gems=Array.isArray(it.gems)?it.gems:[];
+  it.sockets.forEach((_,i)=>{if(!gems[i])n++;});}return n;}
 function gemDestinations(ch,gemName,gemKind,groupOk){
   const out=[];const isSupport=gemKind==='support';
   for(const slot of GEAR_SLOTS){
@@ -736,7 +741,7 @@ function normalizeFlasks(ch){
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,ascNodes:[],ascAltar:false,level:1,charXP:0,points:1,passives:[],masteries:{},ascPoints:0,
-    gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls],STARTER_SUPPORT[cls]],
+    gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls],STARTER_SUPPORT[cls]],noGemLevelUp:false,
     loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0,supports:[STARTER_SUPPORT[cls]],socketIndex:0,groupSize:2}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
     flasks:defaultFlasks()};
 }
@@ -800,7 +805,7 @@ function migrateChar(c){
     c.gear.weapon.gems[1]={name:STARTER_SUPPORT[c.cls],gemKind:'support',level:1,quality:0};}
   normalizeInventory(c);syncLoadout(c);
   normalizeFlasks(c);
-  c.discoveredGems=c.discoveredGems||[];
+  c.discoveredGems=c.discoveredGems||[];c.noGemLevelUp=!!c.noGemLevelUp; // preferência persiste no personagem
   discoverGem(c,STARTER_GEM[c.cls]);if(STARTER_SUPPORT[c.cls])discoverGem(c,STARTER_SUPPORT[c.cls]);
   for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
   for(const g of c.gemBag)discoverGem(c,g.active);
@@ -1345,7 +1350,7 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,gemDestinations,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR};
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}

@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder} from '../components/ui.jsx';
+import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,gemImg,skillImg,GemTooltip} from '../components/ui.jsx';
 import {gemColor} from '../engine/engine.js';
 const itemIcon=(it)=>{const n=it?.name||'';if(/Arco/.test(n))return 'bow';if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';if(/Aljava/.test(n))return 'quiver';return (it?.slot||'weapon').replace(/\d$/,'');};
 import * as R from '../engine/run.js';
@@ -12,6 +12,7 @@ export default function Run({sel,onExit}){
   const [event,setEvent]=useState(null);
   const [paused,setPaused]=useState(false);
   const [pickDest,setPickDest]=useState(null); // gema escolhida aguardando destino
+  const [gemTip,setGemTip]=useState(null);
   const pausedRef=useRef(false);const joyOrigin=useRef(null);
   useEffect(()=>{
     startAmbient();const cv=canvasRef.current;
@@ -72,11 +73,17 @@ export default function Run({sel,onExit}){
     <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
       {hud?.groups.map(g=>(
         <div key={g.active+g.piece+g.socketIndex} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
-          <span className="text-[#a98fd6]">◆</span><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
+          <img src={gemImg(g.active,'active')} alt="" onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} className="h-5 w-5 object-contain cursor-help"/><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
           {Array.from({length:g.cap-1},(_,i)=>(
             <span key={i} className="flex items-center gap-1"><span className="w-3 h-[3px] bg-gold-500 inline-block"/>
-            {g.supports[i]?<img src={`/sprites/support-${g.supports[i].toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" title={g.supports[i]} className="h-5 w-5 object-contain"/>:<span className="text-muted" title="soquete livre">·</span>}</span>))}
+            {g.supports[i]?<img src={gemImg(g.supports[i],'support')} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.supports[i],gemKind:'support'},extra:'Ligada a '+g.active})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-5 w-5 object-contain cursor-help"/>:<span className="text-muted" title="soquete livre">·</span>}</span>))}
         </div>))}
+      <button onClick={()=>R.setNoGemLevelUp(!hud?.noGemLevelUp)}
+        title={hud?.freeSockets===0?'Sem soquete livre no gear equipado — ligue pra parar de cair gema no level-up, só melhorias':'Ligado: level-up só oferece melhorias, nenhuma gema nova (persiste no personagem)'}
+        className={`flex items-center gap-2 border px-2 py-1 text-[12px] bg-black/50 ${hud?.noGemLevelUp?'border-gold-300 text-gold-100':'border-gold-800/60 text-[#cbbd97]'} ${hud?.freeSockets===0&&!hud?.noGemLevelUp?'animate-pulse !border-gold-300':''}`}>
+        <span className={`inline-flex items-center justify-center w-3.5 h-3.5 border text-[10px] ${hud?.noGemLevelUp?'bg-gold-400 border-gold-200 text-black':'border-gold-600'}`}>{hud?.noGemLevelUp?'✓':''}</span>
+        Sem gemas no level-up{hud?.freeSockets===0?' · sem soquete livre':''}
+      </button>
     </div>
     {hud?.mapMods?.length>0&&<div className="absolute top-[52px] left-1/2 -translate-x-1/2 text-[12px] text-[#e8a49a] bg-black/55 border border-[#6e2434] px-3 py-1 max-w-[92vw] text-center hidden lg:block" title="Modificadores do mapa (item consumido)">🗺 {hud.mapMods.join(' · ')} · quantidade +{hud.mapQuantity||0}%</div>}
     {toast&&<div className="absolute top-[16%] left-1/2 -translate-x-1/2 bg-black/75 border border-gold-700 text-gold-200 px-5 py-2 text-center max-w-[86vw]">{toast}</div>}
@@ -113,8 +120,8 @@ export default function Run({sel,onExit}){
     <img src="/sprites/statue-mana.webp" alt="" className="absolute right-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute right-3.5 bottom-4"><Orb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
     <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.groups.map(g=>(
-        <div key={g.active+g.piece+g.socketIndex} className="w-[54px] h-[54px] border-2 border-gold-700 bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
-          <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+        <div key={g.active+g.piece+g.socketIndex} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'+(g.supports.length?' · suportes: '+g.supports.join(', '):'')})} onMouseLeave={()=>setGemTip(null)} className="w-[54px] h-[54px] border-2 border-gold-700 cursor-help bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
+          {/* desenho do ataque: SÓ aqui, quadro inferior direito do HUD */}<img src={skillImg(g.active)} onError={e=>{e.currentTarget.src='/sprites/orb-chromatic.webp';}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
         </div>))}
       {Array.from({length:Math.max(0,6-(hud?.groups.length||0))}).map((_,i)=>(
         <div key={'e'+i} className="w-[54px] h-[54px] border-2 border-[#3a2c12] bg-[radial-gradient(circle_at_50%_42%,#1c150a,#070503_75%)] shadow-[inset_0_0_12px_#000]"/>))}
@@ -135,11 +142,15 @@ export default function Run({sel,onExit}){
     </div>
     {paused&&!event&&<Overlay title="PAUSADO" sub={hud?`Tempo ${fmtT(hud.time)} · ${hud.kills} abates · Experiência ${hud.runScore}`:''}>
       <PoeButton big onClick={()=>{pausedRef.current=false;setPaused(false);}}>Continuar</PoeButton>
+      <button onClick={()=>R.setNoGemLevelUp(!hud?.noGemLevelUp)} className={`flex items-center gap-2 border px-3 py-2 text-sm ${hud?.noGemLevelUp?'border-gold-300 text-gold-100':'border-gold-800 text-[#cbbd97]'}`}>
+        <span className={`inline-flex items-center justify-center w-4 h-4 border text-[11px] ${hud?.noGemLevelUp?'bg-gold-400 border-gold-200 text-black':'border-gold-600'}`}>{hud?.noGemLevelUp?'✓':''}</span>
+        Sem gemas no level-up — só melhorias{hud?.freeSockets===0?' (sem soquete livre)':''}</button>
       <PoeButton onClick={()=>R.portal()}>Portal (banca 75%)</PoeButton>
     </Overlay>}
-    {event?.type==='levelup'&&!pickDest&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub="Escolha uma pedra — gema só vem daqui, não cai no chão">
+    {event?.type==='levelup'&&!pickDest&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub={hud?.noGemLevelUp?'Sem gemas no level-up ligado — só melhorias (desligue no pause ou no painel da build)':hud?.freeSockets===0?'Sem soquete livre no gear — gema escolhida vai pro inventário, ou ligue “Sem gemas no level-up” no pause':'Escolha uma pedra — gema só vem daqui, não cai no chão'}>
       {event.picks.map((c,i)=>(
-        <button key={i} onClick={()=>{if(c.gemKind){setPickDest(c);}else{R.chooseLevel(c);setEvent(null);}}}
+        <button key={i} onMouseMove={e=>c.gemKind&&setGemTip({x:e.clientX,y:e.clientY,gem:{name:c.name,gemKind:c.gemKind,quality:0},extra:'Escolha de level-up · clique pra escolher o destino'})} onMouseLeave={()=>setGemTip(null)}
+          onClick={()=>{setGemTip(null);if(c.gemKind){setPickDest(c);}else{R.chooseLevel(c);setEvent(null);}}}
           className={`poe-panel w-[260px] p-5 text-center hover:!border-gold-400 ${c.gemKind?gemBorder(gemColor(c.name)):''}`}>
           {c.img?<img src={c.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-16 w-16 mx-auto object-contain"/>:<div className="text-4xl">{c.icon}</div>}
           <div className="text-muted text-xs mt-1">{c.tag}</div>
@@ -158,7 +169,7 @@ export default function Run({sel,onExit}){
         ?'Escolha onde colocar — afeta as ativas ligadas; sem ativa no grupo fica inerte (só pra melhorar quality), igual ao PoE'
         :'Escolha em qual item/soquete colocar — suporte já ligado no grupo passa a afetá-la'}>
       <div className="w-full flex items-center justify-center gap-3">
-        {pickDest.img&&<img src={pickDest.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-14 w-14 object-contain"/>}
+{pickDest.img&&<img src={pickDest.img} alt="" onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:pickDest.name,gemKind:pickDest.gemKind,quality:0}})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} className="h-14 w-14 object-contain cursor-help"/>}
         <p className="text-sm text-muted max-w-[520px] text-left">{pickDest.desc}</p></div>
       {(()=>{ // agrupado por ITEM: arte + overlay soquetes/gemas/links, destino clicável no soquete
         const byItem=new Map();
@@ -233,6 +244,7 @@ export default function Run({sel,onExit}){
         <p className="text-muted text-sm mt-1">Como no jogo: a escolha é no altar, ao fim do labirinto. Depois, aloque pelo medalhão no centro da árvore de passivas.</p></div>}
       <div className="w-full text-center"><PoeButton onClick={()=>onExit()}>Voltar ao esconderijo</PoeButton></div>
     </Overlay>}
+    <GemTooltip tip={gemTip}/>
   </div>;
 }
 function Overlay({title,sub,children}){

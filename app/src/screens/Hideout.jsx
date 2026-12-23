@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER} from '../components/ui.jsx';
+import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {matchesSearch,filterSearch,currencySearchFields,gemSearchFields,itemSearchFields,mapSearchFields,flaskSearchFields,benchSearchFields,vendorSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
@@ -35,7 +35,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const [tab,setTab]=useState('Currency');
   const [sel,setSel]=useState(null);
   const [currency,setCurrency]=useState(null);
-  const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);const [search,setSearch]=useState('');
+  const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);const [gemTip,setGemTip]=useState(null);const [search,setSearch]=useState('');
   const [panel,setPanel]=useState(initialPanel);const [sellSel,setSellSel]=useState([]);
   const [benchSearch,setBenchSearch]=useState('');const [vendorSearch,setVendorSearch]=useState('');
   const [drag,setDrag]=useState(null);const [over,setOver]=useState('');
@@ -105,7 +105,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     g.quality=Math.min(20,(g.quality||0)+entry.amount);E.syncLoadout(ch);
     E.removeEntry(ch,entry,1);setMsg('Quality +'+entry.amount+'% → '+g.name+' (definitivo)');});
   // ---- drag & drop (HTML5) + clique esquerdo como alternativa ----
-  const dragStart=(payload)=>e=>{setDrag(payload);setTip(null);setSockTip(null);
+  const dragStart=(payload)=>e=>{setDrag(payload);setTip(null);setSockTip(null);setGemTip(null);
     e.dataTransfer.effectAllowed='move';
     try{e.dataTransfer.setData('text/plain',payload.type);}catch(_){}};
   const dropProps=(key,fn)=>({onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='move';setOver(key);},
@@ -214,7 +214,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const retrieve=(it)=>act(()=>{save.shared.stashItems=save.shared.stashItems.filter(i=>i!==it);
     delete it._tab;const r=E.addToInventory(ch,it);setSel(null);
     setMsg(it.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário'));});
-  const gemIcon=g=>g.gemKind==='support'?`/sprites/support-${slug(g.name)}.png`:`/sprites/skill-${slug(g.name)}.png`;
+  const gemIcon=g=>gemImg(g.name,g.gemKind); // imagem da gema, não desenho do ataque
+  const gemFallback=name=>'/sprites/gem-'+(E.gemColor(name)==='white'?'blue':E.gemColor(name))+'.webp';
   // Borda por raridade/tipo em toda célula: item raridade PoE, mapa a
   // raridade dele, gema a cor dela, currency/carta dourado discreto.
   const entryBorder=e=>e.kind==='item'?rarityBorder(e.rarity)
@@ -241,11 +242,11 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
         return <span key={idx} data-socket={idx}
           draggable={!!g}
           onMouseMove={e=>{
-            if(!inside(e)){if(isHover){setHoverSock('');setSockTip(null);}return;}
+            if(!inside(e)){if(isHover){setHoverSock('');setSockTip(null);setGemTip(null);}return;}
             e.stopPropagation();setTip(null);
             if(!isHover)setHoverSock(key);
-            if(!drag)setSockTip({x:e.clientX,y:e.clientY,text:tipText});}}
-          onMouseLeave={()=>{if(isHover)setHoverSock('');setSockTip(null);}}
+            if(!drag){if(g)setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:`Soquetada em ${it.name} · soquete ${idx+1} ${COLOR_PT[it.sockets[idx]]}${linked?' ligado':' sem ligação'} · clique remove · arraste a gema`});else setSockTip({x:e.clientX,y:e.clientY,text:tipText});}}}
+          onMouseLeave={()=>{if(isHover)setHoverSock('');setSockTip(null);setGemTip(null);}}
           onClick={e=>{
             if(!inside(e))return; // canto: clique do item (equipa/desequipa)
             e.stopPropagation();setSockTip(null);
@@ -315,13 +316,13 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
         else if(entry.kind==='currency'){if(armed&&currency===entry.name){setArmed(false);setMsg('');}else armCurrency(entry.name);}
         else if(entry.kind==='quality')useQuality(entry);
         else setMsg(entryTitle(entry));}}
-      onMouseMove={e=>isItem&&!drag&&setTip({x:e.clientX,y:e.clientY,item:entry})} onMouseLeave={()=>setTip(null)}
+      onMouseMove={e=>{if(drag)return;if(isItem)setTip({x:e.clientX,y:e.clientY,item:entry});else if(entry.kind==='gem')setGemTip({x:e.clientX,y:e.clientY,gem:entry,extra:'No inventário · arraste pro soquete do item · Ctrl+clique guarda no baú'});}} onMouseLeave={()=>{setTip(null);setGemTip(null);}}
       {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
-      title={entryTitle(entry)}
+      title={entry.kind==='gem'?undefined:entryTitle(entry)}
       className={`relative min-h-0 overflow-hidden cursor-grab border-2 ${search.trim()&&!matchesSearch(search,entryFields(entry))?'opacity-35 grayscale':''} ${search.trim()&&matchesSearch(search,entryFields(entry))?'outline outline-2 outline-gold-300':''} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${entryBorder(entry)} ${sel?.item===entry?'!border-white':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
       {isItem&&<><img src={`/sprites/item-${itemIcon(entry)}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[2px] pointer-events-none" onError={e=>{e.currentTarget.style.display='none';}}/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
       {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
-      {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
+      {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='card'&&<img src="/sprites/cur/stacked-deck.png" onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='quality'&&<span className="absolute inset-0 flex items-center justify-center text-[#7fe0c8] text-[15px] pointer-events-none">✦+{entry.amount}%</span>}
@@ -464,39 +465,46 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           </>}
           {tab==='Gem'&&<div>
             <p className="text-[11px] text-[#9a8a68] mb-1">Mouse bem em cima do soquete: arraste a gema pra ele (verde combina, vermelho não) ou clique pra tirar. Fora do soquete, arrastar/clique move o item.</p>
-            <div className="grid grid-cols-10 gap-[2px] content-start">
-            {filterSearch(ch.inventory.filter(e=>e.kind==='gem'),search,gemFields).map((g,i)=>(
+            {[['active','◆ Ativas'],['support','✦ Suportes']].map(([kind,label])=>{
+              const inv=filterSearch(ch.inventory.filter(e=>e.kind==='gem'&&e.gemKind===kind),search,gemFields);
+              const stash=filterSearch((save.shared.gemStash||[]).filter(g=>g.gemKind===kind),search,gemFields);
+              const sock=filterSearch(Object.entries(ch.gear).flatMap(([slot,it])=>(it?.gems||[]).map((g,idx)=>g&&g.gemKind===kind?{g,it,slot,idx}:null).filter(Boolean)),search,x=>gemFields(x.g));
+              const total=inv.length+stash.length+sock.length;
+              if(search.trim()&&!total)return null;
+              return <div key={kind} className="mb-3">
+              <h4 className="text-gold-300 tracking-[.18em] text-[13px] border-b border-gold-900 pb-1 mb-1.5">{label} <span className="text-muted tracking-normal">({total})</span></h4>
+              {total?<div className="grid grid-cols-10 gap-[2px] content-start">
+            {inv.map((g,i)=>(
               <div key={g.id} draggable onDragStart={dragStart({type:'gem',entry:g})}
                 onClick={e=>{if(e.ctrlKey||e.metaKey)transferEntry(g);
                   else if(e.shiftKey&&(g.count||1)>1)act(()=>say(E.splitStack(ch,g)));}}
-                title={`${g.name}${g.quality?' q'+g.quality+'%':''} — nv.1 na run · no inventário · arraste pro soquete · Ctrl+clique guarda no baú`}
+                onMouseMove={e=>!drag&&setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:'No inventário · arraste pro soquete · Ctrl+clique guarda no baú'})} onMouseLeave={()=>setGemTip(null)}
                 className={`relative aspect-square cursor-grab border-2 ${gemBorder(E.gemColor(g.name))} bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]`}>
-                <img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
+                <img src={gemIcon(g)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(g.name);}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
                 {g.count>1&&<span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0]">{g.count}</span>}
                 {g.quality>0&&<span className="absolute top-0 right-[3px] text-[10px] text-[#7fe0c8]">{g.quality}%</span>}
               </div>))}
-            {filterSearch(save.shared.gemStash||[],search,gemFields).map(g=>(
+            {stash.map(g=>(
               <div key={g.id} draggable onDragStart={dragStart({type:'stashGem',entry:g})}
                 onClick={()=>act(()=>{save.shared.gemStash=save.shared.gemStash.filter(x=>x!==g);
                   const r=E.addToInventory(ch,g);setMsg(g.name+' → '+(r.where==='overflow'?'fila':'inventário'));})}
-                title={`${g.name} — no baú · clique/arraste pro inventário ou soquete`}
+                onMouseMove={e=>!drag&&setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:'No baú · clique/arraste pro inventário ou soquete'})} onMouseLeave={()=>setGemTip(null)}
                 className={`relative aspect-square cursor-grab border-2 ${gemBorder(E.gemColor(g.name))} bg-[radial-gradient(ellipse_at_50%_40%,#241a0e,#05070b_80%)]`}>
-                <img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
+                <img src={gemIcon(g)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(g.name);}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
                 <span className="absolute bottom-0 left-[2px] text-[9px] text-gold-300">baú</span>
               </div>))}
-            {filterSearch(Object.entries(ch.gear).flatMap(([slot,it])=>(it?.gems||[]).map((g,idx)=>g?{g,it,slot,idx}:null).filter(Boolean)),search,x=>gemFields(x.g)).map(({g,it,slot,idx})=>(
+            {sock.map(({g,it,slot,idx})=>(
               <div key={slot+idx} draggable onDragStart={dragStart({type:'socketed',item:it,index:idx})}
                 onClick={()=>act(()=>say(E.unsocketGem(ch,it,idx)))}
-                title={`${g.name} — soquetada em ${it.name} · clique/arraste pra tirar`}
+                onMouseMove={e=>!drag&&setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:`Soquetada em ${it.name} · clique/arraste pra tirar`})} onMouseLeave={()=>setGemTip(null)}
                 className={`relative aspect-square cursor-grab border-2 ${gemBorder(E.gemColor(g.name))} bg-[radial-gradient(ellipse_at_50%_40%,#1c2a1a,#05070b_80%)]`}>
-                <img src={gemIcon(g)} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
+                <img src={gemIcon(g)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(g.name);}} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
                 <span className="absolute bottom-0 left-[2px] text-[9px] text-[#a8e6a1]">{E.SLOT_LABEL[slot]}</span>
               </div>))}
-            </div>
+              </div>:<p className="text-[12px] text-muted">Nenhuma {kind==='active'?'ativa':'suporte'} ainda — gema vem da escolha de level-up da run e cai no inventário.</p>}
+              </div>;})}
             {search.trim()&&!stashSearchCount('Gem')&&
               <p className="text-[12px] text-muted mt-2">Nenhuma gema com “{search.trim()}” — tente tag (minion, fire, projectile) ou nome.</p>}
-            {!search.trim()&&!ch.inventory.some(e=>e.kind==='gem')&&!(save.shared.gemStash||[]).length&&
-              <p className="text-[12px] text-muted mt-2">Nenhuma gema solta — gema vem da escolha de level-up da run e cai no inventário.</p>}
           </div>}
           {tab==='Flask'&&<>
             {[['Vida',0],['Mana',1],['Utilitários',2]].map(([t,idx])=>(
@@ -637,6 +645,20 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             <h3 className="text-gold-300 tracking-[.18em]">SEU INVENTÁRIO — Ctrl+clique vende</h3>
             <p className="text-muted text-[12px]">Clique marca pra receita em conjunto. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro → 2–4 Chaos.</p>
             <div className="grid grid-cols-6 gap-[3px] mt-2 max-h-[330px] overflow-y-auto content-start">
+              {filterSearch(ch.inventory.filter(e=>e.kind==='gem'),vendorSearch,gemFields).map(g=>(
+                <button key={g.id}
+                  onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:'Ctrl+clique vende por Scroll of Wisdom ×1'})}
+                  onMouseLeave={()=>setGemTip(null)}
+                  onClick={e=>{if(e.ctrlKey||e.metaKey)act(()=>{
+                    const one=E.removeEntry(ch,g,1);
+                    if(one){E.giveCurrency(save.shared,ch,'Scroll of Wisdom',1);setGemTip(null);
+                      setMsg('Vendeu '+g.name+': Scroll of Wisdom ×1 → inventário');}});}}
+                  className={`relative aspect-square border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${gemBorder(E.gemColor(g.name))} hover:!border-gold-300`}>
+                  <img src={gemIcon(g)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(g.name);}} alt="" draggable={false}
+                    className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>
+                  {g.count>1&&<span className="absolute top-0 right-1 text-[11px] text-[#e8e2d0]">×{g.count}</span>}
+                  <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none text-[#c8c0aa]">{g.name}</span>
+                </button>))}
               {filterSearch(ch.inventory.filter(e=>e.kind==='item'),vendorSearch,itemFields).map(it=>{const on=sellSel.includes(it.id);
                 const {reward}=E.vendorRecipeReward([it]);
                 return <button key={it.id}
@@ -656,7 +678,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   {on&&<span className="absolute top-0 left-1 text-gold-300 text-[13px]">☑</span>}
                   <span className={`absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none ${it.rarity==='rare'?'text-[#f3d27a]':it.rarity==='magic'?'text-[#7fb2ff]':it.rarity==='unique'?'text-[#e8a34a]':'text-[#c8c0aa]'}`}>{E.itemTitle(it)}</span>
                 </button>;})}
-              {!filterSearch(ch.inventory.filter(e=>e.kind==='item'),vendorSearch,itemFields).length&&<p className="text-muted text-sm col-span-6">{vendorSearch.trim()?`Nenhum equipamento seu com “${vendorSearch.trim()}”.`:'Nenhum equipamento no inventário.'}</p>}
+              {!filterSearch(ch.inventory.filter(e=>e.kind==='item'),vendorSearch,itemFields).length&&!filterSearch(ch.inventory.filter(e=>e.kind==='gem'),vendorSearch,gemFields).length&&<p className="text-muted text-sm col-span-6">{vendorSearch.trim()?`Nenhum equipamento seu com “${vendorSearch.trim()}”.`:'Nenhum equipamento no inventário.'}</p>}
             </div>
             {(()=>{const items=ch.inventory.filter(i=>i.kind==='item'&&sellSel.includes(i.id));
               const {reward,notes}=E.vendorRecipeReward(items);
@@ -681,6 +703,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       <button className="text-muted hover:text-gold-200" onClick={()=>setArmed(false)}>✕</button></div>}
     {sockTip&&!drag&&<div className="fixed z-[60] pointer-events-none poe-panel px-2.5 py-1.5 text-[12px] text-gold-200 whitespace-nowrap"
       style={{left:Math.min(sockTip.x+14,innerWidth-340),top:Math.max(8,sockTip.y-34)}}>{sockTip.text}</div>}
+    {!drag&&<GemTooltip tip={gemTip}/>}
     {tip&&<div className="fixed z-50 pointer-events-none w-[300px] poe-panel p-3 text-center"
       style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
       >

@@ -1,11 +1,11 @@
 import React,{useState} from 'react';
-import {Plaque,PoeButton,ClassIcon} from '../components/ui.jsx';
+import {Plaque,PoeButton,ClassIcon,GemTooltip,gemImg} from '../components/ui.jsx';
 import {CLASS_MAP,CLASS_LORE,STARTER_GEM,STARTER_SUPPORT} from '../engine/engine.js';
 
 const ORDER=['Templar','Duelist','Marauder','Scion','Ranger','Shadow','Witch'];
 
 export default function Creation({onCreate,onBack}){
-  const [cls,setCls]=useState('Witch');const [name,setName]=useState('');
+  const [cls,setCls]=useState('Witch');const [name,setName]=useState('');const [gemTip,setGemTip]=useState(null);
   const c=CLASS_MAP[cls];
   return <div className="fixed inset-0 overflow-hidden bg-ink-950 flex flex-col">
     <div className="relative flex-1 min-h-0 flex">
@@ -32,7 +32,16 @@ export default function Creation({onCreate,onBack}){
         <h3 className="text-gold-400 tracking-[.28em] text-xl mt-2 mb-3">{cls}</h3>
         {CLASS_LORE[cls].slice(0,2).map((t,i)=><p key={i} className="text-[#d8b978] uppercase text-[11.5px] tracking-[.05em] leading-[1.55] mb-2.5">{t}</p>)}
         <p className="text-muted text-sm">For {c.startStats.str} · Des {c.startStats.dex} · Int {c.startStats.int}<br/>
-          Gema inicial: {STARTER_GEM[cls]} + {STARTER_SUPPORT[cls]} (ligadas na arma)<br/>Ascendência no altar de Izaro, após o Labirinto Normal</p>
+          Gema inicial (ligadas na arma):</p>
+        <div className="flex flex-col gap-1.5 my-1.5">
+          {[[STARTER_GEM[cls],'active'],[STARTER_SUPPORT[cls],'support']].map(([n,k])=>(
+            <span key={n} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:n,gemKind:k,quality:0},extra:'Gema inicial da classe · ligadas na arma'})}
+              onMouseLeave={()=>setGemTip(null)}
+              className="inline-flex items-center gap-2 border border-gold-900 bg-black/50 px-2 py-1 text-[12px] text-gold-200 cursor-help">
+              <img src={gemImg(n,k)} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-6 w-6 object-contain"/>{n}
+            </span>))}
+        </div>
+        <p className="text-muted text-sm">Ascendência no altar de Izaro, após o Labirinto Normal</p>
       </aside>
     </div>
 
@@ -45,5 +54,6 @@ export default function Creation({onCreate,onBack}){
         onChange={e=>setName(e.target.value)} placeholder="Nome do personagem"/>
       <PoeButton big onClick={()=>name.trim()&&onCreate(name.trim(),cls)}>OK</PoeButton>
     </div>
+    <GemTooltip tip={gemTip}/>
   </div>;
 }

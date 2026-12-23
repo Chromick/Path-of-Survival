@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState,useMemo} from 'react';
-import {Plaque,PoeButton,SearchBox,RARITY_HEX} from '../components/ui.jsx';
+import {Plaque,PoeButton,SearchBox,RARITY_HEX,gemImg,GemTooltip} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
@@ -582,7 +582,7 @@ export function Tree({ch,onBack,refresh}){
   </div>;
 }
 export function Loadout({ch,onBack,refresh}){
-  const [msg,setMsg]=useState('');const [catTab,setCatTab]=useState('active');const [catSearch,setCatSearch]=useState('');
+  const [msg,setMsg]=useState('');const [gemTip,setGemTip]=useState(null);const [catTab,setCatTab]=useState('active');const [catSearch,setCatSearch]=useState('');
   const discovered=new Set(ch.discoveredGems||[]);
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.85),rgba(4,5,9,.96)),url(/login-bg-v3.webp)] bg-cover text-center pt-20 pb-6 px-4">
     <Plaque>GEMAS DO GEAR</Plaque>
@@ -593,18 +593,22 @@ export function Loadout({ch,onBack,refresh}){
       {(ch.loadout.length?ch.loadout:[null]).map((g,i)=>{const piece=g&&ch.gear[g.piece];return (
         <div key={i} className="poe-panel w-[300px] p-5" style={piece?{borderColor:RARITY_HEX[piece.rarity]||undefined}:undefined}>
           {g?<>
-            <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
+            <img src={gemImg(g.active,'active')} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Soquetada em '+E.SLOT_LABEL[g.piece]})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/sprites/gem-'+(E.gemColor(g.active)==='white'?'blue':E.gemColor(g.active))+'.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
             <p className="text-muted text-sm">começa nv.1 na run · qualidade {g.quality}% (definitiva) · em {E.SLOT_LABEL[g.piece]}</p>
             <p className="text-[12px] text-gold-200/80 mt-1">{(E.ACTIVE_MAP[g.active]?.tags||[]).join(' · ')} · req. nível {E.ACTIVE_MAP[g.active]?.req||1}</p>
             <div className="my-3">{piece&&<SocketGridBig item={piece} group={g} gemColorOf={x=>E.gemColor(x.name)}/>}</div>
-            <div className="text-sm">Suportes: {g.supports?.length?<span className="inline-flex flex-wrap gap-2 justify-center align-middle">{g.supports.map(sp=><span key={sp} className="inline-flex items-center gap-1"><img src={`/sprites/support-${sp.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-6 w-6 object-contain"/>{sp}</span>)}</span>:'nenhum ainda — caem durante a run'}</div>
+            <div className="text-sm">Suportes: {g.supports?.length?<span className="inline-flex flex-wrap gap-2 justify-center align-middle">{g.supports.map(sp=><span key={sp} className="inline-flex items-center gap-1 cursor-help" onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:sp,gemKind:'support'},extra:'Ligada a '+g.active})} onMouseLeave={()=>setGemTip(null)}><img src={`/sprites/support-${sp.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-6 w-6 object-contain"/>{sp}</span>)}</span>:'nenhum ainda — caem durante a run'}</div>
             <PoeButton className="mt-3" onClick={()=>{
               const r=piece?E.unsocketGem(ch,piece,g.socketIndex):{msg:'Gema não encontrada no item.'};
               E.persist();refresh();setMsg(r.msg);}}>Remover pro inventário</PoeButton>
           </>:<p className="text-muted">Nenhuma ativa soquetada.<br/>Pegue gemas na run (caem no inventário) e arraste pro soquete do item no Baú/Inventário.</p>}
         </div>);})}
     </div>
-    <p className="mt-5 text-sm">Gemas no inventário: {(ch.inventory||[]).filter(e=>e.kind==='gem').length?(ch.inventory||[]).filter(e=>e.kind==='gem').map(g=>`${g.name} (q${g.quality}%${g.count>1?' ×'+g.count:''})`).join(' · '):'nenhuma — arraste da grade do inventário pro soquete do item'}</p>
+    <div className="mt-5 text-sm flex flex-wrap gap-1.5 justify-center items-center"><span>Gemas no inventário:</span>{(ch.inventory||[]).filter(e=>e.kind==='gem').length?(ch.inventory||[]).filter(e=>e.kind==='gem').map(g=>(
+      <span key={g.id} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:'No inventário · arraste pro soquete no Baú/Inventário'})} onMouseLeave={()=>setGemTip(null)}
+        className="inline-flex items-center gap-1 border border-gold-800 bg-[#241a0e] px-1.5 py-0.5 text-[11px] text-gold-200 cursor-help">
+        <img src={gemImg(g.name,g.gemKind)} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-4 w-4 object-contain"/>{g.name} (q{g.quality}%{g.count>1?' ×'+g.count:''})</span>))
+      :<span>nenhuma — arraste da grade do inventário pro soquete do item</span>}</div>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}
     <div className="max-w-[980px] mx-auto mt-7 text-left">
       <h3 className="text-gold-300 tracking-[.2em] text-center">CATÁLOGO DE GEMAS</h3>
@@ -622,11 +626,12 @@ export function Loadout({ch,onBack,refresh}){
         {filterSearch(catTab==='active'?E.ACTIVES:E.SUPPORTS,catSearch,g=>gemSearchFields({name:g[0],kind:catTab,tags:catTab==='active'?String(g[1]).split('|'):[],color:E.COLOR_PT[E.gemColor(g[0])],req:g[2],spec:catTab==='support'?supportSpec(g[0]):null})).map(g=>{const name=g[0],req=catTab==='active'?g[2]:g[2],known=discovered.has(name);
           const slug=name.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
           return known
-            ?<span key={name} title={name+' · req. nível '+req} className="inline-flex items-center gap-1 border border-gold-800 bg-[#241a0e] px-1.5 py-0.5 text-[11px] text-gold-200">
-              <img src={`/sprites/${catTab==='active'?'skill':'support'}-${slug}.png`} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-4 w-4 object-contain"/>{name}</span>
+            ?<span key={name} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name,gemKind:catTab},extra:'Descoberta · catálogo de gemas'})} onMouseLeave={()=>setGemTip(null)} className="inline-flex items-center gap-1 border border-gold-800 bg-[#241a0e] px-1.5 py-0.5 text-[11px] text-gold-200 cursor-help">
+              <img src={gemImg(name,catTab)} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-4 w-4 object-contain"/>{name}</span>
             :<span key={name} title={'Não descoberta · req. nível '+req} className="inline-flex items-center justify-center w-7 h-6 border border-[#2a2114] bg-black/60 text-muted text-[11px]">?</span>;})}
       </div>
     </div>
+    <GemTooltip tip={gemTip}/>
   </div>;
 }
 import {SocketGrid as SocketGridBig} from '../components/ui.jsx';

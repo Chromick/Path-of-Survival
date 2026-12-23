@@ -1,4 +1,5 @@
 import React from 'react';
+import {gemInfo} from '../engine/geminfo.js';
 /* Borda de raridade estilo PoE (pedido do Bruno): item em qualquer tela
    mostra a raridade na borda — normal cinza, mágico azul, raro
    amarelo/dourado, único laranja/marrom. Gema usa a cor dela e currency
@@ -12,6 +13,47 @@ export const GEM_BORDER={red:'border-[#a83a30]',green:'border-[#2e8a4a]',
   blue:'border-[#3565a8]',white:'border-[#b8b8c4]'};
 export const gemBorder=color=>GEM_BORDER[color]||GEM_BORDER.blue;
 export const CURRENCY_BORDER='border-[#7a6234]';
+/* Ícone de gema (pedido do Bruno): o DESENHO do ataque (skill-*.png) só
+   aparece no quadro de habilidades do HUD inferior direito. Em todo o
+   resto (baú, inventário, mercador, catálogo, level-up) é a imagem da
+   GEMA de inventário: ativa em sprites/gem/<slug>.png, suporte em
+   sprites/support-<slug>.png (que já é a gema). */
+export const gemSlug=n=>String(n||'').toLowerCase().replace(/'/g,'').replace(/ /g,'-');
+export const gemImg=(name,kind)=>kind==='support'
+  ?`/sprites/support-${gemSlug(name)}.png`:`/sprites/gem/${gemSlug(name)}.png`;
+export const skillImg=name=>`/sprites/skill-${gemSlug(name)}.png`; // só HUD
+/* Quadro de informações da gema no hover — igual ao quadro do item,
+   em todo lugar (inventário/baú/mercador/soquete/level-up/catálogo):
+   nome, tipo ativa/suporte, tags, nível req, quality, efeito, cor/soquete.
+   Uso: const [gt,setGt]=useState(null);
+        onMouseMove={e=>setGt({x:e.clientX,y:e.clientY,gem,extra})}
+        onMouseLeave={()=>setGt(null)}  +  <GemTooltip tip={gt}/> */
+const GEM_HEAD={red:'#3a1410',green:'#0f2e1a',blue:'#101a3a',white:'#2a2a30',colorless:'#222'};
+export const GemTooltip=({tip})=>{
+  if(!tip?.gem)return null;
+  const info=gemInfo(tip.gem,tip.kind,tip.quality);
+  if(!info)return null;
+  const x=Math.min(tip.x+16,innerWidth-320),y=Math.min(tip.y+16,innerHeight-300);
+  return <div className="fixed z-[70] pointer-events-none w-[300px] poe-panel p-3 text-center"
+    style={{left:Math.max(8,x),top:Math.max(8,y)}}>
+    <div style={{background:GEM_HEAD[info.color]||'#222',margin:'-12px -12px 8px',padding:6}}>
+      <b className="text-gold-200">{info.name}</b>
+      <div className="text-[11px] text-muted">{info.kindLabel} · soquete {info.colorPt}</div>
+    </div>
+    <img src={gemImg(info.name,info.kind)} alt=""
+      onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/sprites/gem-'+(info.color==='white'||info.color==='colorless'?'blue':info.color)+'.webp';}}
+      className="h-14 w-14 mx-auto object-contain"/>
+    {info.tags.length>0&&<div className="flex flex-wrap gap-1 justify-center mt-1">
+      {info.tags.map(t=><span key={t} className="border border-gold-900 bg-black/50 px-1.5 py-[1px] text-[10px] text-[#cbbd97]">{t}</span>)}
+    </div>}
+    <p className="text-[12px] text-muted mt-1.5">
+      Requer nível {info.req} · começa nv.1 na run
+      {info.quality>0?<> · <span className="text-[#7fe0c8]">quality {info.quality}%</span> (definitiva)</>:' · quality 0%'}
+      {tip.gem.count>1?` · ×${tip.gem.count}`:''}
+    </p>
+    <p className="text-[13px] text-parchment mt-1">{info.desc}</p>
+    {tip.extra&&<p className="text-[11px] text-gold-200/90 mt-1.5 border-t border-white/10 pt-1.5">{tip.extra}</p>}
+  </div>;};
 export const Plaque=({children,className=''})=>(
   <span className={`inline-block px-9 py-1.5 text-gold-200 tracking-plaque text-lg bg-gradient-to-b from-gold-700 via-bronze-700 to-bronze-900 border border-gold-500 [clip-path:polygon(4%_0,96%_0,100%_50%,96%_100%,4%_100%,0_50%)] [text-shadow:0_2px_4px_#000] ${className}`}>{children}</span>);
 export const PoeButton=({big,children,className='',...p})=>(
