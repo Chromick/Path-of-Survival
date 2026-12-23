@@ -29,12 +29,16 @@ export function sfx(kind){const s=settings();if(s.sfx===false)return;
     'impact-thunder':[1900,90,.2,'square',.06],'impact-cut':[900,300,.07,'sawtooth',.04],
     'impact-slam':[110,42,.26,'square',.1],'impact-jaw':[1400,500,.06,'square',.07],
     'impact-bell':[1560,1560,.4,'sine',.05],'impact-blink':[420,980,.13,'sine',.045],
-    'impact-splash':[520,180,.16,'triangle',.05]}[kind]||[440,440,.1,'sine',.05];
+    'impact-splash':[520,180,.16,'triangle',.05],
+    /* faixa média: grito não é cast, armadilha estala, portal hum, marca sussurra */
+    'impact-warcry':[150,70,.42,'sawtooth',.13],'impact-trap':[1700,420,.07,'square',.08],
+    'impact-portal':[240,720,.55,'sine',.07],'impact-mark':[880,1320,.22,'sine',.045],
+    'impact-drain':[640,180,.3,'triangle',.055],'impact-hammer':[320,60,.22,'square',.11]}[kind]||[440,440,.1,'sine',.05];
   o.type=conf[3];o.frequency.setValueAtTime(conf[0],t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,conf[1]),t+conf[2]);
   g.gain.setValueAtTime(conf[4],t);g.gain.exponentialRampToValueAtTime(.0001,t+conf[2]);
   o.start(t);o.stop(t+conf[2]+.05);
-  if(kind==='impact-explosion'||kind==='impact-slam'||kind==='impact-thunder'){
+  if(kind==='impact-explosion'||kind==='impact-slam'||kind==='impact-thunder'||kind==='impact-warcry'||kind==='impact-hammer'){
     const len=Math.floor(ctx.sampleRate*conf[2]),buf=ctx.createBuffer(1,len,ctx.sampleRate),
       d=buf.getChannelData(0);
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);

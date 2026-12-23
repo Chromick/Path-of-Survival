@@ -7,6 +7,8 @@ import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx} from './vfx.js';
 import {sfx} from './audio.js';
 import {lowSpec} from './skills-low.js';
+import {midSpec} from './skills-mid.js';
+const specOf=n=>midSpec(n)||lowSpec(n); // req9-16 primeiro; Lightning Arrow (starter) idêntica nas duas
 const save=new Proxy({},{get:(_,k)=>getSave()[k],set:(_,k,v)=>{getSave()[k]=v;return true;}});
 let mode='menu';let ctx=null,W=960,H=600;
 let cb={};
@@ -24,12 +26,12 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
 function gemElement(meta){const t=meta.tags;
   if(t.includes('Fire'))return{name:'fire',color:'#ff8a3c'};
   if(t.includes('Cold'))return{name:'cold',color:'#7fd8ff'};
-  if(t.includes('Lightning'))return{name:'lightning',color:'#ffe27a'};
+  if(t.includes('Lightning'))return{name:'lightning',color:'#a8d8ff'}; // azul-branco do PoE
   if(t.includes('Chaos'))return{name:'chaos',color:'#b78bff'};
   return{name:'physical',color:'#e8dfc9'};}
 function gemBehavior(meta){
   const t=meta.tags,n=meta.name;
-  const spec=lowSpec(n);if(spec)return spec.behavior; // req1-8: identidade do catálogo, não a tag
+  const spec=specOf(n);if(spec)return spec.behavior; // req1-16: identidade do catálogo, não a tag (Icicle/Skitterbots não viram aura)
   if(n==='Blood Rage')return'bloodrage';
   if(t.includes('Aura')||t.includes('Banner')||t.includes('Stance')||/^(Herald|Pride|Malevolence|Zealotry|Wrath|Hatred|Anger|Determination|Grace|Discipline|Vitality|Clarity|Precision|Haste|Purity|Envy)/.test(n))return'aura';
   if(t.includes('Warcry'))return'warcry';
@@ -98,6 +100,7 @@ function supportCompatible(spName,group){
 /* ---------- Estado da run ---------- */
 let P=null,enemies=[],projs=[],gems=[],loots=[],parts=[],floaters=[],minions=[],lines=[],totems=[],traps=[],zones=[],ghosts=[],dissolves=[],corpses=[],walls=[];
 let groups=[],runFound=[],time=0,kills=0,spawnT=0,eliteT=0,bossT=0,shake=0,toastT=0,runTier=1,runEnded=false;
+let timers=[];function after(t,fn){timers.push({t,fn});} // efeitos atrasados (warp/storm call/voltaxic/martelos)
 let runScore=0,runDepth=0,bossesKilled=0,scoreFrac=0,labTrapT=7;
 let runCharXP=0,bossActive=false,bossAddT=0; // XP de personagem acumulado na run; boss em campo trava spawn comum
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
@@ -278,11 +281,11 @@ function newRun(sel){
   syncLoadout(ch);groups=ch.loadout.map(g=>makeGroup(g.active,1,g.quality,g.piece,[...(g.supports||[])],g.socketIndex,g.groupSize,g.supportQuality)); // build inteira do gear, sem teto; toda gema nv.1, quality fica
   runFound=[];
   let reserve=0;const auraBuff={dmg:0,armor:0,speed:0,life:0,res:0,resFire:0,resCold:0,resLightning:0,resChaos:0,cast:0,regen:0,critInc:0,dot:0,mana:0,manaRegen:0};
-  const aurasAtivas=[];let herald=null,pride=0,lessTaken=0;
+  const aurasAtivas=[];let herald=null;const heralds=[];let pride=0,lessTaken=0;
   for(const g of groups){const ai=auraInfo(g.active);if(!ai)continue;
     reserve+=ai.reserve/100/(1+(b.reserveEff||0)/100); // eficiência de reserva da árvore
     aurasAtivas.push({name:g.active,reserve:ai.reserve,desc:ai.desc});
-    if(ai.herald)herald=ai.herald;if(ai.pride)pride=ai.pride;if(ai.lessTaken)lessTaken=ai.lessTaken;
+    if(ai.herald){herald=ai.herald;heralds.push({kind:ai.herald,group:g});} // heralds simultâneos, não só o últimoif(ai.pride)pride=ai.pride;if(ai.lessTaken)lessTaken=ai.lessTaken;
     for(const k of['dmg','speed','cast','regen','critInc','dot','mana','manaRegen','res','resFire','resCold','resLightning'])
       if(ai[k])auraBuff[k]=(auraBuff[k]||0)+ai[k];
     if(ai.armorInc)auraBuff.armorInc=(auraBuff.armorInc||0)+ai.armorInc;
@@ -293,12 +296,15 @@ function newRun(sel){
   P={x:0,y:0,r:16,maxhp:Math.round(110+b.life+auraBuff.life),speed:235*(1+(b.speed+auraBuff.speed)/100),
     dmgMul:(1+(b.dmg+auraBuff.dmg)/100),armor:Math.round(def.armor*(1+(auraBuff.armorInc||0)/100)),evasion:def.evasion+(auraBuff.evasionFlat||0),block:def.block,
     es:def.es+(auraBuff.esFlat||0),maxes:def.es+(auraBuff.esFlat||0),lastHurt:-99,buffs:{quicksilver:0,granite:0,jade:0},flaskRegen:{life:0,lifeT:0,mana:0,manaT:0},
-    charges:{frenzy:0,power:0,endurance:0},chargeT:{frenzy:0,power:0,endurance:0},maxCharges:{frenzy:3+(b.maxFrenzy||0),power:3+(b.maxPower||0),endurance:3+(b.maxEndurance||0)},auras:aurasAtivas,herald,pride,lessTaken,bloodRage:0,ailments:{},
+    charges:{frenzy:0,power:0,endurance:0},chargeT:{frenzy:0,power:0,endurance:0},maxCharges:{frenzy:3+(b.maxFrenzy||0),power:3+(b.maxPower||0),endurance:3+(b.maxEndurance||0)},auras:aurasAtivas,herald,heralds,pride,lessTaken,bloodRage:0,ailments:{},
     pantheon:pantheonFx(ch),crit:def.critChance*(1+(auraBuff.critInc||0)/100),critMulti:def.critMulti,ailmentChance:def.ailmentChance,regen:def.regen+(auraBuff.regen||0),dotMul:1+(auraBuff.dot||0)/100,manaRegen:14+(auraBuff.manaRegen||0),chargeOnKill:{frenzy:b.frenzyOnKill||0,power:b.powerOnKill||0,endurance:b.enduranceOnKill||0},leechPool:0,leechManaPool:0,castMul:1+(b.cast+(auraBuff.cast||0))/100,
     minionMul:1+b.minion/100,res:b.res,leechMana:def.leechMana,resist:resistances(ch).eff,resPenalty:resistances(ch).penalty,leech:b.leech,aoeMul:1+b.aoe/100,extraProj:b.proj,
     lvl:1,xp:0,xpNext:6,magnet:175,dashCd:0,dashT:0,hurtCd:0,face:1,movePhase:0,moving:0,atkT:0,atkColor:'#fff',ghostT:0,
     maxmana:Math.round(80+b.mana+(auraBuff.mana||0)),reserve,
-    stance:'blood',valor:0,guard:null,fortifyT:0,smiteT:0,bannerT:0,retaliation:false,
+    stance:'blood',valor:0,guard:null,fortifyT:0,smiteT:0,bannerT:0,retaliation:false,retaliationT:0,
+    exert:null,arcaneT:0,arcticT:0,tempestT:0,corruptingT:0,galvanicT:0,galvanicGroup:null,staticT:0,staticTick:0,
+    bladeVortex:{stacks:0,t:0,tick:0,group:null},rfT:0,rfTick:0,rfGroup:null,elusiveT:0,regenBuffT:0,rage:0,
+    defianceT:0,voltaxicT:0,gyre:{n:0,t:0,group:null},kinetic:{n:0,t:0,group:null},virulence:0,
     moveDir:{x:1,y:0},blinkQueue:[],relicCd:0};
   P.hp=P.maxhp;P.mana=P.maxmana*(1-reserve);
   // Auras Purity somam resistência por cima (cap 75), já com a maldição aplicada
@@ -309,7 +315,7 @@ function newRun(sel){
   if(mapFxNow.minusRes)for(const k of['fire','cold','lightning','chaos'])P.resist[k]=clamp(P.resist[k]-mapFxNow.minusRes,-60,75);
   if(atlasFx.lessTaken)P.lessTaken=(P.lessTaken||0)+atlasFx.lessTaken;
   ch.flasks.forEach(f=>f.charges=f.max); // começa a run com frascos cheios, como ao sair da cidade
-  enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];ghosts=[];dissolves=[];corpses=[];walls=[];spawnQueue=0;hudT=0;allies=[];grid.clear();
+  enemies=[];projs=[];gems=[];loots=[];parts=[];floaters=[];minions=[];lines=[];totems=[];traps=[];zones=[];ghosts=[];dissolves=[];corpses=[];walls=[];timers=[];spawnQueue=0;hudT=0;allies=[];grid.clear();
   time=0;kills=0;spawnT=0;eliteT=38;bossT=runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
   mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
@@ -327,7 +333,7 @@ function gainCharge(kind,n){if(!P)return;
 function critChanceNow(m){return clamp(P.crit*(1+((m?m.crit:0)+P.charges.power*40)/100),0,100);}
 function groupDamage(g,base){
   const m=supportMods(g);
-  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*(1+(g.supportQuality||0)*0.0075)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1); // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
+  return base*(1+(g.meta.req||1)*0.045)*(1+(g.level-1)*0.16)*(1+(g.quality||0)*0.015)*(1+(g.supportQuality||0)*0.0075)*P.dmgMul*m.dmg*(1+P.charges.frenzy*0.04)*(P.smiteT>0?1.15:1)*(P.bannerT>0?1.18:1)*(P.arcaneT>0?1.18:1)*(P.rfT>0?1.15:1)*(1+Math.min(30,P.rage||0)*0.01); // quality ativa +1,5%/pt, suporte +0,75%/pt — definitivo
 }
 function applyAilment(e,element,dmg,crit,chanceBonus){
   // PoE: crítico sempre aplica ignite/shock/freeze; senão rola a chance.
@@ -359,8 +365,13 @@ function hurtEnemy(e,dmg,crit,opts){
   if(P.pride&&opts.element==='physical')dmg*=1+P.pride/100;
   if(e.vuln&&e.vuln.t>0)dmg*=e.vuln.mul; // Bear Trap: dano recebido aumentado
   if(e.frostShred&&e.frostShred.t>0&&opts.element==='cold')dmg*=1.25; // Frost Bomb
-  if(e.mark&&e.mark.t>0&&Math.random()<0.3){const ch=cur(); // Sniper's Mark: cargas de frasco
+  if(e.wither&&e.wither.t>0&&opts.element==='chaos')dmg*=1+0.06*e.wither.stacks; // Wither: +caos recebido
+  if(e.exposure&&e.exposure.t>0&&opts.element===e.exposure.element)dmg*=1.18; // Wave of Conviction
+  if(e.tether&&e.tether.t>0&&opts.proj)dmg*=1.25; // Ensnaring Arrow: +dano de projétil
+  if(e.intimidated&&e.intimidated>0)dmg*=1.12; // Intimidating Cry
+  if(e.mark&&e.mark.t>0&&Math.random()<0.3&&(e.mark.kind==='poacher'||!e.mark.kind)){const ch=cur(); // Poacher/Sniper: cargas de frasco
     if(ch)ch.flasks.forEach(f=>f.charges=Math.min(f.max,f.charges+1));}
+  if(e.mark&&e.mark.kind==='warlord'&&e.mark.t>0)P.leechPool=Math.min(P.maxhp*0.35,P.leechPool+dmg*0.02); // Warlord: leech ao acertar
   if(!opts.noRelic&&P.relicCd<=0){const rel=minions.find(x=>x.kind==='relic'&&!x.dead);
     if(rel){P.relicCd=1.1;const R=150; // Summon Holy Relic: nova sagrada ao acertar
       lines.push({vfx:rel.group.vfx,nova:true,x:rel.x,y:rel.y,r:10,maxR:R,life:.3,color:'#ffd94d'});
@@ -382,6 +393,17 @@ function hurtEnemy(e,dmg,crit,opts){
   if(e.hp<=0&&!e.dead){e.dead=true;kills++;cur().totalKills++;
     P.valor=Math.min(50,(P.valor||0)+1); // War Banner acumula Valor ao matar
     if(corpses.length<40)corpses.push({x:e.x,y:e.y,maxhp:e.maxhp,r:e.r,life:14,seed:e.seed||0});
+    if(e.brand&&e.brand.t>0){const bv=e.brand.group&&e.brand.group.vfx; // runa anexada sobre a cabeça
+      if(bv)drawProjectileShape(ctx,p.x,p.y-e.r-44+Math.sin(time*5)*3,time*2,
+        Object.assign({},bv,{size:1.2}),time,glowSprite);}
+    if(e.absolution&&e.absolution.t>0){ctx.font='14px serif';ctx.textAlign='center';
+      ctx.fillText('✦',p.x+18,p.y-e.r-40);}
+    if(e.wither&&e.wither.stacks>0){ctx.font='bold 11px Georgia';ctx.textAlign='center';
+      ctx.fillStyle='#c9a0ff';ctx.fillText('☠×'+e.wither.stacks,p.x+20,p.y-e.r-24);}
+    if(e.tether&&e.tether.t>0){ctx.strokeStyle='rgba(168,184,120,.9)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.moveTo(P.x-camX,P.y-camY-24);ctx.lineTo(p.x,p.y-10);ctx.stroke();}
+    if(e.galvanic&&e.galvanic.t>0){ctx.strokeStyle='rgba(168,216,255,.85)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.arc(p.x,p.y-14,e.r+16+Math.sin(time*9)*3,0,6.29);ctx.stroke();}
     if(e.contagion&&e.contagion.t>0){const cg=e.contagion;let spread=0; // Contagion pula do cadáver
       grid.query(e.x,e.y,230,o=>{if(o!==e&&o.hp>0&&!o.dead&&spread<3&&dist2(e,o)<230*230){
         o.contagion={dps:cg.dps,t:cg.tMax||5,tMax:cg.tMax||5,group:cg.group};spread++;
@@ -391,9 +413,40 @@ function hurtEnemy(e,dmg,crit,opts){
     if(P.bloodRage>0&&Math.random()<0.25)gainCharge('frenzy');
     if(e.curse&&e.curse.t>0){if(/Poacher/.test(e.curse.name))gainCharge('frenzy');
       if(/Warlord/.test(e.curse.name))gainCharge('endurance');}
-    if(P.herald){const hn=nearest(e.x,e.y,240,new Set([e]));
-      if(hn&&P.herald!=='purity'&&P.herald!=='agony')hurtEnemy(hn,14*(1+kills*0.001),false,
-        {element:{ash:'fire',ice:'cold',thunder:'lightning'}[P.herald]});}
+    if(!opts.heraldProc)for(const hd of(P.heralds||[])){const hg=hd.group;
+      if(hd.kind==='ash'){const R=120; // overkill queima os vizinhos
+        lines.push({vfx:hg.vfx,nova:true,x:e.x,y:e.y,r:8,maxR:R,life:.3,color:'#ff8a3c'});
+        grid.query(e.x,e.y,R+44,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<(R+o.r)*(R+o.r))
+          hurtEnemy(o,groupDamage(hg,15),false,{element:'fire',heraldProc:true,ailment:60});});}
+      else if(hd.kind==='ice'){const R=115; // estilhaça em gelo
+        lines.push({vfx:hg.vfx,nova:true,x:e.x,y:e.y,r:8,maxR:R,life:.3,color:'#7fd8ff'});
+        grid.query(e.x,e.y,R+44,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<(R+o.r)*(R+o.r))
+          hurtEnemy(o,groupDamage(hg,14),false,{element:'cold',heraldProc:true,ailment:55});});}
+      else if(hd.kind==='thunder'){const hn=nearest(e.x,e.y,330,new Set([e])); // raio do céu
+        if(hn){lines.push({vfx:hg.vfx,seed:rnd(0,9),x1:hn.x,y1:hn.y-210,x2:hn.x,y2:hn.y,life:.2,color:'#a8d8ff',width:5});
+          hurtEnemy(hn,groupDamage(hg,17),false,{element:'lightning',heraldProc:true,ailment:50});}}
+      else if(hd.kind==='purity'){ // Sentinel of Purity ao matar (raro garante)
+        if(e.elite||e.boss||Math.random()<0.22)spawnSentinel(hg,e.x,e.y);}
+      else if(hd.kind==='agony'){P.virulence=Math.min(40,(P.virulence||0)+4); // Virulence alimenta o Crawler
+        ensureCrawler(hg);}}
+    if(e.absolution&&e.absolution.t>0){const ag=e.absolution.group; // morte marcada vira Sentinel
+      if(!e.elite&&!e.boss||Math.random()<0.6)spawnSentinel(ag,e.x,e.y);}
+    if(e.mark&&e.mark.t>0){if(e.mark.kind==='poacher')gainCharge('frenzy');
+      if(e.mark.kind==='warlord')gainCharge('endurance');
+      if(e.mark.kind==='assassin'&&Math.random()<0.5)gainCharge('power');}
+    if(e.siphonMark)gainCharge('power'); // Power Siphon
+    if(e.brand&&e.brand.kind==='wintertide'){const bg=e.brand.group; // brand espalha ao matar
+      const nx=nearest(e.x,e.y,300,new Set([e]));
+      if(nx&&!nx.brand){nx.brand={kind:'wintertide',t:5,tick:0.2,stage:1,group:bg};
+        lines.push({vfx:bg.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-30,x2:nx.x,y2:nx.y-30,life:.25,color:'#7fd8ff'});}}
+    if(e.essence&&e.essence.t>0&&e.contagion&&e.contagion.t>0){let n=0; // Essence Drain espalha via Contagion
+      grid.query(e.x,e.y,240,o=>{if(o!==e&&o.hp>0&&n<2&&dist2(e,o)<240*240){n++;
+        o.essence={dps:e.essence.dps,t:4,group:e.essence.group};}});}
+    if(e.infernal&&e.infernal.n>0&&!opts.noChain)explodeInfernal(e); // Infernal Blow explode ao morrer
+    if(P.voltaxicT>0&&!opts.noChain){const R=105; // Voltaxic: mortos explodem
+      lines.push({nova:true,x:e.x,y:e.y,r:8,maxR:R,life:.28,color:'#8a7aff'});
+      grid.query(e.x,e.y,R+44,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<(R+o.r)*(R+o.r))
+        hurtEnemy(o,16,false,{element:'lightning',noChain:true,heraldProc:true});});}
     addScore((e.boss?320:e.elite?65:e.r>=24?5:2)*(e.boss&&runSel.kind==='map'?1+(atlasFx.bossScore||0)/100:1));
     // XP de personagem: fixa por monstro (base PoE/divisor de densidade), separada do score e do nível da run
     runCharXP+=charXpForKill(e.boss?'boss':e.elite?'elite':e.kind,monsterLevelFor(runSel),charLevelOf(cur()))*(1+runDepth*0.4);
@@ -559,9 +612,46 @@ function blinkPlayer(dx,dy,dist,g,spec){ // movimento MOVE o jogador, com afteri
   if(g)burstFx(parts,PART_CAP,P.x,P.y-20,g.vfx,10,150);
   impactSfx(spec||{sound:'blink'},g&&g.vfx);}
 function behavior0(g){return effectiveBehavior(g);}
+/* ---------- helpers da faixa média ---------- */
+function aoeHit(x,y,R,g,base,opts){opts=opts||{};let n=0;
+  grid.query(x,y,R+48,e=>{if(e.hp>0&&dist2({x,y},e)<(R+e.r)*(R+e.r)){n++;
+    const crit=Math.random()*100<P.crit;
+    hurtEnemy(e,groupDamage(g,base)*(crit?P.critMulti/100:1)*(opts.mul||1),crit,
+      {element:opts.element||g.element.name,ailment:opts.ailment||0,knock:opts.knock||0,
+       gem:g.active,noChain:opts.noChain,heraldProc:opts.heraldProc});}});
+  return n;}
+function chainHitFrom(start,g,base,n,frac,opts){ // Arc/Exsanguinate/brand: instantâneo, alvo a alvo
+  opts=opts||{};const seen=new Set();let cur=start,dmg=base;
+  for(let i=0;i<n&&cur;i++){seen.add(cur);
+    hurtEnemy(cur,groupDamage(g,dmg),Math.random()*100<P.crit,
+      {element:opts.element||g.element.name,ailment:opts.ailment||35,gem:g.active});
+    if(opts.dot){cur.ail=cur.ail||{};cur.ail.bleed={dps:groupDamage(g,8),t:4};}
+    const nx=nearest(cur.x,cur.y,270,seen);
+    if(nx)lines.push({vfx:g.vfx,seed:rnd(0,9),x1:cur.x,y1:cur.y-14,x2:nx.x,y2:nx.y-14,life:.18,color:g.vfx.c1,width:4});
+    cur=nx;dmg*=frac;}}
+function spawnSentinel(g,x,y){const cap=3;
+  if(minions.filter(mn=>mn.kind==='sentinel'&&mn.group===g&&!mn.dead).length>=cap)return null;
+  const m=spawnEntity(minions,g,'sentinel',x+rnd(-30,30),y+rnd(-30,30),modsOf(g));
+  shapeLine(g.vfx,m.x,m.y-34,1.4);burstFx(parts,PART_CAP,m.x,m.y,g.vfx,14,170);
+  floater(m.x,m.y-52,'🛡 Sentinel','#ffd94d');return m;}
+function ensureCrawler(g){let c=minions.find(mn=>mn.kind==='crawler'&&mn.group===g&&!mn.dead);
+  if(!c){c=spawnEntity(minions,g,'crawler',P.x+50,P.y+30,modsOf(g));
+    floater(c.x,c.y-46,'🦂 Agony Crawler','#9fe870');}
+  c.life=Math.max(c.life,6);return c;}
+function explodeInfernal(e){const g=e.infernal.group,R=125;
+  lines.push({vfx:g.vfx,nova:true,x:e.x,y:e.y,r:10,maxR:R,life:.34,color:'#ff7a2a'});
+  shapeLine(g.vfx,e.x,e.y-18,1.9);impactSfx({sound:'explosion'},g.vfx);shake=Math.max(shake,2.5);
+  aoeHit(e.x,e.y,R,g,24,{element:'fire',ailment:55,noChain:true});e.infernal=null;}
+function detonateSpikes(g){let n=0; // Earthshatter: grito/slam detona os espinhos
+  for(const z of zones)if(z.kind==='spikes'&&z.life>0){z.life=0;n++;
+    lines.push({vfx:z.vfx,nova:true,x:z.x,y:z.y,r:8,maxR:z.r,life:.3,color:'#d8a05a'});
+    aoeHit(z.x,z.y,z.r,z.group,20,{element:'physical',knock:1});}
+  if(n)impactSfx({sound:'slam'},g&&g.vfx);return n;}
+function applyWither(e,n,g){const w=e.wither=e.wither||{stacks:0,t:0,group:g};
+  w.stacks=Math.min(15,w.stacks+n);w.t=3;w.group=g;}
 function castGroup(g,origin){
   const O=origin||P;const fromEntity=!!origin;
-  const spec=lowSpec(g.active);
+  const spec=specOf(g.active);
   if(O&&g.behavior!=='aura'){O.atkT=0.18;O.atkColor=g.element.color;}
   const m=modsOf(g);const vfx=g.vfx||vfxFor(g.active,g.meta);const col=vfx.c1;
   const behavior=fromEntity?g.behavior:effectiveBehavior(g);
@@ -570,8 +660,11 @@ function castGroup(g,origin){
   // conjurar raio dentro do Orb of Storms dispara raio extra do orbe
   if(!fromEntity&&g.element.name==='lightning'&&behavior!=='orb')
     for(const z of zones)if(z.kind==='orb'&&dist2(z,P)<z.r*z.r)z.zapNow=true;
-  const critC=critChanceNow(m)+(spec&&spec.critBonus||0);
-  const hit=(e,base,opts)=>{opts=opts||{};const crit=Math.random()*100<critC;
+  const critC=critChanceNow(m)+((spec&&spec.critBonus&&!spec.secondFormPierce)||0); // Ice Spear: crit só na 2ª forma
+  const hit=(e,base,opts)=>{opts=opts||{};
+    const crit=Math.random()*100<(critC+(e.mark&&e.mark.kind==='assassin'&&e.mark.t>0?45:0)); // Assassin's Mark
+    if(P.corruptingT>0&&!fromEntity){e.corrupting={stacks:Math.min(10,((e.corrupting&&e.corrupting.stacks)||0)+1),t:5,group:g};
+      P.hp=Math.max(1,P.hp-P.maxhp*0.004);} // Corrupting Fever: DoT físico ao custo de vida
     hurtEnemy(e,groupDamage(g,base)*(fromEntity?m.entityDmg*(O.dmgMul||1):1)*(crit?(P.critMulti+m.critMulti)/100:1)*(opts.mul||1),crit,
       Object.assign({dot:m.dot,knock:m.knock,leech:fromEntity?0:m.leech,leechMana:fromEntity?0:m.leechMana,
         ailment:m.ailment+(spec&&spec.ailment||0),pcoc:m.pcoc,enduranceStun:m.enduranceStun,
@@ -582,10 +675,12 @@ function castGroup(g,origin){
       dmg:groupDamage(g,17)*(fromEntity?m.entityDmg*(O.dmgMul||1):1),critC,critMulti:P.critMulti+m.critMulti,
       element:g.element.name,ailment:m.ailment+(spec&&spec.ailment||0),leechMana:fromEntity?0:m.leechMana,
       pierce:m.pierce,chain:m.chain,fork:m.fork,dot:m.dot,knock:m.knock,leech:fromEntity?0:m.leech,
-      spec,group:g,hit:new Set()},extra||{}));};
+      spec,group:g,hit:new Set(),
+      homing:extra&&extra.homing||null,gyreLeft:(spec&&spec.ricochetEnemy)||0,
+      bleedGuaranteed:!!(extra&&extra.bleedGuaranteed)},extra||{}));};
   switch(behavior){
     case 'bloodrage': P.bloodRage=10;return 9;
-    case 'aura': return 3;
+    case 'aura': return 6; // reserva/buff já aplicados; sem cast periódico nem som
     case 'stance': { // Blood and Sand: alterna postura (reserva em AURAS)
       P.stance=P.stance==='blood'?'sand':'blood';
       floater(P.x,P.y-44,P.stance==='blood'?'🩸 Blood: +área melee':'🏜 Sand: +velocidade',
@@ -593,27 +688,32 @@ function castGroup(g,origin){
       lines.push({vfx,nova:true,x:P.x,y:P.y,r:10,maxR:74,life:.35,color:P.stance==='blood'?'#ff5a3c':'#e8d8a8'});
       shapeLine(vfx,P.x,P.y-30,1.2);impactSfx(spec,vfx);
       return spec.cd;}
-    case 'banner': { // War Banner: planta estandarte, consome Valor
-      const valor=P.valor||0;P.valor=0;
+    case 'banner': { // War Banner (Valor, ofensiva) / Defiance Banner (defensiva)
+      const valor=spec.defensive?0:(P.valor||0);if(!spec.defensive)P.valor=0;
       let b=totems.find(t=>t.kind==='banner'&&t.group===g&&!t.dead);
       if(!b)b=spawnEntity(totems,g,'banner',P.x,P.y,m);
       b.x=P.x;b.y=P.y;b.life=b.lifeMax=spec.life+Math.min(5,valor*0.12);
-      b.auraR=spec.r*(1+Math.min(0.5,valor*0.012));b.hp=b.maxhp;
-      lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:b.auraR,life:.4,color:'#ff5a3c'});
+      b.auraR=spec.r*(1+Math.min(0.5,valor*0.012));b.hp=b.maxhp;b.defensive=!!spec.defensive;
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:b.auraR,life:.4,color:spec.defensive?'#ffb03c':'#ff5a3c'});
       shapeLine(vfx,P.x,P.y-46,1.5);impactSfx(spec,vfx);
-      floater(P.x,P.y-52,'🚩 War Banner'+(valor?' · Valor '+valor:''),'#ffd94d');
+      floater(P.x,P.y-52,(spec.defensive?'🛡 Defiance Banner':'🚩 War Banner'+(valor?' · Valor '+valor:'')),spec.defensive?'#ffb03c':'#ffd94d');
       return cdOf(spec.cd);}
-    case 'guard': { // Steelskin: camada que absorve dano
-      P.guard={amt:P.maxhp*spec.absorbFrac,t:spec.life};
+    case 'guard': { // Steelskin/Arcane Cloak/Molten Shell absorvem; Arctic/Tempest são buff — nenhum atira
+      const kind=spec.guard||'steelskin';
+      if(spec.absorbFrac)P.guard={amt:P.maxhp*spec.absorbFrac,t:spec.life,kind,group:g};
+      if(kind==='arcane')P.arcaneT=spec.life;
+      if(kind==='arctic')P.arcticT=spec.life;
+      if(kind==='tempest')P.tempestT=spec.life;
       shapeLine(vfx,P.x,P.y-26,1.7);impactSfx(spec,vfx);
-      floater(P.x,P.y-46,'🛡 Steelskin','#d8dee8');
+      floater(P.x,P.y-46,'🛡 '+g.active,col);
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:10,maxR:78,life:.35,color:col});
       return cdOf(spec.cd);}
     case 'wall': { // Flame Wall (linha que queima) / Frost Wall (bloqueia)
       const t=nearest(P.x,P.y,560);
       const ang=t?Math.atan2(t.y-P.y,t.x-P.x):(P.face<0?Math.PI:0);
       const cx=P.x+Math.cos(ang)*135,cy=P.y+Math.sin(ang)*135;
       const px=Math.cos(ang+Math.PI/2)*spec.length/2,py=Math.sin(ang+Math.PI/2)*spec.length/2;
-      walls.push({kind:spec.wallKind,x1:cx-px,y1:cy-py,x2:cx+px,y2:cy+py,cx,cy,ang,
+      walls.push({kind:spec.wallKind,x1:cx-px,y1:cy-py,x2:cx+px,y2:cy+py,cx,cy,ang, // force: translúcida, projétil encadeia dela
         life:spec.life*m.duration,lifeMax:spec.life*m.duration,group:g,vfx,tick:0,seed:rnd(0,9)});
       shapeLine(vfx,cx,cy-18,1.8,ang);impactSfx(spec,vfx);
       return cdOf(spec.cd);}
@@ -622,12 +722,12 @@ function castGroup(g,origin){
       addZone('orb',x,y,spec.r*m.aoe,spec.life*m.duration,g,vfx,{tick:0.1});
       shapeLine(vfx,x,y-20,1.9);impactSfx(spec,vfx);
       return cdOf(spec.cd);}
-    case 'mark': { // Sniper's Mark: alvo único (o mais forte), marca na cabeça
+    case 'mark': { // mark é alvo ÚNICO (o mais forte), símbolo próprio na cabeça
       let t=null;grid.query(P.x,P.y,640,e=>{if(e.hp>0&&(!t||e.maxhp>t.maxhp))t=e;});
       if(!t)return 0.5;
-      t.mark={t:spec.duration,group:g};
+      t.mark={t:spec.duration,group:g,kind:spec.markKind||null};
       shapeLine(vfx,t.x,t.y-t.r-34,1.3);impactSfx(spec,vfx);
-      floater(t.x,t.y-t.r-52,"🎯 Sniper's Mark",'#ff7a7a');
+      floater(t.x,t.y-t.r-52,'🎯 '+g.active,col);
       return cdOf(spec.cd);}
     case 'detonate-mines': { // só detona o que já está em campo, em sequência
       const armed=traps.filter(tr=>!tr.dead&&tr.armT<=0);
@@ -674,7 +774,7 @@ function castGroup(g,origin){
       let landed=false;
       coneHit(P,ang,R,1.15,e=>{hit(e,spec.dmg);landed=true;});
       const boltT=nearest(P.x,P.y,480);
-      if(boltT){lines.push({vfx,seed:rnd(0,9),x1:boltT.x,y1:boltT.y-190,x2:boltT.x,y2:boltT.y,life:.2,color:'#ffe27a',width:6});
+      if(boltT){lines.push({vfx,seed:rnd(0,9),x1:boltT.x,y1:boltT.y-190,x2:boltT.x,y2:boltT.y,life:.2,color:'#a8d8ff',width:6});
         lines.push({vfx,nova:true,x:boltT.x,y:boltT.y,r:8,maxR:spec.boltR,life:.3,color:col});
         shapeLine(vfx,boltT.x,boltT.y-24,1.6);
         grid.query(boltT.x,boltT.y,spec.boltR+44,e=>{if(dist2(boltT,e)<(spec.boltR+e.r)*(spec.boltR+e.r))
@@ -713,13 +813,30 @@ function castGroup(g,origin){
       grid.query(O.x,O.y,R,e=>{if(dist2(O,e)<R*R){e.curse={name:g.active,t:6};n++;}});
       if(n)lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.3,color:col});
       return cdOf(3.5);}
-    case 'warcry': {const R=190*P.aoeMul*m.aoe;
-      lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.35,color:col});
-      grid.query(O.x,O.y,R,e=>{if(dist2(O,e)<R*R){e.slow=Math.max(e.slow,1.6);hit(e,13);}});
-      if(!fromEntity){P.hp=Math.min(P.maxhp,P.hp+6);if(/Enduring Cry/.test(g.active))gainCharge('endurance',2);}
-      return cdOf(4.2);}
+    case 'warcry': { // grito NÃO causa dano nem cura genérica: exert/buff/charges/espíritos
+      const R=((spec&&spec.r)||230)*P.aoeMul*m.aoe;let nearby=0;
+      lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.4,color:col});
+      shapeLine(vfx,O.x,O.y-40,1.7);impactSfx(spec||{sound:'warcry'},vfx);shake=Math.max(shake,2);
+      grid.query(O.x,O.y,R,e=>{if(e.hp>0&&dist2(O,e)<R*R){nearby++;
+        if(spec&&spec.intimidate){e.intimidated=4;e.slow=Math.max(e.slow,1.2);}}});
+      detonateSpikes(g); // Earthshatter: grito detona os espinhos
+      if(!fromEntity&&spec){
+        if(spec.cry==='enduring'){gainCharge('endurance',Math.min(3,1+Math.floor(nearby/4)));
+          P.regenBuffT=spec.regenT;floater(P.x,P.y-48,'🛡 Endurance ×'+P.charges.endurance,'#ffb03c');}
+        else if(spec.exert){P.exert={n:spec.exert,mul:spec.exertMul,t:8,stun:!!spec.stunExert};
+          floater(P.x,P.y-48,'⚔ Exert ×'+spec.exert,col);}
+        if(spec.cry==='ancestral')for(let i=0;i<(spec.spirits||2);i++){ // espíritos ancestrais atacam
+          if(minions.filter(x=>x.kind==='ancestral'&&x.group===g&&!x.dead).length>=(spec.spirits||2))break;
+          spawnEntity(minions,g,'ancestral',P.x+rnd(-70,70),P.y+rnd(-70,70),m);}}
+      return cdOf((spec&&spec.cd)||4.5);}
     case 'minion': {
       const kind=(spec&&spec.kind)||entityKindForGem(g.active);
+      if(spec&&spec.bots){ // Summon Skitterbots: 2 robôs, um shock outro chill
+        const mine=minions.filter(x=>x.group===g&&!x.dead);
+        for(const bot of spec.bots)if(!mine.some(x=>x.bot===bot)){
+          const e=spawnEntity(minions,g,'skitterbot',P.x+rnd(-60,60),P.y+rnd(-60,60),m);
+          e.bot=bot;floater(e.x,e.y-40,bot==='shock'?'⚡ Skitterbot':'❄ Skitterbot',bot==='shock'?'#a8d8ff':'#7fd8ff');}
+        impactSfx(spec,vfx);return cdOf(2.2);}
       const st=entityStats(kind,g.level,P.maxhp,m);
       const want=clamp((spec&&spec.cap||st.cap)+m.minionCount,1,12); // cap da skill, não fórmula comum
       const mine=minions.filter(x=>x.group===g&&!x.dead);
@@ -750,7 +867,13 @@ function castGroup(g,origin){
           P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+P.maxmana*0.05);
           floater(P.x,P.y-40,'+vida/mana','#7fe08a');
           return 0.9;}
+        if(kind==='searing')return 1.2; // Searing Bond: o feixe é no update, sem projétil
         const t=nearest(O.x,O.y,560);if(!t)return 0.5;
+        if(kind==='siege'){ // Siege Ballista: flecha perfurante
+          const a=Math.atan2(t.y-O.y,t.x-O.x),n=1+m.proj;
+          for(let i=0;i<n;i++)fireProj(O.x,O.y-24,a+(i-(n-1)/2)*0.12,640,
+            {life:1.15,dmg:groupDamage(g,17)*m.entityDmg*(O.dmgMul||1),leech:0,pierce:99});
+          impactSfx(spec,vfx);return cdOf(0.95);}
         if(kind==='ballista'){ // cone de flechas a curto alcance
           const a=Math.atan2(t.y-O.y,t.x-O.x),n=(spec.projCount||5)+m.proj;
           for(let i=0;i<n;i++)fireProj(O.x,O.y-18,a+(i-(n-1)/2)*0.17,600,
@@ -771,10 +894,11 @@ function castGroup(g,origin){
         for(let i=0;i<n;i++)fireProj(O.x,O.y-16,a+(i-(n-1)/2)*0.14,560,
           {life:1.1,dmg:groupDamage(g,15)*m.entityDmg*(O.dmgMul||1),leech:0});
         return cdOf(0.8);}
-      const kind=(spec&&spec.totemKind==='ballista')?'ballista':'totem';
+      const kind=(spec&&['ballista','siege'].includes(spec.totemKind))?'ballista':'totem';
       const st=entityStats(kind,g.level,P.maxhp,m);
+      const cap=(spec&&spec.totemCap)||st.cap; // Searing Bond dá +1 totem
       const mine=totems.filter(t=>t.group===g&&!t.dead);
-      if(mine.length<st.cap){const e=spawnEntity(totems,g,kind,P.x+rnd(-95,95),P.y+rnd(-95,95),m);
+      if(mine.length<cap){const e=spawnEntity(totems,g,kind,P.x+rnd(-95,95),P.y+rnd(-95,95),m);
         e.subtype=spec&&spec.totemKind;impactSfx(spec,vfx);}
       else{const old=mine[0];old.life=old.lifeMax;old.hp=Math.min(old.maxhp,old.hp+old.maxhp*0.25);}
       return cdOf(2.4);}
@@ -795,21 +919,138 @@ function castGroup(g,origin){
           floater(e.x,e.y-e.r-30,'✦ convertido','#7fe0c8');
           lines.push({vfx,nova:true,x:e.x,y:e.y,r:8,maxR:70,life:.35,color:'#7fe0c8'});
           return 0;}
+        if(eff==='blade'){ // Blade Trap: lâmina girando no lugar por duração
+          addZone('bladeTrap',O.x,O.y,105,spec.spinZoneT,g,vfx,{tick:0.1});
+          return 0;}
+        if(eff==='fire'){ // Fire Trap: explode + chão queimando
+          const R=118*P.aoeMul*m.aoe;
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:10,maxR:R,life:.32,color:col});
+          aoeHit(O.x,O.y,R,g,26,{element:'fire',ailment:55});
+          addZone('burning',O.x,O.y,105,3.4,g,vfx);
+          return 0;}
+        if(eff==='lightning'||eff==='icicle'){ // nova de projéteis (raio/gelo)
+          const n=(spec.novaProjectiles||8)+m.proj;
+          for(let i=0;i<n;i++)fireProj(O.x,O.y-10,i/n*6.283+rnd(-0.1,0.1),560,
+            {life:0.75,dmg:groupDamage(g,15)*m.entityDmg*(O.dmgMul||1),leech:0,pierce:eff==='icicle'?1:0});
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:8,maxR:80,life:.28,color:col});
+          return 0;}
+        if(eff==='siphoning'){ // dreno contínuo: feixes ligando inimigos à armadilha
+          addZone('siphon',O.x,O.y,175,spec.drainT,g,vfx,{tick:0.1});
+          return 0;}
+        if(eff==='smoke'){ // Smoke Mine: teleporta o jogador até ela + fumaça que cega
+          blinkPlayer(0,0,0,g,spec);P.x=O.x;P.y=O.y;
+          addZone('smoke',O.x,O.y,190,3.2,g,vfx,{tick:0.1});
+          lines.push({vfx,nova:true,x:O.x,y:O.y,r:10,maxR:190,life:.4,color:'#8a93a8'});
+          floater(P.x,P.y-48,'💨 Smoke Mine','#c8d0dc');
+          return 0;}
         const R=(118+8*g.level)*P.aoeMul*m.aoe; // explode / stormblast
         lines.push({vfx,nova:true,x:O.x,y:O.y,r:10,maxR:R,life:.32,color:col});
         grid.query(O.x,O.y,R+44,e=>{if(dist2(O,e)<(R+e.r)*(R+e.r)){
           hit(e,27,eff==='stormblast'?{element:'lightning',ailment:60}:{});}});
         return 0;}
+      if(spec&&spec.trapEffect==='smoke'){const armed=traps.find(tr=>tr.group===g&&!tr.dead&&tr.armT<=0);
+        if(armed){castGroup(g,armed);armed.dead=true;return cdOf(2.8);} // 2º cast detona: teleporte+fumaça
+        const e=spawnEntity(traps,g,'trap',P.x+rnd(-40,40),P.y+rnd(-40,40),m);
+        e.subtype='smoke';e.mine=true;e.manualOnly=true;impactSfx(spec,vfx);return cdOf(1.2);}
       const st=entityStats('trap',g.level,P.maxhp,m);
       const n=1+Math.min(2,m.minionCount);
       const t=nearest(P.x,P.y,620); // mira no aglomerado, não aleatório ao redor
       for(let i=0;i<n;i++){const bx=t?t.x:P.x+rnd(-120,120),by=t?t.y:P.y+rnd(-120,120);
         const e=spawnEntity(traps,g,'trap',bx+rnd(-46,46),by+rnd(-46,46),m);
-        e.subtype=spec&&spec.trapEffect;e.mine=!!(spec&&spec.mine);}
+        e.subtype=spec&&spec.trapEffect;e.mine=!!(spec&&spec.mine);e.manualOnly=!!(spec&&spec.manualOnly);}
       const mine=traps.filter(t2=>t2.group===g);
       while(mine.length>st.cap+2){const old=mine.shift();old.dead=true;}
       return cdOf(1.35);}
     case 'movement': { // move o JOGADOR (antes: linha até o inimigo, parado)
+      if(spec&&spec.move){const mv=spec.move;
+        const t=nearest(P.x,P.y,680);
+        const dirTo=()=>{const moving=Math.hypot(P.moveDir.x,P.moveDir.y)>0.1&&P.moving>0.25;
+          if(moving)return{x:P.moveDir.x,y:P.moveDir.y};
+          if(t){const d=Math.hypot(t.x-P.x,t.y-P.y)||1;return{x:(t.x-P.x)/d,y:(t.y-P.y)/d};}
+          return{x:P.face,y:0};};
+        if(mv==='blink-arrow'||mv==='mirror-arrow'){ // flecha até o destino, clone lá; Blink teleporta junto
+          if(!t)return 0.6;
+          const a=Math.atan2(t.y-P.y,t.x-P.x),dx=t.x+Math.cos(a+1.9)*120,dy=t.y+Math.sin(a+1.9)*120;
+          fireProj(P.x,P.y-10,Math.atan2(dy-P.y,dx-P.x),720,{life:Math.hypot(dx-P.x,dy-P.y)/720,
+            dmg:groupDamage(g,15),leech:0});
+          const clones=minions.filter(x=>x.kind==='clone'&&x.group===g&&!x.dead);
+          if(clones.length>=(spec.cloneCap||2))clones[0].dead=true;
+          const c=spawnEntity(minions,g,'clone',dx,dy,m);c.face=t.x<dx?-1:1;
+          shapeLine(vfx,dx,dy-30,1.4);impactSfx(spec,vfx);
+          if(mv==='blink-arrow'){ghosts.push({x:P.x,y:P.y,face:P.face,life:0.34,phase:P.movePhase});
+            P.x=dx;P.y=dy;burstFx(parts,PART_CAP,P.x,P.y-20,vfx,12,160);}
+          return cdOf(spec.cd);}
+        if(mv==='bodyswap'){ // troca com cadáver: explosão nos dois pontos
+          const c=nearestCorpse(P.x,P.y,620);if(!c)return 0.6;
+          corpses.splice(corpses.indexOf(c),1);
+          const ox=P.x,oy=P.y;
+          for(const[ex,ey]of[[ox,oy],[c.x,c.y]]){
+            lines.push({vfx,nova:true,x:ex,y:ey,r:10,maxR:spec.aoe,life:.34,color:'#ff7a2a'});
+            shapeLine(vfx,ex,ey-16,1.8);aoeHit(ex,ey,spec.aoe,g,spec.dmg,{element:'fire',ailment:50});}
+          ghosts.push({x:ox,y:oy,face:P.face,life:0.34,phase:P.movePhase});
+          P.x=c.x;P.y=c.y;impactSfx(spec,vfx);shake=Math.max(shake,2.5);
+          return cdOf(spec.cd);}
+        if(mv==='flame-dash'){const d=dirTo(),ox=P.x,oy=P.y; // blink + rastro queimando
+          blinkPlayer(d.x,d.y,spec.blinkDist,g,spec);
+          for(let i=0;i<=3;i++)addZone('burning',ox+(P.x-ox)*i/3,oy+(P.y-oy)*i/3,72,2.6,g,vfx);
+          return cdOf(spec.cd);}
+        if(mv==='withering-step'){const d=dirTo(); // blink sombrio + Wither ao redor + Elusive
+          blinkPlayer(d.x,d.y,spec.blinkDist,g,spec);P.elusiveT=spec.elusiveT;
+          lines.push({vfx,nova:true,x:P.x,y:P.y,r:10,maxR:spec.witherAoE,life:.35,color:'#b78bff'});
+          grid.query(P.x,P.y,spec.witherAoE,e=>{if(e.hp>0&&dist2(P,e)<spec.witherAoE*spec.witherAoE)applyWither(e,4,g);});
+          return cdOf(spec.cd);}
+        if(mv==='whirling'){const d=dirTo(),ox=P.x,oy=P.y; // dash girando atravessando inimigos
+          blinkPlayer(d.x,d.y,spec.blinkDist,g,spec);
+          lines.push({vfx,arc:true,x:P.x,y:P.y,r:95,ang:Math.atan2(d.y,d.x),life:.26,color:col});
+          grid.query((ox+P.x)/2,(oy+P.y)/2,spec.blinkDist/2+70,e=>{
+            if(e.hp>0&&segDist(e.x,e.y,{x1:ox,y1:oy,x2:P.x,y2:P.y})<62+e.r)hit(e,spec.dmg);});
+          if(P.gyre.n>0){const n=P.gyre.n,gg=P.gyre.group||g;P.gyre.n=0; // lâminas guardadas retornam
+            for(let i=0;i<n;i++){const a=i/n*6.283;
+              fireProj(P.x,P.y-10,a,600,{life:0.7,dmg:groupDamage(gg,15),leech:0,pierce:99});}
+            floater(P.x,P.y-48,'🌀 Venom Gyre ×'+n,'#7fe08a');}
+          return cdOf(spec.cd);}
+        if(mv==='leap'){if(!t)return 0.6; // salta até o alvo e bate no chão
+          const d=Math.hypot(t.x-P.x,t.y-P.y)||1,a=Math.atan2(t.y-P.y,t.x-P.x);
+          blinkPlayer(Math.cos(a),Math.sin(a),Math.max(0,d-40),g,spec);
+          lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:spec.aoe,life:.36,color:col});
+          shapeLine(vfx,P.x,P.y-14,1.9);impactSfx(spec,vfx);shake=Math.max(shake,3.5);
+          aoeHit(P.x,P.y,spec.aoe,g,spec.dmg,{knock:spec.knock});
+          return cdOf(spec.cd);}
+        if(mv==='warp'){if(!t)return 0.6; // marca destino, teleporta com atraso, raio nos dois pontos
+          const dx=t.x,dy=t.y,ox=P.x,oy=P.y;
+          lines.push({vfx,nova:true,x:dx,y:dy,r:8,maxR:spec.aoe,life:spec.delay,color:col});
+          shapeLine(vfx,dx,dy-14,1.5);impactSfx(spec,vfx);
+          after(spec.delay,()=>{if(mode!=='playing')return;
+            for(const[ex,ey]of[[ox,oy],[dx,dy]]){
+              lines.push({vfx,seed:rnd(0,9),x1:ex,y1:ey-200,x2:ex,y2:ey,life:.22,color:'#a8d8ff',width:6});
+              lines.push({vfx,nova:true,x:ex,y:ey,r:10,maxR:spec.aoe,life:.34,color:col});
+              aoeHit(ex,ey,spec.aoe,g,spec.dmg,{element:'lightning',ailment:50});}
+            ghosts.push({x:P.x,y:P.y,face:P.face,life:0.34,phase:P.movePhase});
+            P.x=dx;P.y=dy;impactSfx(spec,vfx);});
+          return cdOf(spec.cd);}
+        if(mv==='flicker'){if(!t)return 0.6; // teleporta entre inimigos golpeando
+          let cur=t;const seen=new Set();
+          for(let i=0;i<(spec.chainTargets||4)&&cur;i++){seen.add(cur);
+            const cx=cur.x,cy=cur.y;
+            after(i*0.13,()=>{if(mode!=='playing')return;
+              ghosts.push({x:P.x,y:P.y,face:P.face,life:0.3,phase:P.movePhase});
+              P.x=cx+rnd(-34,34);P.y=cy+rnd(-34,34);P.face=cx<P.x?-1:1;
+              lines.push({vfx,arc:true,x:P.x,y:P.y,r:105,ang:Math.atan2(cy-P.y,cx-P.x),life:.2,color:col});
+              shapeLine(vfx,cx,cy-16,1.3);impactSfx(spec,vfx);
+              grid.query(P.x,P.y,150,e=>{if(e.hp>0&&dist2(P,e)<(105+e.r)*(105+e.r))hit(e,spec.dmg);});});
+            cur=nearest(cx,cy,340,seen);}
+          let cd=spec.cd;
+          if(P.charges.frenzy>0){P.charges.frenzy--;cd=0.9;} // consome Frenzy p/ ignorar cooldown
+          return cdOf(cd);}
+        if(mv==='chain-hook'){if(!t)return 0.6; // corrente puxa o jogador até o inimigo, gera Rage
+          lines.push({vfx,seed:rnd(0,9),x1:P.x,y1:P.y-24,x2:t.x,y2:t.y-14,life:.3,color:'#d8dee8',width:4});
+          shapeLine(vfx,t.x,t.y-20,1.4);impactSfx(spec,vfx);hit(t,spec.dmg);
+          const d=Math.hypot(t.x-P.x,t.y-P.y)||1,a=Math.atan2(t.y-P.y,t.x-P.x);
+          blinkPlayer(Math.cos(a),Math.sin(a),Math.max(0,d-t.r-34),g,spec);
+          P.rage=Math.min(30,(P.rage||0)+8);
+          floater(P.x,P.y-48,'⛓ Rage '+P.rage,'#ff8a3c');
+          return cdOf(spec.cd);}
+      }
       if(spec&&spec.charge){ // Shield Charge: investida até o alvo
         const t=nearest(P.x,P.y,620);if(!t)return 0.6;
         const d=Math.hypot(t.x-P.x,t.y-P.y)||1,ang=Math.atan2(t.y-P.y,t.x-P.x);
@@ -846,11 +1087,12 @@ function castGroup(g,origin){
       else blinkPlayer(dx,dy,dist,g,spec);
       if(blinks===1)novaAt(P.x,P.y); // ...e na chegada
       return cdOf((spec&&spec.cd)||2.8);}
-    case 'nova': {const R=(112+10*g.level)*P.aoeMul*m.aoe;
+    case 'nova': {const R=((spec&&spec.r)||112+10*g.level)*P.aoeMul*m.aoe; // Ice Nova ao redor do jogador
       lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:R,life:.34,color:col});
       shapeLine(vfx,O.x,O.y-16,1.8);impactSfx(spec,vfx);
-      grid.query(O.x,O.y,R+44,e=>{if(dist2(O,e)<(R+e.r)*(R+e.r))hit(e,17);});
-      burstFx(parts,PART_CAP,O.x,O.y,vfx,14,210);shake=Math.max(shake,2);return cdOf(2.3);}
+      grid.query(O.x,O.y,R+44,e=>{if(dist2(O,e)<(R+e.r)*(R+e.r))hit(e,(spec&&spec.dmg)||17);});
+      burstFx(parts,PART_CAP,O.x,O.y,vfx,14,210);shake=Math.max(shake,2);
+      return cdOf((spec&&spec.cd)||2.3);}
     case 'melee': case 'melee-projectile': {
       const t=nearest(O.x,O.y,520);
       const range=((spec&&spec.range)||128+8*g.level)*P.aoeMul*m.aoe*
@@ -858,7 +1100,10 @@ function castGroup(g,origin){
       if(spec&&spec.mode==='single'&&(!t||Math.hypot(t.x-O.x,t.y-O.y)>range+t.r+30))
         return 0.3; // golpe de alvo único não bate no ar
       const ang=t?Math.atan2(t.y-O.y,t.x-O.x):0;
-      const baseDmg=(spec&&spec.dmg)||25;
+      let baseDmg=(spec&&spec.dmg)||25;
+      if(!fromEntity&&P.exert&&P.exert.n>0){baseDmg*=P.exert.mul; // exert do grito potencializa o golpe
+        if(P.exert.stun&&t)t.stunT=Math.max(t.stunT||0,0.7);
+        P.exert.n--;if(P.exert.n<=0)P.exert=null;}
       const strike=(e,mul)=>{let d=baseDmg*(mul||1);
         if(spec&&spec.shieldDmg)d+=(P.armor+P.maxes)*0.02; // Shield Crush: defesa do escudo
         hit(e,d,{knock:(spec&&spec.knock)||m.knock});
@@ -872,7 +1117,63 @@ function castGroup(g,origin){
           e.ail.freeze=0;hit(e,baseDmg*0.9,{element:'cold'});
           lines.push({vfx,nova:true,x:e.x,y:e.y,r:8,maxR:95,life:.3,color:col});
           grid.query(e.x,e.y,139,o=>{if(o!==e&&dist2(e,o)<95*95)hit(o,12,{element:'cold'});});}};
-      if(spec&&spec.mode==='spikes'){ // Perforate: estacas em fileira (+stance)
+      if(spec&&spec.mode==='holy-sweep'){ // giro 360° + martelos sagrados caindo nos atingidos
+        lines.push({vfx,nova:true,x:O.x,y:O.y,r:14,maxR:range,life:.34,color:col});
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.3,color:col});
+        const hitPos=[];
+        grid.query(O.x,O.y,range+48,e=>{if(e.hp>0&&dist2(O,e)<(range+e.r)*(range+e.r)){
+          strike(e);if(hitPos.length<5)hitPos.push({x:e.x,y:e.y});}});
+        hitPos.forEach((hp,i)=>after(0.18+i*0.09,()=>{if(mode!=='playing')return;
+          shapeLine(vfx,hp.x,hp.y-26,1.7,-Math.PI/2);impactSfx(spec,vfx);
+          lines.push({vfx,nova:true,x:hp.x,y:hp.y,r:8,maxR:72,life:.28,color:'#ffd94d'});
+          aoeHit(hp.x,hp.y,72,g,16,{element:'lightning',ailment:35});}));
+        shapeLine(vfx,O.x,O.y-30,1.8);
+      }else if(spec&&spec.mode==='earthshatter'){ // slam + espinhos que grito/slam detona
+        detonateSpikes(g);
+        lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:range,life:.36,color:col});
+        coneHit(O,ang,range,2.6,e=>strike(e));
+        for(let i=0;i<(spec.spikes||5);i++){const a=ang+(i-2)*0.42,d=range*0.75;
+          addZone('spikes',O.x+Math.cos(a)*d,O.y+Math.sin(a)*d,78,spec.spikeT,g,vfx);}
+        shapeLine(vfx,O.x+Math.cos(ang)*60,O.y+Math.sin(ang)*60-14,1.9,ang);shake=Math.max(shake,3);
+      }else if(spec&&spec.mode==='sunder'){ // slam + onda pelo chão à frente
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.24,color:col});
+        coneHit(O,ang,range,1.1,e=>strike(e));
+        fireProj(O.x,O.y,ang,430,{life:0.85,r:30,dmg:groupDamage(g,20),leech:0,pierce:99});
+        shapeLine(vfx,O.x+Math.cos(ang)*70,O.y+Math.sin(ang)*70-12,1.7,ang);shake=Math.max(shake,3);
+      }else if(spec&&spec.mode==='lacerate'){ // dois cortes + ondas cruzadas + bleed garantido
+        for(const da of[-0.35,0.35])lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang:ang+da,life:.22,color:col});
+        coneHit(O,ang,range,1.2,e=>{strike(e);e.ail=e.ail||{};
+          e.ail.bleed={dps:groupDamage(g,11),t:5};});
+        for(const da of[-0.2,0.2])fireProj(O.x,O.y-8,ang+da,520,
+          {life:0.8,r:16,dmg:groupDamage(g,16),leech:0,pierce:99,bleedGuaranteed:true});
+      }else if(spec&&spec.mode==='reave'){ // arco que cresce com stacks
+        g._reave=Math.min(spec.maxStacks||4,(g._reave||0)+1);g._reaveT=2.5;
+        const rr=range*(1+g._reave*0.14),ah=(spec.arcHalf||1.15)+g._reave*0.09;
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:rr,ang,life:.24,color:col});
+        coneHit(O,ang,rr,ah,e=>strike(e));
+        shapeLine(vfx,O.x+Math.cos(ang)*rr*0.7,O.y+Math.sin(ang)*rr*0.7-10,1.4,ang);
+      }else if(spec&&spec.mode==='infernal'){ // marca cargas; explode ao encher/morrer
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.22,color:col});
+        coneHit(O,ang,range,1.05,e=>{strike(e);
+          const inf=e.infernal=e.infernal||{n:0,t:4,group:g};inf.n++;inf.t=4;inf.group=g;
+          if(inf.n>=(spec.chargesToExplode||4))explodeInfernal(e);});
+        if(t)shapeLine(vfx,t.x,t.y-18,1.3,ang);
+      }else if(spec&&spec.mode==='static'){ // golpe marca o jogador: zaps periódicos ao redor
+        lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.22,color:col});
+        coneHit(O,ang,range,1.1,e=>strike(e));
+        if(!fromEntity){P.staticT=spec.buffT;P.staticGroup=g;P.staticTick=0.2;
+          floater(P.x,P.y-48,'⚡ Static Strike','#a8d8ff');}
+      }else if(spec&&spec.mode==='volcanic'){ // slam abre fissura, magma cai em área
+        lines.push({vfx,nova:true,x:O.x,y:O.y,r:12,maxR:range,life:.36,color:col});
+        coneHit(O,ang,range,1.5,e=>strike(e));
+        addZone('burning',O.x+Math.cos(ang)*90,O.y+Math.sin(ang)*90,95,2.8,g,vfx);
+        for(let i=0;i<(spec.magmaLobs||4);i++){const a=rnd(0,6.28),d=rnd(50,190);
+          const lx=O.x+Math.cos(ang)*110+Math.cos(a)*d,ly=O.y+Math.sin(ang)*110+Math.sin(a)*d;
+          const dd=Math.hypot(lx-O.x,ly-O.y)||1;
+          fireProj(O.x,O.y-26,Math.atan2(ly-O.y,lx-O.x),460,
+            {life:dd/460,dmg:groupDamage(g,16),lobAoe:76,leech:0});}
+        shake=Math.max(shake,3.5);
+      }else if(spec&&spec.mode==='spikes'){ // Perforate: estacas em fileira (+stance)
         const n=spec.spikes+(P.stance==='blood'?2:0);
         for(let i=1;i<=n;i++){const sx=O.x+Math.cos(ang)*range*i/n,sy=O.y+Math.sin(ang)*range*i/n;
           shapeLine(vfx,sx,sy-8,1.05,-Math.PI/2);
@@ -899,8 +1200,9 @@ function castGroup(g,origin){
           const dd=Math.hypot(lx-O.x,ly-O.y)||1;
           fireProj(O.x,O.y-24,Math.atan2(ly-O.y,lx-O.x),430,
             {life:dd/430,dmg:groupDamage(g,15),lobAoe:spec.lobAoe,leech:0});}}
-        else{const n=spec.projCount+m.proj; // Frost Blades: projéteis a partir do alvo
-          for(let i=0;i<n;i++)fireProj(t.x,t.y-10,ang+(i-(n-1)/2)*(spec.projSpread||0.3),560,
+        else{const n=spec.projCount+m.proj; // Frost Blades do alvo; Lightning Strike do jogador
+          const px=spec.projFromTarget?t.x:O.x,py=spec.projFromTarget?t.y-10:O.y-10;
+          for(let i=0;i<n;i++)fireProj(px,py,ang+(i-(n-1)/2)*(spec.projSpread||0.3),560,
             {life:0.85,dmg:groupDamage(g,14),leech:0});}}
       return cdOf(((spec&&spec.cd)||0.85)*(P.stance==='sand'?0.88:1));}
     case 'meteor': {const t=nearest(O.x,O.y,640);if(!t)return 0.7;
@@ -917,6 +1219,235 @@ function castGroup(g,origin){
       if(m.chain>0){const nx=nearest(t.x,t.y,220,new Set([t]));
         if(nx){lines.push({x1:t.x,y1:t.y,x2:nx.x,y2:nx.y,life:.16,color:col});hit(nx,10);}}
       return cdOf(0.42);}
+    case 'portal': { // Portal: saída da run, sem dano — pisar nele banca 75%
+      if(zones.some(z=>z.kind==='portal'))return 4;
+      const x=P.x-P.face*190,y=P.y+40;
+      addZone('portal',x,y,52,spec.life,g,vfx,{tick:0.1});
+      shapeLine(vfx,x,y-46,2.4);impactSfx(spec,vfx);
+      floater(x,y-96,'🌀 Portal — pise pra sair (banca 75%)','#7fe0c8');
+      return cdOf(spec.cd);}
+    case 'offering': { // consome cadáver e buffa minions existentes — NÃO invoca
+      const mine=minions.filter(x=>!x.dead&&x.kind!=='armament');
+      if(!mine.length)return 0.7;
+      const c=nearestCorpse(P.x,P.y,640);if(!c)return 0.6;
+      corpses.splice(corpses.indexOf(c),1);
+      lines.push({vfx,seed:rnd(0,9),x1:c.x,y1:c.y,x2:P.x,y2:P.y-24,life:.35,color:col});
+      shapeLine(vfx,c.x,c.y-16,1.7);impactSfx(spec,vfx);
+      for(const mn of mine){mn.offerT=spec.buffT;mn.offerKind=spec.offering;
+        mn.hp=Math.min(mn.maxhp,mn.hp+mn.maxhp*0.15);
+        shapeLine(vfx,mn.x,mn.y-36,1.1);}
+      floater(P.x,P.y-50,'✦ '+g.active+' ('+mine.length+' minions)',col);
+      return cdOf(spec.cd);}
+    case 'absolution': { // raio em área marca; morte da marca invoca Sentinel (máx 3)
+      const t=nearest(P.x,P.y,620);if(!t)return 0.5;
+      lines.push({vfx,seed:rnd(0,9),x1:t.x,y1:t.y-220,x2:t.x,y2:t.y,life:.24,color:'#ffd94d',width:7});
+      lines.push({vfx,nova:true,x:t.x,y:t.y,r:10,maxR:spec.aoe,life:.34,color:col});
+      shapeLine(vfx,t.x,t.y-24,1.8);impactSfx(spec,vfx);
+      grid.query(t.x,t.y,spec.aoe+48,e=>{if(e.hp>0&&dist2(t,e)<(spec.aoe+e.r)*(spec.aoe+e.r)){
+        hit(e,spec.dmg,{element:'lightning',ailment:40});
+        if(e.hp>0)e.absolution={t:spec.markT,group:g};}});
+      return cdOf(spec.cd);}
+    case 'brand': { // brand ANEXA num inimigo e ticka nele
+      const mine=[];for(const e of enemies)if(e.brand&&e.brand.group===g)mine.push(e);
+      if(mine.length>=(spec.cap||3))return 0.8;
+      let t=null;grid.query(P.x,P.y,640,e=>{if(e.hp>0&&!e.brand&&(!t||e.maxhp>t.maxhp))t=e;});
+      if(!t)return 0.6;
+      t.brand={kind:spec.brand,t:6,tick:0.25,stage:1,group:g};
+      lines.push({vfx,seed:rnd(0,9),x1:P.x,y1:P.y-30,x2:t.x,y2:t.y-34,life:.25,color:col});
+      shapeLine(vfx,t.x,t.y-t.r-40,1.35);impactSfx(spec,vfx);
+      return cdOf(spec.cd);}
+    case 'brand-recall': { // recupera as brands: voltam e reanexam perto do jogador, renovadas
+      const branded=enemies.filter(e=>e.brand&&e.hp>0);
+      if(!branded.length)return 0.8;
+      for(const e of branded){const bg=e.brand.group;
+        lines.push({vfx:bg.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-34,x2:P.x,y2:P.y-30,life:.3,color:bg.vfx.c1});
+        e.brand.t=6;e.brand.tick=0.15;}
+      shapeLine(vfx,P.x,P.y-40,1.5);impactSfx(spec,vfx);
+      floater(P.x,P.y-52,'↩ Brand Recall ×'+branded.length,'#c9a0ff');
+      return cdOf(spec.cd);}
+    case 'retaliation': { // só utilizável após bloquear/esquivar (janela de 2s), cd próprio 3-5s
+      if(P.retaliationT<=0)return 0.35;
+      const t=nearest(P.x,P.y,620);if(!t)return 0.35;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x);
+      impactSfx(spec,vfx);shake=Math.max(shake,3);
+      if(spec.retal==='divine'){ // ondas de explosões expandindo
+        for(let w=0;w<(spec.waves||3);w++)after(w*0.22,()=>{if(mode!=='playing')return;
+          const R=90+w*70;
+          lines.push({vfx,nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.34,color:'#ffd94d'});
+          aoeHit(P.x,P.y,R,g,spec.dmg,{element:'lightning',ailment:40});});
+        shapeLine(vfx,P.x,P.y-36,1.9);}
+      else if(spec.retal==='eviscerate'){ // duas ondas de força à frente
+        lines.push({vfx,arc:true,x:P.x,y:P.y,r:150,ang,life:.24,color:col});
+        coneHit(P,ang,160,1.1,e=>hit(e,spec.dmg));
+        for(const da of[-0.22,0.22])fireProj(P.x,P.y-10,ang+da,540,
+          {life:0.75,r:18,dmg:groupDamage(g,20),leech:0,pierce:99,bleedGuaranteed:true});
+        shapeLine(vfx,P.x+Math.cos(ang)*70,P.y+Math.sin(ang)*70-14,1.6,ang);}
+      else if(spec.retal==='glacial'||spec.retal==='shield-light'){ // cone frontal (gelo congela / luz + aliados)
+        lines.push({vfx,cone:true,x:P.x,y:P.y-8,r:spec.range,ang,arcHalf:spec.arcHalf,seed:rnd(0,9),life:.3,color:col});
+        coneHit(P,ang,spec.range,spec.arcHalf,e=>{hit(e,spec.dmg);
+          if(spec.freezeGuaranteed){e.ail=e.ail||{};e.ail.freeze=Math.max(e.ail.freeze||0,e.boss?0.4:1.1);}});
+        if(spec.allyWaves)for(const mn of minions.filter(x=>!x.dead).slice(0,4)){
+          lines.push({vfx,seed:rnd(0,9),x1:mn.x,y1:mn.y-24,x2:t.x,y2:t.y,life:.25,color:'#ffd94d',width:4});
+          hurtEnemy(t,groupDamage(g,12),false,{element:'lightning',gem:g.active,noRelic:true});}
+        shapeLine(vfx,P.x+Math.cos(ang)*80,P.y+Math.sin(ang)*80-16,1.7,ang);}
+      else if(spec.retal==='swordstorm'){ // chuva de lâminas à frente, acertos repetidos
+        const cx=P.x+Math.cos(ang)*170,cy=P.y+Math.sin(ang)*170;
+        for(let i=0;i<(spec.hits||4);i++)after(i*0.16,()=>{if(mode!=='playing')return;
+          const hx=cx+rnd(-70,70),hy=cy+rnd(-55,55);
+          shapeLine(vfx,hx,hy-30,1.5,Math.PI/2);impactSfx(spec,vfx);
+          lines.push({vfx,nova:true,x:hx,y:hy,r:8,maxR:88,life:.26,color:col});
+          aoeHit(hx,hy,88,g,spec.dmg,{});});}
+      return cdOf(spec.cd);}
+    case 'channel': {const ch=spec.channel;
+      if(ch==='incinerate'){ // cone de chamas que cresce em estágios + onda final
+        const t=nearest(P.x,P.y,560);if(!t)return 0.3;
+        g._stage=Math.min(spec.stages||8,(g._stage||0)+1);
+        const ang=Math.atan2(t.y-P.y,t.x-P.x),R=spec.range*(0.7+g._stage*0.06)*P.aoeMul*m.aoe;
+        lines.push({vfx,cone:true,x:P.x,y:P.y-8,r:R,ang,arcHalf:spec.arcHalf,seed:rnd(0,9),life:0.3,color:col});
+        coneHit(P,ang,R,spec.arcHalf,e=>hit(e,spec.dmg+g._stage*1.6,{element:'fire',ailment:30}));
+        if(g._stage>=(spec.stages||8)){g._stage=0; // onda final ao liberar
+          lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:210,life:.36,color:'#ff7a2a'});
+          aoeHit(P.x,P.y,210,g,26,{element:'fire',ailment:55});shake=Math.max(shake,2.5);}
+        impactSfx(spec,vfx);return cdOf(spec.cd);}
+      if(ch==='scorching'){ // feixe de fogo: DoT com stacks, NÃO é hit
+        const t=nearest(P.x,P.y,spec.range);if(!t)return 0.3;
+        lines.push({vfx,x1:P.x,y1:P.y-24,x2:t.x,y2:t.y-10,life:0.28,color:col,width:6});
+        const sc=t.scorch=t.scorch||{stacks:0,t:0,group:g};
+        sc.stacks=Math.min(8,sc.stacks+1);sc.t=2;sc.group=g;
+        return cdOf(spec.cd);}
+      if(ch==='wither'){ // stacks de Wither em área, sem dano direto
+        const t=nearest(P.x,P.y,620);if(!t)return 0.4;
+        lines.push({vfx,nova:true,x:t.x,y:t.y,r:10,maxR:spec.r,life:.4,color:'#b78bff'});
+        shapeLine(vfx,t.x,t.y-20,1.6);
+        grid.query(t.x,t.y,spec.r,e=>{if(e.hp>0&&dist2(t,e)<spec.r*spec.r)applyWither(e,2,g);});
+        return cdOf(spec.cd);}
+      if(ch==='storm-burst'){ // orbes acumulam e explodem ao soltar
+        g._orbs=(g._orbs||0)+1;
+        if(g._orbs>=(spec.maxOrbs||7)){const n=g._orbs;g._orbs=0;
+          const targets=[];grid.query(P.x,P.y,560,e=>{if(e.hp>0)targets.push(e);});
+          targets.sort((a,b)=>dist2(P,a)-dist2(P,b));
+          for(let i=0;i<n;i++){const e=targets[i%Math.max(1,targets.length)];
+            const x=e?e.x:P.x+rnd(-160,160),y=e?e.y:P.y+rnd(-160,160);
+            after(i*0.07,()=>{if(mode!=='playing')return;
+              lines.push({vfx,nova:true,x,y,r:10,maxR:spec.aoe,life:.32,color:col});
+              shapeLine(vfx,x,y-18,1.6);impactSfx(spec,vfx);
+              aoeHit(x,y,spec.aoe,g,spec.dmg,{element:'lightning',ailment:45});});}}
+        return cdOf(spec.cd);}
+      return 0.5;}
+    case 'player-aura': { // Blade Vortex orbita / Righteous Fire queima ao redor (e o jogador)
+      if(spec.kind==='blade-vortex'){
+        P.bladeVortex.stacks=Math.min(spec.maxStacks,P.bladeVortex.stacks+2);
+        P.bladeVortex.t=4;P.bladeVortex.group=g;
+        lines.push({vfx,arc:true,x:P.x,y:P.y,r:spec.r,ang:0,life:.3,color:col});
+        impactSfx(spec,vfx);return cdOf(spec.cd);}
+      P.rfT=5;P.rfGroup=g;
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:spec.r,life:.4,color:'#ff5a2a'});
+      shapeLine(vfx,P.x,P.y-34,1.9);impactSfx(spec,vfx);
+      floater(P.x,P.y-52,'🔥 Righteous Fire','#ff8a3c');
+      return cdOf(spec.cd);}
+    case 'cone': { // Flame Surge: onda em leque, mais contra queimando
+      const t=nearest(P.x,P.y,560);if(!t)return 0.4;
+      const ang=Math.atan2(t.y-P.y,t.x-P.x),R=spec.range*P.aoeMul*m.aoe;
+      lines.push({vfx,cone:true,x:P.x,y:P.y-8,r:R,ang,arcHalf:spec.arcHalf,seed:rnd(0,9),life:.3,color:col});
+      coneHit(P,ang,R,spec.arcHalf,e=>hit(e,spec.dmg*
+        (e.ail&&e.ail.ignite&&e.ail.ignite.t>0?(spec.bonusVsBurning||1.5):1),{element:'fire',ailment:45}));
+      shapeLine(vfx,P.x+Math.cos(ang)*110,P.y+Math.sin(ang)*110-14,1.7,ang);
+      impactSfx(spec,vfx);return cdOf(spec.cd);}
+    case 'instant-chain': { // Arc/Exsanguinate: instantâneo encadeando, sem projétil
+      const t=nearest(P.x,P.y,620);if(!t)return 0.45;
+      lines.push({vfx,seed:rnd(0,9),x1:P.x,y1:P.y-28,x2:t.x,y2:t.y-14,life:.18,color:col,width:5});
+      chainHitFrom(t,g,19,(spec.chains||4)+m.chain,spec.chainFrac||0.85,
+        {dot:spec.dot,ailment:45});
+      impactSfx(spec,vfx);return cdOf(spec.cd);}
+    case 'rain': { // chuva sobre a área (Toxic Rain deixa pods)
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      const cx=t.x,cy=t.y;
+      for(let i=0;i<(spec.arrows||8);i++)after(i*0.07,()=>{if(mode!=='playing')return;
+        const x=cx+rnd(-spec.r,spec.r)*0.8,y=cy+rnd(-spec.r,spec.r)*0.6;
+        lines.push({vfx,seed:rnd(0,9),x1:x-40,y1:y-190,x2:x,y2:y,life:.16,color:col,width:3});
+        shapeLine(vfx,x,y-8,0.95,Math.PI/2);
+        aoeHit(x,y,62,g,spec.dmg,{ailment:spec.pods?40:15});
+        if(spec.pods&&i%2===0)addZone('toxic',x,y,74,spec.podT,g,vfx);});
+      impactSfx(spec,vfx);return cdOf(spec.cd);}
+    case 'kinetic': { // projéteis cinéticos flutuantes disparam em sequência
+      P.kinetic.n=Math.min(8,P.kinetic.n+(spec.orbs||5));P.kinetic.group=g;P.kinetic.t=0.1;
+      shapeLine(vfx,P.x,P.y-44,1.5);impactSfx(spec,vfx);
+      return cdOf(spec.cd);}
+    case 'volatile': { // cadáveres viram orbes de fogo teleguiados
+      let made=0;
+      for(let i=0;i<(spec.corpses||3);i++){const c=nearestCorpse(P.x,P.y,640);if(!c)break;
+        corpses.splice(corpses.indexOf(c),1);made++;
+        const t=nearest(c.x,c.y,700);
+        fireProj(c.x,c.y-14,t?Math.atan2(t.y-c.y,t.x-c.x):rnd(0,6.28),430,
+          {life:2.2,dmg:groupDamage(g,spec.dmg),leech:0,homing:t,lobAoe:spec.aoe});
+        shapeLine(vfx,c.x,c.y-20,1.4);}
+      if(!made)return 0.6;
+      impactSfx(spec,vfx);return cdOf(spec.cd);}
+    case 'manabond': { // X elétrico: dano pela mana faltante, alcance pela restante
+      const t=nearest(P.x,P.y,620);if(!t)return 0.5;
+      const manaFrac=P.mana/Math.max(1,P.maxmana*(1-P.reserve));
+      const arm=120+170*manaFrac,dmgMul=0.7+(1-manaFrac)*1.1;
+      for(const a of[0.78,2.36,3.93,5.5])
+        lines.push({vfx,seed:rnd(0,9),x1:t.x,y1:t.y,x2:t.x+Math.cos(a)*arm,y2:t.y+Math.sin(a)*arm,life:.3,color:col,width:6});
+      shapeLine(vfx,t.x,t.y-20,1.9);impactSfx(spec,vfx);
+      grid.query(t.x,t.y,arm,e=>{if(e.hp<=0)return;
+        const dx=Math.abs(e.x-t.x),dy=Math.abs(e.y-t.y);
+        if(Math.abs(dx-dy)<46&&Math.hypot(dx,dy)<arm)hit(e,spec.dmg*dmgMul,{element:'lightning',ailment:45});});
+      return cdOf(spec.cd);}
+    case 'storm-call': { // marcas no chão, relâmpagos caem com atraso (empilha)
+      const t=nearest(P.x,P.y,640);if(!t)return 0.5;
+      for(let i=0;i<(spec.marks||3);i++){const x=t.x+rnd(-120,120),y=t.y+rnd(-90,90);
+        lines.push({vfx,nova:true,x,y,r:8,maxR:spec.aoe,life:spec.delay,color:col});
+        after(spec.delay+i*0.12,()=>{if(mode!=='playing')return;
+          lines.push({vfx,seed:rnd(0,9),x1:x,y1:y-230,x2:x,y2:y,life:.22,color:'#a8d8ff',width:7});
+          lines.push({vfx,nova:true,x,y,r:10,maxR:spec.aoe,life:.34,color:col});
+          shapeLine(vfx,x,y-18,1.8);impactSfx(spec,vfx);shake=Math.max(shake,2.5);
+          aoeHit(x,y,spec.aoe,g,spec.dmg,{element:'lightning',ailment:50});});}
+      return cdOf(spec.cd);}
+    case 'voltaxic': { // carga espera e libera nova ao redor; mortos explodem na janela
+      P.voltaxicT=spec.delay+0.6;
+      shapeLine(vfx,P.x,P.y-40,1.5);impactSfx(spec,vfx);
+      after(spec.delay,()=>{if(mode!=='playing')return;
+        lines.push({vfx,nova:true,x:P.x,y:P.y,r:14,maxR:spec.r,life:.4,color:col});
+        shapeLine(vfx,P.x,P.y-30,2.1);impactSfx(spec,vfx);shake=Math.max(shake,3);
+        aoeHit(P.x,P.y,spec.r,g,spec.dmg,{element:'lightning',ailment:50});});
+      return cdOf(spec.cd);}
+    case 'blade-blast': { // detona lâminas: stacks do Vortex / zonas de Blade Trap
+      let fuel=0;
+      if(P.bladeVortex.stacks>0){fuel+=P.bladeVortex.stacks;P.bladeVortex.stacks=0;P.bladeVortex.t=0;}
+      for(const z of zones)if(z.kind==='bladeTrap'&&z.life>0){z.life=0;fuel+=4;
+        lines.push({vfx:z.vfx,nova:true,x:z.x,y:z.y,r:10,maxR:z.r,life:.32,color:col});
+        aoeHit(z.x,z.y,z.r,g,22,{});}
+      const t=nearest(P.x,P.y,620);const x=fuel>0?P.x:(t?t.x:P.x),y=fuel>0?P.y:(t?t.y:P.y);
+      lines.push({vfx,nova:true,x,y,r:12,maxR:spec.aoe,life:.36,color:col});
+      shapeLine(vfx,x,y-20,2.0);impactSfx(spec,vfx);shake=Math.max(shake,3);
+      aoeHit(x,y,spec.aoe,g,spec.dmg*(1+fuel*0.12),{knock:1});
+      return cdOf(spec.cd);}
+    case 'cold-snap': { // explosão de gelo + chão gelado; consome Frenzy p/ ignorar cd
+      const t=nearest(P.x,P.y,620);if(!t)return 0.5;
+      lines.push({vfx,nova:true,x:t.x,y:t.y,r:10,maxR:spec.aoe,life:.34,color:col});
+      shapeLine(vfx,t.x,t.y-18,1.9);impactSfx(spec,vfx);
+      aoeHit(t.x,t.y,spec.aoe,g,spec.dmg,{element:'cold',ailment:65});
+      addZone('frostground',t.x,t.y,spec.aoe*0.85,spec.groundT,g,vfx);
+      let cd=spec.cd;
+      if(P.charges.frenzy>0){P.charges.frenzy--;cd=0.7;}
+      return cdOf(cd);}
+    case 'desecrate': { // cria cadáveres, sem dano direto
+      const t=nearest(P.x,P.y,620);const cx=t?t.x:P.x+120,cy=t?t.y:P.y;
+      for(let i=0;i<(spec.corpses||5);i++)
+        if(corpses.length<44)corpses.push({x:cx+rnd(-110,110),y:cy+rnd(-80,80),
+          maxhp:120,r:15,life:16,seed:rnd(0,6.28)});
+      lines.push({vfx,nova:true,x:cx,y:cy,r:10,maxR:140,life:.4,color:col});
+      shapeLine(vfx,cx,cy-18,1.8);impactSfx(spec,vfx);
+      floater(cx,cy-60,'☠ cadáveres','#9fe870');
+      return cdOf(spec.cd);}
+    case 'buff': { // Corrupting Fever / Galvanic Field: buff, sem projétil
+      if(spec.buff==='corrupting')P.corruptingT=spec.life;
+      if(spec.buff==='galvanic'){P.galvanicT=spec.life;P.galvanicGroup=g;}
+      shapeLine(vfx,P.x,P.y-34,1.7);impactSfx(spec,vfx);
+      lines.push({vfx,nova:true,x:P.x,y:P.y,r:10,maxR:80,life:.35,color:col});
+      floater(P.x,P.y-50,'✦ '+g.active,col);
+      return cdOf(spec.cd);}
     default: { // projétil: parâmetros NATIVOS da spec + suportes por cima
       const t=nearest(O.x,O.y,680);if(!t)return 0.5;
       const baseA=Math.atan2(t.y-O.y,t.x-O.x);
@@ -925,15 +1456,42 @@ function castGroup(g,origin){
         lines.push({vfx,cone:true,x:O.x,y:O.y-8,r:cf.range,ang:baseA,arcHalf:cf.arcHalf,seed:rnd(0,9),life:.22,color:col});
         coneHit(O,baseA,cf.range,cf.arcHalf,e=>hit(e,cf.dmg,{element:'lightning',ailment:35}));
         impactSfx(spec,vfx);}
+      if(spec&&spec.lifeCostFrac)P.hp=Math.max(1,P.hp-P.maxhp*spec.lifeCostFrac); // Forbidden Rite custa vida
+      if(spec&&spec.flaskCost){const ch=cur();const f=ch&&ch.flasks.find(x=>x.charges>=1); // Poisonous Concoction consome flask
+        if(f)f.charges-=1;}
+      let elemOverride=null,elemColor=null;
+      if(spec&&spec.randomElement){elemOverride=pick(['fire','cold','lightning']); // Elemental Hit sorteia
+        elemColor={fire:'#ff8a3c',cold:'#7fd8ff',lightning:'#a8d8ff'}[elemOverride];
+        floater(O.x,O.y-52,'✦ '+({fire:'FOGO',cold:'GELO',lightning:'RAIO'})[elemOverride],elemColor);}
       const n=((spec&&spec.count)||1)+m.proj+P.extraProj;
       const spread=(spec&&spec.spread)||0.15;
-      for(let i=0;i<n;i++){const a=baseA+(i-(n-1)/2)*spread+(spec&&spec.ricochet?rnd(-0.25,0.25):0);
-        fireProj(O.x,O.y-6,a,(spec&&spec.speed)||580,{
+      const autoTargets=[];
+      if(spec&&spec.autoTargets){const all=[]; // Power Siphon mira vários automaticamente
+        grid.query(O.x,O.y,680,e=>{if(e.hp>0)all.push(e);});
+        all.sort((a,b)=>dist2(O,a)-dist2(O,b));
+        autoTargets.push(...all.slice(0,spec.autoTargets));}
+      const shoot=(ang,target)=>fireProj(O.x,O.y-6,ang,(spec&&spec.speed)||580,{
           life:(spec&&spec.life)||1.15,r:(spec&&spec.r)||6,
           dmg:groupDamage(g,17*((spec&&spec.dmgFrac)||1))*(fromEntity?m.entityDmg*(O.dmgMul||1):1),
           pierce:m.pierce+((spec&&spec.pierce)||0),
-          chain:m.chain+((spec&&spec.chain)||0)+(g.meta.tags.includes('Chaining')&&!spec?1:0)});}
-      return cdOf(0.58);}
+          chain:m.chain+((spec&&spec.chain)||0)+(g.meta.tags.includes('Chaining')&&!spec?1:0),
+          homing:(spec&&spec.homing)?(target||t):null,
+          element:elemOverride||g.element.name,color:elemColor||col,
+          lobAoe:(spec&&spec.lob)?spec.lobAoe:undefined,
+          helix:(spec&&spec.spiral)?{ang:ang,r:26}:null});
+      if(autoTargets.length)for(const at of autoTargets)
+        shoot(Math.atan2(at.y-O.y,at.x-O.x),at);
+      else for(let i=0;i<n;i++){const a=baseA+(i-(n-1)/2)*spread+(spec&&spec.ricochet?rnd(-0.25,0.25):0);
+        if(spec&&spec.lob){const lx=t.x+rnd(-70,70),ly=t.y+rnd(-55,55); // arco que cai e explode
+          const dd=Math.hypot(lx-O.x,ly-O.y)||1;
+          fireProj(O.x,O.y-24,Math.atan2(ly-O.y,lx-O.x),470,
+            {life:dd/470,dmg:groupDamage(g,17),leech:0,lobAoe:spec.lobAoe});}
+        else shoot(a,null);}
+      if(spec&&spec.burst)for(let i=1;i<spec.burst;i++) // Barrage: rajada sequencial concentrada
+        after(i*(spec.burstInterval||0.09),()=>{if(mode!=='playing')return;
+          const tt=nearest(O.x,O.y,680);
+          shoot(tt?Math.atan2(tt.y-O.y,tt.x-O.x):baseA,null);});
+      return cdOf((spec&&spec.cd)||0.58);}
   }
 }
 /* ---------- Level up na run ---------- */
@@ -959,7 +1517,17 @@ function activeDesc(name){
     'detonate-dead':'Explode um cadáver em área',contagion:'DoT que espalha ao matar',
     'frost-bomb':'Bomba que pulsa debuff e explode','crushing-fist':'Retaliação após bloquear/esquivar',
     smite:'Golpe + raio + aura temporária','holy-strike':'Golpe + armas sagradas flutuantes',
-    'melee-projectile':'Golpe melee + projéteis'}[gemBehavior(meta)]||'Habilidade ativa';
+    'melee-projectile':'Golpe melee + projéteis',portal:'Abre portal de saída (pisar banca 75%)',
+    offering:'Consome cadáver e buffa seus minions',absolution:'Raio que marca; morte invoca Sentinel',
+    brand:'Runa anexada num inimigo, tickando nele','brand-recall':'Recupera e renova suas brands',
+    retaliation:'Retaliação: só após bloquear/esquivar',channel:'Canalizada (cone/feixe/orbes/stacks)',
+    'player-aura':'Efeito contínuo ao redor de você',cone:'Onda em leque à frente',
+    'instant-chain':'Instantâneo que encadeia entre inimigos',rain:'Chuva sobre a área alvo',
+    kinetic:'Orbes flutuantes que disparam em sequência',volatile:'Cadáveres viram orbes teleguiados',
+    manabond:'X elétrico que escala com a mana','storm-call':'Marcas que chamam relâmpagos com atraso',
+    voltaxic:'Nova retardada ao redor; mortos explodem','blade-blast':'Detona suas lâminas',
+    'cold-snap':'Explosão de gelo + chão gelado',desecrate:'Cria cadáveres (sem dano)',
+    buff:'Buff temporário'}[gemBehavior(meta)]||'Habilidade ativa';
   const tags=meta.tags.map(t=>TAG_PT[t]).filter(Boolean);
   return beh+(tags.length?' · '+[...new Set(tags)].join(', '):'')+' · requer nível '+meta.req+'.';}
 function supportDesc(name){
@@ -1066,7 +1634,45 @@ function update(dt){
   if(P.dashT>0)P.dashT-=dt;
   if(P.fortifyT>0)P.fortifyT-=dt;if(P.smiteT>0)P.smiteT-=dt;
   if(P.bannerT>0)P.bannerT-=dt;if(P.relicCd>0)P.relicCd-=dt;
-  if(P.guard){P.guard.t-=dt;if(P.guard.t<=0||P.guard.amt<=0)P.guard=null;}
+  if(P.retaliationT>0){P.retaliationT-=dt;if(P.retaliationT<=0)P.retaliation=false;} // janela de retaliação
+  for(const k of['arcaneT','arcticT','tempestT','corruptingT','galvanicT','elusiveT','defianceT','voltaxicT'])
+    if(P[k]>0)P[k]-=dt;
+  if(P.exert){P.exert.t-=dt;if(P.exert.t<=0)P.exert=null;}
+  if(P.regenBuffT>0){P.regenBuffT-=dt;P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.03*dt);} // Enduring Cry
+  if(P.rage>0)P.rage=Math.max(0,P.rage-dt*1.2);
+  if(P.arcticT>0&&P.moving>0.4&&(P._arcticT=(P._arcticT||0)-dt)<=0){P._arcticT=0.5; // rastro gelado
+    const gg=groups.find(x=>x.active==='Arctic Armour');
+    if(gg)addZone('frostground',P.x,P.y,78,2.2,gg,gg.vfx);}
+  if(P.bladeVortex.t>0){P.bladeVortex.t-=dt; // lâminas orbitando o jogador
+    if(P.bladeVortex.t<=0)P.bladeVortex.stacks=0;
+    P.bladeVortex.tick-=dt;
+    if(P.bladeVortex.tick<=0&&P.bladeVortex.stacks>0){P.bladeVortex.tick=0.4;
+      aoeHit(P.x,P.y,150,P.bladeVortex.group,4+P.bladeVortex.stacks*3.2,{});}}
+  if(P.rfT>0){P.rfT-=dt;P.hp-=P.maxhp*0.012*dt; // RF queima o jogador também
+    if(P.hp<=0)return endRun(false);
+    P.rfTick-=dt;
+    if(P.rfTick<=0){P.rfTick=0.4;aoeHit(P.x,P.y,155,P.rfGroup,13,{element:'fire',ailment:35});}}
+  if(P.staticT>0){P.staticT-=dt;P.staticTick-=dt; // feixes periódicos ao redor
+    if(P.staticTick<=0){P.staticTick=0.55;const e=nearest(P.x,P.y,300);
+      if(e&&P.staticGroup){lines.push({vfx:P.staticGroup.vfx,seed:rnd(0,9),x1:P.x,y1:P.y-30,x2:e.x,y2:e.y,life:.16,color:'#a8d8ff',width:4});
+        hurtEnemy(e,groupDamage(P.staticGroup,15),false,{element:'lightning',ailment:45});}}}
+  if(P.kinetic.n>0){P.kinetic.t-=dt; // orbes flutuantes disparam em sequência encadeando
+    if(P.kinetic.t<=0){P.kinetic.t=0.45;P.kinetic.n--;
+      const e=nearest(P.x,P.y,620),gg=P.kinetic.group;
+      if(e&&gg){lines.push({vfx:gg.vfx,seed:rnd(0,9),x1:P.x,y1:P.y-44,x2:e.x,y2:e.y,life:.16,color:'#c9a0ff',width:4});
+        chainHitFrom(e,gg,15,3,0.8,{ailment:35});}}}
+  if(P.gyre.n>0){P.gyre.t-=dt; // lâminas guardadas retornam sozinhas se não usar Whirling
+    if(P.gyre.t<=0){const n=P.gyre.n,gg=P.gyre.group;P.gyre.n=0;
+      if(gg)aoeHit(P.x,P.y,150,gg,10+n*3,{});}}
+  if(P.guard){P.guard.t-=dt;
+    if(P.guard.t<=0||P.guard.amt<=0){const gd=P.guard;P.guard=null;
+      if(gd.kind==='molten'&&gd.group){const R=150; // Molten Shell explode ao quebrar/expirar
+        lines.push({vfx:gd.group.vfx,nova:true,x:P.x,y:P.y,r:12,maxR:R,life:.36,color:'#ff8a3c'});
+        shapeLine(gd.group.vfx,P.x,P.y-26,2.0);impactSfx({sound:'explosion'},gd.group.vfx);
+        aoeHit(P.x,P.y,R,gd.group,26,{element:'fire',ailment:55});}}}
+  for(const tm of timers)tm.t-=dt;
+  {const due=timers.filter(x=>x.t<=0);timers=timers.filter(x=>x.t>0);
+   for(const tm of due)tm.fn();}
   for(const b of P.blinkQueue)b.t-=dt; // Quickstep: teleportes em série
   while(P.blinkQueue.length&&P.blinkQueue[0].t<=0){const b=P.blinkQueue.shift();
     blinkPlayer(b.dx,b.dy,b.dist,b.g,b.spec);}
@@ -1107,9 +1713,9 @@ function update(dt){
       toast('⚙ Armadilha do Labirinto! Saia da zona dourada.');}}
   eliteT-=dt;if(eliteT<=0&&!bossActive){eliteT=48/(1+(atlasFx.elites||0)/100);spawnEnemy('elite');toast('⚠ Um elite se aproxima — dropa equipamento e currency!');}
   bossT-=dt;if(bossT<=0&&!bossActive){bossT=150;bossActive=true;bossAddT=18;spawnQueue=0;spawnEnemy('boss');toast('⚠ '+(runSel.kind==='map'?'O CHEFE DO MAPA CHEGOU':runSel.kind==='lab'?'IZARO, O IMPERADOR, CHEGOU':actInfo(runSel.act).boss.toUpperCase()+' CHEGOU'));shake=6;}
-  for(const g of groups){g.cd-=dt;
+  for(const g of groups){g.cd-=dt;if(g._reaveT>0){g._reaveT-=dt;if(g._reaveT<=0)g._reave=0;}
     if(g.cd<=0){const cd=castGroup(g);g.cd=cd;
-      const m=modsOf(g);if(m.repeat>0&&!['minion','aura','totem','trap','stance','banner','guard','wall','orb','mark','detonate-mines','movement','cone-channel','crushing-fist'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
+      const m=modsOf(g);if(m.repeat>0&&!['minion','aura','totem','trap','stance','banner','guard','wall','orb','mark','detonate-mines','movement','cone-channel','crushing-fist','portal','offering','absolution','brand','brand-recall','retaliation','channel','player-aura','rain','kinetic','volatile','manabond','storm-call','voltaxic','blade-blast','cold-snap','desecrate','buff','warcry'].includes(effectiveBehavior(g)))setTimeout(()=>{if(mode==='playing')castGroup(g);},160);}}
   // projéteis (identidade nativa: retorno/ricochete/zigue-zague/AoE/cone/zona)
   for(const pr of projs){const spec=pr.spec;
     if(spec&&spec.return&&!pr.returned&&(time-pr.born)>spec.returnAfter){
@@ -1124,25 +1730,60 @@ function update(dt){
           projs.push(Object.assign({},pr,{vx:Math.cos(a+pr._zigDir*1.2)*sp*0.85,
             vy:Math.sin(a+pr._zigDir*1.2)*sp*0.85,life:0.55,dmg:pr.dmg*0.55,
             spec:null,hit:new Set(pr.hit)}));}}
+    if(pr.homing&&pr.homing.hp>0&&!pr.homing.dead){ // teleguiado persegue o alvo
+      const sp=Math.hypot(pr.vx,pr.vy)||480,a=Math.atan2(pr.homing.y-pr.y,pr.homing.x-pr.x);
+      const ca=Math.atan2(pr.vy,pr.vx);let da=a-ca;
+      while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+      const na=ca+clamp(da,-4.6*dt,4.6*dt);
+      pr.vx=Math.cos(na)*sp;pr.vy=Math.sin(na)*sp;}
+    if(pr.helix){pr.helix.ang+=dt*7.5;pr.helix.r+=dt*150; // Spectral Helix espirala ao redor do jogador
+      pr.x=P.x+Math.cos(pr.helix.ang)*pr.helix.r;pr.y=P.y+Math.sin(pr.helix.ang)*pr.helix.r*0.8;
+      pr.vx=-Math.sin(pr.helix.ang)*300;pr.vy=Math.cos(pr.helix.ang)*300;pr.life-=dt;
+      if(pr.vfx&&(pr._trailT=(pr._trailT||0)-dt)<=0){pr._trailT=0.035;trailFx(parts,PART_CAP,pr.x,pr.y,pr.vfx,pr.vx,pr.vy);}}
+    if(spec&&spec.secondFormPierce&&!pr._second&&(time-pr.born)>0.34){pr._second=true; // Ice Spear muda de forma
+      pr.pierce=99;pr.critC+=45;burstFx(parts,PART_CAP,pr.x,pr.y,pr.vfx,8,180);}
+    if(spec&&spec.trailZone&&(pr._zoneT=(pr._zoneT||0)-dt)<=0){pr._zoneT=0.34; // Creeping Frost deixa geada que avança
+      const sp=Math.hypot(pr.vx,pr.vy)||1;
+      addZone(spec.trailZone,pr.x,pr.y,82,2.4,pr.group,pr.vfx,
+        {vx:pr.vx/sp*55,vy:pr.vy/sp*55});}
+    // Wall of Force: projétil aliado colide e encadeia a partir da parede
+    if(!pr._forceChained)for(const w of walls)if(w.kind==='force'){
+      if(segDist(pr.x,pr.y,w)<26){pr._forceChained=true;
+        const nx=nearest(pr.x,pr.y,330,pr.hit);
+        if(nx){lines.push({vfx:w.vfx,seed:rnd(0,9),x1:pr.x,y1:pr.y,x2:nx.x,y2:nx.y,life:.2,color:'#8a7aff',width:4});
+          hurtEnemy(nx,pr.dmg*0.8,false,{element:pr.element,proj:true});pr.hit.add(nx);}
+        break;}}
     // Flame Wall: projétil que atravessa ganha fogo
     if(!pr._flameBuffed)for(const w of walls)if(w.kind==='flame'){
       const d=segDist(pr.x,pr.y,w);if(d<26){pr._flameBuffed=true;pr.dmg*=1.3;
         if(pr.element==='physical')pr.element='fire';
         burstFx(parts,PART_CAP,pr.x,pr.y,w.vfx,6,140);break;}}
-    pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;
-    if(pr.lobAoe&&pr.life<=0){ // Molten Strike: magma pousa e explode
+    if(!pr.helix){pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;}
+    if(pr.lobAoe&&pr.life<=0){ // magma/frasco/orbe pousa e explode em área
       const R=pr.lobAoe;lines.push({vfx:pr.vfx,nova:true,x:pr.x,y:pr.y,r:8,maxR:R,life:.3,color:pr.color});
-      shapeLine(pr.vfx,pr.x,pr.y-10,1.2);impactSfx({sound:'explosion'},pr.vfx);
-      grid.query(pr.x,pr.y,R+44,e=>{if(dist2(pr,e)<(R+e.r)*(R+e.r))
-        hurtEnemy(e,pr.dmg,false,{element:'fire'});});}
+      shapeLine(pr.vfx,pr.x,pr.y-10,1.2);impactSfx(spec,pr.vfx);
+      grid.query(pr.x,pr.y,R+44,e=>{if(dist2(pr,e)<(R+e.r)*(R+e.r)){
+        hurtEnemy(e,pr.dmg,false,{element:pr.element,proj:true});
+        if(spec&&spec.poison){e.ail=e.ail||{};e.ail.poison=e.ail.poison||[];
+          e.ail.poison.push({dps:pr.dmg*0.4,t:3});}}});
+      if(spec&&spec.poison)addZone('toxic',pr.x,pr.y,R*0.8,2.4,pr.group,pr.vfx);}
     if(pr.vfx&&(pr._trailT=(pr._trailT||0)-dt)<=0){pr._trailT=0.035;trailFx(parts,PART_CAP,pr.x,pr.y,pr.vfx,pr.vx,pr.vy);}
     grid.query(pr.x,pr.y,pr.r+46,e=>{if(e.hp<=0||e.converted>0||pr.hit.has(e))return;
       if(dist2(pr,e)<(pr.r+e.r)*(pr.r+e.r)){pr.hit.add(e);
-        const crit=Math.random()*100<pr.critC;
+        const crit=Math.random()*100<(pr.critC+(e.mark&&e.mark.kind==='assassin'&&e.mark.t>0?45:0));
         let dmg=pr.dmg*(crit?(pr.critMulti||150)/100:1);
+        if(P.corruptingT>0&&pr.group){e.corrupting={stacks:Math.min(10,((e.corrupting&&e.corrupting.stacks)||0)+1),t:5,group:pr.group};
+          P.hp=Math.max(1,P.hp-P.maxhp*0.004);}
         if(spec&&spec.falloff)dmg*=0.35+0.65*clamp(pr.life/0.85,0,1); // Freezing Pulse cai com a distância
         const ail=spec&&spec.noAilment?0:pr.ailment;
-        hurtEnemy(e,dmg,crit,{dot:pr.dot,knock:pr.knock,leech:pr.leech,leechMana:pr.leechMana,ailment:ail,element:pr.element});
+        hurtEnemy(e,dmg,crit,{dot:pr.dot,knock:pr.knock,leech:pr.leech,leechMana:pr.leechMana,ailment:ail,element:pr.element,proj:true,gem:pr.group&&pr.group.active});
+        if(spec&&spec.essenceDot)e.essence={dps:pr.dmg*0.55,t:4,group:pr.group}; // Essence Drain: DoT que regenera
+        if(spec&&spec.tether)e.tether={t:4}; // Ensnaring Arrow: corda prende
+        if(spec&&spec.exposure)e.exposure={t:4,element:Math.random()<0.5?'fire':'lightning'}; // Wave of Conviction
+        if(spec&&spec.powerChargeOnKill)e.siphonMark=true;
+        if(pr.bleedGuaranteed){e.ail=e.ail||{};e.ail.bleed={dps:pr.dmg*0.5,t:5};}
+        if(spec&&spec.corpsesOnHit)for(let i=0;i<spec.corpsesOnHit;i++) // Unearth cria cadáveres
+          if(corpses.length<44)corpses.push({x:e.x+rnd(-60,60),y:e.y+rnd(-45,45),maxhp:120,r:15,life:16,seed:rnd(0,6.28)});
         if(spec&&spec.igniteMul&&e.ail&&e.ail.ignite)e.ail.ignite.dps*=spec.igniteMul;
         if(spec&&spec.bleedMul){e.ail=e.ail||{}; // Puncture: sangra muito mais andando
           e.ail.bleed={dps:pr.dmg*0.42*spec.bleedMul,t:5};}
@@ -1186,7 +1827,14 @@ function update(dt){
           e.ail.poison.push({dps:pr.dmg*0.3,t:2.5});}
         if(pr.fork>0&&projs.length<PROJ_CAP){for(let i=0;i<2;i++){const a=Math.atan2(pr.vy,pr.vx)+(i?0.55:-0.55);
           projs.push(Object.assign({},pr,{vx:Math.cos(a)*540,vy:Math.sin(a)*540,life:0.7,fork:0,spec:null,hit:new Set(pr.hit)}));}}
-        if(spec&&spec.ricochet>0){spec===pr.spec&&(pr._rico=(pr._rico||spec.ricochet)-1); // Spark ricocheteia
+        if(pr.gyreLeft>0){pr.gyreLeft--; // Venom Gyre ricocheteia e guarda lâminas
+          P.gyre.n=Math.min(8,P.gyre.n+1);P.gyre.t=5;P.gyre.group=pr.group;
+          const nx=nearest(e.x,e.y,320,pr.hit);
+          if(nx){const sp=Math.hypot(pr.vx,pr.vy),a=Math.atan2(nx.y-pr.y,nx.x-pr.x);
+            pr.vx=Math.cos(a)*sp;pr.vy=Math.sin(a)*sp;pr.homing=nx;
+            if(pr.life<0.6)pr.life=0.6;}
+          else pr.life=0;}
+        else if(spec&&spec.ricochet>0){spec===pr.spec&&(pr._rico=(pr._rico||spec.ricochet)-1); // Spark ricocheteia
           if(pr._rico>=0){const sp=Math.hypot(pr.vx,pr.vy),a=rnd(0,6.28);
             pr.vx=Math.cos(a)*sp;pr.vy=Math.sin(a)*sp;pr.hit.delete(e);
             if(pr.life<0.4)pr.life=0.4;}
@@ -1211,7 +1859,13 @@ function update(dt){
     if(mn.kind==='golem'){
       if(/Stone/.test(g.active))P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.004*dt);
       if(/Chaos/.test(g.active))mn._chaosBuff=true;}
-    const ranged=mn.kind==='clone'||mn.kind==='spectre'||mn.kind==='skitterbot';
+    if(mn.offerT>0)mn.offerT-=dt;
+    if(mn.kind==='skitterbot'&&mn.bot){mn._auraT=(mn._auraT||0)-dt; // aura de shock/chill do bot
+      if(mn._auraT<=0){mn._auraT=0.5;
+        grid.query(mn.x,mn.y,165,e=>{if(e.hp>0&&dist2(mn,e)<165*165){e.ail=e.ail||{};
+          if(mn.bot==='shock')e.ail.shock={pct:15,t:2};
+          else e.ail.chill=Math.max(e.ail.chill||0,1.6);}});}}
+    const ranged=['clone','spectre','skitterbot','sentinel','crawler'].includes(mn.kind);
     const t=nearest(mn.x,mn.y,ranged?560:520);
     const followD=Math.sqrt(dist2(mn,P));
     const tx=t?t.x:P.x+Math.cos(time*1.4+minions.indexOf(mn)*2.1)*66;
@@ -1226,7 +1880,7 @@ function update(dt){
     mn.cd-=dt;
     if(t&&mn.cd<=0&&d<(ranged?560:52)){
       mn.cd=ranged?0.85:0.55;mn.atkT=0.2;mn.face=t.x<mn.x?-1:1;const crit=Math.random()*100<critChanceNow(m);
-      const dmg=groupDamage(g,ranged?13:12)*P.minionMul*m.minionDmg*(mn.dmgMul||1)*(crit?(P.critMulti+m.critMulti)/100:1);
+      const dmg=groupDamage(g,ranged?13:12)*P.minionMul*m.minionDmg*(mn.dmgMul||1)*(mn.offerT>0?(mn.offerKind==='flesh'?1.3:mn.offerKind==='spirit'?1.25:1.12):1)*(crit?(P.critMulti+m.critMulti)/100:1); // offering buffa
       if(ranged){const a=Math.atan2(t.y-mn.y,t.x-mn.x);
         if(projs.length<PROJ_CAP)projs.push({x:mn.x,y:mn.y-8,vx:Math.cos(a)*560,vy:Math.sin(a)*560,r:6,life:1.1,color:mn.color,vfx:g.vfx,born:time,
           dmg,critC:critChanceNow(m),critMulti:P.critMulti+m.critMulti,element:g.element.name,ailment:m.ailment,pierce:m.pierce,chain:m.chain,fork:0,dot:m.dot,knock:0,leech:0,hit:new Set()});}
@@ -1236,7 +1890,18 @@ function update(dt){
   for(const t of totems){if(t.dead)continue;t.flash=Math.max(0,(t.flash||0)-dt);if(t.atkT>0)t.atkT-=dt;
     t.life-=dt;if(t.life<=0||t.hp<=0){t.dead=true;burst(t.x,t.y,t.color,14,150);continue;}
     if(t.kind==='banner'){ // aura do estandarte enquanto o jogador está perto
-      if(dist2(t,P)<(t.auraR||250)*(t.auraR||250))P.bannerT=0.4;continue;}
+      if(dist2(t,P)<(t.auraR||250)*(t.auraR||250)){if(t.defensive)P.defianceT=0.4;else P.bannerT=0.4;}
+      continue;}
+    if(t.subtype==='searing'){ // feixe ligando totem-jogador-totems: DoT em quem toca
+      t._beamT=(t._beamT||0)-dt;
+      const anchors=[P,...totems.filter(x=>x!==t&&!x.dead&&x.subtype==='searing')];
+      if(t._beamT<=0){t._beamT=0.4;
+        for(const a of anchors){
+          lines.push({vfx:t.group.vfx,x1:t.x,y1:t.y-40,x2:a.x,y2:a.y-24,life:.42,color:'#ff8a3c',width:5});
+          grid.query((t.x+a.x)/2,(t.y+a.y)/2,Math.hypot(a.x-t.x,a.y-t.y)/2+60,e=>{
+            if(e.hp>0&&segDist(e.x,e.y,{x1:t.x,y1:t.y-40,x2:a.x,y2:a.y-24})<34+e.r)
+              hurtEnemy(e,groupDamage(t.group,11),false,{element:'fire',ailment:40});});}}
+      continue;}
     t.cd-=dt;
     if(t.cd<=0){const cd=castGroup(t.group,t);t.cd=Math.max(0.35,cd||0.8);}}
   totems=totems.filter(t=>!t.dead&&t.hp>0);
@@ -1248,9 +1913,9 @@ function update(dt){
         grid.query(tr.x,tr.y,150,e=>{if(dist2(tr,e)<150*150){
           e.ail=e.ail||{};e.ail.shock={pct:15,t:2};}});}}
     if(tr.detonateAt&&time>=tr.detonateAt){castGroup(tr.group,tr);tr.dead=true;continue;}
-    if(tr.armT<=0&&!tr.mine){const e=nearest(tr.x,tr.y,82);
+    if(tr.armT<=0&&!tr.mine&&!tr.manualOnly){const e=nearest(tr.x,tr.y,82);
       if(e&&!(e.converted>0)){castGroup(tr.group,tr);tr.dead=true;burst(tr.x,tr.y,tr.color,16,190);}}
-    else if(tr.armT<=0&&tr.mine){const e=nearest(tr.x,tr.y,64); // mina: detona de perto ou via Detonate Mines
+    else if(tr.armT<=0&&tr.mine&&!tr.manualOnly){const e=nearest(tr.x,tr.y,64); // mina: detona de perto ou via Detonate Mines (Smoke só manual)
       if(e&&!(e.converted>0)){castGroup(tr.group,tr);tr.dead=true;burst(tr.x,tr.y,tr.color,16,190);}}}
   traps=traps.filter(t=>!t.dead&&t.hp>0);
   // paredes: Flame Wall queima quem cruza; Frost Wall bloqueia (no movimento)
@@ -1266,7 +1931,7 @@ function update(dt){
         const targets=[];grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r)targets.push(e);});
         targets.sort((a,b)=>dist2(z,a)-dist2(z,b));
         for(const e of targets.slice(0,3)){n++;
-          lines.push({vfx:z.vfx,seed:rnd(0,9),x1:z.x,y1:z.y-26,x2:e.x,y2:e.y,life:.16,color:'#ffe27a',width:4});
+          lines.push({vfx:z.vfx,seed:rnd(0,9),x1:z.x,y1:z.y-26,x2:e.x,y2:e.y,life:.16,color:'#a8d8ff',width:4});
           hurtEnemy(e,groupDamage(z.group,16),false,{element:'lightning',ailment:40});}
         if(n)impactSfx({sound:'thunder'},z.vfx);}
       continue;}
@@ -1280,8 +1945,27 @@ function update(dt){
         grid.query(z.x,z.y,z.r+44,e=>{if(dist2(z,e)<(z.r+e.r)*(z.r+e.r))
           hurtEnemy(e,groupDamage(z.group,z.dmg||34),false,{element:'cold',ailment:55});});}
       continue;}
+    if(z.kind==='portal'){if(dist2(z,P)<46*46)return endRun(true,'portal');continue;} // pisou: sai da run
+    if(z.kind==='spikes')continue; // espinho espera grito/slam
+    if(z.vx||z.vy){z.x+=z.vx*dt;z.y+=z.vy*dt;} // Creeping Frost avança
     if(z.tick<=0){z.tick=0.4;
-      if(z.labTrap){if(dist2(z,P)<z.r*z.r){P.hp-=Math.max(3,P.maxhp*0.035);P.lastHurt=time;floater(P.x,P.y-30,'⚙ armadilha','#f3d27a');if(P.hp<=0)return endRun(false);}}
+      if(z.kind==='bladeTrap')aoeHit(z.x,z.y,z.r,z.group,12,{});
+      else if(z.kind==='burning')aoeHit(z.x,z.y,z.r,z.group,10,{element:'fire',ailment:40});
+      else if(z.kind==='frostground')grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r){
+        e.ail=e.ail||{};e.ail.chill=Math.max(e.ail.chill||0,1.4);
+        hurtEnemy(e,groupDamage(z.group,7),false,{element:'cold'});}});
+      else if(z.kind==='toxic')grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r){
+        e.slow=Math.max(e.slow,0.7);
+        hurtEnemy(e,groupDamage(z.group,8),false,{element:'chaos'});}});
+      else if(z.kind==='smoke')grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r){
+        e.slow=Math.max(e.slow,1);e.atkCd=Math.max(e.atkCd||0,0.9);}}); // fumaça cega
+      else if(z.kind==='siphon'){let drained=0; // feixes de dreno + vida/mana de volta
+        grid.query(z.x,z.y,z.r,e=>{if(e.hp>0&&dist2(z,e)<z.r*z.r){drained++;
+          lines.push({vfx:z.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-14,x2:z.x,y2:z.y-10,life:.42,color:'#7fd8ff',width:3});
+          hurtEnemy(e,groupDamage(z.group,9),false,{element:'cold',ailment:35});}});
+        if(drained){P.hp=Math.min(P.maxhp,P.hp+drained*1.6);
+          P.mana=Math.min(P.maxmana*(1-P.reserve),P.mana+drained*2.2);}}
+      else if(z.labTrap){if(dist2(z,P)<z.r*z.r){P.hp-=Math.max(3,P.maxhp*0.035);P.lastHurt=time;floater(P.x,P.y-30,'⚙ armadilha','#f3d27a');if(P.hp<=0)return endRun(false);}}
       else if(z.kind==='consecrated'){ // cura aliados, fere inimigos
         if(dist2(z,P)<z.r*z.r)P.hp=Math.min(P.maxhp,P.hp+P.maxhp*0.012);
         grid.query(z.x,z.y,z.r,e=>{if(dist2(z,e)<z.r*z.r)
@@ -1310,6 +1994,35 @@ function update(dt){
       if(e.blight.t<=0)e.blight.stacks=0;}
     if(e.contagion&&e.contagion.t>0){e.contagion.t-=dt;e.hp-=e.contagion.dps*dt;}
     if(e.mark&&e.mark.t>0)e.mark.t-=dt;
+    if(e.absolution&&e.absolution.t>0)e.absolution.t-=dt;
+    if(e.tether&&e.tether.t>0){e.tether.t-=dt;e.slow=Math.max(e.slow,0.3);}
+    if(e.intimidated>0)e.intimidated-=dt;
+    if(e.exposure&&e.exposure.t>0)e.exposure.t-=dt;
+    if(e.wither&&e.wither.t>0){e.wither.t-=dt;if(e.wither.t<=0)e.wither.stacks=0;}
+    if(e.essence&&e.essence.t>0){e.essence.t-=dt;e.hp-=e.essence.dps*dt;
+      P.hp=Math.min(P.maxhp,P.hp+e.essence.dps*0.35*dt);} // regenera o jogador
+    if(e.scorch&&e.scorch.t>0){e.scorch.t-=dt;
+      e.hp-=groupDamage(e.scorch.group,7)*e.scorch.stacks*dt; // burning sem hit
+      if(e.scorch.t<=0)e.scorch.stacks=0;}
+    if(e.corrupting&&e.corrupting.t>0){e.corrupting.t-=dt;
+      e.hp-=groupDamage(e.corrupting.group,5)*e.corrupting.stacks*dt;}
+    if(e.infernal&&e.infernal.n>0){e.infernal.t-=dt;
+      if(e.infernal.t<=0)explodeInfernal(e);}
+    if(e.brand&&e.brand.t>0){const b=e.brand;b.t-=dt;b.tick-=dt; // brand anexada ticka no alvo
+      if(b.tick<=0){if(b.kind==='storm'){b.tick=0.55;
+          lines.push({vfx:b.group.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-70,x2:e.x,y2:e.y-16,life:.18,color:'#a8d8ff',width:4});
+          chainHitFrom(e,b.group,15,3,0.75,{element:'lightning',ailment:45});}
+        else{b.tick=0.5;b.stage=Math.min(6,(b.stage||1)+0.5); // Wintertide cresce em estágios
+          e.ail=e.ail||{};e.ail.chill=Math.max(e.ail.chill||0,1.2);
+          hurtEnemy(e,groupDamage(b.group,6+b.stage*3),false,{element:'cold',ailment:30});}}
+      if(b.t<=0)e.brand=null;}
+    if(P.galvanicT>0&&e.ail&&e.ail.shock&&e.ail.shock.t>0&&!e.galvanic)
+      e.galvanic={t:3,group:P.galvanicGroup,tick:0.2}; // campo preso ao shockado
+    if(e.galvanic&&e.galvanic.t>0){const gv=e.galvanic;gv.t-=dt;gv.tick-=dt;
+      if(gv.tick<=0){gv.tick=0.55;const nx=nearest(e.x,e.y,260,new Set([e]));
+        if(nx&&gv.group){lines.push({vfx:gv.group.vfx,seed:rnd(0,9),x1:e.x,y1:e.y-20,x2:nx.x,y2:nx.y,life:.16,color:'#a8d8ff',width:4});
+          hurtEnemy(nx,groupDamage(gv.group,13),false,{element:'lightning',ailment:45});}}
+      if(gv.t<=0)e.galvanic=null;}
     if(e.vuln&&e.vuln.t>0)e.vuln.t-=dt;
     if(e.frostShred&&e.frostShred.t>0)e.frostShred.t-=dt;
     if(e.rootT>0)e.rootT-=dt;if(e.stunT>0)e.stunT-=dt;
@@ -1351,10 +2064,13 @@ function update(dt){
     if(target===P&&d<e.r+P.r&&e.atkCd<=0&&P.dashT<=0){
       e.atkCd=(e.atkInterval||1)*rnd(0.9,1.1);
       const acc=120+monsterLevelFor(runSel)*14+(e.elite?180:e.boss?320:0);
-      if(Math.random()<evadeChance(P.evasion*(P.buffs.jade>0?1.45:1),acc)){
-        floater(P.x,P.y-26,'ESQUIVA','#a8e6ff');P.retaliation=true;continue;}
-      if(Math.random()*100<P.block){floater(P.x,P.y-26,'BLOQUEIO','#ffe9a8');burst(P.x,P.y,'#ffe9a8',6,120);
-        P.retaliation=true;continue;} // Crushing Fist armado
+      if(Math.random()<evadeChance(P.evasion*(P.buffs.jade>0?1.45:1)*(P.elusiveT>0?1.5:1),acc)){
+        floater(P.x,P.y-26,'ESQUIVA','#a8e6ff');P.retaliation=true;P.retaliationT=2;continue;}
+      if(Math.random()*100<P.block+(P.tempestT>0?15:0)){floater(P.x,P.y-26,'BLOQUEIO','#ffe9a8');burst(P.x,P.y,'#ffe9a8',6,120);
+        P.retaliation=true;P.retaliationT=2; // retaliações utilizáveis por 2s
+        if(P.tempestT>0){const tg=groups.find(x=>x.active==='Tempest Shield'); // raio encadeado ao blockar
+          if(tg)chainHitFrom(e,tg,16,3,0.8,{element:'lightning',ailment:50});}
+        continue;}
       const share=e.elemShare||0;
       const physRaw=e.dmg*(1-share);
       const armorNow=P.armor+(P.buffs.granite>0?900:0);
@@ -1363,6 +2079,8 @@ function update(dt){
       let dmg=Math.max(1,(phys+elem)*(((mapFxNow.enemyCrit||0)+(e.crit||0))>0&&Math.random()*100<(mapFxNow.enemyCrit||0)+(e.crit||0)?1.6-0.6*(((P.pantheon&&P.pantheon.critLess)||0)/100):1)*(P.ailments.shock&&P.ailments.shock.t>0?1.15:1)*(1-P.charges.endurance*0.04)*(1-(P.lessTaken||0)/100));
       P.lastHurt=time;
       if(P.fortifyT>0)dmg*=0.8; // Fortify (Vigilant Strike)
+      if(P.defianceT>0)dmg*=0.85; // Defiance Banner
+      if(P.arcticT>0&&P.moving<0.25)dmg*=0.82; // Arctic Armour parado
       if(P.es>0&&e.element!=='chaos'){const absorbed=Math.min(P.es,dmg);P.es-=absorbed;dmg-=absorbed;} // caos ignora ES, como no PoE
       if(P.guard&&dmg>0){const absorbed=Math.min(P.guard.amt,dmg); // Steelskin
         P.guard.amt-=absorbed;dmg-=absorbed;
@@ -1375,7 +2093,7 @@ function update(dt){
          else if(el==='lightning')P.ailments.shock={t:4};
          else if(el==='chaos')P.ailments.poison={dps:Math.max(2,e.dmg*0.18)*(1-(((P.pantheon&&P.pantheon.poisonLess)||0)/100)),t:2};}
        if(Math.random()*100<8)P.ailments.bleed={dps:Math.max(2,e.dmg*0.15),t:5};}
-      floater(P.x,P.y-26,'-'+Math.round(phys+elem),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#ffe27a',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
+      floater(P.x,P.y-26,'-'+Math.round(phys+elem),{fire:'#ff9a5c',cold:'#9adcff',lightning:'#a8d8ff',chaos:'#c9a0ff'}[e.element]||'#ff7a7a');
       if(P.hp<=0)return endRun(false);}}
   enemies=enemies.filter(e=>!e.dead&&dist2(e,P)<1700*1700);
   for(const gm of gems){const d2=dist2(gm,P);
@@ -1528,12 +2246,28 @@ function draw(){
         ctx.fillStyle=i%2?'#ff7a2a':'#ffb03c';ctx.beginPath();
         ctx.moveTo(x-11,y+8);ctx.quadraticCurveTo(x,y-46+flick,x+11,y+8);
         ctx.quadraticCurveTo(x,y-8,x-11,y+8);ctx.fill();}
+      else if(w.kind==='force'){ctx.globalAlpha=.5;ctx.fillStyle=i%2?'rgba(138,122,255,.8)':'rgba(168,216,255,.85)';
+        ctx.strokeStyle='rgba(90,70,200,.9)';ctx.lineWidth=1.6;
+        ctx.fillRect(x-13,y-64,26,74);ctx.strokeRect(x-13,y-64,26,74);ctx.globalAlpha=1;}
       else{ctx.fillStyle=i%2?'rgba(127,216,255,.85)':'rgba(180,235,255,.9)';
         ctx.strokeStyle='rgba(40,90,130,.8)';ctx.lineWidth=1.6;ctx.beginPath();
         ctx.moveTo(x-13,y+10);ctx.lineTo(x-5,y-38-(i%3)*7);ctx.lineTo(x+4,y-52-(i%2)*9);
         ctx.lineTo(x+13,y+10);ctx.closePath();ctx.fill();ctx.stroke();}}}
   for(const z of zones){const p=S(z);if(p.x<-z.r-40||p.y<-z.r-40||p.x>W+z.r+40||p.y>H+z.r+40)continue;
     drawZoneFx(ctx,z,camX,camY,time);
+    if(z.kind==='portal'){ctx.save();ctx.translate(p.x,p.y-52); // portal oval giratório
+      ctx.strokeStyle='#7fe0c8';ctx.lineWidth=5;ctx.globalAlpha=.9;
+      ctx.beginPath();ctx.ellipse(0,0,34,52,Math.sin(time*2)*0.18,0,6.29);ctx.stroke();
+      ctx.strokeStyle='rgba(127,224,200,.45)';ctx.lineWidth=10;
+      ctx.beginPath();ctx.ellipse(0,0,24,42,-Math.sin(time*2.6)*0.22,0,6.29);ctx.stroke();
+      ctx.fillStyle='rgba(20,60,70,.55)';ctx.beginPath();ctx.ellipse(0,0,26,44,0,0,6.29);ctx.fill();
+      ctx.restore();ctx.globalAlpha=1;}
+    if(z.kind==='spikes'){ctx.fillStyle='#8a6238';ctx.strokeStyle='rgba(0,0,0,.6)'; // espinhos de pedra
+      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(p.x+i*26-13,p.y+12);
+        ctx.lineTo(p.x+i*26,p.y-42-Math.abs(i)*-8);ctx.lineTo(p.x+i*26+13,p.y+12);
+        ctx.closePath();ctx.fill();ctx.stroke();}}
+    if(z.kind==='bladeTrap'&&z.vfx)drawProjectileShape(ctx,p.x,p.y-18,time*9,
+      Object.assign({},z.vfx,{size:2.0}),time,glowSprite);
     if(z.kind==='orb')drawProjectileShape(ctx,p.x,p.y-26+Math.sin(time*3)*4,0,
       Object.assign({},z.vfx,{size:1.9}),time,glowSprite);
     if(z.kind==='frostbomb')drawProjectileShape(ctx,p.x,p.y-12,0,
@@ -1561,12 +2295,12 @@ function draw(){
     ctx.save();ctx.translate(p.x,p.y);
     const wood='#6b4a2f',wood2='#8a6238';
     if(ent.kind==='banner'){ // estandarte vermelho tremulando + anel de aura
-      ctx.globalAlpha=.16;ctx.strokeStyle='#ff5a3c';ctx.lineWidth=2;
+      ctx.globalAlpha=.16;ctx.strokeStyle=ent.defensive?'#ffb03c':'#ff5a3c';ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(0,6,ent.auraR||250,(ent.auraR||250)*0.72,0,0,6.29);ctx.stroke();
       ctx.globalAlpha=1;ctx.strokeStyle='#3a2a1a';ctx.lineWidth=5;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(0,16);ctx.lineTo(0,-84);ctx.stroke();
       const wave=Math.sin(t*6)*5;
-      ctx.fillStyle='#c22e2e';ctx.beginPath();ctx.moveTo(0,-84);
+      ctx.fillStyle=ent.defensive?'#d88a2a':'#c22e2e';ctx.beginPath();ctx.moveTo(0,-84);
       ctx.quadraticCurveTo(26,-80+wave,44,-72+wave);
       ctx.quadraticCurveTo(26,-64+wave,0,-58);ctx.closePath();ctx.fill();
       ctx.fillStyle='#ffd94d';ctx.font='bold 15px Georgia';ctx.textAlign='center';
@@ -1627,6 +2361,24 @@ function draw(){
         ctx.fillText('✦',0,-36);}
       else if(vfx)drawProjectileShape(ctx,0,-64,0,
         Object.assign({},vfx,{size:1.2}),t,glowSprite);
+    }else if(ent.kind==='sentinel'){ // sentinela dourada flutuante
+      const bobY=Math.sin(t*2.8)*4;
+      ctx.strokeStyle='rgba(255,217,77,.85)';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.ellipse(0,-52+bobY,16,5.5,0,0,6.29);ctx.stroke();
+      if(vfx)drawProjectileShape(ctx,0,-22+bobY,0,Object.assign({},vfx,{size:1.9}),t,glowSprite);
+    }else if(ent.kind==='crawler'){ // escorpião espectral verde
+      ctx.strokeStyle='#5a8a3a';ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-16,8);ctx.quadraticCurveTo(-26,-16,-8,-30);ctx.stroke();
+      ctx.fillStyle='#7fe08a';ctx.beginPath();ctx.ellipse(0,-4,20,11,0,0,6.29);ctx.fill();
+      ctx.fillStyle='#3a5a24';ctx.beginPath();ctx.arc(18,-8,8,0,6.29);ctx.fill();
+      ctx.strokeStyle='#5a8a3a';ctx.lineWidth=3.4;
+      for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-10+i*10,4);
+        ctx.lineTo(-16+i*12,16);ctx.stroke();}
+      ctx.fillStyle='#d8ffd0';ctx.beginPath();ctx.arc(-8,-32,4.5,0,6.29);ctx.fill();
+    }else if(ent.kind==='ancestral'){ // espírito ancestral translúcido
+      const bobY=Math.sin(t*3.2)*5;ctx.globalAlpha=.8;
+      if(vfx)drawProjectileShape(ctx,0,-26+bobY,0,Object.assign({},vfx,{size:2.0}),t,glowSprite);
+      ctx.globalAlpha=1;
     }else if(ent.kind==='trap'){const sub=ent.subtype;
       if(sub==='bear'){ // mandíbula de aço
         ctx.strokeStyle='#9aa4b2';ctx.lineWidth=4;ctx.lineCap='round';
@@ -1639,6 +2391,11 @@ function draw(){
         ctx.strokeStyle='rgba(255,226,122,.75)';ctx.lineWidth=2;
         ctx.beginPath();ctx.ellipse(0,4,64,46,0,0,6.29);ctx.stroke();
         if(vfx)drawProjectileShape(ctx,0,-6,0,Object.assign({},vfx,{size:1.25}),t,glowSprite);}
+      else if(sub==='blade'){if(vfx)drawProjectileShape(ctx,0,-10,t*10,Object.assign({},vfx,{size:1.5}),t,glowSprite);}
+      else if(sub==='fire'||sub==='lightning'||sub==='icicle'||sub==='siphoning'||sub==='smoke'){
+        if(vfx)drawProjectileShape(ctx,0,-8,sub==='smoke'?0:t*2,Object.assign({},vfx,{size:1.3}),t,glowSprite);
+        ctx.strokeStyle=vfx?vfx.c1:'#fff';ctx.globalAlpha=.55;ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(0,6,44,30,0,0,6.29);ctx.stroke();ctx.globalAlpha=1;}
       else if(sub==='convert'){
         if(vfx)drawProjectileShape(ctx,0,-8,0,Object.assign({},vfx,{size:1.3}),t,glowSprite);
         ctx.strokeStyle='rgba(127,224,200,.8)';ctx.lineWidth=2;
@@ -1650,7 +2407,8 @@ function draw(){
   const drawEntity=(ent,size)=>{const p=S(ent);if(p.x<-90||p.y<-90||p.x>W+90||p.y>H+90)return;ctx.textAlign='center';
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+ent.r*.85,ent.r*.95,ent.r*.3,0,0,6.29);ctx.fill();
     const procedural=ent.kind==='banner'||ent.kind==='ballista'||ent.kind==='weapon'||
-      ent.kind==='armament'||ent.kind==='relic'||(ent.kind==='totem'&&ent.subtype)||
+      ent.kind==='armament'||ent.kind==='relic'||ent.kind==='sentinel'||ent.kind==='crawler'||
+      ent.kind==='ancestral'||(ent.kind==='totem'&&ent.subtype)||
       (ent.kind==='trap'&&ent.subtype);
     if(procedural)drawProcedural(ent,p);
     const img=procedural?null:allySprite(ent);
@@ -1746,6 +2504,29 @@ function draw(){
       ctx.drawImage(glowSprite(P.atkColor||'#fff'),pp.x+P.face*18-34,pp.y-72+bobY,68,68);
       ctx.globalCompositeOperation='source-over';}}
   ctx.strokeStyle='rgba(243,210,122,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(pp.x,pp.y+27,36,11,0,0,6.29);ctx.stroke();
+  {let ai=0;for(const g of groups)if(g.behavior==='aura'){ // anel colorido por aura ativa
+     const spec=specOf(g.active),ring=(spec&&spec.ring)||g.vfx.c1;
+     const flesh=g.active==='Flesh and Stone';
+     ctx.strokeStyle=flesh?(Math.sin(time*1.4)>0?'rgba(255,122,122,.85)':'rgba(232,216,168,.85)'):ring;
+     ctx.globalAlpha=.75;ctx.lineWidth=2.4;ctx.beginPath();
+     ctx.ellipse(pp.x,pp.y+27,46+ai*9,(46+ai*9)*0.32,time*1.1+ai,0,6.29);ctx.stroke();
+     ctx.globalAlpha=1;ai++;}
+   if(P.bladeVortex.stacks>0&&P.bladeVortex.group){const bv=P.bladeVortex.group.vfx; // lâminas orbitando
+     for(let i=0;i<Math.min(10,P.bladeVortex.stacks);i++){const a=time*5.2+i*6.283/Math.max(1,P.bladeVortex.stacks);
+       drawProjectileShape(ctx,pp.x+Math.cos(a)*118,pp.y-16+Math.sin(a)*74,a+1.57,
+         Object.assign({},bv,{size:1.25}),time,glowSprite);}}
+   if(P.rfT>0){ctx.strokeStyle='rgba(255,90,42,.8)';ctx.lineWidth=4; // anel de chamas do RF
+     ctx.beginPath();ctx.ellipse(pp.x,pp.y+16,150,102,0,0,6.29);ctx.stroke();
+     ctx.strokeStyle='rgba(255,176,60,.55)';ctx.lineWidth=2.4;
+     ctx.beginPath();ctx.ellipse(pp.x,pp.y+16,132,90,time,0,6.29);ctx.stroke();}
+   if(P.kinetic.n>0){const kg=P.kinetic.group; // orbes cinéticos flutuantes
+     for(let i=0;i<P.kinetic.n;i++){const a=time*2.6+i*6.283/Math.max(1,P.kinetic.n);
+       if(kg)drawProjectileShape(ctx,pp.x+Math.cos(a)*58,pp.y-52+Math.sin(a)*24,0,
+         Object.assign({},kg.vfx,{size:1.0}),time,glowSprite);}}
+   for(const g of groups)if(g._orbs>0)for(let i=0;i<g._orbs;i++){ // orbes do Storm Burst acumulando
+     const a=time*3.4+i*6.283/Math.max(1,g._orbs);
+     drawProjectileShape(ctx,pp.x+Math.cos(a)*52,pp.y-46+Math.sin(a)*20,0,
+       Object.assign({},g.vfx,{size:1.05}),time,glowSprite);}}
   {const rings=[];
    if(groups.some(g=>g.active==='Blood and Sand'))
      rings.push([P.stance==='blood'?'rgba(255,90,60,.8)':'rgba(232,216,168,.8)',44]);
@@ -1759,7 +2540,12 @@ function draw(){
      ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.6;
      ctx.beginPath();ctx.arc(pp.x,pp.y-34,38,0,6.29);ctx.stroke();}
    if(P.retaliation){ctx.font='bold 13px Georgia';ctx.textAlign='center';
-     ctx.fillStyle='#ffd94d';ctx.fillText('👊 Crushing Fist pronto',pp.x,pp.y-96+bobY);}}
+     ctx.fillStyle='#ffd94d';ctx.fillText('⚔ Retaliação pronta',pp.x,pp.y-96+bobY);}
+   {const buffs=[P.exert?'⚔Exert':null,P.arcaneT>0?'🔮Arcane':null,P.tempestT>0?'⚡Tempest':null,
+      P.arcticT>0?'❄Arctic':null,P.corruptingT>0?'🩸Corrupting':null,P.galvanicT>0?'⚡Galvanic':null,
+      P.staticT>0?'⚡Static':null,P.elusiveT>0?'👻Elusive':null].filter(Boolean);
+    if(buffs.length){ctx.font='bold 11px Georgia';ctx.textAlign='center';ctx.fillStyle='#e8dfc9';
+      ctx.fillText(buffs.join(' · '),pp.x,pp.y-108+bobY);}}}
   ctx.fillStyle='rgba(0,0,0,.85)';ctx.fillRect(pp.x-27,pp.y-84+bobY,54,8);
   ctx.fillStyle='#3ecf5a';ctx.fillRect(pp.x-26,pp.y-83+bobY,52*clamp(P.hp/P.maxhp,0,1),6);
   if(P.maxes>0){ctx.fillStyle='rgba(140,220,255,.85)';ctx.fillRect(pp.x-26,pp.y-83+bobY,52*clamp(P.es/P.maxes,0,1),3);}

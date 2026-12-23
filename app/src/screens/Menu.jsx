@@ -248,7 +248,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
           <div className="shrink-0 w-full max-w-[680px] px-1 text-center">
             {res&&<p className="text-[12px] lg:text-sm leading-snug" title={`Bruta: fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
               <span className="text-muted tracking-[.15em] text-[10px] lg:text-xs mr-1.5">RESISTÊNCIAS</span>
-              {[['🔥 Fogo',res.eff.fire,'#ff8a3c'],['❄ Gelo',res.eff.cold,'#7fd8ff'],['⚡ Raio',res.eff.lightning,'#ffe27a'],['☠ Caos',res.eff.chaos,'#b78bff']].map(([label,v,color])=>(
+              {[['🔥 Fogo',res.eff.fire,'#ff8a3c'],['❄ Gelo',res.eff.cold,'#7fd8ff'],['⚡ Raio',res.eff.lightning,'#a8d8ff'],['☠ Caos',res.eff.chaos,'#b78bff']].map(([label,v,color])=>(
                 <span key={label} className="mx-1 whitespace-nowrap" style={{color}}>{label} <b className={v<0?'text-red-400':v>=75?'text-gold-300':''}>{v}%</b></span>))}
               {res.penalty>0&&<span className="block text-red-400 text-[11px] lg:text-xs">☠ Maldição de Kitava −{res.penalty}% em todas as resistências (já aplicada acima)</span>}
             </p>}

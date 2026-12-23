@@ -92,7 +92,7 @@ export default function Run({sel,onExit}){
       {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
         <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}
         <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span>{' '}
-        <span style={{color:'#ffe27a'}}>⚡{P.resist.lightning}%</span>{' '}
+        <span style={{color:'#a8d8ff'}}>⚡{P.resist.lightning}%</span>{' '}
         <span style={{color:'#b78bff'}}>☠{P.resist.chaos}%</span></span></>}</div>
     <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
     <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">

@@ -265,6 +265,9 @@ function entityKindForGem(name){
   if(/Ballista/.test(n))return'ballista';
   if(/Guardian|Animate/.test(n))return'guardian';
   if(/Skitterbots/.test(n))return'skitterbot';
+  if(/Absolution|Herald of Purity/.test(n))return'sentinel'; // Sentinel of Absolution/Purity, não minion genérico
+  if(/Herald of Agony/.test(n))return'crawler'; // Agony Crawler
+  if(/Ancestral Cry/.test(n))return'ancestral'; // espíritos ancestrais
   if(/Relic/.test(n))return'relic';
   if(/Blink Arrow|Mirror Arrow|Clone/.test(n))return'clone';
   if(/Totem|Ballista/.test(n))return'totem';
@@ -288,7 +291,10 @@ const ENTITY_BASE={
  banner:{icon:'🚩',hp:2.2,dmg:0,speed:0,r:13,life:7,cap:1},
  minion:{icon:'👹',hp:1.3,dmg:1.0,speed:210,r:12,life:0,cap:4},
  totem:{icon:'🗿',hp:1.5,dmg:1.0,speed:0,r:15,life:10,cap:1},
- trap:{icon:'🪤',hp:0.35,dmg:1.6,speed:0,r:11,life:10,cap:5}};
+ trap:{icon:'🪤',hp:0.35,dmg:1.6,speed:0,r:11,life:10,cap:5},
+ sentinel:{icon:'🛡️',hp:1.5,dmg:1.25,speed:215,r:13,life:12,cap:3},
+ crawler:{icon:'🦂',hp:1.3,dmg:1.2,speed:235,r:12,life:10,cap:1},
+ ancestral:{icon:'👻',hp:1.2,dmg:1.35,speed:260,r:12,life:6,cap:2}};
 function entityStats(kind,gemLevel,playerMaxHp,mods){
   const b=ENTITY_BASE[kind]||ENTITY_BASE.minion;mods=mods||{};
   const hp=Math.round((70+(playerMaxHp||150)*0.55)*(b.hp)*(1+((gemLevel||1)-1)*0.18)*(mods.minionLife||1));
@@ -1099,7 +1105,8 @@ const AURAS={
  'Herald of Purity':{reserve:25,desc:'+15% dano físico',dmg:15,herald:'purity'},
  'Herald of Agony':{reserve:25,desc:'+20% dano de veneno',dot:20,herald:'agony'},
  'Blood and Sand':{reserve:10,desc:'postura: Blood = +área melee, Sand = +velocidade'},
- 'War Banner':{reserve:10,desc:'acumula Valor ao matar e planta estandarte de aura'}};
+ 'War Banner':{reserve:10,desc:'acumula Valor ao matar e planta estandarte de aura'},
+ 'Defiance Banner':{reserve:10,desc:'planta estandarte defensivo: menos dano recebido na área'}};
 function auraInfo(name){return AURAS[name]||null;}
 
 /* ---------- Crafting com currencies ---------- */
