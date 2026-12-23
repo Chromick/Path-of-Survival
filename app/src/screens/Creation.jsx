@@ -16,9 +16,12 @@ export default function Creation({onCreate,onBack}){
       <div className="relative z-[2] flex-1 min-w-0 grid grid-cols-7 items-end px-2 pt-16 pb-2">
         {ORDER.map(n=>(
           <button key={n} title={n} onClick={()=>setCls(n)}
-            className={`relative h-full min-h-0 flex flex-col items-center justify-end rounded-t-full px-0.5 ${cls===n?'bg-[radial-gradient(ellipse_at_50%_92%,rgba(255,232,175,.34),transparent_68%)] outline outline-2 outline-gold-400/70':'outline outline-1 outline-transparent hover:outline-gold-800/60'}`}>
+            className={`relative h-full min-h-0 flex flex-col items-center justify-end rounded-t-full px-0.5 ${cls===n?'z-[3] bg-[radial-gradient(ellipse_at_50%_92%,rgba(255,232,175,.34),transparent_68%)] outline outline-2 outline-gold-400/70':'z-[1] outline outline-1 outline-transparent hover:outline-gold-800/60'}`}>
+            {/* altura IGUAL pra todos (sprite normalizado 240x360, corpo 300px):
+                largura proporcional livre, nunca espremida pela célula */}
             <img src={`/sprites/player-${n.toLowerCase()}-v5.webp`} alt={n}
-              className={`w-full flex-1 min-h-0 object-contain object-bottom pointer-events-none drop-shadow-[0_14px_18px_rgba(0,0,0,.95)] ${cls===n?'brightness-110':'brightness-[.62] saturate-[.75]'}`}/>
+              style={{height:'min(calc(100% - 36px),58dvh,34vw)'}}
+              className={`w-auto max-w-none shrink-0 object-contain object-bottom pointer-events-none drop-shadow-[0_14px_18px_rgba(0,0,0,.95)] ${cls===n?'brightness-110':'brightness-[.62] saturate-[.75]'}`}/>
             <span className={`shrink-0 mt-1 mb-1 px-2 py-0.5 text-[11px] xl:text-sm tracking-[.18em] border ${cls===n?'text-gold-300 bg-black/70 border-gold-500':'text-gold-700 bg-black/40 border-gold-900'}`}>{n.toUpperCase()}</span>
           </button>))}
       </div>

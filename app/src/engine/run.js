@@ -1038,29 +1038,29 @@ function draw(){
     ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite(pr.color),p.x-30,p.y-30,60,60);ctx.globalCompositeOperation='source-over';}
   const pp=S(P);
   const port=portraitFx((cur().cls||'witch').toLowerCase());
-  if(port){const ph=88,pw=ph*port.bright.width/port.bright.height;
+  if(port){const ph=100,pw=ph*port.bright.width/port.bright.height;
     for(const gh of ghosts){const gp=S(gh);ctx.save();ctx.translate(gp.x,gp.y+22);ctx.scale(gh.face,1);
-      ctx.globalAlpha=clamp(gh.life*1.5,0,.5);ctx.drawImage(port.sil,-pw/2,-88,pw,ph);ctx.restore();}
+      ctx.globalAlpha=clamp(gh.life*1.5,0,.5);ctx.drawImage(port.sil,-pw/2,-100,pw,ph);ctx.restore();}
     ctx.globalAlpha=1;}
   const walkBob=Math.abs(Math.sin(P.movePhase))*4.5*P.moving;
   const bobY=Math.sin(performance.now()/180)*1.2-walkBob;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,20,7,0,0,6.29);ctx.fill();
-  if(port){const ph=88,pw=ph*port.bright.width/port.bright.height;
+  if(port){const ph=100,pw=ph*port.bright.width/port.bright.height;
     const lean=Math.sin(P.movePhase)*0.055*P.moving+(P.atkT>0?P.face*0.13:0);
     const squash=1+Math.sin(P.movePhase*2)*0.018*P.moving;
     ctx.save();ctx.translate(pp.x,pp.y+22+bobY);ctx.rotate(lean);ctx.scale(P.face,squash);
     ctx.globalAlpha=.85;
-    for(const[ox,oy]of[[-2,0],[2,0],[0,-2],[0,2]])ctx.drawImage(port.sil,-pw/2+ox,-88+oy,pw,ph);
-    ctx.globalAlpha=1;ctx.drawImage(port.bright,-pw/2,-88,pw,ph);
-    if(P.atkT>0){ctx.globalAlpha=clamp(P.atkT*4,0,.75);ctx.drawImage(port.sil,-pw/2,-88,pw,ph);}
+    for(const[ox,oy]of[[-2,0],[2,0],[0,-2],[0,2]])ctx.drawImage(port.sil,-pw/2+ox,-100+oy,pw,ph);
+    ctx.globalAlpha=1;ctx.drawImage(port.bright,-pw/2,-100,pw,ph);
+    if(P.atkT>0){ctx.globalAlpha=clamp(P.atkT*4,0,.75);ctx.drawImage(port.sil,-pw/2,-100,pw,ph);}
     ctx.restore();ctx.globalAlpha=1;
     if(P.atkT>0){ctx.globalCompositeOperation='lighter';
       ctx.drawImage(glowSprite(P.atkColor||'#fff'),pp.x+P.face*18-34,pp.y-72+bobY,68,68);
       ctx.globalCompositeOperation='source-over';}}
   ctx.strokeStyle='rgba(243,210,122,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(pp.x,pp.y+27,36,11,0,0,6.29);ctx.stroke();
-  ctx.fillStyle='rgba(0,0,0,.85)';ctx.fillRect(pp.x-27,pp.y-76+bobY,54,8);
-  ctx.fillStyle='#3ecf5a';ctx.fillRect(pp.x-26,pp.y-75+bobY,52*clamp(P.hp/P.maxhp,0,1),6);
-  if(P.maxes>0){ctx.fillStyle='rgba(140,220,255,.85)';ctx.fillRect(pp.x-26,pp.y-75+bobY,52*clamp(P.es/P.maxes,0,1),3);}
+  ctx.fillStyle='rgba(0,0,0,.85)';ctx.fillRect(pp.x-27,pp.y-84+bobY,54,8);
+  ctx.fillStyle='#3ecf5a';ctx.fillRect(pp.x-26,pp.y-83+bobY,52*clamp(P.hp/P.maxhp,0,1),6);
+  if(P.maxes>0){ctx.fillStyle='rgba(140,220,255,.85)';ctx.fillRect(pp.x-26,pp.y-83+bobY,52*clamp(P.es/P.maxes,0,1),3);}
   for(const p of parts){const px=p.x-camX,py=p.y-camY;
     if(px<-16||py<-16||px>W+16||py>H+16)continue;
     ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;
