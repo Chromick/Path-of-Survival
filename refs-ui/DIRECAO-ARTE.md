@@ -41,3 +41,15 @@ O conteúdo continua PoE (classes, roupa/arma, atos, bosses, UI); muda a linguag
   contorno reforçado no pós, exportar WebP altura 320 (personagem) e tile
   512 (chão). Arquivos versionados `player-<classe>-v2.webp` /
   `ground-act<N>.webp`, fallback pros antigos se faltar.
+
+## Correção 2026-12-22 (reprovação do Bruno no print da run)
+- **Personagem v2 rejeitado**: modelo PoE perfeito mas realista demais.
+  Critério v3 (obrigatório): proporção exagerada ~4 cabeças, cabeça/mãos/arma
+  grandes, cel shading 2–3 tons, pincelada visível, contorno preto grosso,
+  cor saturada, ZERO render realista/fotorrealista. Arquivos
+  `player-<classe>-v3.webp` (run, seleção, criação, hub, ascendência).
+- **Chão cortado rejeitado**: tile 512 repetido denunciava faixas verticais.
+  Tiles `ground-*.webp` processados seamless (blend toroidal sin²/cos² de 4
+  cópias deslocadas de meio tile; espelho foi testado e virou caleidoscópio).
+  Pattern escala 1.35 + manchas suaves e props (pedra/osso/planta/poça) por
+  hash de mundo quebrando repetição. Teste 1920x1080 sem faixa/costura.

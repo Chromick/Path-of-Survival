@@ -112,7 +112,69 @@ const GROUNDS={};for(let a=1;a<=10;a++){const i=new Image();i.src='/ground-act'+
 {const i=new Image();i.src='/ground-map.webp';GROUNDS.map=i;GROUNDS.lab=i;}
 const _groundPats={};
 function groundImg(){const k=runSel.kind==='act'?'act'+runSel.act:runSel.kind;const im=GROUNDS[k];return im&&im.complete&&im.naturalWidth?im:GROUND;}
-const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'-v2.webp';PORTRAIT[c]=i;}
+/* Chão infinito sem costura (reprovação do Bruno 2026-12-22: faixas verticais
+   denunciavam o tile de 512 repetido). Solução em 3 camadas:
+   1) asset seamless de verdade (blend toroidal, borda contínua);
+   2) escala 1.35x no pattern (período ~691px, feição em tamanho natural);
+   3) manchas suaves + props (pedra/osso/planta/poça) por hash de MUNDO,
+      quebrando qualquer leitura de repetição/simetria do espelho. */
+const GROUND_SCALE=1.35,GROUND_PERIOD=512*GROUND_SCALE;
+function groundPattern(ctx,img){
+  const k=img.src;if(_groundPats[k])return _groundPats[k];
+  // tiles ground-*.webp já são seamless (blend toroidal sin²/cos² de 4 cópias
+  // deslocadas de meio tile, processado no asset) — pattern direto, sem espelho
+  // (espelho virava caleidoscópio, rejeitado no teste visual).
+  const pat=ctx.createPattern(img,'repeat');
+  if(pat.setTransform&&typeof DOMMatrix!=='undefined')
+    pat.setTransform(new DOMMatrix().scale(GROUND_SCALE));
+  return _groundPats[k]=pat;}
+function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295;}
+let _blotch=null;
+function blotchSprite(){if(_blotch)return _blotch;
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(128,128,10,128,128,128);
+  gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr;g.fillRect(0,0,256,256);return _blotch=c;}
+function drawGroundDetail(ctx,camX,camY,W,H,tint){
+  // manchas grandes de luz/sombra por célula de mundo (640px)
+  const bl=blotchSprite(),cell=640;
+  for(let cy=Math.floor(camY/cell)-1;cy<Math.floor((camY+H)/cell)+1;cy++)
+   for(let cx=Math.floor(camX/cell)-1;cx<Math.floor((camX+W)/cell)+1;cx++){
+    const h1=hash2(cx,cy),h2=hash2(cy,cx+99);if(h1<.25)continue;
+    const x=cx*cell+h2*cell-camX,y=cy*cell+h1*cell-camY,sz=420+h2*520;
+    ctx.globalAlpha=.10+h1*.10;ctx.drawImage(bl,x-sz/2,y-sz/2,sz,sz);}
+  ctx.globalAlpha=1;
+  // props espalhados por célula de mundo (240px): pedra, osso, planta, poça
+  const pc=240;
+  for(let cy=Math.floor(camY/pc)-1;cy<Math.floor((camY+H)/pc)+1;cy++)
+   for(let cx=Math.floor(camX/pc)-1;cx<Math.floor((camX+W)/pc)+1;cx++){
+    const h1=hash2(cx*3+7,cy*5+1);if(h1<.45)continue;
+    const h2=hash2(cx+31,cy+17),h3=hash2(cx+57,cy+43);
+    const x=cx*pc+h2*pc-camX,y=cy*pc+h3*pc-camY,kind=Math.floor(h1*10)%4;
+    ctx.save();ctx.translate(x,y);ctx.rotate(h2*6.28);
+    if(kind===0){ // pedra
+      ctx.fillStyle='rgba(20,24,30,.55)';ctx.beginPath();
+      ctx.ellipse(0,3,16+h3*14,7+h3*5,0,0,6.29);ctx.fill();
+      ctx.fillStyle='rgba(120,135,150,.28)';ctx.beginPath();
+      ctx.ellipse(-3,0,12+h3*10,6+h3*4,0,0,6.29);ctx.fill();}
+    else if(kind===1){ // ossos
+      ctx.strokeStyle='rgba(210,200,175,.3)';ctx.lineWidth=3;ctx.lineCap='round';
+      for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-12+i*7,-6+i*5);
+        ctx.lineTo(10-i*4,4-i*6);ctx.stroke();}
+      ctx.fillStyle='rgba(210,200,175,.35)';ctx.beginPath();
+      ctx.arc(14,-8,5,0,6.29);ctx.fill();}
+    else if(kind===2){ // planta/alga na cor do ato
+      ctx.strokeStyle=tint;ctx.globalAlpha=.3;ctx.lineWidth=2.5;ctx.lineCap='round';
+      for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*4,8);
+        ctx.quadraticCurveTo(i*7,-4,i*10,-14-Math.abs(i)*-2-h3*8);ctx.stroke();}
+      ctx.globalAlpha=1;}
+    else{ // poça com brilho
+      ctx.fillStyle='rgba(90,130,170,.16)';ctx.beginPath();
+      ctx.ellipse(0,0,26+h3*22,10+h3*8,0,0,6.29);ctx.fill();
+      ctx.fillStyle='rgba(190,220,255,.13)';ctx.beginPath();
+      ctx.ellipse(-6,-3,14+h3*10,4,0,0,6.29);ctx.fill();}
+    ctx.restore();}}
+const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'-v3.webp';PORTRAIT[c]=i;}
 const _tinted={},_glow={},_portraitFx={};let _groundPat=null,_vignette=null,_vigKey='';
 function tintedSprite(name){const img=SPR[name];
   if(!img||!img.complete||!img.naturalWidth)return null;
@@ -844,12 +906,15 @@ function draw(){
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
   const _g=groundImg();
   if(_g.complete&&_g.naturalWidth){
-    const _gk=_g.src;if(!_groundPats[_gk])_groundPats[_gk]=ctx.createPattern(_g,'repeat');_groundPat=_groundPats[_gk];
-    ctx.save();ctx.translate(-(((camX%512)+512)%512),-(((camY%512)+512)%512));
-    ctx.fillStyle=_groundPat;ctx.fillRect(0,0,W+512,H+512);ctx.restore();
+    _groundPat=groundPattern(ctx,_g);
+    const _ox=-(((camX%GROUND_PERIOD)+GROUND_PERIOD)%GROUND_PERIOD);
+    const _oy=-(((camY%GROUND_PERIOD)+GROUND_PERIOD)%GROUND_PERIOD);
+    ctx.save();ctx.translate(_ox,_oy);
+    ctx.fillStyle=_groundPat;ctx.fillRect(0,0,W+GROUND_PERIOD,H+GROUND_PERIOD);ctx.restore();
     ctx.fillStyle='rgba(5,4,10,.28)';ctx.fillRect(0,0,W,H);
     ctx.globalAlpha=.08;ctx.fillStyle=runSel.kind==='map'?'#3a2a5a':actInfo(runSel.act).color;
-    ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
+    ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+    drawGroundDetail(ctx,camX,camY,W,H,runSel.kind==='map'?'#7a5aaa':actInfo(runSel.act).color);}
   const S=o=>({x:o.x-camX,y:o.y-camY});
   for(const z of zones){const p=S(z);ctx.globalAlpha=0.16;ctx.fillStyle=z.color;
     ctx.beginPath();ctx.arc(p.x,p.y,z.r,0,6.29);ctx.fill();ctx.globalAlpha=1;}
@@ -909,9 +974,9 @@ function draw(){
   const port=portraitFx((cur().cls||'witch').toLowerCase());
   const bobY=Math.sin(performance.now()/180)*2;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+20,20,7,0,0,6.29);ctx.fill();
-  if(port){ctx.globalAlpha=.85;
-    for(const[ox,oy]of[[-2,0],[2,0],[0,-2],[0,2]])ctx.drawImage(port.sil,pp.x-55+ox,pp.y-94+bobY+oy,110,126);
-    ctx.globalAlpha=1;ctx.drawImage(port.bright,pp.x-55,pp.y-94+bobY,110,126);}
+  if(port){const ph=126,pw=ph*port.bright.width/port.bright.height;ctx.globalAlpha=.85;
+    for(const[ox,oy]of[[-2,0],[2,0],[0,-2],[0,2]])ctx.drawImage(port.sil,pp.x-pw/2+ox,pp.y-94+bobY+oy,pw,ph);
+    ctx.globalAlpha=1;ctx.drawImage(port.bright,pp.x-pw/2,pp.y-94+bobY,pw,ph);}
 
   ctx.strokeStyle='rgba(243,210,122,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(pp.x,pp.y+27,36,11,0,0,6.29);ctx.stroke();
   ctx.fillStyle='rgba(0,0,0,.85)';ctx.fillRect(pp.x-27,pp.y-104+bobY,54,8);
