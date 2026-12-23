@@ -9,6 +9,9 @@
 > **Status 23/12/2026:** Bruno aprovou todas as recomendadas + Blight grande.
 > **Onda 1 implementada e publicada:** Shrine 21A, Strongbox 20A, Essence 1A,
 > Torment 23A, Ritual 7A (eventos na run; lógica pura em `app/src/engine/events.js`).
+> **Onda 2A implementada e publicada:** S1 joias na árvore (+cluster simples),
+> S2 anoint de amuleto (3 óleos), S3 enchant de labirinto (elmo/luvas/botas),
+> S4 frascos reais (drop/afixo/quality/troca), F1 dois grupos de link (3+3).
 > Ondas seguintes ainda não.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os

@@ -1,7 +1,7 @@
 import React,{useRef,useEffect,useState,useMemo} from 'react';
 import {Plaque,PoeButton,SearchBox,RARITY_HEX,gemImg,GemTooltip} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
-import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields} from '../engine/search.js';
+import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields,jewelSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
 import ASC_ICONS from '../data/asc-icons.json';
 /* Mini-árvore de ascendência igual ao jogo: nós/posições/efeitos reais 3.30,
@@ -204,7 +204,7 @@ const KIND_PT={small:'Passiva',notable:'Notável',keystone:'Keystone',jewel:'Soq
 const NODE_R={small:1.75,notable:2.9,keystone:4.3,jewel:2.6,mastery:6.2,start:6.5};
 const BG_R={1:14,2:20,3:27};
 const FALLBACK_ICON={str:'plusstrength',dex:'plusdexterity',int:'plusintelligence'};
-export function Tree({ch,onBack,refresh}){
+export function Tree({ch,save,onBack,refresh}){
   const ref=useRef(null);
   const view=useRef(null);
   const drawRef=useRef(null);
@@ -215,6 +215,7 @@ export function Tree({ch,onBack,refresh}){
   const [pendingIds,setPendingIds]=useState([]);
   const [pendingMasteries,setPendingMasteries]=useState({}); // id->efeito | null=remover
   const [masteryPick,setMasteryPick]=useState(null); // {id} escolhendo efeito p/ marcar
+  const [jewelPick,setJewelPick]=useState(null); // {id} soquete de joia alocado: escolher joia
   const pendingRef=useRef({ids:[],masteries:{}});
   pendingRef.current={ids:pendingIds,masteries:pendingMasteries};
   const pendingCount=pendingIds.length+Object.keys(pendingMasteries).length;
@@ -358,7 +359,11 @@ export function Tree({ch,onBack,refresh}){
           ring(r*.8,Math.max(1,.26*s),alloc?'#ffe9bb':'#3d3018');
         }else if(n.kind==='jewel'){
           ring(r,Math.max(1.4,.42*s),frame);
-          ctx.beginPath();ctx.arc(x,y,r*.42,0,7);ctx.fillStyle='#05070a';ctx.fill();
+          const jewel=alloc&&ch.jewels?ch.jewels[id]:null;
+          ctx.beginPath();ctx.arc(x,y,r*.42,0,7);
+          ctx.fillStyle=jewel?(jewel.color||'#c9a44e'):'#05070a';ctx.fill();
+          if(jewel){ctx.beginPath();ctx.arc(x-r*.14,y-r*.14,r*.16,0,7);
+            ctx.fillStyle='rgba(255,255,255,.75)';ctx.fill();}
           ring(r*.42,Math.max(1,.26*s),alloc?'#ffe9bb':'#7a6a44');
           ctx.fillStyle=frame;
           for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;
@@ -421,7 +426,11 @@ export function Tree({ch,onBack,refresh}){
     cv.onpointermove=e=>{const[hx,hy]=pos(e);
       if(!drag){const{best,hit}=nearestNode(hx,hy);
         setTip(hit?{x:e.clientX,y:e.clientY,name:best.kind==='start'?ch.cls:best.name,
-          effect:best.effect,kind:best.kind,alloc:allocSet.has(best.id),can:canAlloc.has(best.id),
+          effect:best.kind==='jewel'?((ch.jewels&&ch.jewels[best.id])
+            ?'Soquetada: '+ch.jewels[best.id].name+' — clique pra trocar/remover'
+            :allocSet.has(best.id)?'Soquete alocado e vazio — clique pra soquetar uma joia'
+            :'Aloque este soquete (1 ponto) e clique pra soquetar uma joia'):best.effect,
+          kind:best.kind,alloc:allocSet.has(best.id),can:canAlloc.has(best.id),
           masteryIdx:best.kind==='mastery'?(ch.masteries||{})[best.id]:undefined,
           masteryUnlocked:best.kind==='mastery'?E.masteryUnlocked(ch,best.id):undefined}:null);
         const v0=view.current,wx0=v0.x+(hx-cv.width/2)/v0.scale,wy0=v0.y+(hy-cv.height/2)/v0.scale;
@@ -440,7 +449,9 @@ export function Tree({ch,onBack,refresh}){
       setTip(null);
       const pend=pendingRef.current;
       const costNow=E.pendingPointCost(ch,pend.ids,pend.masteries);
-      if(best.kind==='mastery'){
+      if(best.kind==='jewel'&&allocSet.has(best.id)&&!pend.ids.includes(best.id)){
+        setJewelPick({id:best.id});}
+      else if(best.kind==='mastery'){
         const trial={...ch,passives:[...ch.passives,...pend.ids]};
         if(E.masteryUnlocked(trial,best.id)||allocSet.has(best.id))setMasteryPick({id:best.id});
         else setInfo(`${best.name}: marque/aloque um notável deste cluster pra liberar a maestria.`);
@@ -472,7 +483,9 @@ export function Tree({ch,onBack,refresh}){
   const centerStart=()=>{const n=E.TREE_NODES[E.TREE_STARTS[ch.cls]];
     view.current={x:n.x,y:n.y,scale:3.4};drawRef.current&&drawRef.current();};
   const matchNodes=useMemo(()=>query.trim()?Object.values(E.TREE_NODES)
-    .filter(n=>n.kind!=='proxy'&&matchesSearch(query,treeNodeSearchFields(n,{kindLabel:KIND_PT[n.kind]||n.kind}))):[],[query]);
+    .filter(n=>n.kind!=='proxy'&&(matchesSearch(query,treeNodeSearchFields(n,{kindLabel:KIND_PT[n.kind]||n.kind}))
+      ||(n.kind==='jewel'&&ch.jewels&&ch.jewels[n.id]
+        &&matchesSearch(query,jewelSearchFields(ch.jewels[n.id]))))):[],[query,ch.jewels]);
   const gotoRef=useRef({q:'',i:-1});
   const gotoMatch=()=>{if(!query.trim())return;
     if(!matchNodes.length){setInfo('Nenhum nó com "'+query+'" — tente tag/efeito: minion, fogo, vida…');return;}
@@ -530,7 +543,7 @@ export function Tree({ch,onBack,refresh}){
         <PoeButton onClick={()=>zoomBy(1.3)}>＋</PoeButton>
         <PoeButton onClick={()=>zoomBy(0.77)}>－</PoeButton>
         <PoeButton onClick={centerStart}>⌖ Início</PoeButton>
-        <PoeButton onClick={()=>{E.respecTree(ch);setPendingIds([]);setPendingMasteries({});setMasteryPick(null);E.persist();refresh();setInfo('Respec grátis feito — todos os pontos devolvidos (passivas e maestrias).');}}>Respec grátis</PoeButton>
+        <PoeButton onClick={()=>{E.respecTree(ch);setPendingIds([]);setPendingMasteries({});setMasteryPick(null);E.persist();refresh();setInfo('Respec grátis feito — pontos devolvidos e joias de volta ao inventário.');}}>Respec grátis</PoeButton>
       </div>
     </div>
     {info&&<p className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 text-gold-300 bg-black/60 px-3 py-0.5 text-sm max-w-[92vw]">{info}</p>}
@@ -566,6 +579,33 @@ export function Tree({ch,onBack,refresh}){
           Marcar remoção (+1 ponto)</PoeButton>}
         <PoeButton onClick={()=>setMasteryPick(null)}>Fechar</PoeButton>
       </div></div>}
+    {jewelPick&&(()=>{const curJ=(ch.jewels||{})[jewelPick.id];
+      const invJ=(ch.inventory||[]).filter(e=>e.kind==='jewel');
+      const stashJ=(save?.shared?.jewelStash||[]);
+      const all=[...invJ.map(j=>({j,src:'inventário'})),...stashJ.map(j=>({j,src:'baú'}))];
+      return <div className="fixed z-50 bottom-[86px] left-1/2 -translate-x-1/2 w-[min(460px,94vw)] max-h-[62dvh] overflow-y-auto border-2 border-gold-400 bg-[linear-gradient(180deg,rgba(26,20,12,.98),rgba(5,7,11,.98))] shadow-[0_10px_30px_rgba(0,0,0,.9)] p-3 text-left">
+      <div className="text-gold-200 tracking-[.08em]">⬢ Soquete de joia</div>
+      <p className="text-[13px] text-parchment mt-1">{curJ
+        ?<>Soquetada: <b style={{color:curJ.color}}>{curJ.icon} {curJ.name}</b> ({curJ.rarity}) — clique noutra pra trocar, ou remova.</>
+        :'Soquete vazio — escolha uma joia do inventário/baú pra soquetar (bônus vale na hora).'}</p>
+      <div className="mt-2 flex flex-col gap-1.5">
+        {all.map(({j,src})=>(<button key={j.id}
+          onClick={()=>{if(src==='baú'&&save){save.shared.jewelStash=save.shared.jewelStash.filter(x=>x!==j);
+              E.addToInventory(ch,j);}
+            const r=E.socketJewel(ch,j,jewelPick.id);E.persist();refresh();setInfo(r.msg);
+            if(r.ok)setJewelPick(null);}}
+          className="text-left text-sm px-2 py-1.5 border border-[#4a3a1e] bg-black/50 hover:border-gold-600">
+          <span style={{color:j.color}}>{j.icon}</span> <b className="text-gold-200">{j.name}</b>
+          <span className="text-muted"> ({j.rarity} · {src})</span>
+          <span className="block text-[12px] text-[#a8c8ff]" dangerouslySetInnerHTML={{__html:E.jewelDesc(j)}}/>
+        </button>))}
+        {!all.length&&<p className="text-muted text-sm">Nenhuma joia no inventário/baú — joia dropa de elite/chefe na run.</p>}
+      </div>
+      <div className="flex gap-2 mt-3 flex-wrap">
+        {curJ&&<PoeButton onClick={()=>{const r=E.unsocketJewel(ch,jewelPick.id);
+          E.persist();refresh();setInfo(r.msg);setJewelPick(null);}}>Remover joia</PoeButton>}
+        <PoeButton onClick={()=>setJewelPick(null)}>Fechar</PoeButton>
+      </div></div>;})()}
     <button onClick={()=>setAscOpen(true)} title="Ascendência — também pelo medalhão no centro da árvore"
       className="absolute bottom-3 left-3 z-10 flex items-center gap-2 border border-gold-700 bg-black/70 rounded-full pl-1 pr-3 py-1 hover:border-gold-400">
       {ch.asc

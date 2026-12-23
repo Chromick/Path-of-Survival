@@ -145,8 +145,11 @@ export const SocketOverlay=({item,size=26,gems,gemColorOf,renderSocket,className
   const W=cols*size+(cols-1)*gapX, H=rows*size+(rows-1)*gapY;
   const center=idx=>{const[col,row]=SOCK_POS[idx];
     return [col*(size+gapX)+size/2,row*(size+gapY)+size/2];};
-  const linked=Math.max(1,item.links||1);
-  const links=[]; for(let i=0;i+1<n;i++) if(i<linked&&i+1<linked) links.push([i,i+1]);
+  // F1: linha só entre vizinhos do MESMO grupo (3+3 desenha dois grupos)
+  const groups=Array.isArray(item.linkGroups)&&item.linkGroups.length?item.linkGroups
+    :[Array.from({length:Math.min(n,Math.max(1,item.links||1))},(_,i)=>i)];
+  const links=[];for(const g of groups)for(let k=0;k+1<g.length;k++)
+    if(Math.abs(g[k+1]-g[k])===1)links.push([g[k],g[k+1]]);
   const gemAt=idx=>gems?gems[idx]:(item.gems&&item.gems[idx]);
   return <span className={`relative inline-block ${className}`} style={{width:W,height:H}}>
     <svg className="absolute inset-0 pointer-events-none" width={W} height={H} aria-hidden="true">

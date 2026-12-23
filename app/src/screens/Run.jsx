@@ -137,10 +137,10 @@ export default function Run({sel,onExit}){
     <img src="/sprites/statue-life.webp" alt="" className="absolute left-0 bottom-2 h-[150px] lg:h-[190px] opacity-90 pointer-events-none"/><div className="absolute left-3.5 bottom-4"><Orb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
     <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.flasks.map((f,i)=>(
-        <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name} — tecla ${i+1} · ${f.charges}/${f.max} cargas (uso: ${f.useCost})${f.active>0?` · ativo ${f.active.toFixed(1)}s`:''}`}
+        <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name}${f.quality?` q${f.quality}%`:''} — ${f.desc||''} · tecla ${i+1} · ${f.charges}/${f.max} cargas (uso: ${f.useCost})${f.active>0?` · ativo ${f.active.toFixed(1)}s`:''}`}
           className={`relative w-11 h-[66px] border-2 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden ${f.active>0?'border-white shadow-[0_0_10px_#f3d27a]':f.charges<f.useCost?'border-gold-900 opacity-55 grayscale':'border-gold-700'}`}>
           <span className="absolute bottom-0 left-0 right-0 opacity-70" style={{height:`${f.charges/f.max*100}%`,background:f.color}}/>
-          <img src={`/sprites/flask-${["life","mana","quicksilver","granite","jade"][i]}.webp`} alt="" className="relative h-9 mx-auto object-contain"/>
+          <img src={`/sprites/flask-${f.sprite||'life'}.webp`} alt="" className="relative h-9 mx-auto object-contain"/>
           <span className="relative block text-[10px] text-parchment">{i+1} · {f.charges}/{f.useCost}</span>
         </button>))}
     </div>
@@ -293,6 +293,18 @@ export default function Run({sel,onExit}){
           <p className="text-sm text-muted">nível {c.level}{c.quality?` · quality ${c.quality}%`:''}{c.already?' — já soquetada.':' — no inventário.'}</p>
         </button>))}
       {!event.candidates.length&&<p className="text-muted w-full text-center">Você não pegou nenhuma ativa nova nesta run.</p>}
+      {event.labEnchant&&<div className="w-full text-center border border-gold-700 bg-black/50 p-3">
+        <h3 className="text-gold-300">✦ ALTAR DE ENCANTAMENTO DO LABIRINTO</h3>
+        <p className="text-muted text-sm mt-1">1 uso: encante o elmo, as luvas ou as botas equipadas (substitui o encantamento anterior da peça). Se sair sem usar, fica pendente no inventário.</p>
+        <div className="flex gap-2 justify-center flex-wrap mt-2">
+          {event.labEnchant.targets.map(t=>(
+            <PoeButton key={t.slot} disabled={!t.name} onClick={e=>{
+              const r=R.labEnchantUse(t.slot);
+              e.currentTarget.textContent=r.msg;
+              if(r.ok)setEvent({...event,labEnchant:null,enchantMsg:r.msg});}}>
+              {t.label}: {t.name||'(vazio)'}{t.current?` · atual: ${t.current}`:''}</PoeButton>))}
+        </div></div>}
+      {event.enchantMsg&&<p className="w-full text-center text-[#7fd8ff]">{event.enchantMsg}</p>}
       {(event.ascChoice||event.ascChange)&&<div className="w-full text-center">
         <PoeButton big className="!border-gold-300 shadow-glow" onClick={()=>onExit('__ascendancy__')}>
           ✦ {event.ascChoice?'ALTAR DE IZARO — ESCOLHER ASCENDÊNCIA':'ALTAR DE IZARO — TROCAR ASCENDÊNCIA'}</PoeButton>

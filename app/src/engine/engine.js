@@ -369,10 +369,49 @@ function socketDropState(drag,socketColor){
   if(!name)return null;
   return socketFits(socketColor,name)?'ok':'bad';
 }
-function linkedSockets(it){return it&&it.sockets?it.sockets.slice(0,Math.max(1,it.links||1)):[];}
+/* F1 — dois (ou mais) grupos de link no mesmo item, como no PoE (ex.: 3+3).
+   it.linkGroups é a partição dos soquetes: [[0,1,2],[3,4,5]]. it.links
+   continua existindo como o tamanho do MAIOR grupo ("6L"), pra compat.
+   Save antigo (só links=N): migra pros primeiros N ligados + resto solto,
+   exatamente o comportamento de antes — nenhuma gema muda de grupo. */
+function normalizeLinkGroups(it){
+  const n=(it&&it.sockets&&it.sockets.length)||0;
+  if(!it||!n){if(it){it.linkGroups=[];it.links=0;}return[];}
+  let groups=Array.isArray(it.linkGroups)?it.linkGroups:null;
+  const flat=groups?groups.flat():[];
+  const valid=groups&&groups.length&&groups.every(g=>Array.isArray(g)&&g.length)
+    &&flat.length===n&&new Set(flat).size===n&&flat.every(i=>Number.isInteger(i)&&i>=0&&i<n);
+  if(!valid){
+    const linked=clamp(it.links||1,1,n);
+    groups=[Array.from({length:linked},(_,i)=>i)];
+    for(let i=linked;i<n;i++)groups.push([i]);}
+  groups=groups.map(g=>[...g].sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
+  it.linkGroups=groups;
+  it.links=Math.max(...groups.map(g=>g.length));
+  return groups;}
+function rollLinkGroups(n,rng){
+  // partição aleatória com viés pra grupos maiores (fusing/drop): cada
+  // fronteira entre soquetes vizinhos corta com chance decrescente.
+  rng=rng||Math.random;if(!n)return[];
+  const groups=[[0]];
+  for(let i=1;i<n;i++){
+    const cutP=0.52-Math.min(0.3,groups[groups.length-1].length*0.07);
+    if(rng()<cutP)groups.push([i]);else groups[groups.length-1].push(i);}
+  return groups;}
+function linkGroupLabel(it){
+  const groups=normalizeLinkGroups(it);
+  if(!groups.length)return 'sem soquetes';
+  const sizes=groups.map(g=>g.length);
+  return sizes.join('+')+(sizes.length>1?' (grupos '+sizes.join(' e ')+')':' ligado'+(sizes[0]>1?'s':''));}
+function linkedSockets(it){ // soquetes do maior grupo ligado
+  if(!it||!it.sockets)return[];
+  const groups=normalizeLinkGroups(it);
+  const big=groups.reduce((a,g)=>g.length>(a?a.length:0)?g:a,null)||[];
+  return big.map(i=>it.sockets[i]);}
 function pieceAcceptsGem(it,gemName){
-  // A ativa precisa de um soquete da cor dela dentro do grupo ligado.
-  return linkedSockets(it).some(c=>socketFits(c,gemName));
+  // Liberdade PoE: qualquer soquete da cor serve pra ativa (grupo só
+  // importa pra suporte valer).
+  return (it&&it.sockets||[]).some(c=>socketFits(c,gemName));
 }
 function rollAffixes(n,ilvl,only){
   const aff={};const pool=AFFIX.filter(a=>!only||only.includes(a[0]));
@@ -392,10 +431,11 @@ function rollItem(ilvl,forceSlot,forceRarity,rarityBonus){
   const nAff=rarity==='normal'?0:rarity==='magic'?irnd(1,2):rarity==='rare'?irnd(3,5):4;
   const maxS=MAX_SOCKETS[slot];
   const sockets=maxS?clamp(irnd(1,Math.min(maxS,2+Math.floor(ilvl/2))),1,maxS):0;
-  const links=sockets?clamp(irnd(1,sockets),1,sockets):0;
+  const linkGroups=sockets?rollLinkGroups(sockets):[];
+  const links=sockets?Math.max(...linkGroups.map(g=>g.length)):0;
   const bases=BASES[slot]; // bases ordenadas fraca->forte: a forte só de ilvl 12+ (Ato 2+)
   const it={id:uid(),slot,name:bases[ilvl>=12?irnd(0,bases.length-1):0],rarity,ilvl,affixes:rollAffixes(nAff,ilvl),
-    req:null,sockets:[],links,quality:0,corrupted:false,identified:rarity==='normal'||rarity==='magic'};
+    req:null,sockets:[],links,linkGroups,quality:0,corrupted:false,identified:rarity==='normal'||rarity==='magic'};
   it.req=itemReq(it);it.sockets=socketColors(slot,sockets,it);it.power=itemPower(it);return it;
 }
 function affixText(k,v){const a=AFFIX_MAP[k];if(!a)return '+'+v+' '+k;
@@ -414,7 +454,9 @@ function itemDesc(it,advanced){
   if(it.quality)s+=' · qualidade '+it.quality+'%';
   if(it.sockets&&it.sockets.length){const req=itemReq(it);
     s+='<br>Requer For '+req.str+' · Des '+req.dex+' · Int '+req.int;
-    s+='<br>Soquetes: '+it.sockets.map(c=>'<span style="color:'+({red:'#e06a5a',green:'#5ae08a',blue:'#5aaae0',white:'#eee'}[c])+'">●</span>').join(' ')+' ('+it.links+' ligados)';}
+    s+='<br>Soquetes: '+it.sockets.map(c=>'<span style="color:'+({red:'#e06a5a',green:'#5ae08a',blue:'#5aaae0',white:'#eee'}[c])+'">●</span>').join(' ')+' ('+linkGroupLabel(it)+')';}
+  if(it.anoint)s+='<br><span style="color:#7fd8ff">Ungido: '+esc(it.anoint.name)+' — '+esc(it.anoint.effect||'')+'</span>';
+  if(it.enchant)s+='<br><span style="color:#7fd8ff">Encantamento do labirinto: '+esc(it.enchant.label)+'</span>';
   if(parts.length)s+='<br>'+parts.join('<br>');
   if(it.corrupted)s+='<br><span style="color:#d63a3a">Corrompido</span>';
   return s;
@@ -426,10 +468,10 @@ function starterGear(cls){
   // Começo como no PoE: ativa + suporte da classe, soquetados e ligados (2L)
   // na arma inicial. O resto da build é o que o jogador soquetar no gear.
   const g={};
-  const w=rollItem(1,'weapon','magic');w.sockets=[gemColor(STARTER_GEM[cls]),gemColor(STARTER_SUPPORT[cls])];w.links=2;w.identified=true;g.weapon=w;
+  const w=rollItem(1,'weapon','magic');w.sockets=[gemColor(STARTER_GEM[cls]),gemColor(STARTER_SUPPORT[cls])];w.links=2;w.linkGroups=[[0,1]];w.identified=true;g.weapon=w;
   w.gems=[{name:STARTER_GEM[cls],gemKind:'active',level:1,quality:0},
           {name:STARTER_SUPPORT[cls],gemKind:'support',level:1,quality:0}];
-  const a=rollItem(1,'armor','magic');a.sockets=['white','white'];a.links=2;a.identified=true;a.gems=[null,null];g.armor=a;
+  const a=rollItem(1,'armor','magic');a.sockets=['white','white'];a.links=2;a.linkGroups=[[0,1]];a.identified=true;a.gems=[null,null];g.armor=a;
   return g;
 }
 const GEM_QUALITY_MAX=20; // limite de quality das gemas, como no PoE
@@ -451,7 +493,10 @@ function normalizeEntry(e){
   if(e.kind==='currency'){e.count=Math.max(1,Math.round(e.count||1));}
   if(e.kind==='gem'){e.name=e.name||e.active;e.gemKind=e.gemKind||(SUPPORT_MAP[e.name]?'support':'active');
     e.level=1;e.quality=clamp(e.quality||0,0,GEM_QUALITY_MAX);e.count=Math.max(1,Math.round(e.count||1));} // instância: nível reseta, quality fica
-  if(e.kind==='item'){e.gems=Array.isArray(e.gems)?e.gems:[];for(const g of e.gems)if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}}
+  if(e.kind==='item'){e.gems=Array.isArray(e.gems)?e.gems:[];for(const g of e.gems)if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}
+    normalizeLinkGroups(e);}
+  if(e.kind==='jewel')normalizeJewel(e);
+  if(e.kind==='flask')normalizeFlaskInstance(e);
   return e;
 }
 function stackKey(e){
@@ -553,6 +598,10 @@ function depositEntry(shared,ch,entry,tab){
     return{ok:true,msg:(entry.map.name||'Mapa')+' → baú (Mapas)'};}
   if(entry.kind==='gem'){shared.gemStash=shared.gemStash||[];shared.gemStash.push(entry);
     return{ok:true,msg:entry.name+' → baú (Gemas)'};}
+  if(entry.kind==='jewel'){shared.jewelStash=shared.jewelStash||[];shared.jewelStash.push(entry);
+    return{ok:true,msg:entry.name+' → baú (Gemas · Joias)'};}
+  if(entry.kind==='flask'){shared.flaskStash=shared.flaskStash||[];shared.flaskStash.push(entry);
+    return{ok:true,msg:entry.name+' → baú (Frascos)'};}
   if(entry.kind==='card'){shared.cards=(shared.cards||0)+(entry.count||1);
     return{ok:true,msg:'Carta do Destino → baú (Divinação)'};}
   if(entry.kind==='quality'){addToInventory(ch,entry);
@@ -562,19 +611,14 @@ function depositEntry(shared,ch,entry,tab){
   return{ok:true,msg:entry.name+' → baú ('+entry._tab+')'};
 }
 /* Gemas moram nos soquetes do item (item.gems[i]); quem manda na build é o
-   GEAR equipado, como no PoE — sem teto de ativas. Modelo de links: os
-   primeiros `links` soquetes formam um grupo ligado; os demais são soquetes
-   soltos. Cada ativa soquetada em item equipado entra na run; suporte só
+   GEAR equipado, como no PoE — sem teto de ativas. Modelo de links (F1):
+   it.linkGroups particiona os soquetes em grupos (ex.: 3+3); suporte só
+   vale no grupo da ativa dele, nunca atravessa pro outro grupo. Cada ativa
+   soquetada em item equipado entra na run; suporte só
    vale se estiver no MESMO grupo ligado de uma ativa (e vale pra todas as
    ativas daquele grupo). Suporte em soquete solto/sem ativa fica inerte,
    igual ao PoE. Equipar/desequipar leva as gemas junto. */
-function linkGroups(it){
-  const n=(it&&it.sockets&&it.sockets.length)||0;if(!n)return[];
-  const linked=clamp(it.links||1,1,n);
-  const groups=[Array.from({length:linked},(_,i)=>i)];
-  for(let i=linked;i<n;i++)groups.push([i]);
-  return groups;
-}
+function linkGroups(it){return normalizeLinkGroups(it).map(g=>[...g]);}
 function itemActiveGem(it){
   if(!it||!Array.isArray(it.gems))return null;
   for(let i=0;i<it.gems.length;i++)
@@ -630,7 +674,7 @@ function gemDestinations(ch,gemName,gemKind,groupOk){
           groupSize:group.length,groupActives:actives,groupSupports:supports,affected,
           // snapshot visual p/ tela de destino: item + overlay soquetes/gemas/links
           item:{name:it.name,slot,rarity:it.rarity||'normal',sockets:[...it.sockets],
-            links:it.links||1,gems:it.sockets.map((_,j)=>gems[j]?{name:gems[j].name,
+            links:it.links||1,linkGroups:linkGroups(it),gems:it.sockets.map((_,j)=>gems[j]?{name:gems[j].name,
               gemKind:gems[j].gemKind,quality:gems[j].quality||0}:null)}});}}}
   return out;}
 function trySocketGemInRun(ch,gemEntry,groupOk,target){
@@ -722,27 +766,259 @@ function unsocketGem(ch,item,socketIndex){
 const ASC_LEVELS=[33,55,68,75];
 function ascPointsForLevel(level){return ASC_LEVELS.filter(l=>level>=l).length*2;}
 function nextAscLevel(level){return ASC_LEVELS.find(l=>level<l)||null;}
-/* Frascos como no PoE: pool de cargas, custo por uso, duração dos utilitários.
-   Matar enche (+1 normal, +5 elite, +15 boss, em todos). */
-const FLASK_DEFS=[
- {name:'Frasco de Vida',icon:'🧪',color:'#d63a3a',max:30,useCost:10,kind:'life'},
- {name:'Frasco de Mana',icon:'💧',color:'#3a7bd6',max:30,useCost:10,kind:'mana'},
- {name:'Frasco de Quicksilver',icon:'💨',color:'#cfd8dc',max:50,useCost:20,kind:'quicksilver',duration:4},
- {name:'Frasco de Granito',icon:'🪨',color:'#a1887f',max:60,useCost:30,kind:'granite',duration:5},
- {name:'Frasco de Jade',icon:'🍃',color:'#66bb6a',max:60,useCost:30,kind:'jade',duration:5}];
-function defaultFlasks(){return FLASK_DEFS.map(d=>({...d,charges:d.max}));}
+/* ================= ONDA 2A: S1 joias · S2 anoint · S3 enchant · S4 frascos =================
+   Joia/frasco são entradas próprias do inventário (kind 'jewel'/'flask'),
+   com afixos no mesmo vocabulário dos itens (bonuses soma igual). */
+
+/* ---------- S1: joias da árvore (+ cluster simples) ---------- */
+const JEWEL_TYPES=[
+ {id:'crimson',name:'Joia Carmesim',icon:'🔴',color:'#e5484d',affixes:['life','dmg','str','armor','leech','regen']},
+ {id:'viridian',name:'Joia Viridiana',icon:'🟢',color:'#35c759',affixes:['speed','crit','dex','evasion','cast']},
+ {id:'cobalt',name:'Joia Cobalto',icon:'🔵',color:'#2f7fe0',affixes:['cast','minion','int','es','critMulti']},
+ {id:'prismatic',name:'Joia Prismática',icon:'🌈',color:'#c9a44e',affixes:['res','resFire','resCold','resLightning','resChaos','dmg','life']},
+ {id:'cluster',name:'Joia Cluster',icon:'✦',color:'#b78bff',affixes:['dmg','life','minion','crit','speed']}];
+const JEWEL_TYPE_MAP={};for(const t of JEWEL_TYPES)JEWEL_TYPE_MAP[t.id]=t;
+function normalizeJewel(e){
+  const t=JEWEL_TYPE_MAP[e.jewelType]||JEWEL_TYPES[0];
+  e.kind='jewel';e.jewelType=t.id;e.name=e.name||t.name;e.icon=t.icon;e.color=t.color;
+  e.rarity=['normal','magic','rare','unique'].includes(e.rarity)?e.rarity:'magic';
+  e.ilvl=clamp(Math.round(e.ilvl||1),1,100);
+  e.affixes=e.affixes&&typeof e.affixes==='object'?e.affixes:{};
+  return e;} // cluster só existe se rollJewel gerou (não ressuscita no normalize)
+function rollJewel(ilvl,forceRarity,rng){
+  rng=rng||Math.random;ilvl=clamp(Math.round(ilvl)||1,1,100);
+  const r=rng();
+  const rarity=forceRarity||(ilvl>=14&&r<0.04?'unique':r<0.34?'rare':r<0.85?'magic':'normal');
+  // cluster só de ilvl 20+ (endgame-ish), raro
+  const isCluster=ilvl>=20&&rarity==='rare'&&rng()<0.30;
+  const t=isCluster?JEWEL_TYPE_MAP.cluster:JEWEL_TYPES[Math.floor(rng()*4)];
+  const nAff=rarity==='normal'?0:rarity==='magic'?1+Math.floor(rng()*2):rarity==='rare'?3+Math.floor(rng()*2):4;
+  const affixes={};const pool=t.affixes.filter(k=>AFFIX_MAP[k]);
+  for(let i=0;i<nAff&&pool.length;i++){
+    const k=pool.splice(Math.floor(rng()*pool.length),1)[0];const a=AFFIX_MAP[k];
+    affixes[k]=Math.round((a[2]+rng()*(a[3]-a[2]))*Math.min(1+ilvl*0.06,1.9));}
+  const e=normalizeJewel({id:uid(),kind:'jewel',jewelType:t.id,name:t.name,rarity,ilvl,affixes});
+  if(isCluster){
+    // Cluster simples (sem nós físicos novos na árvore): as passivas
+    // pequenas + 1 notável contam direto nos bônus ao soquetar.
+    const theme=pick([['dmg',2,'% de dano'],['life',8,'de vida'],['minion',3,'% de dano de minion'],
+      ['speed',1,'% de velocidade'],['crit',2,'% de crítico']]);
+    const notables=Object.values(TREE_NODES).filter(n=>n.kind==='notable');
+    const notable=notables.length?notables[Math.floor(rng()*notables.length)]:null;
+    e.cluster={passives:3+Math.floor(rng()*3),perPassive:{[theme[0]]:theme[1]},
+      perPassiveLabel:'+'+theme[1]+(theme[2].startsWith('%')?'% ':' ')+theme[2].replace('% ',''),
+      notable:notable?{id:notable.id,name:notable.name,effect:notable.effect}:null};}
+  return e;}
+function jewelDesc(e){
+  if(!e)return'';
+  const parts=Object.entries(e.affixes||{}).map(([k,v])=>affixText(k,v));
+  let s='<span class="'+e.rarity+'">'+esc(e.name)+'</span> · '+e.rarity+' · ilvl '+e.ilvl;
+  if(parts.length)s+='<br>'+parts.join('<br>');
+  if(e.cluster){s+='<br><span style="color:#b78bff">Cluster: '+e.cluster.passives+' passivas pequenas ('
+    +esc(e.cluster.perPassiveLabel||'')+' cada)';
+    if(e.cluster.notable)s+='<br>Notável: '+esc(e.cluster.notable.name)+' — '+esc(e.cluster.notable.effect||'');
+    s+='</span>';}
+  s+='<br>Soquete num soquete de joia alocado da árvore de passivas.';
+  return s;}
+function normalizeJewels(ch){
+  ch.jewels=ch.jewels&&typeof ch.jewels==='object'&&!Array.isArray(ch.jewels)?ch.jewels:{};
+  for(const nodeId of Object.keys(ch.jewels)){
+    const e=ch.jewels[nodeId];const n=TREE_NODES[nodeId];
+    if(!e||e.kind!=='jewel'||!n||n.kind!=='jewel'||!(ch.passives||[]).includes(nodeId)){
+      delete ch.jewels[nodeId];
+      if(e&&e.kind==='jewel')addToInventory(ch,e); // nunca some: volta pro inventário
+    }else normalizeJewel(e);}
+  return ch.jewels;}
+function socketJewel(ch,entry,nodeId){
+  const n=TREE_NODES[nodeId];
+  if(!entry||entry.kind!=='jewel')return{ok:false,msg:'Isso não é uma joia.'};
+  if(!n||n.kind!=='jewel')return{ok:false,msg:'Esse nó não é soquete de joia.'};
+  if(!(ch.passives||[]).includes(nodeId))
+    return{ok:false,msg:'Aloque o soquete de joia na árvore primeiro (custa 1 ponto).'};
+  normalizeJewels(ch);
+  const displaced=ch.jewels[nodeId]||null;
+  const one=removeEntry(ch,entry,1);
+  if(!one)return{ok:false,msg:'Joia não está no inventário.'};
+  ch.jewels[nodeId]=entry;
+  if(displaced)addToInventory(ch,displaced);
+  return{ok:true,msg:entry.name+' soquetada na árvore'+(displaced?' (trocou com '+displaced.name+')':'')+' — bônus valendo.'};}
+function unsocketJewel(ch,nodeId){
+  normalizeJewels(ch);
+  const e=ch.jewels[nodeId];
+  if(!e)return{ok:false,msg:'Soquete de joia vazio.'};
+  delete ch.jewels[nodeId];
+  const r=addToInventory(ch,e);
+  return{ok:true,msg:e.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário')};}
+
+/* ---------- S2: anoint de amuleto (3 óleos -> notável) ---------- */
+const OILS=['Clear Oil','Sepia Oil','Amber Oil','Verdant Oil','Teal Oil','Azure Oil',
+  'Indigo Oil','Violet Oil','Crimson Oil','Black Oil','Opalescent Oil','Silver Oil','Golden Oil'];
+function anointRecipe(nodeId){
+  // Receita fixa por notável (como no PoE): derivada do id, 3 óleos em
+  // ordem crescente; notável longe do centro pede óleos mais raros.
+  const n=TREE_NODES[nodeId];if(!n||n.kind!=='notable')return null;
+  let h=0;for(const c of String(nodeId))h=(h*31+c.charCodeAt(0))>>>0;
+  const dist=Math.hypot(n.x||0,n.y||0);
+  const base=clamp(Math.floor(dist/140)+(h%3),0,OILS.length-3);
+  const a=base,b=clamp(base+(h>>3)%3,base,OILS.length-2),c=clamp(b+(h>>5)%3,b,OILS.length-1);
+  return[OILS[a],OILS[b],OILS[c]];}
+function anointAmulet(shared,ch,amulet,nodeId){
+  const n=TREE_NODES[nodeId];
+  if(!amulet||amulet.slot!=='amulet')return{ok:false,msg:'Anoint é no amuleto.'};
+  if(!n||n.kind!=='notable')return{ok:false,msg:'Escolha um notável da árvore.'};
+  const recipe=anointRecipe(nodeId);
+  const need={};for(const o of recipe)need[o]=(need[o]||0)+1;
+  for(const o in need)if(currencyTotal(shared,ch,o)<need[o])
+    return{ok:false,msg:'Falta '+o+' ×'+need[o]+' (você tem '+currencyTotal(shared,ch,o)+'). Receita: '+recipe.join(' + ')+'.'};
+  for(const o in need)spendCurrency(shared,ch,o,need[o]);
+  const old=amulet.anoint;
+  amulet.anoint={nodeId:String(nodeId),name:n.name,effect:n.effect||'',oils:recipe};
+  return{ok:true,msg:'Amuleto ungido: '+n.name+(old?' (substituiu '+old.name+')':'')+' — bônus valendo sem alocar o notável.'};}
+
+/* ---------- S3: encantamento do labirinto (elmo/luvas/botas) ---------- */
+const ENCHANT_POOLS={
+ helmet:[['dmg',8,16],['crit',6,12],['minion',12,24],['cast',8,16],['life',25,55],['critMulti',12,25]],
+ gloves:[['speed',4,8],['crit',5,10],['leech',1,3],['dmg',6,12],['dex',10,20],['cast',6,12]],
+ boots:[['speed',5,10],['life',20,45],['res',5,10],['evasion',15,35],['regen',0.4,1],['dmg',5,10]]};
+function rollEnchant(slot,labTier,rng){
+  rng=rng||Math.random;
+  const pool=ENCHANT_POOLS[slot];if(!pool)return null;
+  const[k,lo,hi]=pool[Math.floor(rng()*pool.length)];
+  const mul=1+clamp(labTier||0,0,3)*0.35; // lab mais alto, enchant mais forte
+  const v=Math.round((lo+rng()*(hi-lo))*mul*10)/10;
+  return{id:k,slot,labTier:clamp(labTier||0,0,3),affixes:{[k]:v},
+    label:affixText(k,v)+' (Labirinto '+(LABS[clamp(labTier||0,0,3)]?.name||'')+')'};}
+function applyLabEnchant(ch,item,labTier,rng){
+  if(!item||!ENCHANT_POOLS[item.slot])
+    return{ok:false,msg:'Encantamento do labirinto é em elmo, luvas ou botas.'};
+  const old=item.enchant;
+  item.enchant=rollEnchant(item.slot,labTier,rng);
+  item.power=itemPower(item);
+  return{ok:true,enchant:item.enchant,
+    msg:'✦ '+item.name+' encantado: '+item.enchant.label+(old?' (substituiu: '+old.label+')':'')};}
+function useLabEnchant(ch,item,rng){
+  if(!ch||!ch.labEnchant||!ch.labEnchant.pending)
+    return{ok:false,msg:'Sem encantamento pendente — complete um labirinto.'};
+  const r=applyLabEnchant(ch,item,ch.labEnchant.tier||0,rng);
+  if(r.ok)ch.labEnchant=null; // 1 uso por labirinto completado
+  return r;}
+
+/* ---------- S4: frascos de verdade (dropam, afixo, quality, troca) ----------
+   Pool de cargas, custo por uso, duração dos utilitários. Matar enche.
+   Instância: kind 'flask' + flaskKind; quality até 20% (+1% efeito/%
+   e +1 carga máxima a cada 2%); afixo mágico escala efeito/cargas/etc. */
+const FLASK_TYPES=[
+ {kind:'life',name:'Frasco de Vida',icon:'🧪',color:'#d63a3a',sprite:'life',max:30,useCost:10,desc:'Recupera vida (parte instantânea + regen 4s)'},
+ {kind:'mana',name:'Frasco de Mana',icon:'💧',color:'#3a7bd6',sprite:'mana',max:30,useCost:10,desc:'Recupera mana (parte instantânea + regen 4s)'},
+ {kind:'quicksilver',name:'Frasco de Quicksilver',icon:'💨',color:'#cfd8dc',sprite:'quicksilver',max:50,useCost:20,duration:4,fx:{speed:40},desc:'+40% velocidade de movimento'},
+ {kind:'granite',name:'Frasco de Granito',icon:'🪨',color:'#a1887f',sprite:'granite',max:60,useCost:30,duration:5,fx:{armorFlat:900},desc:'+900 de armadura'},
+ {kind:'jade',name:'Frasco de Jade',icon:'🍃',color:'#66bb6a',sprite:'jade',max:60,useCost:30,duration:5,fx:{evasionInc:45},desc:'+45% evasão'},
+ {kind:'ruby',name:'Frasco de Rubi',icon:'🔥',color:'#e05a3a',sprite:'life',max:50,useCost:20,duration:5,fx:{resFire:20},desc:'+20% resistência a fogo'},
+ {kind:'sapphire',name:'Frasco de Safira',icon:'❄️',color:'#5aaae0',sprite:'mana',max:50,useCost:20,duration:5,fx:{resCold:20},desc:'+20% resistência a gelo'},
+ {kind:'topaz',name:'Frasco de Topázio',icon:'⚡',color:'#e8d44a',sprite:'quicksilver',max:50,useCost:20,duration:5,fx:{resLightning:20},desc:'+20% resistência a raio'},
+ {kind:'amethyst',name:'Frasco de Ametista',icon:'🟣',color:'#b78bff',sprite:'jade',max:50,useCost:20,duration:5,fx:{resChaos:20},desc:'+20% resistência a caos'},
+ {kind:'bismuth',name:'Frasco de Bismuto',icon:'🌈',color:'#c9a44e',sprite:'granite',max:60,useCost:30,duration:5,fx:{res:12},desc:'+12% todas as resistências'},
+ {kind:'basalt',name:'Frasco de Basalto',icon:'⬛',color:'#8a8a9a',sprite:'granite',max:60,useCost:30,duration:5,fx:{lessTaken:15},desc:'15% menos dano recebido'},
+ {kind:'silver',name:'Frasco de Prata',icon:'🌪️',color:'#e8e8f0',sprite:'quicksilver',max:50,useCost:20,duration:5,fx:{speed:20,cast:20},desc:'Onslaught: +20% velocidade e conjuração'},
+ {kind:'diamond',name:'Frasco de Diamante',icon:'💎',color:'#a8e6ff',sprite:'mana',max:40,useCost:20,duration:4,fx:{crit:40},desc:'+40% chance de crítico (pontos)'},
+ {kind:'quartz',name:'Frasco de Quartzo',icon:'👻',color:'#d8d2e8',sprite:'jade',max:50,useCost:20,duration:5,fx:{evasionInc:25,speed:10},desc:'Phasing: +25% evasão, +10% velocidade'}];
+const FLASK_TYPE_MAP={};for(const t of FLASK_TYPES)FLASK_TYPE_MAP[t.kind]=t;
+const FLASK_DEFS=FLASK_TYPES.slice(0,5); // os 5 iniciais (compat)
+const FLASK_AFFIX=[
+ ['flaskEffect','% de efeito do frasco',10,25],['flaskCharges','% de cargas ganhas',10,30],
+ ['flaskDuration','% de duração',15,35],['flaskCost','% menos custo de cargas',10,25],
+ ['flaskMax','de cargas máximas',5,15],['speed','% de velocidade (ativo)',3,7],
+ ['crit','% de crítico (ativo)',4,9],['dmg','% de dano (ativo)',4,10]];
+const FLASK_AFFIX_MAP={};for(const a of FLASK_AFFIX)FLASK_AFFIX_MAP[a[0]]=a;
+function flaskAffixText(k,v){const a=FLASK_AFFIX_MAP[k];if(!a)return affixText(k,v);
+  return '+'+v+(a[1].startsWith('%')?'% ':' ')+a[1].replace('% ','');}
+function normalizeFlaskInstance(f){
+  const t=FLASK_TYPE_MAP[f.flaskKind]||FLASK_TYPE_MAP[f.kind]||FLASK_TYPES[0];
+  f.kind='flask';f.flaskKind=t.kind;f.name=f.name||t.name;f.icon=t.icon;
+  f.color=t.color;f.sprite=t.sprite;f.desc=t.desc;f.fx=t.fx?{...t.fx}:null;
+  f.rarity=['normal','magic','unique'].includes(f.rarity)?f.rarity:'normal';
+  f.ilvl=clamp(Math.round(f.ilvl||1),1,100);
+  f.quality=clamp(Math.round(f.quality||0),0,20);
+  f.affixes=f.affixes&&typeof f.affixes==='object'?f.affixes:{};
+  const a=f.affixes;
+  f.effectMul=Math.round((1+f.quality/100+(a.flaskEffect||0)/100)*100)/100;
+  f.max=Math.round(t.max+(a.flaskMax||0)+Math.floor(f.quality/2));
+  f.useCost=Math.max(1,Math.round(t.useCost*(1-(a.flaskCost||0)/100)));
+  f.duration=t.duration?Math.round(t.duration*(1+f.quality/200+(a.flaskDuration||0)/100)*10)/10:0;
+  f.charges=clamp(f.charges??f.max,0,f.max);
+  return f;}
+function makeFlask(kind,opts){
+  opts=opts||{};
+  return normalizeFlaskInstance({id:uid(),kind:'flask',flaskKind:kind,
+    rarity:opts.rarity||'normal',ilvl:opts.ilvl||1,quality:opts.quality||0,
+    affixes:opts.affixes||{},charges:undefined});}
+function rollFlask(ilvl,forceKind,forceRarity,rng){
+  rng=rng||Math.random;ilvl=clamp(Math.round(ilvl)||1,1,100);
+  // tipos novos liberam com ilvl (utilitário elemental cedo, resto depois)
+  const pool=FLASK_TYPES.filter((t,i)=>i<5||ilvl>=4+(i-5)*3);
+  const t=forceKind&&FLASK_TYPE_MAP[forceKind]?FLASK_TYPE_MAP[forceKind]
+    :pool[Math.floor(rng()*pool.length)];
+  const rarity=forceRarity||(rng()<0.45?'magic':'normal');
+  const affixes={};
+  if(rarity==='magic'){
+    const n=1+Math.floor(rng()*2);const ap=[...FLASK_AFFIX];
+    for(let i=0;i<n&&ap.length;i++){
+      const a=ap.splice(Math.floor(rng()*ap.length),1)[0];
+      affixes[a[0]]=Math.round(a[2]+rng()*(a[3]-a[2]));}}
+  const quality=rng()<0.25?1+Math.floor(rng()*20):0;
+  return makeFlask(t.kind,{rarity,ilvl,quality,affixes});}
+function flaskDesc(f){
+  if(!f)return'';
+  let s='<span class="'+(f.rarity||'normal')+'">'+esc(f.name)+'</span> · '+(f.rarity||'normal')
+    +' · ilvl '+(f.ilvl||1)+(f.quality?' · qualidade '+f.quality+'%':'');
+  s+='<br>'+esc(f.desc||'');
+  if(f.duration)s+=' por '+f.duration+'s';
+  s+='<br>Cargas: '+Math.floor(f.charges||0)+'/'+f.max+' (uso: '+f.useCost+')';
+  const parts=Object.entries(f.affixes||{}).map(([k,v])=>flaskAffixText(k,v));
+  if(parts.length)s+='<br>'+parts.join('<br>');
+  return s;}
+function defaultFlasks(){return FLASK_DEFS.map(d=>makeFlask(d.kind));}
 function normalizeFlasks(ch){
   const old=Array.isArray(ch.flasks)?ch.flasks:[];
-  ch.flasks=FLASK_DEFS.map((d,i)=>{const o=old[i]||{};
-    // save antigo: charges era nº de usos (max 2-3) -> converte pra pool cheio proporcional
-    const ratio=o.max>10?clamp((o.charges??d.max)/o.max,0,1):clamp((o.charges??o.max??1)/(o.max||1),0,1);
-    return{...d,charges:Math.round(d.max*ratio)};});
-}
+  ch.flasks=FLASK_DEFS.map((d,i)=>{
+    const o=old[i];
+    if(o&&(o.kind==='flask'||FLASK_TYPE_MAP[o.kind]||FLASK_TYPE_MAP[o.flaskKind])){
+      // instância real (ou save antigo com tipo fixo): preserva identidade,
+      // tipo e afixos (mutação no lugar — referência do inventário vale)
+      const oldMax=o.max,oldCharges=o.charges,legacy=!o.affixes&&!o.quality;
+      if(!o.flaskKind)o.flaskKind=o.kind||d.kind;
+      const f=normalizeFlaskInstance(o);
+      if(legacy&&oldMax>10&&oldCharges!==undefined)
+        f.charges=Math.round(f.max*clamp(oldCharges/oldMax,0,1)); // pool antigo proporcional
+      return f;}
+    return makeFlask(d.kind);});
+  return ch.flasks;}
+function equipFlask(ch,entry,slotIdx){
+  if(!entry||entry.kind!=='flask')return{ok:false,msg:'Isso não é um frasco.'};
+  normalizeFlasks(ch);
+  let idx=slotIdx;
+  if(idx===undefined||idx===null){
+    idx=ch.flasks.findIndex(f=>f.flaskKind===entry.flaskKind);
+    if(idx<0)idx=ch.flasks.findIndex(f=>f.rarity==='normal'&&!Object.keys(f.affixes||{}).length);
+    if(idx<0)idx=4;}
+  idx=clamp(idx,0,4);
+  const displaced=ch.flasks[idx]||null;
+  const one=removeEntry(ch,entry,1);
+  if(!one)return{ok:false,msg:'Frasco não está no inventário.'};
+  entry.charges=entry.max; // entra cheio, como ao sair da cidade
+  ch.flasks[idx]=entry;
+  if(displaced)addToInventory(ch,displaced);
+  return{ok:true,slot:idx,msg:entry.name+' no slot '+(idx+1)+' (tecla '+(idx+1)+')'
+    +(displaced?' — '+displaced.name+' voltou pro inventário':'')};}
+function gainFlaskCharges(ch,amount){
+  if(!ch||!Array.isArray(ch.flasks))return;
+  for(const f of ch.flasks)if(f)
+    f.charges=Math.min(f.max,f.charges+amount*(1+((f.affixes&&f.affixes.flaskCharges)||0)/100));}
 function newCharacter(name,cls){
   const c=CLASS_MAP[cls];
   return{id:uid(),name,cls,asc:null,ascNodes:[],ascAltar:false,level:1,charXP:0,points:1,passives:[],masteries:{},ascPoints:0,
     gear:starterGear(cls),inventory:[],overflow:[],best:0,runs:0,totalKills:0,tierUnlocked:1,actUnlocked:1,mapsUnlocked:false,mapTierUnlocked:1,kitava1:false,kitava2:false,discoveredGems:[STARTER_GEM[cls],STARTER_SUPPORT[cls]],noGemLevelUp:false,
-    loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0,supports:[STARTER_SUPPORT[cls]],socketIndex:0,groupSize:2}],gemBag:[],pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
+    loadout:[{piece:'weapon',active:STARTER_GEM[cls],level:1,quality:0,supports:[STARTER_SUPPORT[cls]],socketIndex:0,groupSize:2}],gemBag:[],jewels:{},labEnchant:null,pantheon:{major:null,minor:null},labDone:[false,false,false,false],atlas:{points:0,allocated:[],completedTiers:[]},
     flasks:defaultFlasks()};
 }
 
@@ -784,14 +1060,15 @@ function migrateChar(c){
     c.atlas.completedTiers=Array.from({length:(c.mapTierUnlocked||1)-1},(_,i)=>i+1);
     c.atlas.points=Math.max(c.atlas.points,c.atlas.completedTiers.length);}
   c.inventory=Array.isArray(c.inventory)?c.inventory:[];c.overflow=Array.isArray(c.overflow)?c.overflow:[];
-  for(const slot in c.gear||{}){const it=c.gear[slot];if(it&&!Array.isArray(it.gems))it.gems=[];}
+  for(const slot in c.gear||{}){const it=c.gear[slot];if(it){if(!Array.isArray(it.gems))it.gems=[];normalizeLinkGroups(it);}}
   // loadout antigo vira gema no soquete da peça equipada
   for(const g of c.loadout||[]){const it=c.gear&&c.gear[g.piece];if(!it||itemActiveGem(it))continue;
     it.gems=Array.isArray(it.gems)?it.gems:[];
-    const idx=(it.sockets||[]).findIndex((col,i)=>i<Math.max(1,it.links||1)&&!it.gems[i]&&socketFits(col,g.active));
+    const idx=(it.sockets||[]).findIndex((col,i)=>!it.gems[i]&&socketFits(col,g.active));
     if(idx>=0){it.gems[idx]={name:g.active,gemKind:'active',level:1,quality:clamp(g.quality||0,0,GEM_QUALITY_MAX)};
-      (g.supports||[]).forEach(sp=>{const j=(it.sockets||[]).findIndex((col,k)=>k<Math.max(1,it.links||1)&&!it.gems[k]&&socketFits(col,sp));
-        if(j>=0)it.gems[j]={name:sp,gemKind:'support',level:1,quality:0};});}
+      const grp=linkGroups(it).find(gr=>gr.includes(idx))||[];
+      (g.supports||[]).forEach(sp=>{const j=grp.find(k=>!it.gems[k]&&socketFits(it.sockets[k],sp));
+        if(j!==undefined)it.gems[j]={name:sp,gemKind:'support',level:1,quality:0};});}
     else addToInventory(c,{kind:'gem',name:g.active,gemKind:'active',level:1,quality:g.quality||0,count:1});}
   // bolsa de gemas antiga -> inventário (loot mora no inventário agora)
   for(const g of c.gemBag||[])addToInventory(c,{kind:'gem',name:g.active,gemKind:SUPPORT_MAP[g.active]?'support':'active',level:1,quality:g.quality||0,count:1});
@@ -801,10 +1078,12 @@ function migrateChar(c){
   if(!c.runs&&STARTER_SUPPORT[c.cls]&&c.gear&&c.gear.weapon&&Array.isArray(c.gear.weapon.gems)
      &&c.gear.weapon.gems[0]&&c.gear.weapon.gems[0].name===STARTER_GEM[c.cls]
      &&!c.gear.weapon.gems[1]&&(c.gear.weapon.sockets||[]).length>=2){
-    c.gear.weapon.sockets[1]=gemColor(STARTER_SUPPORT[c.cls]);c.gear.weapon.links=Math.max(2,c.gear.weapon.links||1);
+    c.gear.weapon.sockets[1]=gemColor(STARTER_SUPPORT[c.cls]);c.gear.weapon.linkGroups=[[0,1]];normalizeLinkGroups(c.gear.weapon);
     c.gear.weapon.gems[1]={name:STARTER_SUPPORT[c.cls],gemKind:'support',level:1,quality:0};}
   normalizeInventory(c);syncLoadout(c);
   normalizeFlasks(c);
+  c.labEnchant=c.labEnchant&&c.labEnchant.pending?{tier:clamp(c.labEnchant.tier||0,0,3),pending:true}:null;
+  normalizeJewels(c); // joia em soquete não alocado volta pro inventário
   c.discoveredGems=c.discoveredGems||[];c.noGemLevelUp=!!c.noGemLevelUp; // preferência persiste no personagem
   discoverGem(c,STARTER_GEM[c.cls]);if(STARTER_SUPPORT[c.cls])discoverGem(c,STARTER_SUPPORT[c.cls]);
   for(const g of c.loadout||[]){discoverGem(c,g.active);for(const sp of g.supports||[])discoverGem(c,sp);}
@@ -814,7 +1093,7 @@ function migrateChar(c){
 let save=null;
 function defaultSave(){return{v:2,characters:[],currentId:null,
   shared:{currency:{'Scroll of Wisdom':10,'Portal Scroll':3,'Orb of Transmutation':5,'Orb of Augmentation':3},
-    stashItems:[],maps:[],cards:0,uniques:[],gemsSeen:{},flaskStash:[],gemStash:[]}};}
+    stashItems:[],maps:[],cards:0,uniques:[],gemsSeen:{},flaskStash:[],gemStash:[],jewelStash:[]}};}
 function normalizeMaps(){
   // mapas antigos {tier} viram item de mapa branco (sem mods) — sem surpresa
   save.shared.maps=(Array.isArray(save.shared.maps)?save.shared.maps:[]).map(m=>
@@ -822,7 +1101,11 @@ function normalizeMaps(){
 }
 function normalizeSharedGems(){ // baú: nível reseta, quality fica
   for(const g of save.shared.gemStash||[])if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}
-  for(const it of save.shared.stashItems||[])for(const g of it.gems||[])if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}}
+  for(const it of save.shared.stashItems||[]){normalizeLinkGroups(it);
+    for(const g of it.gems||[])if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}}
+  save.shared.jewelStash=(save.shared.jewelStash||[]).filter(e=>e&&e.kind==='jewel').map(e=>normalizeJewel(e));
+  save.shared.flaskStash=(save.shared.flaskStash||[]).filter(e=>e&&(e.kind==='flask'||FLASK_TYPE_MAP[e.kind]))
+    .map(e=>normalizeFlaskInstance({...e,flaskKind:e.flaskKind||e.kind}));}
 function loadSave(){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
     if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();normalizeSharedGems();save.characters.forEach(migrateChar);
@@ -979,7 +1262,15 @@ function bonuses(ch){
     str:cls.startStats.str,dex:cls.startStats.dex,int:cls.startStats.int};
   for(const slot in ch.gear){const it=ch.gear[slot];if(!it||!it.identified)continue;
     for(const k in it.affixes)b[k]=(b[k]||0)+it.affixes[k];
+    if(it.enchant)for(const k in it.enchant.affixes)b[k]=(b[k]||0)+it.enchant.affixes[k]; // S3
+    if(it.anoint)parseEffectBonus(it.anoint.effect,b); // S2: notável ungido sem alocar
     if(it.quality)b.dmg+=it.quality*0.15;}
+  for(const nodeId in ch.jewels||{}){const j=ch.jewels[nodeId]; // S1
+    if(!j||!(ch.passives||[]).includes(nodeId))continue;
+    for(const k in j.affixes)b[k]=(b[k]||0)+j.affixes[k];
+    if(j.cluster){for(const k in j.cluster.perPassive)
+        b[k]=(b[k]||0)+j.cluster.perPassive[k]*(j.cluster.passives||0);
+      if(j.cluster.notable)parseEffectBonus(j.cluster.notable.effect,b);}}
   for(const pid of ch.passives){const n=TREE_NODES[pid];if(!n)continue;
     if(n.attr){const m=/\+(\d+) to (Strength|Dexterity|Intelligence)/.exec(n.effect||'');
       if(m)b[n.attr]+= +m[1];}
@@ -1144,6 +1435,24 @@ function applyCurrency(name,it){
     if(name==='Stacked Deck'){addToInventory(ch,{kind:'card',count:1});return{ok:true,msg:'Carta do Destino → inventário (deposite na aba Divinação)'};}
     return{ok:false,msg:'Selecione um item primeiro (no inventário ou no baú).'};
   }
+  if(it.kind==='jewel'){ // craft de joia: transmutar/alquimia/chaos/alteração
+    if(name==='Orb of Transmutation'&&it.rarity==='normal'||name==='Orb of Alteration'&&it.rarity==='magic'
+      ||name==='Orb of Alchemy'&&it.rarity==='normal'||name==='Chaos Orb'&&it.rarity==='rare'){
+      const fresh=rollJewel(it.ilvl,name==='Orb of Alchemy'||name==='Chaos Orb'?'rare':'magic');
+      it.rarity=fresh.rarity;it.affixes=fresh.affixes;
+      if(fresh.cluster)it.cluster=fresh.cluster;else delete it.cluster;
+      if(fresh.jewelType==='cluster'){it.jewelType='cluster';it.name=fresh.name;normalizeJewel(it);}
+      return{ok:true,msg:it.name+' refeita ('+it.rarity+'): '+Object.entries(it.affixes).map(([k,v])=>affixText(k,v)).join(', ')};}
+    return{ok:false,msg:name+' não se aplica em joia — use Transmutation/Alteration/Alchemy/Chaos conforme a raridade.'};}
+  if(it.kind==='flask'){
+    if(name==="Glassblower's Bauble"){if(it.quality>=20)return{ok:false,msg:'Frasco já com qualidade 20%.'};
+      it.quality=clamp(it.quality+5,0,20);normalizeFlaskInstance(it);
+      return{ok:true,msg:it.name+': qualidade '+it.quality+'% (efeito e cargas sobem)'};}
+    if(name==='Orb of Transmutation'&&it.rarity==='normal'||name==='Orb of Alteration'&&it.rarity==='magic'){
+      const fresh=rollFlask(it.ilvl,it.flaskKind,'magic');
+      it.rarity='magic';it.affixes=fresh.affixes;normalizeFlaskInstance(it);
+      return{ok:true,msg:it.name+' mágico: '+Object.entries(it.affixes).map(([k,v])=>flaskAffixText(k,v)).join(', ')};}
+    return{ok:false,msg:name+' não se aplica em frasco — Glassblower\'s Bauble sobe a qualidade; Transmutation/Alteration rolam afixo.'};}
   if(it.corrupted&&!/tainted/i.test(name))return{ok:false,msg:'Item corrompido não aceita essa currency.'};
   const done=m=>{it.power=itemPower(it);return{ok:true,msg:m};};
   switch(name){
@@ -1172,14 +1481,23 @@ function applyCurrency(name,it){
     case 'Sacred Orb': it.affixes.armor=Math.round(rnd(2,9)*(1+it.ilvl*0.1));return done('Defesa base refeita.');
     case "Jeweller's Orb": {const maxS=MAX_SOCKETS[it.slot];if(!maxS)return{ok:false,msg:'Esse item não tem soquetes.'};
       const n=clamp(irnd(1,maxS)+(Math.random()<0.25?1:0),1,maxS);
-      it.sockets=socketColors(it.slot,n,it);it.links=clamp(it.links,1,n);trimItemGems(ch,it);return done('Agora tem '+n+' soquetes.');}
+      const oldGroups=linkGroups(it);
+      it.sockets=socketColors(it.slot,n,it);
+      // preserva os grupos que cabem no novo nº de soquetes; resto vira solto
+      it.linkGroups=oldGroups.map(g=>g.filter(i=>i<n)).filter(g=>g.length);
+      const covered=new Set(it.linkGroups.flat());
+      for(let i=0;i<n;i++)if(!covered.has(i))it.linkGroups.push([i]);
+      normalizeLinkGroups(it);trimItemGems(ch,it);
+      return done('Agora tem '+n+' soquetes ('+linkGroupLabel(it)+').');}
     case 'Orb of Fusing': if(!it.sockets||it.sockets.length<2)return{ok:false,msg:'Precisa de 2+ soquetes.'};
-      {const n=it.sockets.length;const w=[];for(let i=1;i<=n;i++)w.push(Math.pow(0.42,n-i));let r=Math.random()*w.reduce((a,b)=>a+b,0);it.links=1;for(let i=0;i<n;i++){r-=w[i];if(r<=0){it.links=i+1;break;}}}
-      return done(it.links+' soquetes ligados!');
+      it.linkGroups=rollLinkGroups(it.sockets.length);normalizeLinkGroups(it);syncLoadout(ch);
+      return done('Links refeitos: '+linkGroupLabel(it)+'! Suporte só vale no grupo da ativa.');
     case 'Chromatic Orb': if(!it.sockets||!it.sockets.length)return{ok:false,msg:'Sem soquetes.'};
       it.sockets=socketColors(it.slot,it.sockets.length,it);trimItemGems(ch,it);return done('Cores refeitas: '+it.sockets.join(', ')+'. (peso pelos requisitos do item)');
     case 'Vaal Orb': {it.corrupted=true;const r=Math.random();
-      if(r<0.3&&it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]){it.sockets.push('white');trimItemGems(ch,it);return done('Corrompido: ganhou soquete branco!');}
+      if(r<0.3&&it.sockets&&it.sockets.length<MAX_SOCKETS[it.slot]){it.sockets.push('white');
+        it.linkGroups=[...linkGroups(it),[it.sockets.length-1]];normalizeLinkGroups(it);
+        trimItemGems(ch,it);return done('Corrompido: ganhou soquete branco (solto)!');}
       if(r<0.6){Object.assign(it.affixes,rollAffixes(1,it.ilvl));return done('Corrompido: novo afixo!');}
       if(r<0.8){rerollItem(it,'rare');it.corrupted=true;return done('Corrompido: item refeito.');}
       return done('Corrompido: nada mudou... dessa vez.');}
@@ -1197,7 +1515,10 @@ function applyCurrency(name,it){
       syncLoadout(ch);const ng=ch.loadout.find(x=>x.active===g.active);
       return{ok:true,msg:g.active+' agora tem '+((ng&&ng.quality)||0)+'% de qualidade'};}
     case 'Orb of Binding': if(it.rarity!=='normal')return{ok:false,msg:'Só em item normal.'};rerollItem(it,'rare');
-      if(it.sockets&&it.sockets.length)it.links=Math.min(4,it.sockets.length);return done('Raro com soquetes ligados!');
+      if(it.sockets&&it.sockets.length){const n=it.sockets.length,k=Math.min(4,n);
+        it.linkGroups=[Array.from({length:k},(_,i)=>i)];
+        for(let i=k;i<n;i++)it.linkGroups.push([i]);normalizeLinkGroups(it);}
+      return done('Raro com soquetes ligados ('+linkGroupLabel(it)+')!');
   }
   const cat=(CURRENCY_MAP[name]||{}).cat;
   if(cat==='essence'){
@@ -1214,8 +1535,7 @@ function applyCurrency(name,it){
     for(const k in it.affixes)it.affixes[k]=Math.round(it.affixes[k]*1.05);
     return done('Qualidade de joia: '+it.quality+'%');}
   if(cat==='blight'&&/oil/i.test(name)){
-    if(it.slot!=='amulet')return{ok:false,msg:'Óleo unge amuleto.'};
-    ch.points++;return{ok:true,msg:'Amuleto ungido: +1 ponto de passiva'};}
+    return{ok:false,msg:'Óleo não se aplica sozinho: na aba Praga do baú, escolha o amuleto + notável e unja com 3 óleos (receita do notável).'};}
   if(cat==='tainted'){rerollItem(it,it.rarity==='normal'?'magic':it.rarity);it.corrupted=true;return done('Currency maculada aplicada.');}
   if(/exalted orb/i.test(name)&&cat==='endgame'){
     if(it.rarity!=='rare')return{ok:false,msg:'Só em item raro.'};
@@ -1273,8 +1593,8 @@ function vendorRecipeReward(items){
   const add=(name,n,note)=>{reward[name]=(reward[name]||0)+n;if(note)notes.push(note);};
   const list=(items||[]).filter(Boolean);
   for(const it of list){
-    const linked=(it.sockets||[]).slice(0,Math.max(1,it.links||1));
-    if(['red','green','blue'].every(c=>linked.includes(c)))
+    const rgb=linkGroups(it).some(g=>['red','green','blue'].every(c=>g.some(i=>it.sockets[i]===c)));
+    if(rgb)
       add('Chromatic Orb',1,'RGB ligado → Chromatic Orb');
     if((it.sockets||[]).length>=6)add("Jeweller's Orb",7,'6 soquetes → 7 Jeweller\'s Orb');
   }
@@ -1350,7 +1670,10 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,vendorRecipeReward,VENDOR_STOCK,buyVendor,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR};
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,normalizeLinkGroups,rollLinkGroups,linkGroupLabel,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR,
+ JEWEL_TYPES,rollJewel,normalizeJewel,jewelDesc,normalizeJewels,socketJewel,unsocketJewel,
+ OILS,anointRecipe,anointAmulet,ENCHANT_POOLS,rollEnchant,applyLabEnchant,useLabEnchant,
+ FLASK_TYPES,FLASK_TYPE_MAP,FLASK_AFFIX,rollFlask,makeFlask,normalizeFlaskInstance,normalizeFlasks,flaskDesc,flaskAffixText,equipFlask,gainFlaskCharges};
 export function getSave(){return save;}
 export function setSave(s){save=s;}
 export function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h.toString(36);}
@@ -1406,7 +1729,9 @@ function normalizeMasteries(ch){ch.masteries=ch.masteries&&typeof ch.masteries==
   for(const id of Object.keys(ch.masteries)){
     if(!masteryOptions(id)[ch.masteries[id]]||!masteryUnlocked(ch,id))delete ch.masteries[id];}
   return ch.masteries;}
-function respecTree(ch){ch.passives=[];ch.masteries={};}
+function respecTree(ch){
+  for(const nodeId of Object.keys(ch.jewels||{}))addToInventory(ch,ch.jewels[nodeId]);
+  ch.jewels={};ch.passives=[];ch.masteries={};}
 /* Pendentes: cliques só MARCAM; o CONFIRMAR fixo aplica todos de uma vez.
    Cadeia vale (nó ligado a pendente pode ser marcado) e notável pendente
    libera a maestria do cluster no mesmo lote. Lote inválido não aplica nada. */

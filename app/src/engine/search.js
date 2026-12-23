@@ -190,7 +190,9 @@ export function itemSearchFields(item,{slotLabel='',desc='',gemFields=[]}={}){
     item.ilvl?`ilvl nivel do item ${item.ilvl}`:'',
     item.quality?`quality qualidade ${item.quality}`:'',
     item.corrupted?'corrompido corrupted':'',
-    item.sockets?.length?`socket soquete ${item.sockets.join(' ')} links ligados ${item.links||1}`:'',
+    item.sockets?.length?`socket soquete ${item.sockets.join(' ')} links ligados ${item.links||1} grupos ${(item.linkGroups||[]).map(g=>g.length).join('+')}`:'',
+    item.anoint?`anoint ungido oleo ${item.anoint.name} ${item.anoint.effect||''}`:'',
+    item.enchant?`enchant encantamento labirinto ${item.enchant.label}`:'',
     item.affixes,desc,...gemFields,
   ];
 }
@@ -205,11 +207,25 @@ export function mapSearchFields(map,modLabels=[]){
 
 export function flaskSearchFields(flask){
   if(!flask)return[];
+  const kind=flask.flaskKind||flask.kind;
   const effect={life:'vida life recuperacao',mana:'mana recuperacao',
     quicksilver:'velocidade movimento speed',granite:'armadura armour armor',
-    jade:'evasao evasion'}[flask.kind]||'';
-  return[flask.name,'flask frasco',flask.kind,flask.rarity,effect,
+    jade:'evasao evasion',ruby:'fogo fire resistencia',sapphire:'gelo cold resistencia',
+    topaz:'raio lightning resistencia',amethyst:'caos chaos resistencia',
+    bismuth:'resistencias elemental',basalt:'menos dano fisico less damage',
+    silver:'onslaught velocidade conjuracao',diamond:'critico crit',
+    quartz:'phasing evasao velocidade'}[kind]||'';
+  return[flask.name,'flask frasco',kind,flask.rarity,effect,flask.desc||'',
+    flask.quality?`quality qualidade ${flask.quality}`:'',
+    flask.affixes,Object.keys(flask.affixes||{}),
     flask.charges!==undefined?`cargas charges ${flask.charges} ${flask.max||''}`:''];
+}
+
+export function jewelSearchFields(jewel){
+  if(!jewel)return[];
+  return[jewel.name,'jewel joia soquete arvore passiva',jewel.jewelType,jewel.rarity,
+    jewel.ilvl?`ilvl ${jewel.ilvl}`:'',jewel.affixes,Object.keys(jewel.affixes||{}),
+    jewel.cluster?`cluster passivas ${jewel.cluster.perPassiveLabel||''} ${jewel.cluster.notable?.name||''} ${jewel.cluster.notable?.effect||''}`:''];
 }
 
 export function benchSearchFields(craft,{slotLabels=[],currencyFields=[]}={}){
