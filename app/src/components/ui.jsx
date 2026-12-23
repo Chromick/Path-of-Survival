@@ -3,7 +3,8 @@ import {ascPortraitSpec,statueOrbSpec} from '../engine/onda8.js'; // V2/V6
 export {drawnIconUri};
 import React from 'react';
 import {gemInfo} from '../engine/geminfo.js';
-import {iconForItem} from '../engine/items.js';
+import {iconForItem,itemIconScale} from '../engine/items.js';
+export {itemIconScale};
 /* Borda de raridade estilo PoE (pedido do Bruno): item em qualquer tela
    mostra a raridade na borda — normal cinza, mágico azul, raro
    amarelo/dourado, único laranja/marrom. Gema usa a cor dela e currency
@@ -62,8 +63,12 @@ export const GemTooltip=({tip})=>{
    (12.114 arquivos do Bruno) ainda não está no repo — usa o ícone
    genérico existente do tipo com o matiz da base/unique por cima,
    pra bases diferentes não parecerem o mesmo item. */
-export const ItemIcon=({item,className='',style})=>{
+export const ItemIcon=({item,className='',style,variant='box'})=>{
   const ic=iconForItem(item);
+  /* variant doll/grid/box: escala por slot igual PoE (items.js) — arma
+     preenche a altura do slot alto, grade ocupa a célula. O pai tem
+     overflow-hidden, então escalar não vaza. */
+  const scale=itemIconScale(item?.slot,variant);
   /* NÃO juntar `relative` com `absolute` do chamador: as duas classes de
      posição colidem, o span colapsa pra altura 0 e o ícone some (bug do
      print do Bruno: só soquete/borda). Quem chama com absolute inset-0
@@ -75,8 +80,9 @@ export const ItemIcon=({item,className='',style})=>{
       onError={e=>{const el=e.currentTarget;
         if(!el.dataset.fb){el.dataset.fb='1';el.src=`/sprites/item-${slot}.webp`;}
         else if(el.dataset.fb==='1'){el.dataset.fb='2';el.src='/sprites/item-weapon.webp';}}}
-      className="absolute inset-0 h-full w-full object-contain p-[3%] pointer-events-none"
-      style={{filter:`brightness(1.45) contrast(1.08) saturate(1.2)${ic.tint?` drop-shadow(0 0 5px ${ic.tint})`:''}`}}/>
+      className="absolute inset-0 h-full w-full object-contain p-[2%] pointer-events-none"
+      style={{transform:`scale(${scale})`,transformOrigin:'50% 50%',
+        filter:`brightness(1.45) contrast(1.08) saturate(1.2)${ic.tint?` drop-shadow(0 0 5px ${ic.tint})`:''}`}}/>
     {ic.tint&&<span className="absolute inset-0 pointer-events-none mix-blend-screen opacity-60"
       style={{background:`radial-gradient(ellipse at 50% 42%, ${ic.tint}33, transparent 72%)`}}/>}
   </span>;};

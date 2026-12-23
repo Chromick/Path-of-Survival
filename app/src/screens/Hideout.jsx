@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip,ItemIcon,drawnIconUri} from '../components/ui.jsx';
+import {Plaque,PoeButton,SearchBox,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder,CURRENCY_BORDER,gemImg,GemTooltip,ItemIcon,itemIconScale,drawnIconUri} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {matchesSearch,filterSearch,currencySearchFields,gemSearchFields,itemSearchFields,mapSearchFields,flaskSearchFields,jewelSearchFields,benchSearchFields,vendorSearchFields} from '../engine/search.js';
 import {supportSpec} from '../engine/supports.js';
@@ -298,9 +298,9 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {...dropProps('slot'+slot,d=>dropOnSlot(slot,d))}
       className={`relative overflow-hidden ${it&&search.trim()&&!matchesSearch(search,itemFields(it))?'opacity-35 grayscale':''} ${it&&search.trim()&&matchesSearch(search,itemFields(it))?'outline outline-2 outline-gold-300':''} ${it?'cursor-grab':'cursor-default'} border-2 bg-[radial-gradient(ellipse_at_50%_42%,#232a36,#0a0c10_80%)] shadow-[inset_0_0_18px_rgba(0,0,0,.9),inset_0_0_0_1px_rgba(216,185,120,.14)] ${over==='slot'+slot?'!border-gold-300 brightness-150':sel?.item===it&&it?'!border-white':it?rarityBorder(it.rarity):'border-[#57492c]'}`}
       style={{gridArea:POS[slot]}} title={E.SLOT_LABEL[slot]+(it?' — '+E.itemTitle(it)+' · clique desequipa · arraste pro inventário/baú · botão direito seleciona':' (vazio) — solte um item aqui')}>
-      {it?<ItemIcon item={it} className="absolute inset-0 pointer-events-none"/>
+      {it?<ItemIcon item={it} variant="doll" className="absolute inset-0 pointer-events-none"/>
         :<img src={`/sprites/item-${slot.replace(/\d$/,'')}.webp`} alt="" draggable={false}
-          className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none opacity-35 grayscale"
+          className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none opacity-35 grayscale" style={{transform:`scale(${itemIconScale(slot,'doll')})`}}
           onError={e=>{e.currentTarget.style.display='none';}}/>}
       {it&&socketOverlay(it,['weapon','offhand','armor'].includes(slot)?27:['gloves','boots','belt'].includes(slot)?19:14,{type:'gear',slot,item:it},'doll'+slot)}
     </div>;};
@@ -340,7 +340,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
       title={entry.kind==='gem'?undefined:entryTitle(entry)}
       className={`relative min-h-0 overflow-hidden cursor-grab border-2 ${search.trim()&&!matchesSearch(search,entryFields(entry))?'opacity-35 grayscale':''} ${search.trim()&&matchesSearch(search,entryFields(entry))?'outline outline-2 outline-gold-300':''} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${entryBorder(entry)} ${sel?.item===entry?'!border-white':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
-      {isItem&&<><ItemIcon item={entry} className="absolute inset-0 pointer-events-none"/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
+      {isItem&&<><ItemIcon item={entry} variant="grid" className="absolute inset-0 pointer-events-none"/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
       {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src=drawnIconUri(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
@@ -358,8 +358,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     <div key={i} data-itemcell draggable={!!it} onDragStart={it?dragStart({type:'stashItem',item:it}):undefined}
       onClick={e=>{if(!it)return;if(armed&&currency)applyTo(it,e.shiftKey);else onClick(it);}} onContextMenu={e=>{e.preventDefault();if(it)itemRightClick(it,'stash');}} onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       title={it?E.itemTitle(it)+' — clique/arraste pro inventário':''}
-      className={`relative min-h-0 border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab '+rarityBorder(it.rarity):'border-[#1d2431]'} ${sel?.item===it&&it?'!border-white':''}`}>
-      {it&&<><ItemIcon item={it} className="absolute inset-0 pointer-events-none"/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
+      className={`relative min-h-0 overflow-hidden border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab '+rarityBorder(it.rarity):'border-[#1d2431]'} ${sel?.item===it&&it?'!border-white':''}`}>
+      {it&&<><ItemIcon item={it} variant="grid" className="absolute inset-0 pointer-events-none"/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
     </div>);
   /* Cabeçalho sem sobreposição em qualquer largura: título e botões em
      fluxo flex (nada absoluto, nada vazando pra baixo da placa). Em tela
@@ -860,7 +860,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                       setMsg('Vendeu '+E.itemTitle(it)+': '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');});}
                     else setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id]);}}
                   className={`relative aspect-square border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${rarityBorder(it.rarity)} ${on?'!border-white brightness-150':'hover:!border-gold-500'}`}>
-                  <ItemIcon item={it} className="absolute inset-0 pointer-events-none"/>
+                  <ItemIcon item={it} variant="grid" className="absolute inset-0 pointer-events-none"/>
                   <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
                     {it.sockets?.length>0&&<SocketOverlay item={it} size={13} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
                   {on&&<span className="absolute top-0 left-1 text-gold-300 text-[13px]">☑</span>}

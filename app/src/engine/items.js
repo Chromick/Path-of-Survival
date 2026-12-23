@@ -260,5 +260,24 @@ export function iconForItem(it){
     tint:u?'#ffb03c':(base?base.tint:null),
     label:u?u.name:(base?base.name:it.name||'')};
 }
+/* Escala do ícone por tipo/slot (print do Bruno: item desproporcional).
+   O ícone genérico é ~quadrado; no doll o slot da arma é alto e estreito
+   (2x4) e o object-contain encolhia a arte pra largura, deixando arma e
+   armadura minúsculas no meio do slot. Como no PoE, arma/offhand ocupam
+   a altura do slot, armadura é grande, elmo/luvas/botas proporcionais e
+   anel/amuleto/cinto menores mas legíveis. Na grade o ícone ocupa a
+   célula com margem uniforme (arte fina/escura ganha escala maior). */
+const ICON_SCALE={
+  doll:{weapon:2.05,offhand:1.95,bow:2.05,wand:2.05,quiver:1.95,armor:1.5,
+    helmet:1.18,gloves:1.15,boots:1.15,ring:1.3,amulet:1.3,belt:1.9},
+  grid:{weapon:1.5,offhand:1.4,bow:1.5,wand:1.5,quiver:1.45,armor:1.4,
+    helmet:1.3,gloves:1.3,boots:1.3,ring:1.2,amulet:1.2,belt:1.5},
+  box:{weapon:1.25,offhand:1.2,bow:1.25,wand:1.25,quiver:1.2,armor:1.2,
+    helmet:1.12,gloves:1.12,boots:1.12,ring:1.1,amulet:1.1,belt:1.3}};
+export function itemIconScale(slot,variant='box'){
+  const s=String(slot||'weapon').replace(/\d$/,'');
+  const table=ICON_SCALE[variant]||ICON_SCALE.box;
+  return table[s]||1.15;
+}
 export const ITEM_ICON_GAP='Biblioteca de ícones por base/unique (12.114 arquivos) não está no repo: '
   +'cada base/unique usa o ícone genérico existente do seu tipo com matiz próprio até a biblioteca entrar.';
