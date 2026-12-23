@@ -22,4 +22,4 @@ Fonte por skill: `poewiki.net/wiki/<Nome>` (coluna Fonte em cada tabela).
 1. Baixo/starters uma a uma (mecânica + VFX conforme catálogo)
 2. Médio uma a uma
 3. Alto uma a uma
-4. Supports: catálogo + efeito visual nas ativas
+4. Supports: catálogo + efeito visual nas ativas — **feito** ([SUPPORTS-REFERENCIA.md](SUPPORTS-REFERENCIA.md), 259/259: 221 com visual implementado, 38 só número declarado)
