@@ -47,6 +47,13 @@ export function currencyValue(name){
   if(/Delirium Orb$/.test(name)||name==='Simulacrum Splinter')return 2; // 15A
   if(/ Artifact$/.test(name))return 2; // 8C artefato de Expedição
   if(['Scrap Metal','Exotic Coinage','Astragali','Burial Medallion'].includes(name))return 2; // 8C moedas
+  if(/ Fossil$| Resonator$/.test(name))return 2; // 2B Delve
+  if(name==='Azurite')return 1; // minério empilha, não é prêmio
+  if(/^Allflame Ember/.test(name))return 2; // 18A troca o pack assombrado
+  if(name==='Silver Coin'||name==='Divine Vessel'||name==='Bestiary Orb')return 2; // 28A/panteão/25B
+  if(/^(Tempering Orb|Tailoring Orb|Reflecting Mist)$/.test(name))return 2; // 9B/26B
+  if(name==="Rogue's Marker")return 1;
+  if(/^Vial of /.test(name))return 2; // 6B vial do templo
   return CURRENCY_VALUE[name]??1;
 }
 
@@ -69,6 +76,10 @@ export function evaluateLoot(loot,presetId,ctx){
       const it=loot.item,rank=RARITY_RANK[it.rarity]??0;
       if(it.rarity==='unique')return show(true,'único nomeado');
       if(it.veiled)return show(true,'item com afixo velado (Sindicato)');
+      if(it.crucible)return show(true,'arma com passiva de Crucible');
+      if(it.synthImplicit)return show(true,'item com implícito sintetizado');
+      if(it.mirrored)return show(true,'item espelhado de Kalandra');
+      if(it.doubleCorrupted)return show(true,'item double-corrupt do templo');
       if(it.rarity==='rare')return show(true,'item raro');
       if(it.rarity==='normal')return hide('item comum escondido pelo filtro');
       // mágico: estrito esconde ilvl baixo; uber esconde todo mágico

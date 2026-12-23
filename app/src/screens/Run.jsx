@@ -154,6 +154,30 @@ export default function Run({sel,onExit}){
         🧪 Metamorph · {hud.events.metamorph.hpPct}% · {hud.events.metamorph.parts.join(' · ')}</div>}
       {hud?.events?.betrayal&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.betrayal.color,color:hud.events.betrayal.color}}>
         🎭 {hud.events.betrayal.name} · {hud.events.betrayal.skill} · {hud.events.betrayal.hpPct}% · dropa item velado</div>}
+      {hud?.events?.prophecy&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.prophecy.color,color:hud.events.prophecy.color}}
+        title={hud.events.prophecy.desc}>🔮 Profecia: {hud.events.prophecy.icon} {hud.events.prophecy.name}</div>}
+      {hud?.events?.delve&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.delve.veinPct<35?'border-red-500 text-red-300 animate-pulse':'border-[#7fd8ff] text-[#a8e6ff]'}`}>
+        ⛏ Veia de Azurita (prof. {hud.events.delve.depth}) · <b>{hud.events.delve.veinPct}%</b> · {hud.events.delve.t}s · defenda a veia!</div>}
+      {hud?.events?.incursion&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.incursion.color,color:hud.events.incursion.color}}>
+        🌀 {hud.events.incursion.name} · {hud.events.incursion.skill} · {hud.events.incursion.hpPct}%</div>}
+      {hud?.events?.heist&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.heist.near?'border-[#c9a0ff] text-[#e2d4ff]':'border-red-500 text-red-300 animate-pulse'}`}>
+        🔓 Heist · alarme {hud.events.heist.wave}/{hud.events.heist.waves} · destrancando {hud.events.heist.unlockPct}%{hud.events.heist.near?'':' · CHEGUE PERTO DO BAÚ!'}</div>}
+      {hud?.events?.necropolis&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.necropolis.color,color:hud.events.necropolis.color}}
+        title={hud.events.necropolis.desc}>
+        🏮 {hud.events.necropolis.icon} {hud.events.necropolis.soul} · {hud.events.necropolis.alive} assombrados · {hud.events.necropolis.desc}</div>}
+      {hud?.events?.bestiary&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.bestiary.color,color:hud.events.bestiary.color}}>
+        🕸 {hud.events.bestiary.capturing?'EINHAR CAPTURANDO!':`Enfraqueça até ${hud.events.bestiary.capturePct}% pra rede`} · {hud.events.bestiary.name} · {hud.events.bestiary.hpPct}%</div>}
+      {hud?.events?.mercenary&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.mercenary.color,color:hud.events.mercenary.color}}
+        title={'Aura: '+hud.events.mercenary.aura}>
+        🤝 {hud.events.mercenary.name} · {hud.events.mercenary.skill} · {hud.events.mercenary.hpPct}% · {hud.events.mercenary.aura}</div>}
+      {hud?.events?.affliction&&<div className="bg-black/60 border border-[#c9f2ff] text-[#e2f6ff] px-2 py-1">
+        ✨ Wisps da Wildwood · {hud.events.affliction.t}s · {hud.events.affliction.kills} kills com loot extra</div>}
+      {hud?.events?.kalandra&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.kalandra.inside?'border-[#a8e6ff] text-[#c9f2ff]':'border-red-500 text-red-300 animate-pulse'}`}>
+        🪩 Tile espelhado · {hud.events.kalandra.killsInside} mortes dentro · {hud.events.kalandra.t}s · loot dobrado{hud.events.kalandra.inside?'':' · ENTRE NO TILE!'}</div>}
+      {hud?.events?.crucible&&<div className="bg-black/60 border border-[#ff7a2a] text-[#ffb98a] px-2 py-1">
+        🔥 Guardião do Crucible · {hud.events.crucible.hpPct}% · arma com passiva</div>}
+      {hud?.events?.synthesis&&<div className="bg-black/60 border border-[#7fe0c8] text-[#a8f0dc] px-2 py-1">
+        🧩 Guardião Sintetizado · {hud.events.synthesis.hpPct}% · implícito sintetizado</div>}
       {hud?.events?.organs>0&&<div className="bg-black/45 border border-[#3f6e5a] px-2 py-0.5 text-[#a8e6a1]" title="Partes do Metamorph no inventário — monte o boss no tanque de Tane">
         🧪 Partes do Metamorph: {hud.events.organs}</div>}
       {hud?.lootFilter&&<button onClick={()=>R.cycleLootFilter()}

@@ -163,7 +163,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const CAT_PT={basic:'basica orb moeda',shard:'fragmento shard',essence:'essencia',delve:'delve fossil ressonador',
     blight:'praga oleo anoint',ultimatum:'ultimato catalisador',delirium:'delirio simulacrum',breach:'breach fragmento',
     legion:'legion fragmento',incursion:'incursion fragmento',ritual:'ritual fragmento',expedition:'expedition fragmento',
-    endgame:'endgame fragmento convite',tainted:'maculada tainted',harbinger:'harbinger',heist:'heist',
+    endgame:'endgame fragmento convite',tainted:'maculada tainted',harbinger:'harbinger',heist:'heist',necropolis:'necropolis allflame alma assombrado lantern arimor',
     sentinel:'sentinel',bestiary:'bestiary',kalandra:'kalandra espelho mirror',harvest:'harvest colheita lifeforce grove'};
   const currencyFields=c=>currencySearchFields(c,CAT_PT[c?.[1]]||c?.[1]||'');
   const currencyByName=name=>E.CURRENCIES.find(c=>c[0]===name);
@@ -192,7 +192,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const stored=filterSearch(storedAll,search,itemFields);
   const TAB_CATS={Currency:['basic','shard','tainted','harbinger','heist','sentinel','bestiary','kalandra'],
     Essence:['essence'],Delve:['delve'],Blight:['blight'],Ultimatum:['ultimatum'],Delirium:['delirium'],
-    Fragment:['breach','legion','incursion','ritual','expedition','endgame','harvest']};
+    Fragment:['breach','legion','incursion','ritual','expedition','endgame','harvest','necropolis']};
   const allGems=[...ch.inventory.filter(e=>e.kind==='gem'),...(save.shared.gemStash||[]),
     ...Object.values(ch.gear).flatMap(it=>(it?.gems||[]).filter(Boolean))];
   const stashSearchCount=(name=tab)=>{
@@ -965,6 +965,20 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             ])}
           </div>
         </div>;})()}
+        {/* 28A: Navali sela profecia pra próxima run */}
+        {matchesSearch(vendorSearch,'navali profecia prophecy silver coin moeda prata selar')&&(()=>{
+          const prop=E.activeProphecy(ch);
+          const coins=E.curCount('Silver Coin');
+          return <div className="mt-4 border-t border-gold-900 pt-3">
+          <h3 className="text-gold-300 tracking-[.18em]">🔮 NAVALI — profecia pra próxima run</h3>
+          <p className="text-muted text-[12px] mt-1">Selar custa {E.PROPHECY_COST['Silver Coin']}× Silver Coin (elite/chefe largam; você tem {coins}). A profecia selada muda a próxima run: o encontro prometido aparece cedo nela, mesmo fora do ato normal.</p>
+          {prop
+            ?<p className="mt-2 text-sm" style={{color:prop.color}}>{prop.icon} <b>{prop.name}</b> selada — {prop.desc}. Entre numa fase pra cumprir.</p>
+            :<button disabled={coins<E.PROPHECY_COST['Silver Coin']}
+              onClick={()=>act(()=>{const r=E.sealProphecy(save.shared,ch);setMsg(r.msg);})}
+              className={`mt-2 border px-3 py-1.5 text-[13px] ${coins>=E.PROPHECY_COST['Silver Coin']?'border-gold-400 text-gold-100 bg-bronze-900/80':'border-gold-900 text-muted opacity-55 cursor-not-allowed'}`}>
+              🔮 Selar profecia · Silver Coin ×{E.PROPHECY_COST['Silver Coin']}</button>}
+          </div>;})()}
         {msg&&<p className="mt-3 text-center text-gold-300 text-sm">{msg}</p>}
       </div>
     </div>}

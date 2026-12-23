@@ -62,7 +62,37 @@
 > vende logbook — elite/chefe largam artefato garantido dentro dele — e
 > renova o estoque). Save compatível (campos novos opcionais: órgãos no
 > inventário, estoque da Expedição, veiled/implícito no item).
-> Ondas seguintes (demais mecânicas recomendadas) ainda não.
+> **Onda 6 implementada e publicada (eventos restantes recomendados, sem
+> modo grande):** Delve 2B (ato 4+/mapas; veia de azurita defendida por
+> 30s, horda foca a veia, recompensa fóssil+resonador+azurita), Incursion
+> 6B (ato 5+/mapas; portal da Alva, arquiteto elite nomeado por câmara,
+> item corrompido com chance de double-corrupt + vial), Heist 9B (ato 4+/
+> mapas; baú destranca ficando perto, 3 etapas de alarme com ondas,
+> Rogue's Markers + Tempering/Tailoring Orb), Necropolis 18A (ato 6+/
+> mapas; pack assombrado com alma visível que muda drop/perigo, elite
+> larga Allflame Ember e ember no inventário converte o próximo pack),
+> Bestiary 25B (ato 3+/mapas; besta rara, enfraquecer até 30% e Einhar
+> captura com a rede, receita paga Bestiary Orb+item), Mercenaries 26A
+> (ato 4+/mapas; recrutável luta o resto da run como minion com aura),
+> Affliction 26B (ato 6+/mapas; wisps primal/selvagem/vivid seguem 45s,
+> loot extra da cor), Kalandra 26B (ato 7+/mapas; tile espelhado 25s,
+> matar dentro paga loot dobrado + item espelhado sem craft), Crucible
+> 26C (ato 5+/mapas; guardião da forja, arma rara com passiva de
+> Crucible), Synthesis 26B (ato 7+/mapas; guardião sintetizado, item com
+> implícito sintetizado), Prophecy 28A (Navali no mercador sela por 3×
+> Silver Coin — elite/chefe largam — e o encontro prometido aparece cedo
+> na próxima run), Pantheon expandido (Divine Vessel do boss de mapa
+> captura a alma e libera upgrade do deus, na escolha de fase) e Endgame
+> 27B (boss de mapa nomeado com kit/elemento/HP/dano/recompensa por
+> faixa de tier T1–5/6–10/11–15/16). Save compatível (campos novos
+> opcionais: `ch.prophecy`, `ch.pantheonUpgrades`, `it.crucible`,
+> `it.synthImplicit`, `it.mirrored`/`doubleCorrupted`). Caps de vivos por
+> evento e primeiros encontros grandes depois do chefe (~140s) pra não
+> empilhar. Gaps declarados: ícones de Azurite/Silver Coin/Allflame
+> Ember ainda sem arte própria (fallback orb-chaos da aba), verificação
+> visual no navegador não feita (build+suíte+simulações headless verdes).
+> Restam só os modos grandes (Delve A, Templo A, Heist A, Kingsmarch,
+> Sanctum, pinnacles A) — um por vez, escolha do Bruno.
 >
 > **Como escolher:** cada mecânica tem opções **A / B / C**. Responde com os
 > códigos (ex.: "1A, 2C, 5B") ou "faz as recomendadas na ordem". A opção

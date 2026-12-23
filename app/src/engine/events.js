@@ -25,9 +25,19 @@ export function eventEligible(kind,sel){
   if(kind==='metamorph')return act>=5;                  // 14A: tanque de Tane, atos 5+
   if(kind==='harvest')return act>=6;                    // 10A: Sacred Grove, atos 6+
   if(kind==='delirium')return act>=8;                   // 15A: espelho, atos 8+ e mapas
+  if(kind==='delve')return act>=4;                      // 2B: veia de azurita, atos 4+
+  if(kind==='incursion')return act>=5;                  // 6B: portal da Alva, atos 5+
+  if(kind==='heist')return act>=4;                      // 9B: baú com alarme, atos 4+
+  if(kind==='necropolis')return act>=6;                 // 18A: packs assombrados, atos 6+
+  if(kind==='bestiary')return act>=3;                   // 25B: captura do Einhar, atos 3+
+  if(kind==='mercenary')return act>=4;                  // 26A: mercenário recrutável, atos 4+
+  if(kind==='affliction')return act>=6;                 // 26B: wisps da Wildwood, atos 6+
+  if(kind==='kalandra')return act>=7;                   // 26B: tile espelhado, atos 7+
+  if(kind==='crucible')return act>=5;                   // 26C: forja do Crucible, atos 5+
+  if(kind==='synthesis')return act>=7;                  // 26B: fragmento de memória, atos 7+
   return false;
 }
-export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight','rogue','breach','abyss','harbinger','betrayal','metamorph','harvest','delirium'];
+export const EVENT_KINDS=['strongbox','shrine','torment','essence','ritual','legion','ultimatum','blight','rogue','breach','abyss','harbinger','betrayal','metamorph','harvest','delirium','delve','incursion','heist','necropolis','bestiary','mercenary','affliction','kalandra','crucible','synthesis'];
 /* Primeiro aparecimento escalonado (o jogador conhece um por vez; ritual
    aos 100s pra caber os 40s dele antes do chefe ~140s, que ainda espera
    se o ritual estiver ativo) e intervalo entre repetições. */
@@ -48,6 +58,19 @@ export const EVENT_SCHEDULE={
   metamorph:{first:118,min:300,max:430},   // 14A: tanque (precisa de 3+ partes)
   harvest:  {first:142,min:300,max:430},   // 10A: 3 canteiros em sequência
   delirium: {first:168,min:320,max:460},   // 15A: névoa de 45s, a mais rara
+  /* Onda 6: primeiros encontros escalonados e repetições longas — com
+     26 tipos de evento, intervalo curto viraria spam e passaria do teto
+     de entidades; cada um aparece ~1x por run longa. */
+  delve:    {first:185, min:330,max:470},   // 2B: defender a veia 30s
+  incursion:{first:195,min:340,max:480},   // 6B: arquiteto elite
+  heist:    {first:175, min:320,max:460},   // 9B: destrancar sob alarme
+  necropolis:{first:185,min:300,max:440},  // 18A: pack assombrado
+  bestiary: {first:165, min:310,max:450},   // 25B: enfraquecer e capturar
+  mercenary:{first:90, min:420,max:600},   // 26A: recruta luta a run toda
+  affliction:{first:195,min:330,max:470},  // 26B: wisps por 45s
+  kalandra: {first:205,min:360,max:500},   // 26B: tile espelhado 25s
+  crucible: {first:215,min:360,max:500},   // 26C: guardião da forja
+  synthesis:{first:225,min:380,max:520},   // 26B: guardião da memória
 };
 export const EVENT_META={
   strongbox:{icon:'🧰',label:'Baú Forte',color:'#f3d27a'},
@@ -67,6 +90,16 @@ export const EVENT_META={
   metamorph:{icon:'🧪',label:'Tanque de Tane (Metamorph)',color:'#7fe08a'},
   harvest:  {icon:'🌱',label:'Sacred Grove (Harvest)',color:'#ffd94d'},
   delirium: {icon:'🪞',label:'Espelho de Delirium',color:'#d8dee8'},
+  delve:    {icon:'⛏',label:'Veia de Azurita (Delve)',color:'#7fd8ff'},
+  incursion:{icon:'🌀',label:'Portal da Alva (Incursion)',color:'#ffb03c'},
+  heist:    {icon:'🔓',label:'Baú de Heist',color:'#c9a0ff'},
+  necropolis:{icon:'🏮',label:'Lanterna de Arimor (Necropolis)',color:'#9fe870'},
+  bestiary: {icon:'🕸',label:'Besta Rara (Bestiary)',color:'#ff7a5c'},
+  mercenary:{icon:'🤝',label:'Mercenário',color:'#f3d27a'},
+  affliction:{icon:'✨',label:'Wisps da Wildwood (Affliction)',color:'#c9f2ff'},
+  kalandra: {icon:'🪩',label:'Tile Espelhado (Kalandra)',color:'#a8e6ff'},
+  crucible: {icon:'🔥',label:'Forja do Crucible',color:'#ff7a2a'},
+  synthesis:{icon:'🧩',label:'Fragmento de Memória (Synthesis)',color:'#7fe0c8'},
 };
 
 /* ---------- 21A Shrine ---------- */
@@ -975,13 +1008,339 @@ export function expeditionDropChance(e,sel){
   return 0;
 }
 
+/* ---------- Onda 6: eventos restantes recomendados, sem modo grande ----------
+   Delve 2B · Incursion 6B · Heist 9B · Necropolis 18A · Bestiary 25B ·
+   Mercenaries 26A · Affliction 26B · Kalandra 26B · Crucible 26C ·
+   Synthesis 26B · Prophecy 28A · Pantheon (Divine Vessel) · Endgame 27B.
+   Mesma regra: lógica pura aqui (catálogos/planos/recompensas em
+   descritores), run.js instancia/desenha, engine.js aplica item/save.
+   Caps de vivos por evento: a horda comum pausa nos encontros grandes e
+   cada pack novo tem teto próprio (perf), como nas ondas anteriores. */
+
+/* 2B Delve: veia de azurita defendida por 30s; a horda foca a veia
+   (como a bomba da Blight, sem torres). Veia intacta paga mais. */
+export const DELVE_DURATION=30;
+export const DELVE_ALIVE_CAP=20;
+export const DELVE_FOSSILS=['Aberrant Fossil','Aetheric Fossil','Corroded Fossil',
+  'Dense Fossil','Frigid Fossil','Jagged Fossil','Lucent Fossil','Metallic Fossil',
+  'Prismatic Fossil','Pristine Fossil','Scorched Fossil','Serrated Fossil',
+  'Shuddering Fossil','Bound Fossil','Deft Fossil','Fundamental Fossil'];
+export const DELVE_RESONATORS=['Primitive Chaotic Resonator','Primitive Alchemical Resonator',
+  'Potent Chaotic Resonator','Potent Alchemical Resonator',
+  'Powerful Chaotic Resonator','Powerful Alchemical Resonator'];
+export function delvePlan(sel,rng=Math.random){
+  const depth=sel&&sel.kind==='map'?40+sel.tier*9:18+((sel&&sel.act)||4)*7;
+  return{duration:DELVE_DURATION,depth,packEvery:2.6,packSize:4};
+}
+export function delveReward(sel,rng=Math.random,opts={}){
+  const veinPct=opts.veinPct==null?1:opts.veinPct;
+  const out=[];
+  const fossils=veinPct>=0.99?3:veinPct>=0.5?2:1;
+  for(let i=0;i<fossils;i++)out.push({kind:'currency',name:pickR(rng,DELVE_FOSSILS)});
+  const resIdx=sel&&sel.kind==='map'&&sel.tier>=11?4:sel&&sel.kind==='map'&&sel.tier>=6?2:0;
+  out.push({kind:'currency',name:DELVE_RESONATORS[resIdx+Math.floor(rng()*2)]});
+  const azurite=Math.round((90+((sel&&sel.kind==='map')?sel.tier*22:((sel&&sel.act)||4)*14))
+    *(0.5+veinPct*0.5));
+  out.push({kind:'currency',name:'Azurite',count:azurite});
+  if(veinPct>=0.5&&rng()<0.45)out.push({kind:'item',rarity:'rare'});
+  return out;
+}
+
+/* 6B Incursion: portal da Alva abre arena curta com arquiteto elite +
+   guardas; recompensa item corrompido (chance de double-corrupt: dois
+   bônus de corrupção) e vial do templo. Sem templo inteiro (modo grande). */
+export const INCURSION_ARCHITECTS=[
+  {name:'Arquiteto da Câmara de Chamas',room:'Câmara de Chamas',element:'fire',color:'#ff7a2a',skill:'Flameblast'},
+  {name:'Arquiteto da Câmara de Gelo',room:'Câmara de Gelo',element:'cold',color:'#7fd8ff',skill:'Ice Shot'},
+  {name:'Arquiteto da Câmara de Raios',room:'Câmara de Raios',element:'lightning',color:'#a8d8ff',skill:'Arc'},
+  {name:'Arquiteto da Câmara de Veneno',room:'Câmara de Veneno',element:'chaos',color:'#9fe870',skill:'Toxic Rain'},
+  {name:'Arquiteto da Câmara de Corrupção',room:'Câmara de Corrupção',element:'chaos',color:'#b78bff',skill:'Essence Drain'},
+  {name:'Arquiteto da Câmara de Sangue',room:'Câmara de Sangue',element:'physical',color:'#d63a3a',skill:'Cleave'},
+];
+export const INCURSION_VIALS=['Vial of Awakening','Vial of Consequence','Vial of Dominance',
+  'Vial of Fate','Vial of Summoning','Vial of the Ritual','Vial of Transcendence',
+  'Vial of Sacrifice','Vial of the Ghost'];
+export function rollArchitect(rng=Math.random){return pickR(rng,INCURSION_ARCHITECTS);}
+export function incursionReward(sel,rng=Math.random){
+  const doubleChance=sel&&sel.kind==='map'&&sel.tier>=11?0.3:0.18;
+  return[{kind:'corrupteditem',double:rng()<doubleChance},
+    {kind:'currency',name:pickR(rng,INCURSION_VIALS)},
+    {kind:'currency',name:'Vaal Orb',count:rng()<0.5?2:1}];
+}
+
+/* 9B Heist: baú trancado; destrancar leva tempo e cada etapa sobe o
+   alarme e chama uma onda. Completar as 3 etapas abre o baú; sair de
+   perto pausa o destrancamento (o alarme não desce). */
+export const HEIST_WAVES=3;
+export const HEIST_UNLOCK_TIME=9;   // segundos perto do baú por etapa
+export const HEIST_ALIVE_CAP=18;
+export function heistPlan(sel,rng=Math.random){
+  return{waves:HEIST_WAVES,unlockTime:HEIST_UNLOCK_TIME,
+    packSize:6+Math.floor(rng()*3)}; // 6–8 por onda do alarme
+}
+export function heistReward(sel,rng=Math.random){
+  const out=[{kind:'currency',name:"Rogue's Marker",count:60+Math.floor(rng()*80)},
+    {kind:'currency',name:rng()<0.5?'Tempering Orb':'Tailoring Orb'},
+    {kind:'item',rarity:rng()<0.35?'unique':'rare'}];
+  if(rng()<0.6)out.push({kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb','Exalted Orb'])});
+  if(sel&&sel.kind==='map')out.push({kind:'map',tierUp:rng()<0.35?1:0});
+  return out;
+}
+
+/* 18A Necropolis: pack assombrado — a alma (ícone/cor) muda o drop e o
+   perigo. Elite assombrado larga Allflame Ember da alma; com um ember
+   no inventário, o próximo pack é CONVERTIDO pra alma do ember
+   (Allflame troca o pack, como no PoE) e o ember é consumido. */
+export const NECROPOLIS_SOULS=[
+  {id:'greed',name:'Alma da Ganância',icon:'💰',color:'#ffd94d',ember:'Allflame Ember of Greed',
+   desc:'dropa currency',hpMul:1.1,dmgMul:1,speedMul:1},
+  {id:'rage',name:'Alma da Fúria',icon:'💢',color:'#ff5a3c',ember:'Allflame Ember of Rage',
+   desc:'rápido e bate mais, dropa item',hpMul:1,dmgMul:1.3,speedMul:1.3},
+  {id:'sorrow',name:'Alma do Lamento',icon:'💧',color:'#8fb7ff',ember:'Allflame Ember of Sorrow',
+   desc:'muita vida, dropa quality',hpMul:1.7,dmgMul:1,speedMul:0.85},
+  {id:'fear',name:'Alma do Medo',icon:'😱',color:'#b78bff',ember:'Allflame Ember of Fear',
+   desc:'dropa carta de Divinação',hpMul:1.15,dmgMul:1.1,speedMul:1.1},
+  {id:'hunger',name:'Alma da Fome',icon:'🍖',color:'#9fe870',ember:'Allflame Ember of Hunger',
+   desc:'dropa parte do Metamorph/artefato',hpMul:1.25,dmgMul:1.15,speedMul:1},
+];
+export const NECROPOLIS_SOUL_MAP=Object.fromEntries(NECROPOLIS_SOULS.map(s=>[s.id,s]));
+export const ALLFLAME_EMBERS=NECROPOLIS_SOULS.map(s=>s.ember);
+export const NECROPOLIS_ALIVE_CAP=16;
+export function rollSoul(rng=Math.random){return pickR(rng,NECROPOLIS_SOULS);}
+export function soulByEmber(name){
+  return NECROPOLIS_SOULS.find(s=>s.ember===name)||null;
+}
+export function necropolisPlan(sel,rng=Math.random){
+  return{count:9+Math.floor(rng()*4),elite:true}; // 9–12 + elite assombrado
+}
+/* Drop de um assombrado morto (descritores; elite paga ember da alma). */
+export function hauntedDrop(soul,e,rng=Math.random){
+  if(!soul)return[];
+  if(e&&e.elite)return[{kind:'currency',name:soul.ember},
+    {kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb'])}];
+  const chance=e&&e.kind==='tank'?0.4:0.16;
+  if(rng()>=chance)return[];
+  switch(soul.id){
+    case 'greed':return[{kind:'currency',name:pickR(rng,BOX_CURRENCY)}];
+    case 'rage':return[{kind:'item',rarity:rng()<0.4?'rare':'magic'}];
+    case 'sorrow':return[{kind:'quality',amount:5+Math.floor(rng()*9)}];
+    case 'fear':return[{kind:'cardroll'}]; // run.js rola a carta temática
+    case 'hunger':return[rng()<0.5?{kind:'organroll'}:{kind:'expeditionroll'}];
+    default:return[];
+  }
+}
+
+/* 25B Bestiary: besta rara marcada; enfraquecer até o limiar e o
+   Einhar joga a rede (captura = loot direto da receita). Matar antes
+   do limiar não acontece: ao cruzar, a rede segura a besta. */
+export const BESTIARY_BEASTS=[
+  {name:'Besta de Farric',icon:'🐺',color:'#ff7a5c',element:'fire'},
+  {name:'Besta de Saqawal',icon:'🦅',color:'#7fd8ff',element:'cold'},
+  {name:'Besta de Craiceann',icon:'🦀',color:'#7fe08a',element:'physical'},
+  {name:'Besta de Fenumus',icon:'🕷',color:'#b78bff',element:'chaos'},
+  {name:'Besta Primordial',icon:'🦖',color:'#ffd94d',element:'lightning'},
+];
+export const BESTIARY_CAPTURE_PCT=0.3;
+export const BESTIARY_CAPTURE_TIME=2.4;
+export function rollBeast(rng=Math.random){return pickR(rng,BESTIARY_BEASTS);}
+export function captureReady(hp,maxhp){
+  return maxhp>0&&hp<=maxhp*BESTIARY_CAPTURE_PCT;
+}
+export function bestiaryReward(sel,rng=Math.random){
+  const out=[{kind:'currency',name:'Bestiary Orb'},
+    {kind:'item',rarity:rng()<0.4?'unique':'rare'}];
+  if(rng()<0.55)out.push({kind:'quality',amount:8+Math.floor(rng()*9)});
+  else out.push({kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb'])});
+  return out;
+}
+
+/* 26A Mercenaries: mercenário recrutável luta com você o resto da run
+   (reusa minion) e concede a aura dele enquanto vive. Um por vez. */
+export const MERCENARIES=[
+  {name:'Kira, a Lâmina',cls:'Duelist',skill:'Cyclone',element:'physical',color:'#f3d27a',
+   role:'melee',aura:{kind:'dmg',value:12},auraDesc:'+12% de dano pra você'},
+  {name:'Tomas, o Arqueiro',cls:'Ranger',skill:'Rain of Arrows',element:'physical',color:'#7fe08a',
+   role:'ranged',aura:{kind:'crit',value:10},auraDesc:'+10% de chance de crítico pra você'},
+  {name:'Mira, a Piromante',cls:'Witch',skill:'Fireball',element:'fire',color:'#ff7a2a',
+   role:'ranged',aura:{kind:'dmg',value:12},auraDesc:'+12% de dano pra você'},
+  {name:'Bram, o Muralha',cls:'Marauder',skill:'Ground Slam',element:'physical',color:'#d63a3a',
+   role:'melee',aura:{kind:'regen',value:0.8},auraDesc:'regenera 0,8% da sua vida/s'},
+  {name:'Sera, a Tempestade',cls:'Templar',skill:'Arc',element:'lightning',color:'#a8d8ff',
+   role:'ranged',aura:{kind:'crit',value:10},auraDesc:'+10% de chance de crítico pra você'},
+  {name:'Nox, o Sombra',cls:'Shadow',skill:'Blade Vortex',element:'chaos',color:'#c9a0ff',
+   role:'melee',aura:{kind:'regen',value:0.8},auraDesc:'regenera 0,8% da sua vida/s'},
+];
+export function rollMercenary(rng=Math.random){return pickR(rng,MERCENARIES);}
+/* Stats do mercenário escalam com a fase (ele acompanha, não carrega). */
+export function mercenaryStats(sel){
+  const diff=sel&&sel.kind==='map'?10+sel.tier*0.7:sel&&sel.kind==='lab'?6:(sel&&sel.act)||4;
+  return{maxhp:Math.round(260+diff*95),speed:248,dmgMul:1.15+diff*0.05,r:17};
+}
+
+/* 26B Affliction: wisps da Wildwood seguem você por 45s; kills com
+   wisp por perto têm chance de loot extra da cor do wisp. */
+export const AFFLICTION_DURATION=45;
+export const WISP_TYPES=[
+  {id:'primal',name:'Wisp Primal',icon:'🔵',color:'#5aaae0',desc:'loot extra: currency'},
+  {id:'wild',name:'Wisp Selvagem',icon:'🟣',color:'#b78bff',desc:'loot extra: item'},
+  {id:'vivid',name:'Wisp Vivid',icon:'🟡',color:'#ffd94d',desc:'loot extra: quality/carta'},
+];
+export function wispLootFor(typeId,rng=Math.random){
+  if(typeId==='primal')return{kind:'currency',name:pickR(rng,BOX_CURRENCY)};
+  if(typeId==='wild')return{kind:'item',rarity:rng()<0.45?'rare':'magic'};
+  return rng()<0.5?{kind:'quality',amount:6+Math.floor(rng()*9)}:{kind:'cardroll'};
+}
+export function wispDropChance(e){
+  if(!e)return 0;
+  if(e.boss)return 1;
+  if(e.elite)return 0.65;
+  return 0.05;
+}
+
+/* 26B Kalandra: tile espelhado — círculo de 25s; matar DENTRO rende
+   loot dobrado no fim e um item espelhado (mirrored, sem craft). */
+export const KALANDRA_DURATION=25;
+export const KALANDRA_RADIUS=300;
+export const KALANDRA_ALIVE_CAP=16;
+export function kalandraReward(killsInside,rng=Math.random){
+  const out=[{kind:'mirroreditem'}];
+  const pairs=Math.max(1,Math.min(4,1+Math.floor((killsInside||0)/8)));
+  for(let i=0;i<pairs;i++){
+    const name=pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb','Orb of Alchemy','Stacked Deck']);
+    out.push({kind:'currency',name,count:2}); // dobrado, como o tile
+  }
+  if(killsInside>=16)out.push({kind:'currency',name:'Reflecting Mist'});
+  return out;
+}
+
+/* 26C Crucible: forja com guardião; matar revela arma rara com
+   passiva de Crucible (afixo extra permanente na arma). */
+export const CRUCIBLE_PASSIVES=[
+  {affix:'dmg',label:'Passiva de Crucible: dano',min:10,max:22},
+  {affix:'crit',label:'Passiva de Crucible: crítico',min:12,max:28},
+  {affix:'cast',label:'Passiva de Crucible: conjuração',min:8,max:18},
+  {affix:'speed',label:'Passiva de Crucible: velocidade',min:5,max:11},
+  {affix:'life',label:'Passiva de Crucible: vida',min:24,max:60},
+  {affix:'leech',label:'Passiva de Crucible: roubo de vida',min:1,max:3},
+  {affix:'minion',label:'Passiva de Crucible: dano de minion',min:10,max:24},
+  {affix:'res',label:'Passiva de Crucible: resistências',min:5,max:11},
+];
+export function rollCruciblePassive(rng=Math.random){
+  const p=pickR(rng,CRUCIBLE_PASSIVES);
+  return{affix:p.affix,label:p.label,
+    value:p.min+Math.floor(rng()*(p.max-p.min+1))};
+}
+export function crucibleReward(rng=Math.random){
+  return[{kind:'crucibleweapon',passive:rollCruciblePassive(rng)},
+    {kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Blacksmith\'s Whetstone'])}];
+}
+
+/* 26B Synthesis: fragmento de memória com guardião sintetizado;
+   matar rende item com implícito sintetizado (afixo especial). */
+export const SYNTH_IMPLICITS=[
+  {affix:'dmg',label:'Implícito sintetizado: dano',min:8,max:18},
+  {affix:'life',label:'Implícito sintetizado: vida',min:20,max:52},
+  {affix:'critMulti',label:'Implícito sintetizado: multiplicador de crítico',min:12,max:30},
+  {affix:'cast',label:'Implícito sintetizado: conjuração',min:6,max:15},
+  {affix:'armor',label:'Implícito sintetizado: armadura',min:30,max:90},
+  {affix:'es',label:'Implícito sintetizado: escudo de energia',min:18,max:48},
+  {affix:'resChaos',label:'Implícito sintetizado: resistência a caos',min:8,max:18},
+  {affix:'speed',label:'Implícito sintetizado: velocidade',min:4,max:10},
+];
+export function rollSynthImplicit(rng=Math.random){
+  const p=pickR(rng,SYNTH_IMPLICITS);
+  return{affix:p.affix,label:p.label,
+    value:p.min+Math.floor(rng()*(p.max-p.min+1))};
+}
+export function synthesisReward(rng=Math.random){
+  return[{kind:'synthitem',implicit:rollSynthImplicit(rng)},
+    {kind:'currency',name:pickR(rng,['Chaos Orb','Regal Orb','Vaal Orb'])}];
+}
+
+/* 28A Prophecy (Navali): profecia selada muda a PRÓXIMA run — o
+   encontro prometido é agendado cedo nela (mesmo fora do ato normal).
+   Selar custa Silver Coin no mercador; elite/chefe largam Silver Coin. */
+export const PROPHECIES=[
+  {id:'exile-hunt',name:'A Caçada do Exilado',icon:'🗡',color:'#ff9a5c',event:'rogue',
+   desc:'Um exilado renegado vai te caçar na próxima run'},
+  {id:'vein',name:'A Veia Prometida',icon:'⛏',color:'#7fd8ff',event:'delve',
+   desc:'Uma veia de azurita espera na próxima run'},
+  {id:'architect',name:'O Arquiteto Acorda',icon:'🌀',color:'#ffb03c',event:'incursion',
+   desc:'Um portal da Alva abre na próxima run'},
+  {id:'alarm',name:'O Alarme Soa',icon:'🔓',color:'#c9a0ff',event:'heist',
+   desc:'Um baú de Heist trancado aparece na próxima run'},
+  {id:'beast',name:'A Besta Marcada',icon:'🕸',color:'#ff7a5c',event:'bestiary',
+   desc:'Einhar marcou uma besta rara pra próxima run'},
+  {id:'mercenary',name:'Companhia na Estrada',icon:'🤝',color:'#f3d27a',event:'mercenary',
+   desc:'Um mercenário oferece os serviços na próxima run'},
+  {id:'mirror',name:'O Espelho Chama',icon:'🪩',color:'#a8e6ff',event:'kalandra',
+   desc:'Um tile espelhado de Kalandra surge na próxima run'},
+  {id:'forge',name:'A Forja Antiga',icon:'🔥',color:'#ff7a2a',event:'crucible',
+   desc:'Uma forja do Crucible aguarda na próxima run'},
+  {id:'souls',name:'Almas Inquietas',icon:'🏮',color:'#9fe870',event:'necropolis',
+   desc:'Um pack assombrado vaga na próxima run'},
+  {id:'wisps',name:'Luzes da Wildwood',icon:'✨',color:'#c9f2ff',event:'affliction',
+   desc:'Wisps da Wildwood seguem você na próxima run'},
+];
+export const PROPHECY_MAP=Object.fromEntries(PROPHECIES.map(p=>[p.id,p]));
+export const PROPHECY_COST={'Silver Coin':3};
+export function rollProphecy(rng=Math.random){return pickR(rng,PROPHECIES);}
+export function prophecyById(id){return PROPHECY_MAP[id]||null;}
+
+/* 27B Endgame: boss de mapa NOMEADO com kit por faixa de tier
+   (sem pinnacle grande: mesmo boss, nome/elemento/ataques/recompensa
+   sobem com o tier; T16 é o guardião do Atlas). slug = sprite existente. */
+export const MAP_BOSS_TIERS=[
+  {minTier:1,maxTier:5,label:'Guardião Menor',hpMul:1,dmgMul:1,
+   bosses:[
+     {name:'Bruto das Ruínas',slug:'brutus',element:'physical',color:'#c8bfa8',attacks:['hooks','slam','charge']},
+     {name:'Construto Vaal',slug:'vaal',element:'fire',color:'#ff8a3c',attacks:['laser','slam','summon']},
+     {name:'Zelote Caído',slug:'dominus',element:'lightning',color:'#a8d8ff',attacks:['rain','nova','spread']}]},
+  {minTier:6,maxTier:10,label:'Guardião do Atlas',hpMul:1.25,dmgMul:1.12,
+   bosses:[
+     {name:'Tecelã das Sombras',slug:'arakaali',element:'chaos',color:'#b78bff',attacks:['laser','spikes','summon']},
+     {name:'Rei da Salmoura',slug:'tsoagoth',element:'cold',color:'#7fd8ff',attacks:['wave','slam','spikes']},
+     {name:'Pesadelo de Malachai',slug:'malachai',element:'fire',color:'#ff5a3c',attacks:['mortar','spikes','summon']}]},
+  {minTier:11,maxTier:15,label:'Guardião Maior',hpMul:1.55,dmgMul:1.25,
+   bosses:[
+     {name:'Solaris, a Ardente',slug:'solaris-lunaris',element:'fire',color:'#ffb03c',attacks:['rain','nova','spread','slam']},
+     {name:'Lunaris, a Gélida',slug:'solaris-lunaris',element:'cold',color:'#a8e6ff',attacks:['rain','nova','wave','spikes']},
+     {name:'Trindade Depravada',slug:'trindade',element:'chaos',color:'#c9a0ff',attacks:['spread','mortar','laser','nova']}]},
+  {minTier:16,maxTier:16,label:'Guardião do Atlas (T16)',hpMul:1.9,dmgMul:1.4,
+   bosses:[
+     {name:'Kitava, o Insaciável',slug:'kitava',element:'fire',color:'#d63a3a',attacks:['slam','rain','summon','charge']},
+     {name:'Izaro, o Imperador Eterno',slug:'izaro',element:'physical',color:'#f3d27a',attacks:['charge','wave','mortar','summon']}]},
+];
+export function mapBossKitForTier(tier,rng=Math.random){
+  const t=Math.max(1,Math.min(16,tier||1));
+  const band=MAP_BOSS_TIERS.find(b=>t>=b.minTier&&t<=b.maxTier)||MAP_BOSS_TIERS[0];
+  const boss=pickR(rng,band.bosses);
+  return{...boss,tier:t,bandLabel:band.label,hpMul:band.hpMul,dmgMul:band.dmgMul,
+    visual:band.label+' — kit do tier '+t};
+}
+export function mapBossReward(tier,rng=Math.random){
+  const t=Math.max(1,Math.min(16,tier||1));
+  const out=[{kind:'item',rarity:t>=11&&rng()<0.4?'unique':'rare'}];
+  if(t>=6)out.push({kind:'currency',name:pickR(rng,
+    ['Crescent Splinter','Chaos Orb','Regal Orb','Vaal Orb'])});
+  if(t>=11)out.push({kind:'currency',name:pickR(rng,
+    ['Exalted Orb','Divine Orb','Crescent Splinter'])});
+  if(t>=16)out.push({kind:'quality',amount:14+Math.floor(rng()*7)});
+  return out;
+}
+/* Divine Vessel: cai do boss de mapa (captura de alma do panteão). */
+export function vesselDropChance(sel){
+  if(!sel||sel.kind!=='map')return 0;
+  return sel.tier>=11?0.65:sel.tier>=6?0.45:0.3;
+}
+
 /* V9: dica da tela de loading por ato/mapa/labirinto. */
 export const LOADING_TIPS={
   act:[
     'Ato 1: encoste nos Santuários — o buff dura 25s e pode salvar a run.',
     'Ato 2: Cristais de Essência prendem um monstro buffado; a essência crafta afixo garantido.',
-    'Ato 3: no Ritual, só morte DENTRO do círculo gera tributo.',
-    'Ato 4: a Praga de Cassia paga em óleos; o Sindicato dropa item velado pra revelar na bancada.',
+    'Ato 3: no Ritual, só morte DENTRO do círculo gera tributo. Einhar captura besta rara enfraquecida — não mate, enfraqueça.',
+    'Ato 4: a Praga de Cassia paga em óleos; defenda a veia de azurita (Delve), destranque o baú de Heist sob alarme e recrute o mercenário.',
     'Ato 5: a Mão da Fenda abre um círculo; elites largam partes do Metamorph e artefatos pros comerciantes da Expedição no mercador.',
     'Ato 6: siga a fenda do Abismo; no Sacred Grove, cada canteiro paga lifeforce da cor pra craft direcionado.',
     'Ato 7: Harbinger é invulnerável enquanto os packs dele vivem. Mate os packs primeiro.',

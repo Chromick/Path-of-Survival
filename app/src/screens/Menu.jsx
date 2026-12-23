@@ -305,7 +305,7 @@ const PhaseSection=({title,children})=>(
     {children}
   </section>);
 export function PhaseSelect({ch,onStart,refresh}){
-  const [,forceMenu]=useState(0);const save=E.getSave();
+  const [,forceMenu]=useState(0);const [pantheonMsg,setPantheonMsg]=useState('');const save=E.getSave();
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
   if(!ch)return null;
   const summary=sel.kind==='act'?`Ato ${sel.act} — ${actInfo(sel.act).name} · boss ${actInfo(sel.act).boss}`
@@ -385,7 +385,10 @@ export function PhaseSelect({ch,onStart,refresh}){
             </div>
             {sel.kind==='lab'&&<p className="text-muted text-sm mt-2 text-center break-words"><b className="text-gold-200">Labirinto {LABS[sel.lab].name}</b> — {LABS[sel.lab].desc} · monstros nível {LABS[sel.lab].monsterLevel} · armadilhas ⚙ e Izaro no fim · pontos atuais {ch.ascPoints||0}/8</p>}
           </PhaseSection>
+          {E.activeProphecy(ch)&&<p className="text-center text-sm mt-2" style={{color:E.activeProphecy(ch).color}}>
+            🔮 Profecia selada: {E.activeProphecy(ch).icon} <b>{E.activeProphecy(ch).name}</b> — {E.activeProphecy(ch).desc} (vale pra próxima run)</p>}
           <PhaseSection title="✦ PANTEÃO">
+            {pantheonMsg&&<p className="text-center text-sm text-gold-200 mt-1">{pantheonMsg}</p>}
             <div className="grid sm:grid-cols-2 gap-2 mt-2.5 text-left">
               {[['major','Deus maior'],['minor','Deus menor']].map(([kind,label])=>(
                 <div key={kind} className="min-w-0 border border-gold-900 bg-black/45 p-2">
@@ -393,11 +396,20 @@ export function PhaseSelect({ch,onStart,refresh}){
                   <div className="flex flex-col gap-1 mt-1">
                     {PANTHEON.filter(g=>g.kind===kind).map(g=>{const un=pantheonUnlocked(ch,g);
                       const on=ch.pantheon?.[kind]===g.id;
-                      return <button key={g.id} disabled={!un} title={un?g.desc:g.unlock}
+                      const up=E.pantheonUpgradeOf(g.id),upgraded=E.pantheonUpgraded(ch,g.id);
+                      const vessels=E.currencyTotal(save.shared,ch,'Divine Vessel');
+                      return <div key={g.id} className="min-w-0">
+                      <button disabled={!un} title={un?g.desc:g.unlock}
                         onClick={()=>{ch.pantheon=ch.pantheon||{};ch.pantheon[kind]=on?null:g.id;E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
-                        className={`min-w-0 border px-2 py-1 text-left text-[13px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':un?'border-gold-900 text-parchment hover:border-gold-500':'border-[#2a2114] text-muted opacity-45'}`}>
-                        {un?(on?'◆ ':'◇ '):'🔒 '}<b>{g.name}</b><span className="block text-[12px] text-muted break-words">{un?g.desc:g.unlock}</span>
-                      </button>;})}
+                        className={`w-full min-w-0 border px-2 py-1 text-left text-[13px] ${on?'border-gold-300 text-gold-200 bg-[#4a3418]':un?'border-gold-900 text-parchment hover:border-gold-500':'border-[#2a2114] text-muted opacity-45'}`}>
+                        {un?(on?'◆ ':'◇ '):'🔒 '}<b>{g.name}</b>{upgraded?' 🏺':''}<span className="block text-[12px] text-muted break-words">{un?g.desc:g.unlock}</span>
+                        {un&&up&&<span className="block text-[11px] break-words" style={{color:upgraded?'#f3d27a':'#8a7a5a'}}>{upgraded?'🏺 alma capturada — ':''}{up.desc}</span>}
+                      </button>
+                      {un&&!upgraded&&<button disabled={vessels<1} title="Divine Vessel cai do boss de mapa"
+                        onClick={()=>{const r=E.upgradePantheon(save.shared,ch,g.id);setPantheonMsg(r.msg);E.persist();forceMenu(x=>x+1);refresh&&refresh();}}
+                        className={`w-full border px-2 py-0.5 text-[11px] ${vessels>=1?'border-gold-500 text-gold-100 bg-black/60':'border-gold-900 text-muted opacity-55'}`}>
+                        🏺 Capturar alma · Divine Vessel ×1 (você tem {vessels})</button>}
+                      </div>;})}
                   </div>
                 </div>))}
             </div>
