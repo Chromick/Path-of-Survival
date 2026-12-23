@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb,BackButton,SocketOverlay} from '../components/ui.jsx';
+import {PoeButton,Orb,BackButton,SocketOverlay,rarityBorder,RARITY_HEX,gemBorder} from '../components/ui.jsx';
 import {gemColor} from '../engine/engine.js';
 const itemIcon=(it)=>{const n=it?.name||'';if(/Arco/.test(n))return 'bow';if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';if(/Aljava/.test(n))return 'quiver';return (it?.slot||'weapon').replace(/\d$/,'');};
 import * as R from '../engine/run.js';
@@ -140,7 +140,7 @@ export default function Run({sel,onExit}){
     {event?.type==='levelup'&&!pickDest&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub="Escolha uma pedra — gema só vem daqui, não cai no chão">
       {event.picks.map((c,i)=>(
         <button key={i} onClick={()=>{if(c.gemKind){setPickDest(c);}else{R.chooseLevel(c);setEvent(null);}}}
-          className="poe-panel w-[260px] p-5 text-center hover:!border-gold-400">
+          className={`poe-panel w-[260px] p-5 text-center hover:!border-gold-400 ${c.gemKind?gemBorder(gemColor(c.name)):''}`}>
           {c.img?<img src={c.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-16 w-16 mx-auto object-contain"/>:<div className="text-4xl">{c.icon}</div>}
           <div className="text-muted text-xs mt-1">{c.tag}</div>
           <h3 className="text-gold-300 mt-1">{c.name}</h3><p className="text-sm text-muted mt-1">{c.desc}</p>
@@ -167,8 +167,8 @@ export default function Run({sel,onExit}){
           byItem.get(d.slot).push(d);}
         return [...byItem.values()].map(ds=>{const d0=ds[0];return (
         <div key={d0.slot} className="poe-panel w-[300px] p-4 text-left">
-          <h3 className="text-gold-300">{d0.itemName} <span className="text-muted text-xs">({d0.slotLabel})</span></h3>
-          <div className="relative mx-auto my-2 w-[150px] h-[150px] border border-gold-900 bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
+          <h3 style={{color:RARITY_HEX[d0.item.rarity]||'#f3d9a4'}}>{d0.itemName} <span className="text-muted text-xs">({d0.slotLabel})</span></h3>
+          <div className={`relative mx-auto my-2 w-[150px] h-[150px] border-2 ${rarityBorder(d0.item.rarity)} bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]`}>
             <img src={`/sprites/item-${itemIcon(d0.item)}.webp`} alt="" draggable={false}
               onError={e=>{e.currentTarget.style.display='none';}}
               className="absolute inset-0 w-full h-full object-contain p-1 opacity-90 pointer-events-none"/>

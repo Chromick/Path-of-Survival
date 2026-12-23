@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {PoeButton,ClassIcon,Toggle,Plaque} from '../components/ui.jsx';
+import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -343,7 +343,7 @@ export function PhaseSelect({ch,onStart,refresh}){
                 <div className="flex flex-col gap-1.5 mt-2 max-h-[220px] overflow-y-auto">
                   {(save.shared.maps||[]).filter(m=>m.tier===sel.tier).map(m=>(
                     <button key={m.id} onClick={()=>setSel({kind:'map',tier:m.tier,mapId:m.id})}
-                      className={`min-w-0 border px-3 py-2 text-left bg-black/55 ${sel.mapId===m.id?'border-gold-300':'border-gold-900 hover:border-gold-600'}`}>
+                      className={`min-w-0 border-2 px-3 py-2 text-left bg-black/55 ${rarityBorder(m.rarity)} ${sel.mapId===m.id?'!border-white':'hover:!border-gold-600'}`}>
                       <span className={m.rarity==='rare'?'text-[#f3d27a]':m.rarity==='magic'?'text-[#7fb2ff]':'text-parchment'}>{m.name} ({m.rarity})</span>
                       <span className="text-muted text-sm"> · quantidade +{m.quantity||0}% · raridade +{m.rarityBonus||0}%</span>
                       {mapModLabels(m).length?<span className="block text-[13px] text-[#e8a49a] break-words">{mapModLabels(m).join(' · ')}</span>

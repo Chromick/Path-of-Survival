@@ -1,4 +1,17 @@
 import React from 'react';
+/* Borda de raridade estilo PoE (pedido do Bruno): item em qualquer tela
+   mostra a raridade na borda — normal cinza, mágico azul, raro
+   amarelo/dourado, único laranja/marrom. Gema usa a cor dela e currency
+   um dourado discreto. Seleção/dragover continuam vencendo via
+   !border-gold-300/!border-white nos chamadores. */
+export const RARITY_BORDER={normal:'border-[#8f8a7d]',magic:'border-[#4a7fd6]',
+  rare:'border-[#d8b13c]',unique:'border-[#c96a1e]'};
+export const RARITY_HEX={normal:'#8f8a7d',magic:'#4a7fd6',rare:'#d8b13c',unique:'#c96a1e'};
+export const rarityBorder=rarity=>RARITY_BORDER[rarity]||RARITY_BORDER.normal;
+export const GEM_BORDER={red:'border-[#a83a30]',green:'border-[#2e8a4a]',
+  blue:'border-[#3565a8]',white:'border-[#b8b8c4]'};
+export const gemBorder=color=>GEM_BORDER[color]||GEM_BORDER.blue;
+export const CURRENCY_BORDER='border-[#7a6234]';
 export const Plaque=({children,className=''})=>(
   <span className={`inline-block px-9 py-1.5 text-gold-200 tracking-plaque text-lg bg-gradient-to-b from-gold-700 via-bronze-700 to-bronze-900 border border-gold-500 [clip-path:polygon(4%_0,96%_0,100%_50%,96%_100%,4%_100%,0_50%)] [text-shadow:0_2px_4px_#000] ${className}`}>{children}</span>);
 export const PoeButton=({big,children,className='',...p})=>(

@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState} from 'react';
-import {Plaque,PoeButton} from '../components/ui.jsx';
+import {Plaque,PoeButton,RARITY_HEX} from '../components/ui.jsx';
 import * as E from '../engine/engine.js';
 import ASC_ICONS from '../data/asc-icons.json';
 /* Mini-árvore de ascendência igual ao jogo: nós/posições/efeitos reais 3.30,
@@ -579,7 +579,7 @@ export function Loadout({ch,onBack,refresh}){
       (vermelho=Força, verde=Destreza, azul=Inteligência, branco=qualquer). Gema pega na run sem soquete/link livre vai pro inventário.</p>
     <div className="flex gap-4 justify-center flex-wrap mt-6">
       {(ch.loadout.length?ch.loadout:[null]).map((g,i)=>{const piece=g&&ch.gear[g.piece];return (
-        <div key={i} className="poe-panel w-[300px] p-5">
+        <div key={i} className="poe-panel w-[300px] p-5" style={piece?{borderColor:RARITY_HEX[piece.rarity]||undefined}:undefined}>
           {g?<>
             <img src={`/sprites/skill-${g.active.toLowerCase().replace(/'/g,'').replace(/ /g,'-')}.png`} onError={e=>{e.currentTarget.src='/sprites/gem-blue.webp';}} alt="" className="h-20 mx-auto drop-shadow-[0_0_18px_rgba(150,90,255,.8)]"/><h3 className="text-gold-300 text-lg mt-1">{g.active}</h3>
             <p className="text-muted text-sm">começa nv.1 na run · qualidade {g.quality}% (definitiva) · em {E.SLOT_LABEL[g.piece]}</p>

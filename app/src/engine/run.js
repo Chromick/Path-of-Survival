@@ -3474,7 +3474,11 @@ function draw(){
     if(l.kind==='item'){const col=l.item.rarity==='unique'?'#ff9a3c':l.item.rarity==='rare'?'#f3d27a':l.item.rarity==='magic'?'#7fb2ff':'#ccc';
       ctx.fillStyle=col;ctx.globalAlpha=.28;ctx.fillRect(p.x-2,p.y-64+bob,4,64);ctx.globalAlpha=1;
       ctx.font='21px serif';ctx.fillText(SLOT_ICON[l.item.slot],p.x,p.y+bob);
-      ctx.font='11px Georgia';ctx.fillStyle=col;ctx.fillText(l.item.identified?l.item.name:'Item não identificado',p.x,p.y+16+bob);}
+      ctx.font='11px Georgia';const label=l.item.identified?l.item.name:'Item não identificado';
+      const lw=ctx.measureText(label).width+12; // etiqueta com borda da raridade
+      ctx.fillStyle='rgba(5,5,8,.82)';ctx.fillRect(p.x-lw/2,p.y+5+bob,lw,16);
+      ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.strokeRect(p.x-lw/2,p.y+5+bob,lw,16);
+      ctx.fillStyle=col;ctx.fillText(label,p.x,p.y+16.5+bob);}
     else if(l.kind==='currency'){ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite('#e8c987'),p.x-16,p.y-16+bob,32,32);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#e8c987';ctx.globalAlpha=.22;ctx.fillRect(p.x-1.5,p.y-46+bob,3,46);ctx.globalAlpha=1;
       ctx.font='19px serif';ctx.fillStyle='#e8c987';ctx.fillText('◆',p.x,p.y+bob);
@@ -3482,7 +3486,13 @@ function draw(){
     else{ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite('#7fe0c8'),p.x-16,p.y-16+bob,32,32);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#7fe0c8';ctx.globalAlpha=.22;ctx.fillRect(p.x-1.5,p.y-46+bob,3,46);ctx.globalAlpha=1;
       ctx.font='19px serif';ctx.fillStyle='#7fe0c8';ctx.fillText('◆',p.x,p.y+bob);
-      ctx.font='11px Georgia';ctx.fillStyle='#7fe0c8';ctx.fillText(l.kind==='map'?('🗺 '+(l.map.name||'Mapa Tier '+l.map.tier)):l.name||('Qualidade +'+l.amount+'%'),p.x,p.y+15+bob);}}
+      ctx.font='11px Georgia';const label2=l.kind==='map'?('🗺 '+(l.map.name||'Mapa Tier '+l.map.tier)):l.name||('Qualidade +'+l.amount+'%');
+      if(l.kind==='map'){const mc=l.map.rarity==='rare'?'#d8b13c':l.map.rarity==='magic'?'#4a7fd6':'#8f8a7d';
+        const lw2=ctx.measureText(label2).width+12;
+        ctx.fillStyle='rgba(5,5,8,.82)';ctx.fillRect(p.x-lw2/2,p.y+4+bob,lw2,16);
+        ctx.strokeStyle=mc;ctx.lineWidth=1.5;ctx.strokeRect(p.x-lw2/2,p.y+4+bob,lw2,16);ctx.fillStyle=mc;}
+      else ctx.fillStyle='#7fe0c8';
+      ctx.fillText(label2,p.x,p.y+15.5+bob);}}
   ctx.fillStyle='#b78bff';
   for(const gm of gems){const p=S(gm);if(p.x<-20||p.y<-20||p.x>W+20||p.y>H+20)continue;
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
