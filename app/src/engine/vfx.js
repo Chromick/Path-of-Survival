@@ -67,7 +67,7 @@ const LOW={
   'Rejuvenation Totem':P('orb','#7fe08a','#ffffff','holy','ring',1,{nova:'holy'}),
   'Devouring Totem':P('skull','#b78bff','#ff7a7a','blood','splash',1.1),
   'Raise Zombie':P('skull','#9fe870','#eaffd0','poison','splash',1.1),
-  'Summon Raging Spirit':P('spirit','#ff8a3c','#ffe9a8','ember','burst',0.95,{wobble:8}),
+  'Summon Raging Spirit':P('skull','#ff8a3c','#ffe9a8','ember','burst',0.95,{wobble:8}),
   'Summon Holy Relic':P('orb','#ffd94d','#ffffff','holy','ring',1.1,{nova:'holy'}),
   'Animate Weapon':P('blade','#c9d8ff','#ffffff','ghost','shards',1,{spin:5}),
   'Dash':P('wave','#a98fd6','#ffffff','ghost','ring',1,{arc:'slash'}),
@@ -405,6 +405,14 @@ export function vfxFor(name,meta){
   return _cache[name]=prof;
 }
 
+/* ---------- desempenho/transparência (Opções) ---------- */
+let _particleScale=1,_glowOn=true,_vfxAlpha=1;
+export function setVfxPerf(o){o=o||{};
+  if(o.particleScale!=null)_particleScale=Math.max(0.05,Math.min(1.5,o.particleScale));
+  if(o.glow!=null)_glowOn=!!o.glow;
+  if(o.vfxAlpha!=null)_vfxAlpha=Math.max(0.15,Math.min(1,o.vfxAlpha));}
+export function vfxPerf(){return{particleScale:_particleScale,glow:_glowOn,vfxAlpha:_vfxAlpha};}
+
 /* ---------- partículas com forma ---------- */
 const TRAIL_STYLE={
   ember:{shape:'dot',grav:-60},spark:{shape:'spark',grav:0},frost:{shape:'shard',grav:40},
@@ -412,6 +420,7 @@ const TRAIL_STYLE={
   blood:{shape:'drop',grav:160},dust:{shape:'smoke',grav:20},ghost:{shape:'smoke',grav:-25},
   leaf:{shape:'leaf',grav:50}};
 export function burstFx(parts,cap,x,y,vfx,n,sp){
+  n=Math.round(n*_particleScale);if(n<=0)return;
   const st=TRAIL_STYLE[vfx.trail]||TRAIL_STYLE.spark;
   for(let i=0;i<n&&parts.length<cap;i++){
     const a=Math.random()*6.28,v=sp*(0.3+Math.random()*0.7);
@@ -420,7 +429,7 @@ export function burstFx(parts,cap,x,y,vfx,n,sp){
       r:1.5+Math.random()*2.6,shape:st.shape,rot:Math.random()*6.28,vr:(Math.random()-0.5)*14,grav:st.grav});}
 }
 export function trailFx(parts,cap,x,y,vfx,vx,vy){
-  if(parts.length>=cap)return;
+  if(parts.length>=cap||Math.random()>_particleScale)return;
   const st=TRAIL_STYLE[vfx.trail]||TRAIL_STYLE.spark;
   parts.push({x:x+(Math.random()-0.5)*8,y:y+(Math.random()-0.5)*8,
     vx:-vx*0.06+(Math.random()-0.5)*36,vy:-vy*0.06+(Math.random()-0.5)*36-(st.grav<0?24:0),
@@ -428,7 +437,7 @@ export function trailFx(parts,cap,x,y,vfx,vx,vy){
     r:1.4+Math.random()*2.4,shape:st.shape,rot:Math.random()*6.28,vr:(Math.random()-0.5)*12,grav:st.grav});
 }
 export function drawParticle(ctx,p){
-  const a=Math.max(0,Math.min(1,p.life*2));
+  const a=Math.max(0,Math.min(1,p.life*2))*_vfxAlpha;
   ctx.globalAlpha=a;ctx.fillStyle=p.color;ctx.strokeStyle=p.color;
   const r=p.r;
   switch(p.shape){
@@ -455,9 +464,9 @@ export function drawParticle(ctx,p){
 export function drawProjectileShape(ctx,x,y,ang,vfx,t,glow){
   const s=vfx.size,spin=vfx.spin?t*vfx.spin:0;
   ctx.save();ctx.translate(x,y);
-  ctx.globalCompositeOperation='lighter';
+  if(_glowOn){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=_vfxAlpha;
   const gs=54*s;ctx.drawImage(glow(vfx.c1),-gs/2,-gs/2,gs,gs);
-  ctx.globalCompositeOperation='source-over';
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
   ctx.rotate(ang+spin);
   ctx.fillStyle=vfx.c1;ctx.strokeStyle='rgba(10,8,16,.85)';ctx.lineWidth=1.6;
   const u=9*s; // unidade
@@ -485,6 +494,16 @@ export function drawProjectileShape(ctx,x,y,ang,vfx,t,glow){
       ctx.fillRect(-0.95*u,-0.45*u,0.55*u,0.9*u);
       ctx.fillStyle='#14101e';ctx.beginPath();ctx.arc(0.45*u,-0.34*u,u*0.24,0,6.29);
       ctx.arc(0.45*u,0.34*u,u*0.24,0,6.29);ctx.fill();break;
+    case 'skull':{ // caveirinha flamejante (SRS): crânio + chamas pra trás
+      poly([[-0.2,-0.55],[-1.9,-0.9],[-1.35,-0.25],[-2.0,0.15],[-1.3,0.45],[-0.2,0.55]]);
+      ctx.fillStyle='#fff3d8';ctx.beginPath();ctx.arc(0.25*u,0,u*0.82,0,6.29);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#1a0d05';ctx.beginPath();ctx.arc(0.55*u,-0.28*u,u*0.24,0,6.29);
+      ctx.arc(0.55*u,0.3*u,u*0.24,0,6.29);ctx.fill();
+      ctx.fillStyle='#ff7a2a';ctx.beginPath();ctx.arc(0.55*u,-0.28*u,u*0.11,0,6.29);
+      ctx.arc(0.55*u,0.3*u,u*0.11,0,6.29);ctx.fill();
+      ctx.strokeStyle='#8a7a5a';ctx.lineWidth=1.4;
+      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(0.95*u,i*0.3*u);ctx.lineTo(0.75*u,i*0.3*u);ctx.stroke();}
+      break;}
     case 'spirit':ctx.beginPath();ctx.arc(0.3*u,0,u*0.85,0,6.29);ctx.fill();ctx.stroke();
       poly([[-0.3,-0.7],[-1.8,-0.25],[-1.25,0],[-1.8,0.25],[-0.3,0.7]]);
       ctx.fillStyle='#14101e';ctx.beginPath();ctx.arc(0.55*u,-0.3*u,u*0.18,0,6.29);
@@ -548,7 +567,7 @@ let _blank=null;function _blankGlow(){if(_blank)return _blank;
   _blank=document.createElement('canvas');_blank.width=_blank.height=2;return _blank;}
 export function drawLineFx(ctx,l,camX,camY,t){
   const vfx=l.vfx||{c1:l.color,c2:'#fff',arc:'slash',nova:'ring',beam:'ray'};
-  const alpha=Math.max(0,Math.min(1,l.life*3));
+  const alpha=Math.max(0,Math.min(1,l.life*3))*_vfxAlpha;
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const pass of[0,1]){
     ctx.strokeStyle=pass?'#ffffff':vfx.c1;

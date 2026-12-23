@@ -622,7 +622,11 @@ function gemDestinations(ch,gemName,gemKind,groupOk){
       for(const i of group){
         if(gems[i]||!socketFits(it.sockets[i],gemName))continue;
         out.push({slot,itemName:it.name,socketIndex:i,socketColor:it.sockets[i],
-          groupSize:group.length,groupActives:actives,groupSupports:supports,affected});}}}
+          groupSize:group.length,groupActives:actives,groupSupports:supports,affected,
+          // snapshot visual p/ tela de destino: item + overlay soquetes/gemas/links
+          item:{name:it.name,slot,rarity:it.rarity||'normal',sockets:[...it.sockets],
+            links:it.links||1,gems:it.sockets.map((_,j)=>gems[j]?{name:gems[j].name,
+              gemKind:gems[j].gemKind,quality:gems[j].quality||0}:null)}});}}}
   return out;}
 function trySocketGemInRun(ch,gemEntry,groupOk,target){
   if(!gemEntry||gemEntry.kind!=='gem')return{ok:false,msg:'Isso não é uma gema.'};

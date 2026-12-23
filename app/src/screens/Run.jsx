@@ -1,5 +1,7 @@
 import React,{useRef,useEffect,useState,useCallback} from 'react';
-import {PoeButton,Orb,BackButton} from '../components/ui.jsx';
+import {PoeButton,Orb,BackButton,SocketOverlay} from '../components/ui.jsx';
+import {gemColor} from '../engine/engine.js';
+const itemIcon=(it)=>{const n=it?.name||'';if(/Arco/.test(n))return 'bow';if(/Varinha|Cajado|Cetro|Foco/.test(n))return 'wand';if(/Aljava/.test(n))return 'quiver';return (it?.slot||'weapon').replace(/\d$/,'');};
 import * as R from '../engine/run.js';
 import {startAmbient,sfx} from '../engine/audio.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -158,19 +160,44 @@ export default function Run({sel,onExit}){
       <div className="w-full flex items-center justify-center gap-3">
         {pickDest.img&&<img src={pickDest.img} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-14 w-14 object-contain"/>}
         <p className="text-sm text-muted max-w-[520px] text-left">{pickDest.desc}</p></div>
-      {(pickDest.destinations||[]).map((d,i)=>(
-        <button key={i} onClick={()=>{R.chooseLevel(pickDest,{slot:d.slot,socketIndex:d.socketIndex});setPickDest(null);setEvent(null);}}
-          className="poe-panel w-[280px] p-4 text-left hover:!border-gold-400">
-          <h3 className="text-gold-300">{d.itemName} <span className="text-muted text-xs">({d.slotLabel})</span></h3>
-          <p className="text-sm text-muted mt-1">
-            <span className="inline-block w-3 h-3 rounded-full border border-gold-500 align-middle mr-1"
+      {(()=>{ // agrupado por ITEM: arte + overlay soquetes/gemas/links, destino clicável no soquete
+        const byItem=new Map();
+        for(const d of pickDest.destinations||[]){
+          if(!byItem.has(d.slot))byItem.set(d.slot,[]);
+          byItem.get(d.slot).push(d);}
+        return [...byItem.values()].map(ds=>{const d0=ds[0];return (
+        <div key={d0.slot} className="poe-panel w-[300px] p-4 text-left">
+          <h3 className="text-gold-300">{d0.itemName} <span className="text-muted text-xs">({d0.slotLabel})</span></h3>
+          <div className="relative mx-auto my-2 w-[150px] h-[150px] border border-gold-900 bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]">
+            <img src={`/sprites/item-${itemIcon(d0.item)}.webp`} alt="" draggable={false}
+              onError={e=>{e.currentTarget.style.display='none';}}
+              className="absolute inset-0 w-full h-full object-contain p-1 opacity-90 pointer-events-none"/>
+            <span className="absolute inset-0 flex items-center justify-center">
+              <SocketOverlay item={d0.item} size={38} gemColorOf={g=>gemColor(g.name)}
+                renderSocket={(idx,visual,style)=>{
+                  const dest=ds.find(d=>d.socketIndex===idx);
+                  const gem=d0.item.gems[idx];
+                  if(!dest)return <span key={idx} style={style}
+                    title={gem?gem.name+(gem.quality?` q${gem.quality}%`:''):'soquete '+d0.item.sockets[idx]+' (não serve pra esta gema)'}
+                    className="opacity-80">{visual}</span>;
+                  return <button key={idx} style={style}
+                    title={`Colocar ${pickDest.name} aqui — soquete ${idx+1} ${dest.socketColor}, grupo de ${dest.groupSize} ligado(s)`}
+                    onClick={()=>{R.chooseLevel(pickDest,{slot:dest.slot,socketIndex:dest.socketIndex});setPickDest(null);setEvent(null);}}
+                    className="rounded-full cursor-pointer animate-pulse hover:scale-110 transition-transform outline outline-2 outline-gold-300 outline-offset-1 shadow-[0_0_14px_rgba(243,210,122,.85)]">
+                    {visual}</button>;}}/>
+            </span>
+          </div>
+          <p className="text-xs text-center text-gold-200">Clique no soquete dourado pulsante pra colocar aqui</p>
+          {ds.map((d,i)=>(<div key={i} className="text-sm mt-2 border-t border-white/5 pt-1.5">
+            <p className="text-muted"><span className="inline-block w-3 h-3 rounded-full border border-gold-500 align-middle mr-1"
               style={{background:{red:'#c0392b',green:'#27ae60',blue:'#2471a3',white:'#ecf0f1'}[d.socketColor]||'#888'}}/>
             Soquete {d.socketIndex+1} · grupo de {d.groupSize} ligado(s)</p>
-          <p className="text-sm mt-1">Ativas no grupo: <b className="text-parchment">{d.groupActives.join(', ')||'nenhuma ainda'}</b></p>
-          {d.groupSupports.length>0&&<p className="text-sm text-muted">Suportes no grupo: {d.groupSupports.join(', ')}</p>}
-          {pickDest.gemKind==='support'&&<p className="text-sm text-gold-200 mt-1">{d.affected.length?'Vai afetar: '+d.affected.join(', '):'Inerte aqui por enquanto — sem ativa ligada (pode, igual ao PoE)'}</p>}
-          {pickDest.gemKind==='active'&&d.groupSupports.length>0&&<p className="text-sm text-gold-200 mt-1">Recebe o efeito de: {d.groupSupports.join(', ')}</p>}
-        </button>))}
+            <p>Ativas no grupo: <b className="text-parchment">{d.groupActives.join(', ')||'nenhuma ainda'}</b></p>
+            {d.groupSupports.length>0&&<p className="text-muted">Suportes no grupo: {d.groupSupports.join(', ')}</p>}
+            {pickDest.gemKind==='support'&&<p className="text-gold-200">{d.affected.length?'Vai afetar: '+d.affected.join(', '):'Inerte aqui por enquanto — sem ativa ligada (pode, igual ao PoE)'}</p>}
+            {pickDest.gemKind==='active'&&d.groupSupports.length>0&&<p className="text-gold-200">Recebe o efeito de: {d.groupSupports.join(', ')}</p>}
+          </div>))}
+        </div>);});})()}
       {!pickDest.destinations?.length&&<p className="text-muted w-full text-center">Nenhum destino válido no gear atual.</p>}
       <div className="w-full flex gap-3 justify-center">
         <PoeButton onClick={()=>{R.chooseLevel(pickDest,'inventory');setPickDest(null);setEvent(null);}}>Guardar no inventário</PoeButton>

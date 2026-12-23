@@ -77,7 +77,7 @@ Crushing Fist, Smite, Galvanic Arrow, Kinetic Bolt (poewiki.net).
 | Sniper's Mark | 4 | Marca um alvo: projéteis se dividem dele; acertos geram cargas de frasco | Marca vermelha sobre a cabeça do alvo | Vermelho | Marca sobre o alvo | Clique de mira | poewiki.net/wiki/Sniper's_Mark |
 | Steelskin | 4 | Guard: camada que absorve dano por duração | Pele/camada metálica sobre o corpo | Prata | — | Tinido metálico ao ativar/quebrar | poewiki.net/wiki/Steelskin |
 | Summon Holy Relic | 4 | Relíquia flutuante que segue o jogador; nova sagrada quando ele acerta (cooldown) + regen a aliados | Relíquia dourada flutuante com halo | Dourado | Relíquia | Sino + pulso sagrado | poewiki.net/wiki/Summon_Holy_Relic |
-| Summon Raging Spirit | 4 | Espírito-caveira de fogo temporário que persegue e golpeia | Caveirinha flamejante com cauda de fogo | Laranja | Espírito | Guincho flamejante | poewiki.net/wiki/Summon_Raging_Spirit |
+| Summon Raging Spirit | 4 | Caveiras flamejantes temporárias que voam perseguindo e golpeando (flaming skulls) | Caveirinha flamejante voando com cauda de fogo — NÃO fantasma/figura encapuzada (correção Bruno 22/12) | Laranja | Caveira flamejante (ally-raging-spirit) | Guincho flamejante | poewiki.net/wiki/Summon_Raging_Spirit |
 | Vigilant Strike | 4 | Golpe que não pode ser evadido; concede Fortify | Golpe dourado com brilho de escudo (buff) | Dourado | — | Corte + clang de Fortify | poewiki.net/wiki/Vigilant_Strike |
 | War Banner | 4 | Acumula Valor ao matar; planta estandarte com aura (precisão/dano físico) p/ aliados; reserva | Estandarte fincado no chão tremulando, anel de aura | Vermelho/dourado | Estandarte plantado | Tecido + pulso de guerra | poewiki.net/wiki/War_Banner |
 

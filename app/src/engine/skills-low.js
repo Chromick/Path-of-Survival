@@ -73,7 +73,7 @@ export const LOW_SPECS={
   "Sniper's Mark":S('mark',{duration:7,split:2,sound:'jaw',cd:3.5}),
   'Steelskin':S('guard',{absorbFrac:0.32,life:3.2,sound:'bell',cd:4.5}),
   'Summon Holy Relic':S('minion',{kind:'relic',cap:1,followsPlayer:true,novaOnHit:true,sound:'bell'}),
-  'Summon Raging Spirit':S('minion',{kind:'spirit',cap:8,sound:'explosion'}),
+  'Summon Raging Spirit':S('minion',{kind:'spirit',cap:8,visual:'flaming-skull',sound:'explosion'}), // caveirinhas flamejantes voando (PoE), não fantasmas
   'War Banner':S('banner',{reserve:10,r:250,life:7,sound:'bell',cd:5}),
   /* ---------- req 8 ---------- */
   'Detonate Mines':S('detonate-mines',{ownDamage:0,sound:'jaw',cd:1.2}),

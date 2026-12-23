@@ -4,7 +4,8 @@ import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP
  GEM_QUALITY_MAX,addGemToBag,MAX_LEVEL,xpForLevel,charLevelOf,xpProgress,addCurrency,
  ascPointsForLevel,gemColor,socketFits,linkedSockets,curCount,rollItem,SLOT_LABEL,addToInventory,syncLoadout,trySocketGemInRun,linkGroups,gemDestinations,charXpForKill,
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid} from './engine.js';
-import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx} from './vfx.js';
+import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx,setVfxPerf} from './vfx.js';
+import {PERF_PRESETS,normalizePerf} from './perf.js';
 import {sfx} from './audio.js';
 import {resolveSpec} from './skills-high.js';
 /* spec de qualquer faixa (baixo/médio/alto); Vaal e transfigurada herdam a
@@ -109,7 +110,22 @@ let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasB
 /* Performance: teto de inimigos simultâneos com fila de spawn (elite/boss
    furam a fila), grid espacial p/ colisão/AoE/nearest, HUD a 10Hz (antes:
    snapshot + re-render React a cada frame). */
-const ENEMY_CAP=170,PROJ_CAP=220,PART_CAP=180,FLOATER_CAP=36,GEM_CAP=240;
+let ENEMY_CAP=170,PROJ_CAP=220,PART_CAP=180,FLOATER_CAP=36;const GEM_CAP=240;
+/* Desempenho (Opções > Gráficos): qualidade define tetos/glow; transparência
+   e densidade de partículas são do jogador; números de dano lig/desl.
+   Adaptativo: se o desenho passa do orçamento, escala partículas/floaters
+   pra baixo sozinho e recupera quando folga — sem engasgar a horda. */
+let perf={quality:'alta',vfxAlpha:1,particleDensity:1,damageNumbers:true};
+let dynScale=1,drawEma=8;
+export function applyPerfSettings(s){
+  perf=normalizePerf(s);
+  const p=PERF_PRESETS[perf.quality];
+  ENEMY_CAP=p.enemy;PROJ_CAP=p.proj;PART_CAP=p.part;FLOATER_CAP=p.floater;
+  setVfxPerf({particleScale:p.particleScale*perf.particleDensity*dynScale,
+    glow:perf.glow,vfxAlpha:perf.vfxAlpha});
+  return perf;}
+export function perfState(){return{...perf,caps:{enemy:ENEMY_CAP,proj:PROJ_CAP,part:PART_CAP,floater:FLOATER_CAP},dynScale,drawEma:Math.round(drawEma*10)/10};}
+function loadPerfSettings(){try{return JSON.parse(localStorage.getItem('pos-settings'))||{};}catch{return{};}}
 let spawnQueue=0,hudT=0;const grid=createSpatialGrid(128);let allies=[];
 function rebuildGrid(){grid.clear();for(const e of enemies)if(!e.dead&&e.hp>0)grid.insert(e);}
 function runDiff(){return runSel.kind==='map'?10+runSel.tier*0.7:runSel.kind==='lab'?3+runSel.lab*3.2:runSel.act;}
@@ -125,9 +141,10 @@ function enemySprite(e){const a=runSel.kind==='act'?runSel.act:runSel.kind==='la
   return img&&img.complete&&img.naturalWidth?img:tintedSprite(e&&e.elite?'demon':'zombie');}
 const ALLY={};for(const n of['zombie','skeleton','golem','totem','trap','spectre','spirit','reaper','guardian','skitterbot','relic','clone','minion']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
 /* Aliados identidade PoE v2: golem por elemento, totem ancestral */
-for(const n of['zombie-v2','skeleton-v2','golem-flame','golem-ice','golem-lightning','golem-stone','totem-v2','spectre-v2']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
+for(const n of['raging-spirit','zombie-v2','skeleton-v2','golem-flame','golem-ice','golem-lightning','golem-stone','totem-v2','spectre-v2']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
 function allySprite(ent){let k=ent.kind;
-  if(k==='zombie')k='zombie-v2';else if(k==='skeleton')k='skeleton-v2';
+  if(k==='spirit')k='raging-spirit'; // SRS: caveirinha flamejante voando, não fantasma
+  else if(k==='zombie')k='zombie-v2';else if(k==='skeleton')k='skeleton-v2';
   else if(k==='spectre')k='spectre-v2';else if(k==='totem')k='totem-v2';
   else if(k==='golem'){const g=(ent.group&&ent.group.active)||'';
     k=/Flame|Fire/i.test(g)?'golem-flame':/Ice|Cold/i.test(g)?'golem-ice':/Lightning/i.test(g)?'golem-lightning':/Chaos|Carrion/i.test(g)?'golem':'golem-stone';}
@@ -260,6 +277,7 @@ function refreshGroupsFromGear(){
     return makeGroup(g.active,1,g.quality,g.piece,[...g.supports],g.socketIndex,g.groupSize,g.supportQuality);});
 }
 function newRun(sel){
+  applyPerfSettings(loadPerfSettings());dynScale=1;
   const ch=cur();if(!ch)return;
   // Aceita seleção nova {kind,act|tier} e número antigo (tier) por compat.
   runSel=typeof sel==='number'?{kind:'map',tier:sel}:(sel&&sel.kind?sel:{kind:'act',act:1});
@@ -327,9 +345,11 @@ function newRun(sel){
   mode='playing';updateBuild();toast(runLabel(runSel)+(mapItem&&mapItem.mods.length?' · '+mapModLabels(mapItem).join(' · '):'')+' · monstros nível '+monsterLevelFor(runSel)+' — derrote '+(runSel.kind==='map'?'o chefe do mapa':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss)+' e decida: parar ou arriscar.');
 }
 function toast(msg){cb.onToast&&cb.onToast(msg);}
-function burst(x,y,color,n,sp){for(let i=0;i<n&&parts.length<PART_CAP;i++){const a=rnd(0,6.28),v=rnd(sp*0.3,sp);
+function burst(x,y,color,n,sp){n=Math.round(n*perf.particleDensity*dynScale);for(let i=0;i<n&&parts.length<PART_CAP;i++){const a=rnd(0,6.28),v=rnd(sp*0.3,sp);
   parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.25,.6),color,r:rnd(1.5,3.5)});}}
-function floater(x,y,text,color){if(floaters.length<FLOATER_CAP)floaters.push({x,y,text,color,life:.85});}
+function floater(x,y,text,color){
+  if(!perf.damageNumbers&&/^-?[\d.,]+( ✦)?$/.test(String(text)))return; // números de dano desligados
+  if(floaters.length<FLOATER_CAP*dynScale)floaters.push({x,y,text,color,life:.85});}
 function nearest(x,y,maxD,exclude){let best=null,bd=maxD*maxD;
   grid.query(x,y,maxD,e=>{if(e.hp<=0||e.dead||e.converted>0||(exclude&&exclude.has(e)))return;
     const d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<bd){bd=d;best=e;}});
@@ -3023,6 +3043,7 @@ function doCarry(name){
 
 /* ---------- Desenho ---------- */
 function draw(){
+  const _t0=performance.now();
   ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
   if(!P||mode==='menu'||mode==='creation')return;
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
@@ -3231,7 +3252,7 @@ function draw(){
     }
     ctx.restore();};
   const drawEntity=(ent,size)=>{const p=S(ent);if(p.x<-90||p.y<-90||p.x>W+90||p.y>H+90)return;ctx.textAlign='center';
-    ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+ent.r*.85,ent.r*.95,ent.r*.3,0,0,6.29);ctx.fill();
+    if(ent.kind!=='spirit'){ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+ent.r*.85,ent.r*.95,ent.r*.3,0,0,6.29);ctx.fill();} // SRS voa: sem sombra no chão
     const procedural=ent.kind==='banner'||ent.kind==='ballista'||ent.kind==='weapon'||
       ent.kind==='armament'||ent.kind==='relic'||ent.kind==='sentinel'||ent.kind==='crawler'||
       ent.kind==='ancestral'||ent.kind==='mirage'||ent.kind==='ice-soldier'||
@@ -3242,14 +3263,14 @@ function draw(){
     const img=procedural?null:allySprite(ent);
     if(img&&img.complete&&img.naturalWidth){
       const isTrap=ent.kind==='trap';
-      const h=isTrap?44:ent.kind==='totem'?92:ent.kind==='golem'||ent.kind==='guardian'?84:72;
+      const h=isTrap?44:ent.kind==='totem'?92:ent.kind==='golem'||ent.kind==='guardian'?84:ent.kind==='spirit'?58:72;
       const w=h*img.naturalWidth/img.naturalHeight;
-      const bob=isTrap?Math.sin(time*3+(ent.seed||0))*1.5:Math.abs(Math.sin(ent.walkPhase||0))*3.5;
+      const bob=isTrap?Math.sin(time*3+(ent.seed||0))*1.5:ent.kind==='spirit'?16+Math.sin(time*6+(ent.seed||0))*5:Math.abs(Math.sin(ent.walkPhase||0))*3.5; // SRS flutua voando
       const lean=isTrap?0:Math.sin(ent.walkPhase||0)*0.045+(ent.atkT>0?(ent.face||1)*0.14:0);
       const pulse=isTrap&&ent.armT<=0?1+Math.sin(time*7)*0.05:1;
       ctx.save();ctx.translate(p.x,p.y+ent.r*.85-bob);ctx.rotate(lean);ctx.scale((ent.face||1)*pulse,pulse);
       if(ent.flash>0)ctx.globalAlpha=.55;
-      if(ent.kind==='spectre'||ent.kind==='spirit'||ent.kind==='reaper')ctx.globalAlpha*=.88;
+      if(ent.kind==='spectre'||ent.kind==='reaper')ctx.globalAlpha*=.88; // SRS é sólido: caveira de fogo
       ctx.drawImage(img,-w/2,-h,w,h);ctx.restore();ctx.globalAlpha=1;
       if(ent.atkT>0){ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite(ent.color),p.x-26,p.y-52,52,52);ctx.globalCompositeOperation='source-over';}
     }else if(!procedural){ctx.font=size+'px serif';ctx.fillText(ent.icon||'👹',p.x,p.y+size*.35);}
@@ -3438,6 +3459,11 @@ function draw(){
     ctx.globalAlpha=clamp(f.life*1.6,0,1);ctx.fillStyle=f.color;
     ctx.fillText(f.text,fx,fy);}
   ctx.globalAlpha=1;ctx.drawImage(vignette(),0,0);
+  /* adaptativo: orçamento de desenho ~11ms; acima, corta partículas/
+     floaters (dynScale), abaixo recupera — horda não engasga */
+  drawEma=drawEma*0.92+(performance.now()-_t0)*0.08;
+  const want=drawEma>13?0.45:drawEma>11?0.65:drawEma>9?0.85:1;
+  if(Math.abs(want-dynScale)>0.01){dynScale=want;applyPerfSettings(loadPerfSettings());}
   if(joy){ctx.strokeStyle='rgba(243,210,122,.6)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(joy.sx,joy.sy,44,0,6.29);ctx.stroke();
     ctx.fillStyle='rgba(243,210,122,.7)';ctx.beginPath();ctx.arc(joy.x,joy.y,18,0,6.29);ctx.fill();}

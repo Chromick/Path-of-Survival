@@ -169,7 +169,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
 }
 export function Options({onClose}){
   const [tab,setTab]=useState('Gráficos');
-  const [settings,setSettings]=useState(()=>{try{return{clock:true,hints:true,xpbar:true,shake:true,...JSON.parse(localStorage.getItem('pos-settings'))};}catch{return{clock:true,hints:true,xpbar:true,shake:true};}});
+  const [settings,setSettings]=useState(()=>{try{return{clock:true,hints:true,xpbar:true,shake:true,quality:'alta',vfxAlpha:1,particleDensity:1,damageNumbers:true,...JSON.parse(localStorage.getItem('pos-settings'))};}catch{return{clock:true,hints:true,xpbar:true,shake:true,quality:'alta',vfxAlpha:1,particleDensity:1,damageNumbers:true};}});
   const rows={'Gráficos':[['shake','Tremor de tela ao tomar dano'],['glow','Brilho dos efeitos de habilidade'],['vignette','Vinheta escura nas bordas']],
     'Jogo':[['hints','Dicas de controle na tela']],
     'UI':[['clock','Exibir relógio da run'],['hints','Dicas de controle'],['xpbar','Barra de XP']],
@@ -189,7 +189,24 @@ export function Options({onClose}){
             <div key={k} className="flex justify-between items-center py-2 border-b border-white/5"><span>{l}</span>
             <Toggle on={settings[k]!==false} onClick={()=>setSettings(s=>({...s,[k]:s[k]===false}))}/></div>))}
             <p className="text-muted text-sm mt-2">Trilha e efeitos sintetizados no navegador (WebAudio), sem download.</p></div>
-        :<><div className="flex justify-between py-2 border-b border-white/5"><span>Idioma</span><b className="text-gold-300">Português (Brasil)</b></div>
+        :<>{tab==='Gráficos'&&<div className="border-b border-white/5 pb-3 mb-1">
+          <div className="flex justify-between items-center py-2"><span>Qualidade / desempenho</span>
+            <span className="flex gap-1">{[['baixa','Baixa'],['media','Média'],['alta','Alta']].map(([q,l])=>(
+              <button key={q} onClick={()=>setSettings(s=>({...s,quality:q}))}
+                className={`px-3 py-1 border ${settings.quality===q?'border-gold-300 bg-[#4a3418] text-gold-100':'border-gold-800 text-[#cbbd97]'}`}>{l}</button>))}</span></div>
+          <p className="text-muted text-xs">Baixa: menos inimigos/partículas na tela e sem glow. Alta: tudo no máximo. Se engasgar, o jogo reduz partículas sozinho.</p>
+          <div className="flex justify-between items-center py-2"><span>Transparência dos efeitos (VFX)</span>
+            <span className="flex items-center gap-2"><input type="range" min="15" max="100" value={Math.round((settings.vfxAlpha??1)*100)}
+              onChange={e=>setSettings(s=>({...s,vfxAlpha:+e.target.value/100}))} className="w-36 accent-[#c9a44e]"/>
+            <b className="text-gold-300 w-10 text-right">{Math.round((settings.vfxAlpha??1)*100)}%</b></span></div>
+          <div className="flex justify-between items-center py-2"><span>Densidade de partículas</span>
+            <span className="flex items-center gap-2"><input type="range" min="10" max="150" value={Math.round((settings.particleDensity??1)*100)}
+              onChange={e=>setSettings(s=>({...s,particleDensity:+e.target.value/100}))} className="w-36 accent-[#c9a44e]"/>
+            <b className="text-gold-300 w-10 text-right">{Math.round((settings.particleDensity??1)*100)}%</b></span></div>
+          <div className="flex justify-between items-center py-2"><span>Números de dano</span>
+            <Toggle on={settings.damageNumbers!==false} onClick={()=>setSettings(s=>({...s,damageNumbers:s.damageNumbers===false}))}/></div>
+        </div>}
+          <div className="flex justify-between py-2 border-b border-white/5"><span>Idioma</span><b className="text-gold-300">Português (Brasil)</b></div>
           {rows[tab].map(([key,label])=>(
             <div key={key} className="flex justify-between items-center py-2 border-b border-white/5">
               <span>{label}</span><Toggle on={settings[key]} onClick={()=>setSettings(s=>({...s,[key]:!s[key]}))}/>
