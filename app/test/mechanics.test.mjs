@@ -544,3 +544,26 @@ test('liberdade PoE: 6 soquetes = 6 ativas sem suporte; suporte sozinho inerte',
   const arcs=ch.inventory.filter(x=>x.kind==='gem'&&x.name==='Arc');
   assert.equal(arcs.length,1);assert.equal(arcs[0].count,2);assert.equal(arcs[0].level,1);
 });
+
+import {vfxFor,VFX_BANDS,VFX_EXPLICIT_COUNT} from '../src/engine/vfx.js';
+import {ACTIVES,ACTIVE_MAP} from '../src/engine/engine.js';
+test('VFX: starters e faixas com perfil explícito, todas as 542 com identidade',()=>{
+  for(const n of['Ground Slam','Lightning Arrow','Fireball','Cleave','Glacial Hammer','Cobra Lash','Spectral Throw'])
+    assert.ok(vfxFor(n,ACTIVE_MAP[n]).explicit,n);
+  assert.ok(VFX_BANDS.low>=50&&VFX_BANDS.mid>=80&&VFX_BANDS.high>=90,JSON.stringify(VFX_BANDS));
+  const shapes=new Set(),combos=new Set();
+  for(const a of ACTIVES){const v=vfxFor(a[0],ACTIVE_MAP[a[0]]);
+    assert.ok(v.shape&&v.c1&&v.trail&&v.impact,a[0]);
+    shapes.add(v.shape);combos.add([v.shape,v.c1,v.trail,v.impact,v.arc,v.nova,v.beam,v.zone].join('|'));}
+  assert.ok(shapes.size>=18,'formas: '+shapes.size);
+  assert.ok(combos.size>=120,'combinações visuais: '+combos.size);
+});
+test('VFX: Vaal e transfigurada herdam base com torção própria',()=>{
+  const base=vfxFor('Fireball',ACTIVE_MAP['Fireball']);
+  const vaal=vfxFor('Vaal Fireball',ACTIVE_MAP['Vaal Fireball']);
+  assert.equal(vaal.shape,base.shape);assert.ok(vaal.vaal&&vaal.size>base.size&&vaal.c1==='#ff3c3c');
+  const trans=vfxFor('Fireball of Radiation',ACTIVE_MAP['Fireball of Radiation']);
+  assert.equal(trans.shape,base.shape);assert.ok(trans.transfigured&&trans.size>base.size);
+  const arc=vfxFor('Arc',ACTIVE_MAP['Arc']);
+  assert.equal(arc.beam,'lightning');
+});
