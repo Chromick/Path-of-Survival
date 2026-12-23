@@ -108,7 +108,11 @@ function addScore(n){runScore+=Math.round(n*scoreMul());}
 const keys={};let joy=null;
 const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Image();i.src='/sprites/enemy-'+n+'.webp';SPR[n]=i;}
 const GROUND=new Image();GROUND.src='/arena-ground.webp';
-const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'.webp';PORTRAIT[c]=i;}
+const GROUNDS={};for(let a=1;a<=10;a++){const i=new Image();i.src='/ground-act'+a+'.webp';GROUNDS['act'+a]=i;}
+{const i=new Image();i.src='/ground-map.webp';GROUNDS.map=i;GROUNDS.lab=i;}
+const _groundPats={};
+function groundImg(){const k=runSel.kind==='act'?'act'+runSel.act:runSel.kind;const im=GROUNDS[k];return im&&im.complete&&im.naturalWidth?im:GROUND;}
+const PORTRAIT={};for(const c of['templar','duelist','marauder','scion','ranger','shadow','witch']){const i=new Image();i.src='/sprites/player-'+c+'-v2.webp';PORTRAIT[c]=i;}
 const _tinted={},_glow={},_portraitFx={};let _groundPat=null,_vignette=null,_vigKey='';
 function tintedSprite(name){const img=SPR[name];
   if(!img||!img.complete||!img.naturalWidth)return null;
@@ -838,12 +842,13 @@ function draw(){
   ctx.fillStyle='#0a0812';ctx.fillRect(0,0,W,H);
   if(!P||mode==='menu'||mode==='creation')return;
   const camX=P.x-W/2+(shake?rnd(-shake,shake):0),camY=P.y-H/2+(shake?rnd(-shake,shake):0);
-  if(GROUND.complete&&GROUND.naturalWidth){
-    if(!_groundPat)_groundPat=ctx.createPattern(GROUND,'repeat');
+  const _g=groundImg();
+  if(_g.complete&&_g.naturalWidth){
+    const _gk=_g.src;if(!_groundPats[_gk])_groundPats[_gk]=ctx.createPattern(_g,'repeat');_groundPat=_groundPats[_gk];
     ctx.save();ctx.translate(-(((camX%512)+512)%512),-(((camY%512)+512)%512));
     ctx.fillStyle=_groundPat;ctx.fillRect(0,0,W+512,H+512);ctx.restore();
-    ctx.fillStyle='rgba(5,4,10,.45)';ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=.16;ctx.fillStyle=runSel.kind==='map'?'#3a2a5a':actInfo(runSel.act).color;
+    ctx.fillStyle='rgba(5,4,10,.28)';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=.08;ctx.fillStyle=runSel.kind==='map'?'#3a2a5a':actInfo(runSel.act).color;
     ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
   const S=o=>({x:o.x-camX,y:o.y-camY});
   for(const z of zones){const p=S(z);ctx.globalAlpha=0.16;ctx.fillStyle=z.color;

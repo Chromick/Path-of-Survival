@@ -1,0 +1,43 @@
+# Direção de arte — Path of Survival (2026-12-22, pedido do Bruno)
+
+Réplicas do Path of Exile em outro estilo de arte: **Death Must Die + Dead Cells**.
+O conteúdo continua PoE (classes, roupa/arma, atos, bosses, UI); muda a linguagem visual.
+
+## Referências pesquisadas
+- **Death Must Die**: arena top-down de horda, sprites HD pixel/pintados escuros,
+  iluminação dinâmica dramática, fundo escuro dessaturado, herói e efeitos
+  saturados por cima, silhueta legível no meio da horda, clima gótico de
+  "storybook" sombrio. HUD mínimo nas bordas; o mundo é a interface.
+- **Dead Cells**: pixel art 2D com volume (3D renderizado em sprite), paleta
+  **saturada como instrumento de gameplay** (atenção/reação), contorno escuro
+  fino separando sprite do fundo, arquitetura medieval/celta, alquimia
+  (cobre, vidro, runas), cada bioma com família de cor própria (complementar
+  em interior, análoga em exterior), protagonista com elemento claro de
+  localização imediata, luz dinâmica quente contra fundo frio.
+
+## Guia aplicado
+- **Silhueta primeiro**: proporção levemente exagerada (cabeça/arma/ombros
+  maiores), pose de combate legível a 48–64px na run. Detalhe fino que some
+  em tamanho pequeno é cortado.
+- **Contorno forte**: outline escuro contínuo em volta do sprite (o que mais
+  separa do estilo anterior, pintado fotorrealista sem contorno).
+- **Paleta**: fundo/cenário escuro e dessaturado (azul-petróleo, marrom,
+  cinza frio); personagem com **uma cor de acento saturada por classe**
+  (Marauder vermelho-tatuagem, Duelist carmesim, Ranger verde, Shadow
+  roxo/azul, Witch azul elétrico, Templar vermelho/branco, Scion azul royal).
+- **Luz**: rim light quente de um lado, sombra fria do outro; brilho só em
+  arma/magia/olhos. Cenário com vinheta e luz pontual (tocha/lua), centro
+  mais escuro pra loot/inimigo ler.
+- **Cenário por ato = bioma com cor própria** (regra Dead Cells): Ato 1 costa
+  azul-cinza, 2 floresta verde, 3 Sarn ocre/esgoto, 4 mina vermelho-escuro,
+  5 Oriath roxo imperial, 6–10 revisitados = mesma família mais escura/
+  corrompida, mapas = pedra arcana roxa. Tile de chão pintado, sem costura
+  visível, contraste baixo no chão.
+- **O que NÃO muda (réplica PoE)**: identidade de cada classe (roupa, arma,
+  cabelo, tatuagem do Marauder, tabardo do Templar, vestido azul da Scion),
+  nomes/temas/bosses dos atos, layout e símbolos da UI, ícones de gema/
+  currency da biblioteca.
+- **Pipeline**: gerar folha em fundo sólido, fatiar, chroma/luma pra alpha,
+  contorno reforçado no pós, exportar WebP altura 320 (personagem) e tile
+  512 (chão). Arquivos versionados `player-<classe>-v2.webp` /
+  `ground-act<N>.webp`, fallback pros antigos se faltar.

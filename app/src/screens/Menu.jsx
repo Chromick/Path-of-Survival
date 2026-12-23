@@ -17,7 +17,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
       {c?<>
           <div className="relative flex flex-col items-center justify-end flex-1 min-h-0 w-full">
             <div className="absolute top-[4%] w-[380px] max-w-[80vw] h-[380px] max-h-[44dvh] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.20),transparent_65%)] pointer-events-none"/>
-            <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}.webp`} alt={c.cls}
+            <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}-v2.webp`} alt={c.cls}
               className="relative z-10 flex-1 min-h-0 max-h-[44dvh] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
 
             {/* plataforma de pedra com volume: degrau/base, parede lateral em blocos,
@@ -207,7 +207,7 @@ export function Menu({ch,onStart,onSwitchChar,onOptions,onLogout,onNav,msg,refre
   const [sel,setSel]=useState(()=>mapsUnlocked(ch)?{kind:'map',tier:1}:{kind:'act',act:Math.min(10,ch?.actUnlocked||1)});
   const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
   return <div className="fixed inset-0 overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg.webp)] bg-cover bg-center text-center py-4 lg:pl-[17vw]">
-    {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}.webp`} alt=""
+    {ch&&<img src={`/sprites/player-${ch.cls.toLowerCase()}-v2.webp`} alt=""
       className="hidden lg:block fixed left-[1vw] bottom-0 h-[72vh] w-[15vw] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.95)] pointer-events-none"/>}
     <img src="logo.webp" alt="" className="mx-auto w-[min(235px,70vw)] mix-blend-screen"/>
     {msg&&<p className="text-gold-300 mt-1">{msg}</p>}

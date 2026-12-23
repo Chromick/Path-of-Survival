@@ -5,12 +5,14 @@ export default function Creation({onCreate,onBack}){
   const [cls,setCls]=useState('Witch');const [name,setName]=useState('');
   const c=CLASS_MAP[cls];
   return <div className="fixed inset-0 overflow-hidden bg-ink-950">
-    <div className="absolute top-0 left-0 w-full h-[49%] lg:inset-y-0 lg:h-auto lg:w-[calc(100%-310px)] bg-[url(/creation-bg.webp)] bg-[length:100%_100%] bg-center">
+    <div className="absolute top-0 left-0 w-full h-[49%] lg:inset-y-0 lg:h-auto lg:w-[calc(100%-310px)]">
+    <div className="absolute inset-0 bg-[url(/creation-bg.webp)] bg-[length:100%_100%] bg-center brightness-[.45] saturate-[.65]"/>
     <div className="absolute top-[3vh] left-1/2 -translate-x-1/2"><Plaque>CRIAÇÃO</Plaque></div>
     {CLASS_ZONES.map(([n,left,width])=>(
       <button key={n} title={n} onClick={()=>setCls(n)}
         className={`absolute bottom-[13vh] h-[56vh] z-[2] ${cls===n?'bg-[radial-gradient(ellipse_at_50%_88%,rgba(255,232,175,.34),transparent_68%)] outline outline-2 outline-gold-400/70 rounded-t-full':''}`}
         style={{left:`${left}%`,width:`${width}%`}}>
+        <img src={`/sprites/player-${n.toLowerCase()}-v2.webp`} alt={n} className={`absolute left-1/2 bottom-[4vh] -translate-x-1/2 h-[50vh] max-w-none object-contain pointer-events-none drop-shadow-[0_14px_18px_rgba(0,0,0,.95)] transition ${cls===n?'scale-110 brightness-110':'brightness-[.62] saturate-[.75]'}`}/>
         {cls===n&&<span className="absolute left-1/2 bottom-2 -translate-x-1/2 text-gold-300 tracking-[.24em] text-sm bg-black/60 border border-gold-700 px-3 py-0.5">{n.toUpperCase()}</span>}
       </button>))}
     </div>
