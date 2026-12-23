@@ -27,7 +27,7 @@ const LOW={
   'Galvanic Arrow':P('arrow','#ffe27a','#fffbe0','spark','zap',1.05),
   'Ice Shot':P('arrow','#7fd8ff','#ffffff','frost','shards',1),
   'Split Arrow':P('arrow','#e8dfc9','#ffffff','dust','shards',0.9),
-  'Puncture':P('arrow','#c65b7c','#ffd0da','blood','splash',0.95),
+  'Puncture':P('arrow','#d63a3a','#ffd0da','blood','splash',0.95),
   'Ethereal Knives':P('dagger','#c9d8ff','#ffffff','ghost','shards',0.85,{spin:6}),
   'Frost Blades':P('blade','#7fd8ff','#ffffff','frost','shards',0.95,{arc:'claw'}),
   'Frostbolt':P('shard','#7fd8ff','#ffffff','frost','shards',1.1,{spin:3}),
@@ -39,7 +39,7 @@ const LOW={
   'Purifying Flame':P('fireball','#ffb03c','#fff6d8','ember','ring',1.15,{zone:'holy',nova:'holy'}),
   'Molten Strike':P('fireball','#ff8a3c','#ffe9a8','ember','burst',0.9,{arc:'hammer'}),
   'Smite':P('hammer','#ffd94d','#ffffff','holy','ring',1.1,{arc:'hammer',nova:'holy'}),
-  'Holy Strike':P('fist','#ffd94d','#ffffff','holy','ring',1,{arc:'fist',nova:'holy'}),
+  'Holy Strike':P('hammer','#ffd94d','#ffffff','holy','ring',1,{arc:'fist',nova:'holy'}),
   'Heavy Strike':P('hammer','#e8dfc9','#ffb03c','dust','cracks',1.25,{arc:'hammer'}),
   'Double Strike':P('blade','#e8dfc9','#ffffff','dust','shards',0.9,{arc:'slash'}),
   'Dual Strike':P('dagger','#e8dfc9','#ffd94d','dust','shards',0.9,{arc:'claw'}),
@@ -50,10 +50,10 @@ const LOW={
   'Shield Crush':P('shield','#d8dee8','#ffffff','dust','shards',1.2,{arc:'shield'}),
   'Perforate':P('spear','#d8dee8','#ffb03c','blood','shards',1,{arc:'slash'}),
   'Blight':P('wave','#b78bff','#e8d8ff','poison','splash',1.2,{beam:'tendril',zone:'poison',wobble:5}),
-  'Contagion':P('orb','#b78bff','#7fe08a','poison','splash',1,{nova:'poison'}),
-  'Detonate Dead':P('skull','#ff8a3c','#ffe9a8','ember','burst',1.2,{nova:'flame'}),
-  'Flame Wall':P('wave','#ff7a2a','#ffd94d','ember','burst',1.2,{zone:'pool'}),
-  'Frost Bomb':P('bomb','#7fd8ff','#ffffff','frost','shards',1.2,{nova:'frost'}),
+  'Contagion':P('orb','#b78bff','#7fe08a','poison','splash',1,{nova:'poison',zone:'poison'}),
+  'Detonate Dead':P('skull','#ff8a3c','#ffe9a8','ember','burst',1.2,{nova:'flame',zone:'flame'}),
+  'Flame Wall':P('wave','#ff7a2a','#ffd94d','ember','burst',1.2,{zone:'flame'}),
+  'Frost Bomb':P('bomb','#7fd8ff','#ffffff','frost','shards',1.2,{nova:'frost',zone:'frost'}),
   'Frost Wall':P('crystal','#7fd8ff','#ffffff','frost','shards',1.2,{zone:'frost'}),
   'Orb of Storms':P('orb','#ffe27a','#ffffff','spark','zap',1.2,{zone:'storm',beam:'lightning'}),
   'Lightning Tendrils':P('bolt','#ffe27a','#ffffff','spark','zap',0.9,{beam:'tendril'}),
@@ -72,10 +72,10 @@ const LOW={
   'Animate Weapon':P('blade','#c9d8ff','#ffffff','ghost','shards',1,{spin:5}),
   'Dash':P('wave','#a98fd6','#ffffff','ghost','ring',1,{arc:'slash'}),
   'Frostblink':P('crystal','#7fd8ff','#ffffff','frost','shards',1.1,{nova:'frost'}),
-  'Quickstep':P('wave','#7fe0a8','#ffffff','ghost','ring',0.9),
+  'Quickstep':P('wave','#e8e8e8','#ffffff','ghost','ring',0.9),
   'Blood and Sand':P('blade','#ff7a7a','#ffd94d','blood','splash',1,{arc:'spin',nova:'blood'}),
   'Steelskin':P('shield','#d8dee8','#ffffff','dust','ring',1.1),
-  'War Banner':P('star','#ffd94d','#ffffff','holy','ring',1.1,{nova:'holy'}),
+  'War Banner':P('star','#ff5a3c','#ffd94d','holy','ring',1.1,{nova:'holy'}),
   "Sniper's Mark":P('eye','#ff5a3c','#ffe9a8','blood','ring',1),
 };
 
@@ -527,6 +527,8 @@ function jagged(ctx,x1,y1,x2,y2,amp,seed){
     ctx.lineTo(x1+dx*t-dy/d*off,y1+dy*t+dx/d*off);}
   ctx.lineTo(x2,y2);
 }
+let _blank=null;function _blankGlow(){if(_blank)return _blank;
+  _blank=document.createElement('canvas');_blank.width=_blank.height=2;return _blank;}
 export function drawLineFx(ctx,l,camX,camY,t){
   const vfx=l.vfx||{c1:l.color,c2:'#fff',arc:'slash',nova:'ring',beam:'ray'};
   const alpha=Math.max(0,Math.min(1,l.life*3));
@@ -537,7 +539,22 @@ export function drawLineFx(ctx,l,camX,camY,t){
     ctx.globalAlpha=alpha*(pass?0.5:0.85);
     ctx.lineWidth=(l.width||3)*(pass?0.45:2.1);
     ctx.lineCap='round';
-    if(l.nova){
+    if(l.shapeFx){ // forma da skill no impacto/centro (caveira, martelo, olho...)
+      if(pass===0)drawProjectileShape(ctx,l.x-camX,l.y-camY,l.ang||0,
+        Object.assign({},vfx,{size:(vfx.size||1)*(l.scale||1.6)}),t-(l.born||0),
+        l.glow||(c=>_blankGlow()));
+    }else if(l.cone){ // cone canalizado (Blight/Tendrils): cunha + tentáculos
+      const x=l.x-camX,y=l.y-camY;
+      ctx.globalAlpha=alpha*(pass?0.10:0.22);
+      ctx.beginPath();ctx.moveTo(x,y);
+      ctx.arc(x,y,l.r,l.ang-l.arcHalf,l.ang+l.arcHalf);ctx.closePath();ctx.fill();
+      ctx.globalAlpha=alpha*(pass?0.5:0.85);
+      for(let i=0;i<5;i++){const a=l.ang-l.arcHalf+(2*l.arcHalf)*(i/4);
+        ctx.beginPath();
+        if(vfx.beam==='tendril')jagged(ctx,x,y,x+Math.cos(a)*l.r,y+Math.sin(a)*l.r,10,(l.seed||1)+i);
+        else{ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*l.r,y+Math.sin(a)*l.r);}
+        ctx.stroke();}
+    }else if(l.nova){
       const x=l.x-camX,y=l.y-camY,r=l.r,style=vfx.nova;
       if(style==='spikes'||style==='blades'){
         const n=style==='blades'?14:10;
@@ -650,6 +667,12 @@ export function drawZoneFx(ctx,z,camX,camY,t){
     for(let i=0;i<8;i++){const a=i/8*6.283-t*0.6;
       ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*0.66,y+Math.sin(a)*r*0.47);
       ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*0.72);ctx.stroke();}
+  }else if(style==='flame'){
+    ctx.globalAlpha=0.55;ctx.beginPath();ctx.ellipse(x,y,r,r*0.72,0,0,6.29);ctx.stroke();
+    for(let i=0;i<11;i++){const a=i/11*6.283,rr=r*(0.35+0.5*((i*37)%10)/10);
+      const fx=x+Math.cos(a)*rr,fy=y+Math.sin(a)*rr*0.72,h=16+9*Math.sin(t*9+i*2.3);
+      ctx.globalAlpha=0.7;ctx.beginPath();ctx.moveTo(fx-6,fy);
+      ctx.quadraticCurveTo(fx,fy-h,fx+6,fy);ctx.closePath();ctx.fill();}
   }else if(style==='magma'){
     ctx.globalAlpha=0.65;
     for(let i=0;i<6;i++){const a=i*1.05+t*0.15;

@@ -260,6 +260,9 @@ function entityKindForGem(name){
   if(/Golem/.test(n))return'golem';
   if(/Raging Spirit/.test(n))return'spirit';
   if(/Reaper/.test(n))return'reaper';
+  if(/Animate Weapon/.test(n))return'weapon'; // arma flutuante, não guardião
+  if(/Holy Strike/.test(n))return'armament';
+  if(/Ballista/.test(n))return'ballista';
   if(/Guardian|Animate/.test(n))return'guardian';
   if(/Skitterbots/.test(n))return'skitterbot';
   if(/Relic/.test(n))return'relic';
@@ -279,6 +282,10 @@ const ENTITY_BASE={
  skitterbot:{icon:'🤖',hp:1.1,dmg:0.7,speed:300,r:9,life:0,cap:2},
  relic:{icon:'✨',hp:1.6,dmg:0.8,speed:240,r:10,life:0,cap:1},
  clone:{icon:'🏹',hp:1.0,dmg:1.1,speed:0,r:12,life:8,cap:3},
+ weapon:{icon:'🗡️',hp:1.0,dmg:1.05,speed:265,r:10,life:14,cap:6},
+ armament:{icon:'🔨',hp:99,dmg:0.55,speed:0,r:10,life:0,cap:3},
+ ballista:{icon:'🏹',hp:1.5,dmg:1.0,speed:0,r:15,life:12,cap:1},
+ banner:{icon:'🚩',hp:2.2,dmg:0,speed:0,r:13,life:7,cap:1},
  minion:{icon:'👹',hp:1.3,dmg:1.0,speed:210,r:12,life:0,cap:4},
  totem:{icon:'🗿',hp:1.5,dmg:1.0,speed:0,r:15,life:10,cap:1},
  trap:{icon:'🪤',hp:0.35,dmg:1.6,speed:0,r:11,life:10,cap:5}};
@@ -1090,7 +1097,9 @@ const AURAS={
  'Herald of Ice':{reserve:25,desc:'+12% dano de gelo, estilhaça ao matar',dmg:12,herald:'ice'},
  'Herald of Thunder':{reserve:25,desc:'+12% dano de raio, raio ao matar',dmg:12,herald:'thunder'},
  'Herald of Purity':{reserve:25,desc:'+15% dano físico',dmg:15,herald:'purity'},
- 'Herald of Agony':{reserve:25,desc:'+20% dano de veneno',dot:20,herald:'agony'}};
+ 'Herald of Agony':{reserve:25,desc:'+20% dano de veneno',dot:20,herald:'agony'},
+ 'Blood and Sand':{reserve:10,desc:'postura: Blood = +área melee, Sand = +velocidade'},
+ 'War Banner':{reserve:10,desc:'acumula Valor ao matar e planta estandarte de aura'}};
 function auraInfo(name){return AURAS[name]||null;}
 
 /* ---------- Crafting com currencies ---------- */

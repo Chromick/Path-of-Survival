@@ -15,14 +15,32 @@ const _lastSfx={};
 export function sfx(kind){const s=settings();if(s.sfx===false)return;
   const now=performance.now(); // throttle: cast automático não vira metralhadora
   if(kind.startsWith('cast-')&&now-(_lastSfx[kind]||0)<140)return;
+  if(kind.startsWith('impact-')&&now-(_lastSfx[kind]||0)<95)return; // impacto por família, sem metralhadora
   _lastSfx[kind]=now;ensure();ctx.resume();
   const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(master);
   const conf={hit:[220,90,.08,'square',.05],levelup:[523,1046,.5,'sine',.12],loot:[880,1320,.18,'sine',.08],
     hurt:[140,60,.15,'sawtooth',.1],dash:[300,700,.12,'sine',.05],boss:[80,40,1,'sawtooth',.14],
     'cast-fire':[320,90,.16,'sawtooth',.035],'cast-cold':[1150,1700,.13,'sine',.03],
     'cast-lightning':[1500,240,.09,'square',.028],'cast-chaos':[210,70,.2,'triangle',.04],
-    'cast-physical':[180,70,.1,'square',.04]}[kind]||[440,440,.1,'sine',.05];
+    'cast-physical':[180,70,.1,'square',.04],
+    /* impacto por família (divergência 19): explosão/estilhaço/trovão/corte/
+       estrondo/mandíbula/sino/whoosh/respingo — disparado no acerto */
+    'impact-explosion':[150,38,.34,'sawtooth',.11],'impact-shatter':[2100,3200,.14,'sine',.05],
+    'impact-thunder':[1900,90,.2,'square',.06],'impact-cut':[900,300,.07,'sawtooth',.04],
+    'impact-slam':[110,42,.26,'square',.1],'impact-jaw':[1400,500,.06,'square',.07],
+    'impact-bell':[1560,1560,.4,'sine',.05],'impact-blink':[420,980,.13,'sine',.045],
+    'impact-splash':[520,180,.16,'triangle',.05]}[kind]||[440,440,.1,'sine',.05];
   o.type=conf[3];o.frequency.setValueAtTime(conf[0],t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,conf[1]),t+conf[2]);
   g.gain.setValueAtTime(conf[4],t);g.gain.exponentialRampToValueAtTime(.0001,t+conf[2]);
-  o.start(t);o.stop(t+conf[2]+.05);}
+  o.start(t);o.stop(t+conf[2]+.05);
+  if(kind==='impact-explosion'||kind==='impact-slam'||kind==='impact-thunder'){
+    const len=Math.floor(ctx.sampleRate*conf[2]),buf=ctx.createBuffer(1,len,ctx.sampleRate),
+      d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const f=ctx.createBiquadFilter();f.type='lowpass';
+    f.frequency.value=kind==='impact-thunder'?3200:520;
+    const ng=ctx.createGain();ng.gain.setValueAtTime(conf[4]*0.9,t);
+    ng.gain.exponentialRampToValueAtTime(.0001,t+conf[2]);
+    src.connect(f);f.connect(ng);ng.connect(master);src.start(t);}}

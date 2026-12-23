@@ -89,6 +89,15 @@ Crushing Fist, Smite, Galvanic Arrow, Kinetic Bolt (poewiki.net).
 
 ## DIVERGÊNCIAS (implementação atual × referência)
 
+> **ETAPA 1 implementada (2026-12-22):** itens 1–19 corrigidos via spec por
+> skill em `app/src/engine/skills-low.js` executada pelo `run.js` (testes em
+> `app/test/skills-low.test.mjs`). Adaptações survivors mantidas: mira
+> automática, loop por cooldown, Dash/Quickstep/Frostblink escapam na direção
+> do movimento (ou pra longe do mais próximo se parado), Crushing Fist arma
+> em bloqueio **ou esquiva**, Blood and Sand alterna postura sozinha,
+> War Banner planta com o Valor acumulado (sem Valor, planta fraco).
+> Abaixo fica o registro original da auditoria.
+
 Base da comparação: `gemBehavior`/`castGroup` em `app/src/engine/run.js`
 (ordem das tags: aura/banner/stance → warcry → curse/mark → minion → totem →
 trap/mine → movement → nova → channelling/beam → projectile → melee → AoE/meteor
