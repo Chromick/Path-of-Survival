@@ -92,9 +92,9 @@ export const PoeButton=({big,children,className='',...p})=>(
   <button {...p} className={`border border-gold-700 text-gold-200 tracking-wide2 shadow-btn [text-shadow:0_2px_3px_#000] hover:border-gold-400 hover:brightness-125 transition px-5 ${big?'py-2.5 text-[17px] bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900':'py-1.5 bg-gradient-to-b from-[#4d3a1c] via-bronze-900 to-[#1a1206]'} ${className}`}>{children}</button>);
 /* Voltar SEMPRE no topo, fixo e visível (pedido do Bruno): position fixed,
    z alto acima de qualquer painel, alvo grande, contraste forte. */
-export const BackButton=({onClick,label='← Voltar',title})=>(
+export const BackButton=({onClick,label='← Voltar',title,compact})=>(
   <button onClick={onClick} title={title||label} aria-label={label}
-    className="fixed top-3 left-3 z-[200] min-h-[48px] px-5 py-2.5 text-[16px] font-bold tracking-wide text-gold-100 bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900 border-2 border-gold-400 shadow-[0_6px_22px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,232,175,.5)] [text-shadow:0_2px_3px_#000] hover:border-white hover:brightness-125 active:brightness-90 cursor-pointer">
+    className={`fixed z-[200] font-bold ${compact?'top-1.5 left-2 min-h-[34px] px-3 py-1 text-[13px]':'top-3 left-3 min-h-[48px] px-5 py-2.5 text-[16px]'} tracking-wide text-gold-100 bg-gradient-to-b from-bronze-500 via-bronze-700 to-bronze-900 border-2 border-gold-400 shadow-[0_6px_22px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,232,175,.5)] [text-shadow:0_2px_3px_#000] hover:border-white hover:brightness-125 active:brightness-90 cursor-pointer`}>
     {label}</button>);
 /* Busca unificada (nome/tag/efeito) com contador e limpar — mesmo
    comportamento em baú, mercador, bancada e passive tree. */
@@ -217,12 +217,12 @@ export const SocketGrid=({item,group,zoom=1,gemColorOf})=>{
   return <span className="inline-block p-1" style={{zoom}}>
     <SocketOverlay item={item} size={30} gems={gems} gemColorOf={gemColorOf}/></span>;};
 export const Orb=({kind,value,max})=>(
-  <div className="relative p-[7px] rounded-full bg-[conic-gradient(from_210deg,#6b5626,#d9b96a_18%,#3a2c12_36%,#a8843c_52%,#241a08_68%,#c9a44e_84%,#6b5626)] shadow-[0_0_0_2px_#120d05,0_10px_30px_rgba(0,0,0,.9)]">
-  <div className={`relative w-24 h-24 lg:w-32 lg:h-32 rounded-full border-2 border-black/80 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>
+  <div className="relative p-[5px] rounded-full bg-[conic-gradient(from_210deg,#6b5626,#d9b96a_18%,#3a2c12_36%,#a8843c_52%,#241a08_68%,#c9a44e_84%,#6b5626)] shadow-[0_0_0_2px_#120d05,0_10px_30px_rgba(0,0,0,.9)]">
+  <div className={`relative w-[76px] h-[76px] lg:w-[92px] lg:h-[92px] rounded-full border-2 border-black/80 overflow-hidden shadow-[0_0_0_3px_#241a08,0_0_34px_rgba(0,0,0,.9),inset_0_0_26px_#000] ${kind==='life'?'bg-[radial-gradient(circle_at_38%_30%,#5e0f08,#1a0302_75%)]':'bg-[radial-gradient(circle_at_38%_30%,#16295e,#050a1e_75%)]'}`}>
     <div className={`absolute bottom-0 left-0 right-0 transition-all ${kind==='life'?'bg-[radial-gradient(circle_at_50%_0,#ff7a5e,#c22e1e_55%,#6e1408)]':'bg-[radial-gradient(circle_at_50%_0,#9ac4ff,#3a6ad6_55%,#16295e)]'}`}
       style={{height:`${max?Math.max(0,Math.min(100,value/max*100)):0}%`}}/>
     <div className="absolute inset-0 bg-[radial-gradient(circle_at_32%_24%,rgba(255,255,255,.28),transparent_42%)]"/>
-    <div className="absolute inset-0 flex items-center justify-center font-bold [text-shadow:0_2px_5px_#000]">{Math.ceil(value)}/{max}</div>
+    <div className="absolute inset-0 flex items-center justify-center font-bold text-[13px] [text-shadow:0_2px_5px_#000]">{Math.ceil(value)}/{max}</div>
   </div></div>);
 
 /* V6: orbe segurado pela estátua (arte statue-*.webp integrada ao orbe:
@@ -231,7 +231,7 @@ export const StatueOrb=({kind,value,max})=>{
   const spec=statueOrbSpec(kind);
   return <div className="relative pointer-events-none" title={spec.label}>
     <img src={`/sprites/statue-${kind}.webp`} alt="" aria-hidden="true"
-      className={`absolute bottom-6 ${kind==='life'?'left-0':'right-0'} h-[150px] lg:h-[190px] opacity-95 drop-shadow-[0_10px_18px_rgba(0,0,0,.9)]`}/>
+      className={`absolute bottom-4 ${kind==='life'?'left-0':'right-0'} h-[104px] lg:h-[128px] opacity-95 drop-shadow-[0_10px_18px_rgba(0,0,0,.9)]`}/>
     <div className="relative"><Orb kind={kind} value={value} max={max}/></div>
     <div className="mx-auto -mt-1 h-2.5 w-[86%] rounded-sm border border-gold-800 bg-gradient-to-b from-[#4a3a20] via-[#2a1e0e] to-black shadow-[0_6px_14px_rgba(0,0,0,.9)]"
       style={{boxShadow:`0 6px 14px rgba(0,0,0,.9),0 -2px 10px ${spec.accent}55`}}/>

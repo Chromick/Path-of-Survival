@@ -13,6 +13,7 @@ export default function Run({sel,onExit}){
   const [paused,setPaused]=useState(false);
   const [pickDest,setPickDest]=useState(null); // gema escolhida aguardando destino
   const [gemTip,setGemTip]=useState(null);
+  const [showHelp,setShowHelp]=useState(false);
   const pausedRef=useRef(false);const joyOrigin=useRef(null);const hudRef=useRef(null);
   useEffect(()=>{
     startAmbient(sel); // S22 trilha do ato/mapa
@@ -78,37 +79,21 @@ export default function Run({sel,onExit}){
         const x=(e.clientX-r.left)*e.currentTarget.width/r.width,y=(e.clientY-r.top)*e.currentTarget.height/r.height;
         if(e.buttons&&joyOrigin.current)R.setJoy({sx:joyOrigin.current[0],sy:joyOrigin.current[1],x,y});}}
       onPointerUp={()=>R.setJoy(null)} onPointerCancel={()=>R.setJoy(null)}/>
-    <BackButton onClick={()=>R.portal()} title="Voltar pro esconderijo pelo portal (banca 75% do score)"/>
+    <BackButton compact onClick={()=>R.portal()} title="Voltar pro esconderijo pelo portal (banca 75% do score)"/>
     {/* topo */}
-    <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-5 text-[12px] lg:text-[15px] bg-black/55 border border-gold-800 px-5 py-1.5 text-[15px] flex-wrap justify-center max-w-[96vw] text-center">
-      <span><b>{fmtT(hud?.time||0)}</b></span><span>Nível <b>{P?.lvl||1}</b></span>
-      <span><b>{hud?.kills||0}</b></span><span><b>{hud?.runLabel||''}</b>{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</span>
-      <span title="XP de personagem acumulada na run (banca no fim)">XP <b>{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b>{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span><span>{hud?.name}</span>
+    <div className="absolute top-1.5 left-1/2 -translate-x-1/2 flex gap-3 text-[11px] lg:text-[12px] bg-black/45 border border-gold-900/80 px-3 py-1 flex-wrap justify-center max-w-[96vw] text-center text-[#cbbd97]">
+      <span><b className="text-parchment">{fmtT(hud?.time||0)}</b></span><span>nv.<b className="text-parchment">{P?.lvl||1}</b></span>
+      <span title="Abates">☠ <b className="text-parchment">{hud?.kills||0}</b></span><span><b className="text-gold-200">{hud?.runLabel||''}</b>{hud?.runDepth?` · prof. ${hud.runDepth+1}`:''}</span>
+      <span title="XP de personagem acumulada na run (banca no fim)">XP <b className="text-parchment">{(hud?.runCharXP||0).toLocaleString('pt-BR')}</b></span><span title="Placar da run">Score <b className="text-parchment">{(hud?.runScore||0).toLocaleString('pt-BR')}</b></span>
     </div>
-    <div className="absolute right-3 top-[52px] text-right text-xs text-muted hidden lg:block [text-shadow:0_1px_3px_#000]">
-      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar · Z filtro de loot<br/>⛏ Mina: siga o carrinho · G flare · escuridão machuca<br/>Perto de baú: E abrir · Q/F currency<br/>🍄 Blight: Tab ponto · 6–0/- torre · U melhorar · E onda</div>
-    {/* build */}
-    <div className="absolute left-3 top-[70px] space-y-1 hidden lg:block">
-      {hud?.groups.map(g=>(
-        <div key={g.active+g.piece+g.socketIndex} className="flex items-center gap-1 bg-black/50 border border-gold-800/60 px-2 py-1 text-sm">
-          <img src={gemImg(g.active,'active')} alt="" onMouseMove={e=>{const ch=cur();
-            const dps=ch?skillTooltipLines(ch,{active:g.active,supports:g.supports,quality:g.quality,piece:g.piece},{gemLevel:g.level}).lines.join(' · '):'';
-            setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run · '+dps});}} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} className="h-5 w-5 object-contain cursor-help"/><span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
-          {Array.from({length:g.cap-1},(_,i)=>(
-            <span key={i} className="flex items-center gap-1"><span className="w-3 h-[3px] bg-gold-500 inline-block"/>
-            {g.supports[i]?<img src={gemImg(g.supports[i],'support')} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.supports[i],gemKind:'support'},extra:'Ligada a '+g.active})} onMouseLeave={()=>setGemTip(null)} onError={e=>{e.currentTarget.style.display='none';}} alt="" className="h-5 w-5 object-contain cursor-help"/>:<span className="text-muted" title="soquete livre">·</span>}</span>))}
-        </div>))}
-      <button onClick={()=>R.setNoGemLevelUp(!hud?.noGemLevelUp)}
-        title={hud?.freeSockets===0?'Sem soquete livre no gear equipado — ligue pra parar de cair gema no level-up, só melhorias':'Ligado: level-up só oferece melhorias, nenhuma gema nova (persiste no personagem)'}
-        className={`flex items-center gap-2 border px-2 py-1 text-[12px] bg-black/50 ${hud?.noGemLevelUp?'border-gold-300 text-gold-100':'border-gold-800/60 text-[#cbbd97]'} ${hud?.freeSockets===0&&!hud?.noGemLevelUp?'animate-pulse !border-gold-300':''}`}>
-        <span className={`inline-flex items-center justify-center w-3.5 h-3.5 border text-[10px] ${hud?.noGemLevelUp?'bg-gold-400 border-gold-200 text-black':'border-gold-600'}`}>{hud?.noGemLevelUp?'✓':''}</span>
-        Sem gemas no level-up{hud?.freeSockets===0?' · sem soquete livre':''}
-      </button>
-    </div>
-    {hud?.mapMods?.length>0&&<div className="absolute top-[52px] left-1/2 -translate-x-1/2 text-[12px] text-[#e8a49a] bg-black/55 border border-[#6e2434] px-3 py-1 max-w-[92vw] text-center hidden lg:block" title="Modificadores do mapa (item consumido)">🗺 {hud.mapMods.join(' · ')} · quantidade +{hud.mapQuantity||0}%</div>}
-    {toast&&<div className="absolute top-[16%] left-1/2 -translate-x-1/2 bg-black/75 border border-gold-700 text-gold-200 px-5 py-2 text-center max-w-[86vw]">{toast}</div>}
+    <button onClick={()=>setShowHelp(v=>!v)} title="Ajuda / teclas" aria-label="Ajuda"
+      className="absolute right-2 top-[118px] lg:top-[124px] w-6 h-6 rounded-full border border-gold-800 bg-black/55 text-gold-200 text-[12px] leading-none z-10">?</button>
+    {showHelp&&<div className="absolute right-2 top-[148px] lg:top-[154px] text-right text-[11px] leading-relaxed text-[#cbbd97] bg-black/75 border border-gold-900 px-2.5 py-2 z-10">
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar (build/stats)<br/>Z filtro de loot · E interagir<br/>⛏ Mina: G flare · 🍄 Blight: Tab/6–0/U/E<br/>Baú: E abrir · Q/F currency</div>}
+    {hud?.mapMods?.length>0&&<div className="absolute top-[38px] left-1/2 -translate-x-1/2 text-[11px] text-[#e8a49a] bg-black/55 border border-[#6e2434] px-3 py-1 max-w-[92vw] text-center hidden lg:block" title="Modificadores do mapa (item consumido)">🗺 {hud.mapMods.join(' · ')} · quantidade +{hud.mapQuantity||0}%</div>}
+    {toast&&<div className="absolute top-[11%] left-1/2 -translate-x-1/2 bg-black/70 border border-gold-800 text-gold-200 px-3 py-1.5 text-[13px] text-center max-w-[72vw]">{toast}</div>}
     {/* Onda 1: santuário ativo / ritual / essência / marcadores */}
-    <div className="absolute left-3 top-[46%] space-y-1 text-[13px] pointer-events-none">
+    <div className="absolute left-2 top-[52px] space-y-1 text-[11px] leading-snug max-w-[300px] pointer-events-none">
       {hud?.events?.shrine&&<div className="bg-black/60 border px-2 py-1" style={{borderColor:hud.events.shrine.color,color:hud.events.shrine.color}}
         title={hud.events.shrine.desc}>{hud.events.shrine.icon} {hud.events.shrine.name} · {hud.events.shrine.t}s</div>}
       {hud?.events?.ritual&&<div className={`bg-black/60 border px-2 py-1 ${hud.events.ritual.inside?'border-[#ff5a3c] text-[#ff9a7a]':'border-red-500 text-red-300 animate-pulse'}`}>
@@ -256,14 +241,10 @@ export default function Run({sel,onExit}){
         🧩 Guardião Sintetizado · {hud.events.synthesis.hpPct}% · implícito sintetizado</div>}
       {hud?.events?.organs>0&&<div className="bg-black/45 border border-[#3f6e5a] px-2 py-0.5 text-[#a8e6a1]" title="Partes do Metamorph no inventário — monte o boss no tanque de Tane">
         🧪 Partes do Metamorph: {hud.events.organs}</div>}
-      {hud?.lootFilter&&<button onClick={()=>R.cycleLootFilter()}
-        title="Filtro de loot (tecla Z alterna): esconde o comum, destaca o prêmio"
-        className="pointer-events-auto bg-black/60 border border-gold-800 text-[#cbbd97] px-2 py-1 text-left">
-        🔍 Filtro: <b className="text-gold-200">{hud.lootFilter.label}</b> (Z)</button>}
-      {hud?.buffs?.length>0&&<div className="absolute top-[84px] left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-1 max-w-[70vw] pointer-events-none z-10">
+      {hud?.buffs?.length>0&&<div className="absolute top-[40px] left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-1 max-w-[70vw] pointer-events-none z-10">
         {hud.buffs.map((b,i)=><span key={i} title={b.label+(b.t?' · '+b.t+'s':'')}
           className={`text-[12px] px-1.5 py-0.5 border bg-black/65 ${b.kind==='debuff'?'border-[#a33] text-[#ffb0a0]':'border-gold-800 text-gold-100'}`}>
-          {b.icon} {b.label}{b.t?' '+b.t+'s':''}</span>)}
+          {b.icon}{b.t?' '+b.t+'s':''}</span>)}
       </div>}
       {hud?.events?.markers?.filter(m=>m.dist>520).map((m,i)=>(
         <div key={i} className="bg-black/45 border border-white/15 px-2 py-0.5 text-[#cbbd97]">
@@ -272,7 +253,7 @@ export default function Run({sel,onExit}){
     {/* Onda 3: painel da defesa Blight — construir/melhorar com mouse ou teclas */}
     {hud?.events?.blight&&!event&&(()=>{const bl=hud.events.blight;const sel=bl.sel;
       const keyOf={flame:'6',ice:'7',lightning:'8',minion:'9',buff:'0',debuff:'-'};
-      return <div className="absolute bottom-[196px] lg:bottom-[92px] left-1/2 -translate-x-1/2 bg-black/88 border-2 border-[#5a8a3a] px-3 py-2 z-10 w-[min(720px,97vw)]">
+      return <div className="absolute bottom-[150px] lg:bottom-[76px] left-1/2 -translate-x-1/2 bg-black/88 border-2 border-[#5a8a3a] px-3 py-2 z-10 w-[min(720px,97vw)]">
       <div className="flex items-center gap-2 flex-wrap justify-center text-[13px]">
         <b className="text-[#c9f27a]">🍄 {bl.blighted?'MAPA BLIGHTED':'PRAGA'} · bomba de Cassia</b>
         <span className="flex-1 min-w-[110px] h-[12px] bg-black/80 border border-[#5a8a3a] relative" title={`Vida da bomba ${bl.pumpHp}/${bl.pumpMax}`}>
@@ -306,7 +287,7 @@ export default function Run({sel,onExit}){
           :'Monstros marcham pelas veias pra bomba — torre/minion/jogador no caminho bloqueia. P pause pra pensar.'}
       </div>
     </div>;})()}
-    {hud?.events?.prompt&&!event&&<div className="absolute bottom-[196px] lg:bottom-[128px] left-1/2 -translate-x-1/2 bg-black/85 border-2 px-4 py-3 text-center max-w-[92vw] z-10"
+    {hud?.events?.prompt&&!event&&<div className="absolute bottom-[150px] lg:bottom-[76px] left-1/2 -translate-x-1/2 bg-black/85 border-2 px-4 py-3 text-center max-w-[92vw] z-10"
       style={{borderColor:hud.events.prompt.color}}>
       <div className="text-gold-200 font-bold">{hud.events.prompt.icon} {hud.events.prompt.name} <span className="text-muted text-sm">({hud.events.prompt.rarity} · {hud.events.prompt.desc})</span></div>
       {hud.events.prompt.mods.length>0
@@ -322,59 +303,63 @@ export default function Run({sel,onExit}){
             {a.id==='reroll'?'Q':'F'} · {a.label} <span className="text-muted">({a.currency} ×{a.owned})</span></button>))}
       </div>
     </div>}
-    {/* vida + frascos */}
-    <div className="absolute left-4 bottom-[196px] lg:bottom-[152px] text-[15px] [text-shadow:0_2px_4px_#000]">
-      Vida&nbsp;&nbsp;{P?`${Math.ceil(Math.max(0,P.hp))}/${P.maxhp}`:''}
-      {P?.maxes>0&&<><br/><span className="text-[#8cdcff]">Escudo&nbsp;&nbsp;{P.es}/{P.maxes}</span></>}
-      {P&&<><br/><span className="text-[12px] text-muted" title="Armadura (fórmula PoE) · Evasão · Bloqueio · Crítico">🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}%/{P.spellBlock||0}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%</span></>}
-      {P?.charges&&(P.charges.frenzy+P.charges.power+P.charges.endurance)>0&&<><br/><span className="text-[13px]" title="Charges: Frenzy +velocidade/dano · Power +crítico · Endurance -dano/+resistência">
-        {P.charges.frenzy>0&&<span className="text-green-400">🟢{P.charges.frenzy}/{P.maxCharges.frenzy} </span>}
-        {P.charges.power>0&&<span className="text-blue-300">🔵{P.charges.power}/{P.maxCharges.power} </span>}
-        {P.charges.endurance>0&&<span className="text-red-400">🔴{P.charges.endurance}/{P.maxCharges.endurance}</span>}</span></>}
-      {hud?.entities&&(hud.entities.minions+hud.entities.totems+hud.entities.traps)>0&&<><br/><span className="text-[13px] text-[#a8e6a1]" title="Entidades aliadas com vida própria — inimigos atacam elas">🧟{hud.entities.minions} 🗿{hud.entities.totems} 🪤{hud.entities.traps}{hud.entities.minions>0?` · vida minions ${Math.ceil(hud.entities.minionHp)}/${hud.entities.minionMaxHp}`:''}</span></>}
-      {P?.ailments?.length>0&&<><br/><span className="text-[14px]" title="Aflições em você">{P.ailments.map(k=>({ignite:'🔥',chill:'❄',shock:'⚡',poison:'☠',bleed:'🩸'}[k]||k)).join(' ')}</span></>}
-      {P?.resist&&<><br/><span className="text-[13px]" title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
-        <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span>{' '}
-        <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span>{' '}
-        <span style={{color:'#a8d8ff'}}>⚡{P.resist.lightning}%</span>{' '}
-        <span style={{color:'#b78bff'}}>☠{P.resist.chaos}%</span></span></>}</div>
-    <div className="absolute left-3.5 bottom-3"><StatueOrb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
-    <div className="absolute left-3 lg:left-[150px] bottom-[118px] lg:bottom-[14px] flex gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
+    {/* vida + frascos: só essencial — ES, resistências, charges/aflições em linha discreta */}
+    <div className="absolute left-2 bottom-[104px] lg:bottom-[108px] text-[11px] leading-tight [text-shadow:0_1px_3px_#000] pointer-events-none">
+      {P?.maxes>0&&<div className="w-[92px] h-[7px] bg-black/70 border border-[#2a5a7a] relative mb-1" title={`Escudo de energia ${P.es}/${P.maxes}`}>
+        <span className="absolute inset-y-0 left-0 bg-[#5ec8ff]" style={{width:Math.min(100,P.es/P.maxes*100)+'%'}}/></div>}
+      <div className="flex gap-1.5 items-center">
+        {P?.resist&&<span title={P.resPenalty?`Maldição de Kitava −${P.resPenalty}% já aplicada`:'Resistências (cap 75%)'}>
+          <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}</span>{' '}
+          <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}</span>{' '}
+          <span style={{color:'#a8d8ff'}}>⚡{P.resist.lightning}</span>{' '}
+          <span style={{color:'#b78bff'}}>☠{P.resist.chaos}</span></span>}
+        {P?.charges&&(P.charges.frenzy+P.charges.power+P.charges.endurance)>0&&<span title="Charges: Frenzy/Power/Endurance">
+          {P.charges.frenzy>0&&<span className="text-green-400">🟢{P.charges.frenzy} </span>}
+          {P.charges.power>0&&<span className="text-blue-300">🔵{P.charges.power} </span>}
+          {P.charges.endurance>0&&<span className="text-red-400">🔴{P.charges.endurance}</span>}</span>}
+        {P?.ailments?.length>0&&<span title="Aflições em você">{P.ailments.map(k=>({ignite:'🔥',chill:'❄',shock:'⚡',poison:'☠',bleed:'🩸'}[k]||k)).join(' ')}</span>}
+        {hud?.entities&&(hud.entities.minions+hud.entities.totems+hud.entities.traps)>0&&<span className="text-[#a8e6a1]" title={`Entidades aliadas · vida minions ${Math.ceil(hud.entities.minionHp)}/${hud.entities.minionMaxHp}`}>🧟{hud.entities.minions} 🗿{hud.entities.totems} 🪤{hud.entities.traps}</span>}
+      </div>
+    </div>
+    <div className="absolute left-2 bottom-2.5"><StatueOrb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
+    <div className="absolute left-2 lg:left-[104px] bottom-[122px] lg:bottom-2.5 flex gap-1 p-1 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
       {hud?.flasks.map((f,i)=>(
         <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name}${f.quality?` q${f.quality}%`:''} — ${f.desc||''} · tecla ${i+1} · ${f.charges}/${f.max} cargas (uso: ${f.useCost})${f.active>0?` · ativo ${f.active.toFixed(1)}s`:''}`}
-          className={`relative w-11 h-[66px] border-2 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden ${f.active>0?'border-white shadow-[0_0_10px_#f3d27a]':f.charges<f.useCost?'border-gold-900 opacity-55 grayscale':'border-gold-700'}`}>
+          className={`relative w-9 h-[52px] border-2 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden ${f.active>0?'border-white shadow-[0_0_10px_#f3d27a]':f.charges<f.useCost?'border-gold-900 opacity-55 grayscale':'border-gold-700'}`}>
           <span className="absolute bottom-0 left-0 right-0 opacity-70" style={{height:`${f.charges/f.max*100}%`,background:f.color}}/>
-          <img src={`/sprites/flask-${f.sprite||'life'}.webp`} alt="" className="relative h-9 mx-auto object-contain"/>
-          <span className="relative block text-[10px] text-parchment">{i+1} · {f.charges}/{f.useCost}</span>
+          <img src={`/sprites/flask-${f.sprite||'life'}.webp`} alt="" className="relative h-7 mx-auto object-contain"/>
+          <span className="relative block text-[9px] leading-tight text-parchment">{i+1}·{f.charges}</span>
         </button>))}
     </div>
-    {/* mana + habilidades */}
-    <div className="absolute right-4 bottom-[268px] lg:bottom-[152px] text-[15px] text-right text-mana-300 [text-shadow:0_2px_4px_#000]">
-      Mana&nbsp;&nbsp;{P?`${Math.floor(P.mana)}/${P.maxmana}`:''}{P?.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}
-      {P?.auras?.length>0&&<><br/><span className="text-[12px] text-gold-200" title={P.auras.map(a=>`${a.name}: ${a.desc} (reserva ${a.reserve}%)`).join('\n')}>✦ {P.auras.map(a=>a.name).join(' · ')}</span></>}</div>
-    <div className="absolute right-3.5 bottom-3"><StatueOrb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
-    <div className="absolute right-3 lg:right-[150px] bottom-[196px] lg:bottom-[14px] grid grid-cols-3 gap-1 p-1.5 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
+    {/* mana + habilidades: só ícone, nome no tooltip */}
+    {(P?.reserve>0||P?.auras?.length>0)&&<div className="absolute right-2 bottom-[104px] lg:bottom-[108px] text-[11px] text-right text-gold-200 [text-shadow:0_1px_3px_#000] pointer-events-none"
+      title={P?.auras?.map(a=>`${a.name}: ${a.desc} (reserva ${a.reserve}%)`).join('\n')}>
+      ✦ {Math.round((P?.reserve||0)*100)}% reservada{P?.auras?.length?` · ${P.auras.length} aura(s)`:''}</div>}
+    <div className="absolute right-2 bottom-2.5"><StatueOrb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
+    <div className="absolute right-2 lg:right-[104px] bottom-[122px] lg:bottom-2.5 flex flex-row-reverse flex-wrap-reverse gap-1 p-1 bg-gradient-to-b from-[#241a0e]/85 to-black/85 border border-gold-900 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)] max-w-[46vw]">
       {hud?.groups.map(g=>(
-        <div key={g.active+g.piece+g.socketIndex} onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'+(g.supports.length?' · suportes: '+g.supports.join(', '):'')})} onMouseLeave={()=>setGemTip(null)} className="w-[54px] h-[54px] border-2 border-gold-700 cursor-help bg-gradient-to-b from-ink-600 to-ink-900 flex flex-col items-center justify-center text-center">
-          {/* desenho do ataque: SÓ aqui, quadro inferior direito do HUD */}<img src={skillImg(g.active)} onError={e=>{e.currentTarget.src=drawnIconUri(g.active);}} alt="" className="h-7 w-7 object-contain"/><small className="text-[9px] leading-tight px-0.5">{g.active}</small>
+        <div key={g.active+g.piece+g.socketIndex} onMouseMove={e=>{const ch=cur();
+          const dps=ch?skillTooltipLines(ch,{active:g.active,supports:g.supports,quality:g.quality,piece:g.piece},{gemLevel:g.level}).lines.join(' · '):'';
+          setGemTip({x:e.clientX,y:e.clientY,gem:{name:g.active,gemKind:'active',quality:g.quality},extra:'Na build · nv.'+g.level+' nesta run'+(g.supports.length?' · suportes: '+g.supports.join(', '):'')+(dps?' · '+dps:'')});}} onMouseLeave={()=>setGemTip(null)} className="relative w-10 h-10 border border-gold-800 cursor-help bg-gradient-to-b from-ink-600 to-ink-900">
+          {/* desenho do ataque: SÓ aqui, quadro inferior direito do HUD */}<img src={skillImg(g.active)} onError={e=>{e.currentTarget.src=drawnIconUri(g.active);}} alt={g.active} className="h-full w-full object-contain"/>
+          <span className="absolute bottom-0 right-0 text-[9px] leading-none bg-black/75 text-gold-200 px-0.5">{g.level}</span>
+          {g.supports.length>0&&<span className="absolute top-0 left-0 flex gap-[2px] p-[2px]">{g.supports.map((_,i)=><span key={i} className="w-[5px] h-[5px] rounded-full bg-gold-400 border border-black"/>)}</span>}
         </div>))}
-      {Array.from({length:Math.max(0,6-(hud?.groups.length||0))}).map((_,i)=>(
-        <div key={'e'+i} className="w-[54px] h-[54px] border-2 border-[#3a2c12] bg-[radial-gradient(circle_at_50%_42%,#1c150a,#070503_75%)] shadow-[inset_0_0_12px_#000]"/>))}
     </div>
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.dash();}}
-      className="lg:hidden absolute right-4 bottom-[210px] w-[72px] h-[72px] rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>}
+      className="lg:hidden absolute right-3 bottom-[190px] w-16 h-16 rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>}
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.portal();}}
-      className="lg:hidden absolute right-4 top-[52px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>}
-    {hud?.mini&&<div className="absolute right-3 top-24 w-[150px] h-[150px] rounded-full border-2 border-gold-700 bg-black/55 overflow-hidden hidden lg:block">
+      className="lg:hidden absolute right-3 top-[40px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>}
+    {hud?.mini&&<div className="absolute right-2 top-9 w-[104px] h-[104px] rounded-full border-2 border-gold-700 bg-black/55 overflow-hidden hidden lg:block">
       <span className="absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full bg-gold-300"/>
       {hud.mini.map(([x,y,k],i)=><span key={i} className={`absolute w-[5px] h-[5px] rounded-full ${k===2?'bg-purple-400 w-2 h-2':k===1?'bg-orange-400':'bg-red-500'}`}
-        style={{left:60+Math.max(-56,Math.min(56,x)),top:60+Math.max(-56,Math.min(56,y))}}/>)}
-      {(hud.events?.markers||[]).slice(0,12).map((m,i)=>{const x=Math.max(-62,Math.min(62,(m.dx||0)/18)),y=Math.max(-62,Math.min(62,(m.dy||0)/18));
-        return <span key={'mk'+i} title={m.label} className="absolute text-[13px] leading-none -translate-x-1/2 -translate-y-1/2 [text-shadow:0_1px_3px_#000]"
-          style={{left:75+x,top:75+y,color:m.color||'#ffe9a8'}}>{m.icon||'◆'}</span>;})}
+        style={{left:50+Math.max(-42,Math.min(42,x*0.75)),top:50+Math.max(-42,Math.min(42,y*0.75))}}/>)}
+      {(hud.events?.markers||[]).slice(0,12).map((m,i)=>{const x=Math.max(-44,Math.min(44,(m.dx||0)/24)),y=Math.max(-44,Math.min(44,(m.dy||0)/24));
+        return <span key={'mk'+i} title={m.label} className="absolute text-[11px] leading-none -translate-x-1/2 -translate-y-1/2 [text-shadow:0_1px_3px_#000]"
+          style={{left:52+x,top:52+y,color:m.color||'#ffe9a8'}}>{m.icon||'◆'}</span>;})}
     </div>}
     {/* barra de XP */}
-    <div className="absolute left-0 right-0 bottom-0 h-[12px] bg-black/80 border-t border-gold-900"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_9.7%,rgba(0,0,0,.85)_9.7%_10%)] z-10 pointer-events-none"/>
+    <div className="absolute left-0 right-0 bottom-0 h-[8px] bg-black/80 border-t border-gold-900"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_9.7%,rgba(0,0,0,.85)_9.7%_10%)] z-10 pointer-events-none"/>
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
         style={{width:`${P?Math.min(100,P.xp/P.xpNext*100):0}%`}}/>
     </div>
@@ -383,6 +368,26 @@ export default function Run({sel,onExit}){
       <button onClick={()=>R.setNoGemLevelUp(!hud?.noGemLevelUp)} className={`flex items-center gap-2 border px-3 py-2 text-sm ${hud?.noGemLevelUp?'border-gold-300 text-gold-100':'border-gold-800 text-[#cbbd97]'}`}>
         <span className={`inline-flex items-center justify-center w-4 h-4 border text-[11px] ${hud?.noGemLevelUp?'bg-gold-400 border-gold-200 text-black':'border-gold-600'}`}>{hud?.noGemLevelUp?'✓':''}</span>
         Sem gemas no level-up — só melhorias{hud?.freeSockets===0?' (sem soquete livre)':''}</button>
+      <div className="w-full text-left text-[13px] space-y-1">
+        <div className="text-gold-300 tracking-widest text-center">BUILD</div>
+        {hud?.groups.map(g=>(
+          <div key={g.active+g.piece+g.socketIndex} className="flex items-center gap-1.5 bg-black/40 border border-gold-900 px-2 py-1">
+            <img src={gemImg(g.active,'active')} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-5 w-5 object-contain"/>
+            <span>{g.active} nv.{g.level}{g.quality?` q${g.quality}%`:''}</span>
+            {g.supports.map(sp=><span key={sp} className="flex items-center gap-1 text-muted">—<img src={gemImg(sp,'support')} alt="" onError={e=>{e.currentTarget.style.display='none';}} className="h-5 w-5 object-contain"/>{sp}</span>)}
+          </div>))}
+        {P&&<p className="text-muted text-center pt-1" title="Armadura (fórmula PoE) · Evasão · Bloqueio ataque/magia · Crítico">
+          Vida {Math.ceil(Math.max(0,P.hp))}/{P.maxhp}{P.maxes>0?` · Escudo ${P.es}/${P.maxes}`:''} · Mana {Math.floor(P.mana)}/{P.maxmana}{P.reserve?` (${Math.round(P.reserve*100)}% reservada)`:''}<br/>
+          🛡{P.armor} · 💨{P.evasion} · ⛨{P.block}%/{P.spellBlock||0}% · ✦{P.crit?.toFixed(0)}%/{P.critMulti}%
+          {P.resist&&<> · <span style={{color:'#ff8a3c'}}>🔥{P.resist.fire}%</span> <span style={{color:'#7fd8ff'}}>❄{P.resist.cold}%</span> <span style={{color:'#a8d8ff'}}>⚡{P.resist.lightning}%</span> <span style={{color:'#b78bff'}}>☠{P.resist.chaos}%</span></>}
+          {P.auras?.length>0&&<><br/>✦ {P.auras.map(a=>a.name).join(' · ')}</>}
+        </p>}
+        {hud?.lootFilter&&<div className="text-center pt-1">
+          <button onClick={()=>R.cycleLootFilter()} title="Filtro de loot (tecla Z alterna)"
+            className="border border-gold-800 text-[#cbbd97] px-2.5 py-1 text-[12px] bg-black/50">
+            🔍 Filtro de loot: <b className="text-gold-200">{hud.lootFilter.label}</b> (Z)</button></div>}
+        <p className="text-muted text-center text-[12px] pt-1">WASD mover · Espaço dash · 1–5 frascos · V portal · E interagir · G flare · Blight Tab/6–0/U</p>
+      </div>
       <PoeButton onClick={()=>R.portal()}>Portal (banca 75%)</PoeButton>
     </Overlay>}
     {event?.type==='levelup'&&!pickDest&&<Overlay title={`✦ NÍVEL ${event.level} ✦`} sub={hud?.noGemLevelUp?'Sem gemas no level-up ligado — só melhorias (desligue no pause ou no painel da build)':hud?.freeSockets===0?'Sem soquete livre no gear — gema escolhida vai pro inventário, ou ligue “Sem gemas no level-up” no pause':'Escolha uma pedra — gema só vem daqui, não cai no chão'}>
