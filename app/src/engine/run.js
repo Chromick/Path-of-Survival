@@ -1964,10 +1964,10 @@ function castGroup(g,origin,opts){opts=opts||{};
         if(spec&&spec.poisonLong){e.ail=e.ail||{};e.ail.poison=e.ail.poison||[];
           e.ail.poison.push({dps:groupDamage(g,10),t:8}); // Viper: poison longo empilhável
           if(e.ail.poison.length>30)e.ail.poison.shift();}
-        if(spec&&spec.shatter&&e.ail&&e.ail.freeze>0){ // Glacial Hammer estilhaça congelado
-          e.ail.freeze=0;hit(e,baseDmg*0.9,{element:'cold'});
-          lines.push({vfx,nova:true,x:e.x,y:e.y,r:8,maxR:95,life:.3,color:col});
-          grid.query(e.x,e.y,139,o=>{if(o!==e&&dist2(e,o)<95*95)hit(o,12,{element:'cold'});});}};
+        if(spec&&spec.shatter&&(e.hp<=0||(e.ail&&e.ail.freeze>0))){ // Glacial Hammer estilhaça congelado/morto: gelo voa nos vizinhos
+          if(e.ail)e.ail.freeze=0;if(e.hp>0)hit(e,baseDmg*0.9,{element:'cold'});
+          lines.push({vfx,nova:true,x:e.x,y:e.y,r:8,maxR:105,life:.3,color:col});
+          grid.query(e.x,e.y,149,o=>{if(o!==e&&o.hp>0&&dist2(e,o)<105*105)hit(o,baseDmg*0.55,{element:'cold',ailment:30});});}};
       if(spec&&spec.mode==='holy-sweep'){ // giro 360° + martelos sagrados caindo nos atingidos
         lines.push({vfx,nova:true,x:O.x,y:O.y,r:14,maxR:range,life:.34,color:col});
         lines.push({vfx,arc:true,x:O.x,y:O.y,r:range,ang,life:.3,color:col});
@@ -2939,7 +2939,6 @@ function dash(){if(P&&P.dashCd<=0){P.dashT=0.16;P.dashCd=2.1;burst(P.x,P.y,'#a98
 /* ---------- Atualização da run ---------- */
 function update(dt){
   time+=dt;scoreFrac+=dt*2.2*scoreMul();if(scoreFrac>=1){runScore+=Math.floor(scoreFrac);scoreFrac%=1;}
-  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}
   let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
   let my=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
   if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>14){mx=dx/d;my=dy/d;}}

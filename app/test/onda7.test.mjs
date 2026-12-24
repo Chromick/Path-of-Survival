@@ -101,7 +101,7 @@ test('S15 requisito suave: aviso, metade do afixo, gema por cor',()=>{
   assert.match(r.msg,/Requisito não atendido/);
   const withItem=E.bonuses(ch).life;
   ch.gear.armor=null;const without=E.bonuses(ch).life;
-  assert.equal(withItem-without,50,'sem requisito: metade do afixo');
+  assert.ok(Math.abs((withItem-without)-50)<1e-6,'sem requisito: metade do afixo ('+(withItem-without)+')'); // float: % de vida do gear rolado
 });
 
 test('F3/F16 tipo de dano: caster spell, contato attack, explosão secondary',()=>{

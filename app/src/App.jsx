@@ -58,8 +58,10 @@ export default function App(){
   if(screen==='ascendancy')return <><BackButton onClick={()=>setScreen('menu')}/><Ascendancy ch={E.cur()} onBack={()=>{setScreen('menu');refresh();}}/></>;
   if(loading){const sel=loading;
     const art=sel.kind==='act'?'/ground-act'+sel.act+'.webp':sel.kind==='delve'?'/ground-act4.webp':sel.kind==='temple'?'/ground-act7.webp':sel.kind==='heistrun'?'/ground-act9.webp':sel.kind==='sanctum'?'/ground-act8.webp':'/ground-map.webp';
-    const title=sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='delve'?'Mina de Azurita · prof. '+sel.depth:sel.kind==='invitation'?'Convite da Maven':sel.kind==='temple'?'Templo de Atzoatl':sel.kind==='heistrun'?'Heist — Rogue Harbour':sel.kind==='sanctum'?'Forbidden Sanctum':sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
-    const sub=sel.kind==='act'?E.actInfo(sel.act).theme+' · chefe: '+E.actInfo(sel.act).boss
+    const pin=sel.kind==='pinnacle'?E.PINNACLE_MAP[sel.pinnacleId]:null;
+    const title=pin?pin.name:sel.kind==='map'?'Mapa Tier '+sel.tier:sel.kind==='delve'?'Mina de Azurita · prof. '+sel.depth:sel.kind==='invitation'?'Convite da Maven':sel.kind==='temple'?'Templo de Atzoatl':sel.kind==='heistrun'?'Heist — Rogue Harbour':sel.kind==='sanctum'?'Forbidden Sanctum':sel.kind==='lab'?'Labirinto':'Ato '+sel.act+' · '+E.actInfo(sel.act).name;
+    const sub=pin?pin.arena+' · monstros nível '+pin.monsterLevel+' · degrau '+pin.rung+'/5 da escada pinnacle'
+      :sel.kind==='act'?E.actInfo(sel.act).theme+' · chefe: '+E.actInfo(sel.act).boss
       :sel.kind==='map'?'Monstros nível '+(67+sel.tier)+' · o medidor Beyond enche com kills agrupadas'
       :sel.kind==='delve'?E.delveNodeForDepth(sel.depth).name+' · monstros nível '+E.delveMonsterLevel(sel.depth)+' · siga o carrinho e fique na luz'
       :sel.kind==='invitation'?'Os chefes testemunhados lutam juntos sob os olhos da Maven'

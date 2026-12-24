@@ -8,10 +8,10 @@ const S=(behavior,extra)=>Object.assign({behavior},extra||{});
 export const LOW_SPECS={
   /* ---------- starters (capricho individual) ---------- */
   'Ground Slam':S('melee',{mode:'cone',arcHalf:0.72,range:210,dmg:27,knock:2,stun:0.7,sound:'slam',cd:0.95}),
-  'Lightning Arrow':S('projectile',{count:1,secondaryHits:3,secondaryR:150,ailment:25,sound:'thunder'}),
+  'Lightning Arrow':S('projectile',{count:1,secondaryHits:5,secondaryR:170,ailment:25,sound:'thunder'}),
   'Fireball':S('projectile',{count:1,speed:520,aoe:98,aoeFrac:0.75,ailment:30,sound:'explosion'}),
   'Cleave':S('melee',{mode:'arc',arcHalf:1.45,range:150,dmg:26,sound:'cut',cd:0.8}),
-  'Glacial Hammer':S('melee',{mode:'single',range:120,dmg:30,shatter:true,ailment:45,sound:'shatter',cd:0.85}),
+  'Glacial Hammer':S('melee',{mode:'single',range:140,dmg:32,shatter:true,ailment:45,sound:'shatter',cd:0.6}),
   'Cobra Lash':S('projectile',{count:1,speed:640,chain:4,chainFrac:0.85,poison:true,sound:'cut'}),
   'Spectral Throw':S('projectile',{count:1,speed:560,pierce:99,return:true,returnAfter:0.55,life:1.6,sound:'cut'}),
   /* ---------- req 1: projéteis com identidade ---------- */

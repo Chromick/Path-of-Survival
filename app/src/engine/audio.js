@@ -58,7 +58,7 @@ export function sfx(kind){const s=settings();if(s.sfx===false)return;
   if(kind==='impact-explosion'||kind==='impact-slam'||kind==='impact-thunder'||kind==='impact-warcry'||kind==='impact-hammer'){
     const len=Math.floor(ctx.sampleRate*conf[2]),buf=ctx.createBuffer(1,len,ctx.sampleRate),
       d=buf.getChannelData(0);
-    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    let ns=22222;for(let i=0;i<len;i++){ns=(ns*48271)%2147483647;d[i]=((ns/2147483647)*2-1)*(1-i/len);} // ruído determinístico: não consome RNG do gameplay
     const src=ctx.createBufferSource();src.buffer=buf;
     const f=ctx.createBiquadFilter();f.type='lowpass';
     f.frequency.value=kind==='impact-thunder'?3200:520;

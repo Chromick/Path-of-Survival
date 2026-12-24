@@ -75,7 +75,7 @@ export const ItemIcon=({item,className='',style,variant='box'})=>{
      já posiciona; quem chama com tamanho fixo ganha relative aqui. */
   const positioned=/(^|\s)(absolute|fixed)(\s|$)/.test(className);
   const slot=(item?.slot||'weapon').replace(/\d$/,'');
-  return <span className={`block ${positioned?'':'relative'} ${className}`} style={style} title={ic.label||undefined}>
+  return <span className={`block overflow-hidden ${positioned?'':'relative'} ${className}`} style={style} title={ic.label||undefined}>
     <img src={ic.src} alt="" draggable={false}
       onError={e=>{const el=e.currentTarget;
         if(!el.dataset.fb){el.dataset.fb='1';el.src=`/sprites/item-${slot}.webp`;}

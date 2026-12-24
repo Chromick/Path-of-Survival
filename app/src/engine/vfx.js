@@ -6,6 +6,13 @@
    entrada explícita caem em regras por palavra-chave + elemento — nunca um
    recolor genérico idêntico: forma/rastro/impacto mudam por família. */
 
+/* RNG só visual: partícula não pode consumir o Math.random do gameplay —
+   contagem de partículas varia com cap/dynScale/FPS, e isso mudava crit,
+   drop e spawn (simulação seedada do Sanctum flakava ~1/3). Mesmo LCG
+   do vrnd em run.js. */
+let _vSeed=(Date.now()%2147483646)+1;
+const vrnd=()=>{_vSeed=(_vSeed*48271)%2147483647;return _vSeed/2147483647;};
+
 /* shorthand: [shape, cor1, cor2, trail, impact, size] */
 const P=(shape,c1,c2,trail,impact,size,extra)=>Object.assign(
   {shape,c1,c2:c2||'#ffffff',trail:trail||'spark',impact:impact||'burst',size:size||1,
@@ -423,18 +430,18 @@ export function burstFx(parts,cap,x,y,vfx,n,sp){
   n=Math.round(n*_particleScale);if(n<=0)return;
   const st=TRAIL_STYLE[vfx.trail]||TRAIL_STYLE.spark;
   for(let i=0;i<n&&parts.length<cap;i++){
-    const a=Math.random()*6.28,v=sp*(0.3+Math.random()*0.7);
+    const a=vrnd()*6.28,v=sp*(0.3+vrnd()*0.7);
     parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(st.grav<0?30:0),
-      life:0.3+Math.random()*0.45,color:Math.random()<0.35?vfx.c2:vfx.c1,
-      r:1.5+Math.random()*2.6,shape:st.shape,rot:Math.random()*6.28,vr:(Math.random()-0.5)*14,grav:st.grav});}
+      life:0.3+vrnd()*0.45,color:vrnd()<0.35?vfx.c2:vfx.c1,
+      r:1.5+vrnd()*2.6,shape:st.shape,rot:vrnd()*6.28,vr:(vrnd()-0.5)*14,grav:st.grav});}
 }
 export function trailFx(parts,cap,x,y,vfx,vx,vy){
-  if(parts.length>=cap||Math.random()>_particleScale)return;
+  if(parts.length>=cap||vrnd()>_particleScale)return;
   const st=TRAIL_STYLE[vfx.trail]||TRAIL_STYLE.spark;
-  parts.push({x:x+(Math.random()-0.5)*8,y:y+(Math.random()-0.5)*8,
-    vx:-vx*0.06+(Math.random()-0.5)*36,vy:-vy*0.06+(Math.random()-0.5)*36-(st.grav<0?24:0),
-    life:0.28+Math.random()*0.3,color:Math.random()<0.4?vfx.c2:vfx.c1,
-    r:1.4+Math.random()*2.4,shape:st.shape,rot:Math.random()*6.28,vr:(Math.random()-0.5)*12,grav:st.grav});
+  parts.push({x:x+(vrnd()-0.5)*8,y:y+(vrnd()-0.5)*8,
+    vx:-vx*0.06+(vrnd()-0.5)*36,vy:-vy*0.06+(vrnd()-0.5)*36-(st.grav<0?24:0),
+    life:0.28+vrnd()*0.3,color:vrnd()<0.4?vfx.c2:vfx.c1,
+    r:1.4+vrnd()*2.4,shape:st.shape,rot:vrnd()*6.28,vr:(vrnd()-0.5)*12,grav:st.grav});
 }
 export function drawParticle(ctx,p){
   const a=Math.max(0,Math.min(1,p.life*2))*_vfxAlpha;

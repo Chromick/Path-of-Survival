@@ -51,7 +51,7 @@ export const MID_SPECS={
   'Infernal Blow':S('melee',{mode:'infernal',range:135,dmg:24,chargesToExplode:4,explodeAoe:125,sound:'explosion',cd:0.8}),
   'Kinetic Fusillade':S('kinetic',{orbs:5,orbInterval:0.45,chains:2,sound:'thunder',cd:2.6}),
   'Lacerate':S('melee',{mode:'lacerate',range:150,dmg:22,waves:2,bleedGuaranteed:true,sound:'cut',cd:0.85}),
-  'Lightning Arrow':S('projectile',{count:1,secondaryHits:3,secondaryR:150,ailment:25,sound:'thunder'}),
+  'Lightning Arrow':S('projectile',{count:1,secondaryHits:5,secondaryR:170,ailment:25,sound:'thunder'}),
   'Lightning Strike':S('melee-projectile',{mode:'arc',arcHalf:1.05,range:145,dmg:24,projCount:3,projSpread:0.34,sound:'thunder',cd:0.85}),
   'Lightning Trap':S('trap',{trapEffect:'lightning',novaProjectiles:8,sound:'thunder'}),
   'Manabond':S('manabond',{shape:'x',dmg:30,scalesMissingMana:true,rangeScalesMana:true,sound:'thunder',cd:1.3}),

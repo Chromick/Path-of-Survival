@@ -560,3 +560,19 @@ assert.ok(events.some(e=>e.type==='modeComplete'&&e.kind==='sanctum'));
     assert.ok(ch.sanctum.relics.length>=1,'relíquia da Lycia conquistada');
   }finally{restore();stopKeys();}
 });
+
+test('playtest: partícula visual não consome RNG do gameplay (flaky Sanctum)',async()=>{
+  const {burstFx,trailFx,vfxFor}=await import('../src/engine/vfx.js');
+  let calls=0;const orig=Math.random;
+  Math.random=()=>{calls++;return orig();};
+  try{
+    const parts=[],vfx=vfxFor('Fireball',{tags:['Fire']});
+    for(let i=0;i<50;i++){burstFx(parts,180,0,0,vfx,14,300);
+      trailFx(parts,180,0,0,vfx,100,0);}
+    assert.ok(parts.length>0,'partículas nasceram');
+    assert.equal(calls,0,'burstFx/trailFx usam RNG visual próprio');
+  }finally{Math.random=orig;}
+  assert.ok(E.PATCH_INFO&&E.PATCH_INFO.includes('3.30'),'PATCH_INFO exportado');
+  assert.match(src('App.jsx'),/PINNACLE_MAP\[sel\.pinnacleId\]/,
+    'loading screen trata pinnacle (não mostra Ato undefined)');
+});
