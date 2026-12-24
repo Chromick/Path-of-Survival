@@ -3739,7 +3739,7 @@ function update(dt){
           hurtPlayer(e.dmg,e.element,{type:'attack'});
         }else{
           const bx=blight.x,by=blight.y;
-          damagePump(e.dmg*1.15,e); // mordendo a bomba (pode derrubá-la: blight vira null)
+          damagePump(e.dmg*1.25,e); // mordendo a bomba (apertado 23/12: deixar vazar custa caro)
           burst(bx+rnd(-26,26),by-30,'#9fe870',6,130);
         }
       }
@@ -5981,13 +5981,13 @@ function blightSpots(plan,cx,cy){
 function startBlight(pos,blightedMap){
   const plan=blightPlan(runSel,Math.random,!!blightedMap);
   const diff=runDiff();
-  const pumpMax=Math.round(2600+diff*750);
+  const pumpMax=Math.round(2850+diff*800); // bomba aguenta o aperto sem virar esponja
   blight={x:pos.x,y:pos.y,blighted:!!blightedMap,plan,
     pumpHp:pumpMax,pumpMax,resource:plan.startResource,
     spots:blightSpots(plan,pos.x,pos.y),minions:[],
     wave:0,phase:'build',t:blightedMap?20:14,spawnLeft:0,spawnT:0,spawnIdx:0,
     veinCursor:0,kills:0,alive:0,selSpot:0,cassiaT:0,warned50:false,warned25:false,
-    scale:(1+(diff-1)*0.62)*(1+time/80), // dano de torre acompanha a vida dos monstros
+    scale:(1+(diff-1)*0.60)*(1+time/80), // dano de torre acompanha a vida dos monstros (apertado 23/12: torre não resolve sozinha)
     towerHp:Math.round(520+diff*130)};
   blight.selSpot=nearestBlightSpot();
   burst(pos.x,pos.y,'#9fe870',46,280);shake=Math.max(shake,4);
@@ -6078,11 +6078,11 @@ function spawnBlightMonster(){
   const px=b.x+Math.cos(ang)*BLIGHT_VEIN_LEN,py=b.y+Math.sin(ang)*BLIGHT_VEIN_LEN;
   const e=spawnEnemy(kind,{x:px+rnd(-16,16),y:py+rnd(-16,16)});
   e.blightMon=true;e.vein=vi;e.atkCd=rnd(0.2,0.6);
-  e.hp=e.maxhp=Math.round(e.maxhp*1.05); // fila da praga é cascuda
-  e.speed*=0.78; // marcha em fila, não corre (dá tempo da torre trabalhar)
+  e.hp=e.maxhp=Math.round(e.maxhp*1.12); // fila da praga é cascuda (apertado 23/12: era 1.05, fácil demais)
+  e.speed*=0.82; // marcha em fila, não corre — mas chega antes (era 0.78)
   e.color=kind==='elite'?'#c9f27a':'#7ac74f';
   e.name=kind==='elite'?'Devorador da Praga':'Praga: '+(e.spec?e.spec.name:'monstro');
-  if(kind==='elite'){e.hp=e.maxhp=Math.round(e.maxhp*1.7);e.dmg*=1.35;e.r+=8;}
+  if(kind==='elite'){e.hp=e.maxhp=Math.round(e.maxhp*1.85);e.dmg*=1.42;e.r+=8;} // devorador fecha a defesa de verdade
   burst(px,py,'#9fe870',14,170);
   b.spawnIdx++;b.spawnLeft--;
 }

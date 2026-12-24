@@ -174,6 +174,9 @@ test('3B simulação: mapa Blighted defende 6 ondas, vitória banca 100% como ch
     assert.equal(ch.inventory.some(e=>e.kind==='map'),false,'item consumido ao entrar');
     R.draw(); // desenho da defesa (veias/bomba/torres) sem erro de canvas
     let t=0,won=false;
+    // bot realista (aperto 23/12): kiteia ao redor da bomba e usa flask,
+    // como jogador de verdade — parado no centro morre pra fila
+    const kite=['d','s','a','w'];let kiteT=0,kiteI=0;
     while(t<420){
       if(handleLevelup())continue;
       snap=R.snapshot();const bl=snap.events.blight;
@@ -186,6 +189,10 @@ test('3B simulação: mapa Blighted defende 6 ondas, vitória banca 100% como ch
         autoBuild(['flame','ice','lightning','minion','debuff','buff']);
         R.blightStartWave();
       }
+      kiteT+=1/30;if(kiteT>0.55){kiteT=0;kiteI=(kiteI+1)%4;}
+      for(const k of kite)R.keys[k]=false;
+      R.keys[kite[kiteI]]=true;R.keys[kite[(kiteI+1)%4]]=true;
+      if(snap.P&&snap.P.hp<snap.P.maxhp*0.45)R.useFlask(0);
       R.update(1/30);t+=1/30;
       if(Math.floor(t)%17===0)R.draw(); // torres/minions/fila desenhando no meio da onda
       if(R.getMode()!=='playing'&&R.getMode()!=='levelup')break;
@@ -195,7 +202,7 @@ test('3B simulação: mapa Blighted defende 6 ondas, vitória banca 100% como ch
     const end=events.filter(e=>e.type==='end').at(-1);
     assert.equal(end.reason,'boss','vitória 3B banca como chefe');
     assert.ok(toasts.some(m=>/DEFESA VENCIDA/.test(m)));
-  }finally{restore();}
+  }finally{for(const k of['w','a','s','d'])R.keys[k]=false;restore();}
 });
 
 test('3B simulação: sem torres a bomba cai e encerra bancando 75% (portal)',()=>{

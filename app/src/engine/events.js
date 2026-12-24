@@ -480,22 +480,22 @@ export const BLIGHT_TOWER_MAX_LEVEL=3;
 export const BLIGHT_BUILD_RANGE=340;    // distância máx. jogador->ponto pra construir
 export const BLIGHT_TOWERS=[
   {id:'flame',name:'Torre de Chamas',icon:'🔥',color:'#ff7a2a',element:'fire',
-   cost:60,range:255,cd:1.1,dmg:30,splash:88,
+   cost:66,range:255,cd:1.1,dmg:30,splash:88,
    desc:'Jatos de fogo em área — queima a fila inteira'},
   {id:'ice',name:'Torre Glacial',icon:'❄',color:'#7fd8ff',element:'cold',
-   cost:55,range:265,cd:0.85,dmg:15,splash:64,
+   cost:60,range:265,cd:0.85,dmg:15,splash:64,
    desc:'Gelo que desacelera e congela a fila'},
   {id:'lightning',name:'Torre Tempestuosa',icon:'⚡',color:'#a8d8ff',element:'lightning',
-   cost:70,range:305,cd:1.35,dmg:34,chain:3,
+   cost:77,range:305,cd:1.35,dmg:34,chain:3,
    desc:'Raio que encadeia entre os monstros da veia'},
   {id:'minion',name:'Torre de Minions',icon:'🧟',color:'#9fe870',element:'physical',
-   cost:65,range:0,cd:2.6,dmg:19,minions:2,
+   cost:72,range:0,cd:2.6,dmg:19,minions:2,
    desc:'Invoca minions fúngicos que seguram a veia no corpo a corpo'},
   {id:'buff',name:'Torre de Empoderamento',icon:'✨',color:'#ffd94d',element:null,
-   cost:50,range:275,cd:0,dmg:0,
+   cost:55,range:275,cd:0,dmg:0,
    desc:'Aura: torres no alcance +35% dano e +20% cadência; você +15% dano dentro dela'},
   {id:'debuff',name:'Torre Enfraquecedora',icon:'☠',color:'#c9a0ff',element:'chaos',
-   cost:50,range:250,cd:0,dmg:0,
+   cost:55,range:250,cd:0,dmg:0,
    desc:'Aura: monstros no alcance 35% mais lentos e recebendo +20% de dano'},
 ];
 export const BLIGHT_TOWER_MAP=Object.fromEntries(BLIGHT_TOWERS.map(t=>[t.id,t]));
@@ -522,10 +522,10 @@ export function blightUpgradeCost(id,level){
   return Math.round(t.cost*(0.85+0.65*level)); // 1->2 ~1,5x · 2->3 ~2,15x
 }
 /* Recurso da mecânica: morto da praga rende; elite rende muito.
-   Economia: começa com ~2 torres, cada onda paga ~1 torre/melhorias. */
+   Economia apertada (Bruno 23/12, fácil demais): começa com ~2 torres, onda paga ~1 torre/melhorias sem sobra. */
 export function blightResourceFor(e){
   if(!e)return 0;
-  if(e.elite)return 30;
+  if(e.elite)return 26;
   if(e.kind==='tank')return 6;
   if(e.kind==='fast')return 3;
   return 4;
@@ -549,15 +549,15 @@ export function blightPlan(sel,rng=Math.random,blighted=false){
   for(let w=1;w<=nWaves;w++){
     waves.push({
       wave:w,
-      count:(blighted?13:11)+w*(blighted?3:4),   // 3A: 15/19/23 · 3B: 16..31
-      interval:Math.max(0.34,0.52-w*0.03),       // fila aperta nas últimas
-      tankPct:0.10+w*0.025,                      // mais tanques com o tempo
+      count:(blighted?14:12)+w*(blighted?3:4),   // 3A: 16/20/24 · 3B: 17..32 (apertado 23/12)
+      interval:Math.max(0.32,0.48-w*0.03),       // fila aperta nas últimas
+      tankPct:0.12+w*0.03,                       // mais tanques com o tempo
       fastPct:0.22+w*0.02,
       elite:w===nWaves,                          // devorador fecha a defesa
-      bonus:35+w*10,                             // recurso ao limpar a onda
+      bonus:30+w*9,                              // recurso ao limpar a onda
     });
   }
-  return{veins:angles,waves,startResource:blighted?215:155,
+  return{veins:angles,waves,startResource:blighted?205:148,
     totalMonsters:waves.reduce((a,w)=>a+w.count,0)+(blighted?0:0),
     rewardMul:blighted?3:1};
 }
