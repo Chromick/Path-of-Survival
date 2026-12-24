@@ -33,7 +33,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
   const [msg,setMsg]=useState('');const [tip,setTip]=useState(null);const [gemTip,setGemTip]=useState(null);const [search,setSearch]=useState('');
   const [panel,setPanel]=useState(initialPanel);const [sellSel,setSellSel]=useState([]);
   const [benchSearch,setBenchSearch]=useState('');const [vendorSearch,setVendorSearch]=useState('');
-  const [drag,setDrag]=useState(null);const [over,setOver]=useState('');
+  const [drag,setDrag]=useState(null);const [over,setOver]=useState('');const [dragHover,setDragHover]=useState(null);
   const [hoverSock,setHoverSock]=useState('');const [sockTip,setSockTip]=useState(null);
   const [armed,setArmed]=useState(false);const [vendorTip,setVendorTip]=useState(null);const [altDown,setAltDown]=useState(false);
   const [anointQuery,setAnointQuery]=useState('');const [anointNode,setAnointNode]=useState(null);
@@ -131,20 +131,6 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     if(d.type==='entry'&&d.entry.kind==='item'&&d.entry.slot===slot)equipItem(d.entry);
     else if(d.type==='gem'||d.type==='stashGem')socketFromDrag(d,ch.gear[slot]);
     else if(d.type==='entry')setMsg('Esse item não cabe em '+E.SLOT_LABEL[slot]+'.');};
-  const dropOnInventory=d=>act(()=>{
-    if(d.type==='gear')say(E.unequipItem(ch,d.slot));
-    else if(d.type==='stashItem'){save.shared.stashItems=save.shared.stashItems.filter(i=>i!==d.item);
-      delete d.item._tab;const r=E.addToInventory(ch,d.item);
-      setMsg(d.item.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário'));}
-    else if(d.type==='stashGem'){save.shared.gemStash=(save.shared.gemStash||[]).filter(g=>g!==d.entry);
-      const r=E.addToInventory(ch,d.entry);setMsg(d.entry.name+' → '+(r.where==='overflow'?'fila':'inventário'));}
-    else if(d.type==='stashJewel'){save.shared.jewelStash=(save.shared.jewelStash||[]).filter(g=>g!==d.entry);
-      const r=E.addToInventory(ch,d.entry);setMsg(d.entry.name+' → '+(r.where==='overflow'?'fila':'inventário'));}
-    else if(d.type==='stashFlask'){save.shared.flaskStash=(save.shared.flaskStash||[]).filter(g=>g!==d.entry);
-      const r=E.addToInventory(ch,d.entry);setMsg(d.entry.name+' → '+(r.where==='overflow'?'fila':'inventário'));}
-    else if(d.type==='stashCurrency'){const n=E.withdrawCurrency(save.shared,ch,d.name);
-      setMsg(n?d.name+' ×'+n+' → inventário':'Sem '+d.name+' no baú.');}
-    else if(d.type==='socketed')say(E.unsocketGem(ch,d.item,d.index));});
   const dropOnStash=(targetTab,d)=>act(()=>{
     if(d.type==='entry')say(E.depositEntry(save.shared,ch,d.entry,targetTab||tab));
     else if(d.type==='gear'){const it=ch.gear[d.slot];say(E.unequipItem(ch,d.slot));
@@ -152,6 +138,74 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     else if(d.type==='socketed'){const g=d.item.gems[d.index];say(E.unsocketGem(ch,d.item,d.index));
       const e=ch.inventory.find(x=>x.kind==='gem'&&x.name===g.name);if(e)say(E.depositEntry(save.shared,ch,e,'Gem'));}
     else if(d.type==='gem')say(E.depositEntry(save.shared,ch,d.entry,'Gem'));});
+  /* Encaixe PoE: soltar numa célula move o RETÂNGULO inteiro pra lá
+     (highlight verde = cabe, vermelho = sobrepõe/estoura). Transferência
+     entre baú/inventário/gear também pousa na célula soltada. */
+  const dragEntryOf=d=>!d?null:d.entry||d.item
+    ||(d.type==='gear'?ch.gear[d.slot]:d.type==='socketed'?{kind:'gem'}
+    :d.type==='stashCurrency'?{kind:'currency'}:null);
+  const boardProps=(key,cols,rows,entries,onDropCell)=>({
+    onDragOver:e=>{if(!drag)return;e.preventDefault();e.dataTransfer.dropEffect='move';
+      const r=e.currentTarget.getBoundingClientRect();const de=dragEntryOf(drag);
+      const[w,h]=E.entrySize(de);
+      const cx=Math.floor((e.clientX-r.left)/r.width*cols-w/2+0.5);
+      const cy=Math.floor((e.clientY-r.top)/r.height*rows-h/2+0.5);
+      const x=Math.max(0,Math.min(cols-w,cx)),y=Math.max(0,Math.min(rows-h,cy));
+      const ok=E.canPlace(entries,de,x,y,cols,rows,entries.includes(de)?de:null);
+      setDragHover(prev=>prev&&prev.key===key&&prev.x===x&&prev.y===y&&prev.ok===ok?prev:{key,x,y,w,h,ok});},
+    onDragLeave:e=>{if(!e.currentTarget.contains(e.relatedTarget))setDragHover(null);},
+    onDrop:e=>{e.preventDefault();e.stopPropagation();const d=drag;const hov=dragHover;
+      setDrag(null);setDragHover(null);setOver('');
+      if(d&&hov&&hov.key===key)onDropCell(d,hov.x,hov.y);}});
+  const gridBoard=(key,cols,rows,entries,render,onDropCell,className='',style={})=>(
+    <div className={`relative ${className}`} style={{aspectRatio:`${cols}/${rows}`,...style}}
+      {...boardProps(key,cols,rows,entries,onDropCell)}>
+      <div className="absolute inset-0 grid" style={{gridTemplateColumns:`repeat(${cols},1fr)`,gridTemplateRows:`repeat(${rows},1fr)`}}>
+        {Array.from({length:cols*rows},(_,i)=>(
+          <div key={i} className="border border-[#1d2431] bg-[radial-gradient(ellipse_at_50%_40%,#101623,#05070d_82%)]"/>))}
+      </div>
+      {(entries||[]).filter(e=>Number.isInteger(e.gx)&&Number.isInteger(e.gy)).map(e=>{
+        const[w,h]=E.entrySize(e);
+        return <div key={e.id||e.name} className="absolute" style={{
+          left:`${e.gx/cols*100}%`,top:`${e.gy/rows*100}%`,
+          width:`${w/cols*100}%`,height:`${h/rows*100}%`,padding:1}}>{render(e)}</div>;})}
+      {dragHover?.key===key&&<div className="absolute pointer-events-none z-20 border-2"
+        style={{left:`${dragHover.x/cols*100}%`,top:`${dragHover.y/rows*100}%`,
+          width:`${dragHover.w/cols*100}%`,height:`${dragHover.h/rows*100}%`,
+          borderColor:dragHover.ok?'#46c26a':'#e5484d',
+          background:dragHover.ok?'rgba(70,194,106,.18)':'rgba(229,72,77,.20)'}}/>}
+    </div>);
+  const dropOnInventoryCell=(d,x,y)=>act(()=>{
+    const moveHere=e=>{if(e&&ch.inventory.includes(e)){
+      const r=E.moveInventoryEntry(ch,e,x,y);if(!r.ok)setMsg(r.msg);}};
+    if((d.type==='entry'||d.type==='gem')&&ch.inventory.includes(d.entry)){moveHere(d.entry);return;}
+    if(d.type==='gear'){const it=ch.gear[d.slot];say(E.unequipItem(ch,d.slot));moveHere(it);return;}
+    if(d.type==='stashItem'){say(E.retrieveEntry(save.shared,ch,d.item));moveHere(d.item);return;}
+    if(d.type==='stashGem'){save.shared.gemStash=(save.shared.gemStash||[]).filter(g=>g!==d.entry);
+      E.addToInventory(ch,d.entry);setMsg(d.entry.name+' → inventário');moveHere(d.entry);return;}
+    if(d.type==='stashJewel'){save.shared.jewelStash=(save.shared.jewelStash||[]).filter(g=>g!==d.entry);
+      E.addToInventory(ch,d.entry);setMsg(d.entry.name+' → inventário');moveHere(d.entry);return;}
+    if(d.type==='stashFlask'){save.shared.flaskStash=(save.shared.flaskStash||[]).filter(g=>g!==d.entry);
+      E.addToInventory(ch,d.entry);setMsg(d.entry.name+' → inventário');moveHere(d.entry);return;}
+    if(d.type==='socketed'){const g=d.item.gems[d.index];say(E.unsocketGem(ch,d.item,d.index));
+      moveHere(ch.inventory.find(e=>e.kind==='gem'&&e.name===g?.name));return;}
+    if(d.type==='stashCurrency'){const n=E.withdrawCurrency(save.shared,ch,d.name);
+      setMsg(n?d.name+' ×'+n+' → inventário':'Sem '+d.name+' no baú.');}});
+  const dropOnStashCell=(targetTab,d,x,y)=>act(()=>{
+    if(d.type==='stashItem'&&(d.item._tab||"Merchant's")===targetTab){
+      const r=E.moveStashEntry(save.shared,d.item,x,y);if(!r.ok)setMsg(r.msg);return;}
+    if(d.type==='entry'||d.type==='gem'){
+      const r=E.depositEntry(save.shared,ch,d.entry,targetTab);say(r);
+      if(r.ok&&d.entry._tab===targetTab)E.moveStashEntry(save.shared,d.entry,x,y);return;}
+    if(d.type==='gear'){const it=ch.gear[d.slot];say(E.unequipItem(ch,d.slot));
+      if(it){const r=E.depositEntry(save.shared,ch,it,targetTab);say(r);
+        if(r.ok&&it._tab===targetTab)E.moveStashEntry(save.shared,it,x,y);}return;}
+    if(d.type==='stashItem'){say(E.retrieveEntry(save.shared,ch,d.item));
+      const r=E.depositEntry(save.shared,ch,d.item,targetTab);say(r);
+      if(r.ok&&d.item._tab===targetTab)E.moveStashEntry(save.shared,d.item,x,y);return;}
+    if(d.type==='socketed'){const g=d.item.gems[d.index];say(E.unsocketGem(ch,d.item,d.index));
+      const e=ch.inventory.find(v=>v.kind==='gem'&&v.name===g?.name);
+      if(e)say(E.depositEntry(save.shared,ch,e,'Gem'));}});
   const dropOnBench=d=>{ // arrastar item (inventário/equipado/baú) pro slot da bancada
     const it=d.type==='gear'?ch.gear[d.slot]:d.type==='entry'&&d.entry.kind==='item'?d.entry:d.type==='stashItem'?d.item:null;
     if(it){setSel({item:it,where:d.type==='gear'?'gear':d.type==='stashItem'?'stash':'inventory'});
@@ -220,9 +274,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     if(name==="Merchant's")return (save.shared.stashItems||[]).filter(it=>(it._tab||'')==="Merchant's").length;
     return 0;};
   const store=(it)=>act(()=>{say(E.depositEntry(save.shared,ch,it,tab));setSel(null);});
-  const retrieve=(it)=>act(()=>{save.shared.stashItems=save.shared.stashItems.filter(i=>i!==it);
-    delete it._tab;const r=E.addToInventory(ch,it);setSel(null);
-    setMsg(it.name+' → '+(r.where==='overflow'?'fila (grade cheia)':'inventário'));});
+  const retrieve=(it)=>act(()=>{say(E.retrieveEntry(save.shared,ch,it));setSel(null);});
   const gemIcon=g=>gemImg(g.name,g.gemKind); // imagem da gema, não desenho do ataque
   const gemFallback=name=>'/sprites/gem-'+(E.gemColor(name)==='white'?'blue':E.gemColor(name))+'.webp';
   // Borda por raridade/tipo em toda célula: item raridade PoE, mapa a
@@ -314,8 +366,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     :e.kind==='organ'?(e.icon||'🧪')+' Parte do Metamorph: '+e.name+' ×'+e.count+' — monte o boss no tanque de Tane durante a run (3–5 partes)'
     :E.itemTitle(e)+' — Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes';
   const entryCell=(entry,i)=>{
-    if(!entry)return <div key={i} className="relative min-h-0 border border-[#1d2431] bg-[radial-gradient(ellipse_at_50%_40%,#101623,#05070d_82%)]"
-      {...dropProps('inv'+i,dropOnInventory)}/>;
+    if(!entry)return null;
     const isItem=entry.kind==='item';
     return <div key={entry.id||i} data-itemcell draggable onDragStart={dragStart(entry.kind==='gem'?{type:'gem',entry}:{type:'entry',entry})}
       onClick={e=>{
@@ -337,10 +388,15 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
         else if(entry.kind==='jewel')setEntryTip({x:e.clientX,y:e.clientY,html:E.jewelDesc(entry)});
         else if(entry.kind==='flask')setEntryTip({x:e.clientX,y:e.clientY,html:E.flaskDesc(entry)});}}
       onMouseLeave={()=>{setTip(null);setGemTip(null);setEntryTip(null);}}
-      {...dropProps('inv'+i,d=>{if((d.type==='gem'||d.type==='stashGem')&&isItem)socketFromDrag(d,entry);else dropOnInventory(d);})}
-      title={entry.kind==='gem'?undefined:entryTitle(entry)}
-      className={`relative min-h-0 overflow-hidden cursor-grab border-2 ${search.trim()&&!matchesSearch(search,entryFields(entry))?'opacity-35 grayscale':''} ${search.trim()&&matchesSearch(search,entryFields(entry))?'outline outline-2 outline-gold-300':''} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${entryBorder(entry)} ${sel?.item===entry?'!border-white':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
-      {isItem&&<><ItemIcon item={entry} variant="grid" className="absolute inset-0 pointer-events-none"/>{socketOverlay(entry,14,{type:'entry',entry},'inv'+i)}</>}
+      onDragOver={e=>{if((drag?.type==='gem'||drag?.type==='stashGem')&&isItem){
+        e.preventDefault();e.stopPropagation();setOver('inv'+i);}}}
+      onDragLeave={()=>setOver(o=>o==='inv'+i?'':o)}
+      onDrop={e=>{if((drag?.type==='gem'||drag?.type==='stashGem')&&isItem){
+        e.preventDefault();e.stopPropagation();setOver('');const d=drag;setDrag(null);socketFromDrag(d,entry);}}}
+      title={entry.kind==='gem'?undefined:entryTitle(entry)+' · ocupa '+E.sizeLabel(entry)}
+      className={`relative h-full w-full min-h-0 overflow-hidden cursor-grab border-2 ${search.trim()&&!matchesSearch(search,entryFields(entry))?'opacity-35 grayscale':''} ${search.trim()&&matchesSearch(search,entryFields(entry))?'outline outline-2 outline-gold-300':''} bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${entryBorder(entry)} ${sel?.item===entry?'!border-white':''} ${over==='inv'+i?'!border-gold-300 brightness-150':''}`}>
+      {isItem&&<><ItemIcon item={entry} variant="grid" rect={E.entrySize(entry)} className="absolute inset-0 pointer-events-none"/>
+        {socketOverlay(entry,E.entrySize(entry)[1]>=3?25:E.entrySize(entry)[0]>=2&&E.entrySize(entry)[1]===2?20:14,{type:'entry',entry},'inv'+i)}</>}
       {entry.kind==='currency'&&<img src={`/sprites/cur/${slug(entry.name)}.png`} onError={e=>{e.currentTarget.src=drawnIconUri(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='gem'&&<img src={gemIcon(entry)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(entry.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
       {entry.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-[3px] pointer-events-none"/>}
@@ -358,9 +414,55 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
     <div key={i} data-itemcell draggable={!!it} onDragStart={it?dragStart({type:'stashItem',item:it}):undefined}
       onClick={e=>{if(!it)return;if(armed&&currency)applyTo(it,e.shiftKey);else onClick(it);}} onContextMenu={e=>{e.preventDefault();if(it)itemRightClick(it,'stash');}} onMouseMove={e=>it&&!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
       title={it?E.itemTitle(it)+' — clique/arraste pro inventário':''}
-      className={`relative min-h-0 overflow-hidden border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it?'cursor-grab '+rarityBorder(it.rarity):'border-[#1d2431]'} ${sel?.item===it&&it?'!border-white':''}`}>
-      {it&&<><ItemIcon item={it} variant="grid" className="absolute inset-0 pointer-events-none"/>{socketOverlay(it,15,{type:'stashItem',item:it},'stash'+i)}</>}
+      className={`relative h-full w-full min-h-0 overflow-hidden border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] shadow-[inset_0_0_10px_rgba(0,0,0,.85)] ${it&&search.trim()&&!matchesSearch(search,itemFields(it))?'opacity-35 grayscale':''} ${it?'cursor-grab '+rarityBorder(it.rarity):'border-[#1d2431]'} ${sel?.item===it&&it?'!border-white':''}`}>
+      {it&&<><ItemIcon item={it} variant="grid" rect={E.entrySize(it)} className="absolute inset-0 pointer-events-none"/>
+        {socketOverlay(it,E.entrySize(it)[1]>=3?25:E.entrySize(it)[0]>=2&&E.entrySize(it)[1]===2?20:14,{type:'stashItem',item:it},'stash'+i)}
+        {it._tab==="Merchant's"&&<span className="absolute bottom-0 left-0 bg-black/80 text-gold-300 text-[10px] px-1 pointer-events-none">⛁ {10+(it.ilvl||1)*2}</span>}</>}
     </div>);
+  const vendorSellCell=e=>{
+    const dim=vendorSearch.trim()&&!matchesSearch(vendorSearch,entryFields(e));
+    const base=`relative h-full w-full overflow-hidden border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${entryBorder(e)} ${dim?'opacity-30 grayscale':''}`;
+    if(e.kind==='gem')return <button key={e.id}
+      onMouseMove={ev=>setGemTip({x:ev.clientX,y:ev.clientY,gem:e,extra:'Ctrl+clique vende por Scroll of Wisdom ×1'})}
+      onMouseLeave={()=>setGemTip(null)}
+      onClick={ev=>{if(ev.ctrlKey||ev.metaKey)act(()=>{
+        const one=E.removeEntry(ch,e,1);
+        if(one){E.giveCurrency(save.shared,ch,'Scroll of Wisdom',1);setGemTip(null);
+          setMsg('Vendeu '+e.name+': Scroll of Wisdom ×1 → inventário');}});}}
+      className={`${base} hover:!border-gold-300`}>
+      <img src={gemIcon(e)} onError={ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src=gemFallback(e.name);}} alt="" draggable={false}
+        className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>
+      {e.count>1&&<span className="absolute top-0 right-1 text-[11px] text-[#e8e2d0]">×{e.count}</span>}
+      <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none text-[#c8c0aa]">{e.name}</span>
+    </button>;
+    if(e.kind==='item'){const on=sellSel.includes(e.id);
+      const{reward}=E.vendorRecipeReward([e]);
+      return <button key={e.id}
+        title={`${E.itemTitle(e)} · ${E.SLOT_LABEL[e.slot]} · ilvl ${e.ilvl} · ocupa ${E.sizeLabel(e)} — vende por ${Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')} · Ctrl+clique vende · clique marca`}
+        onMouseMove={ev=>!drag&&setTip({x:ev.clientX,y:ev.clientY,item:e})} onMouseLeave={()=>setTip(null)}
+        onClick={ev=>{if(ev.ctrlKey||ev.metaKey){act(()=>{
+            ch.inventory=ch.inventory.filter(i=>i.id!==e.id);
+            for(const n in reward)E.giveCurrency(save.shared,ch,n,reward[n]);
+            setSellSel(sellSel.filter(x=>x!==e.id));setSel(null);setTip(null);
+            setMsg('Vendeu '+E.itemTitle(e)+': '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');});}
+          else setSellSel(on?sellSel.filter(x=>x!==e.id):[...sellSel,e.id]);}}
+        className={`${base} ${on?'!border-white brightness-150':'hover:!border-gold-500'}`}>
+        <ItemIcon item={e} variant="grid" rect={E.entrySize(e)} className="absolute inset-0 pointer-events-none"/>
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+          {e.sockets?.length>0&&<SocketOverlay item={e} size={E.entrySize(e)[1]>=3?20:13} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
+        {on&&<span className="absolute top-0 left-1 text-gold-300 text-[13px]">☑</span>}
+        <span className={`absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none ${e.rarity==='rare'?'text-[#f3d27a]':e.rarity==='magic'?'text-[#7fb2ff]':e.rarity==='unique'?'text-[#e8a34a]':'text-[#c8c0aa]'}`}>{E.itemTitle(e)}</span>
+      </button>;}
+    // currency/mapa/frasco/etc: ocupa a célula, mas não vende aqui
+    return <div key={e.id} title={entryTitle(e)} className={`${base} opacity-60`}>
+      {e.kind==='currency'&&<img src={`/sprites/cur/${slug(e.name)}.png`} onError={ev=>{ev.currentTarget.src=drawnIconUri(e.name);}} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>}
+      {e.kind==='map'&&<img src="/sprites/maps/academy-map.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>}
+      {e.kind==='flask'&&<img src={`/sprites/flask-${e.sprite||'life'}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>}
+      {e.kind==='card'&&<img src="/sprites/cur/stacked-deck.png" alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>}
+      {(e.kind==='jewel'||e.kind==='organ')&&<span className="absolute inset-0 flex items-center justify-center text-[18px] pointer-events-none" style={{color:e.color}}>{e.icon||'◆'}</span>}
+      {e.kind==='quality'&&<span className="absolute inset-0 flex items-center justify-center text-[#7fe0c8] text-[12px] pointer-events-none">✦+{e.amount}%</span>}
+      {(e.count>1||e.kind==='currency')&&<span className="absolute bottom-0 right-1 text-[11px] text-[#e8e2d0]">{e.count}</span>}
+    </div>;};
   /* Cabeçalho sem sobreposição em qualquer largura: título e botões em
      fluxo flex (nada absoluto, nada vazando pra baixo da placa). Em tela
      estreita os botões descem pra linha de baixo, inteiros. */
@@ -386,10 +488,11 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             count={filterSearch(E.BENCH_CRAFTS,benchSearch,c=>benchSearchFields(c,{slotLabels:(c.slots||[]).map(x=>E.SLOT_LABEL[x]),currencyFields:Object.keys(c.cost).map(n=>currencyFields(currencyByName(n)||[n,'basic','']))})).length}
             total={E.BENCH_CRAFTS.length}/>
           <div {...dropProps('bench',dropOnBench)}
-            className={`relative mx-auto mt-2 w-[150px] h-[150px] border-2 bg-[radial-gradient(ellipse_at_50%_42%,#2a2114,#0a0c10_80%)] shadow-[inset_0_0_24px_rgba(0,0,0,.9)] ${over==='bench'?'!border-gold-300 brightness-150':sel?.item?rarityBorder(sel.item.rarity):'border-[#6a5a34]'}`}
+            style={sel?.item?{width:E.entrySize(sel.item)[0]*62,height:E.entrySize(sel.item)[1]*62}:{width:150,height:150}}
+            className={`relative mx-auto mt-2 border-2 bg-[radial-gradient(ellipse_at_50%_42%,#2a2114,#0a0c10_80%)] shadow-[inset_0_0_24px_rgba(0,0,0,.9)] ${over==='bench'?'!border-gold-300 brightness-150':sel?.item?rarityBorder(sel.item.rarity):'border-[#6a5a34]'}`}
             title="Solte um item aqui pra craftar">
             {sel?.item?<>
-              <ItemIcon item={sel.item} className="absolute inset-0 pointer-events-none"/>
+              <ItemIcon item={sel.item} rect={E.entrySize(sel.item)} className="absolute inset-0 pointer-events-none"/>
               <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
                 {sel.item.sockets?.length>0&&<SocketOverlay item={sel.item} size={26} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
               <button onClick={()=>setSel(null)} title="Tirar da bancada"
@@ -579,7 +682,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   <span className={`text-[15px] tracking-widest ${i<5?'text-[#d8c9a3]':i<10?'text-[#e8b34a]':'text-[#e05a4a]'}`}>{r}</span>
                   <span className="absolute top-0 left-1 text-[11px] text-[#e8e2d0]">{n}</span></div>;})}
             </div>
-            <Section hideEmpty={!!search.trim()} title="Mapas guardados" cols={10}>
+            <Section hideEmpty={!!search.trim()} title="Mapas guardados" cols={12}>
               {filterSearch(save.shared.maps||[],search,mapFields).map((m,i)=>(<div key={m.id||i} title={`${m.name||'Mapa Tier '+m.tier} (${m.rarity||'normal'})${E.mapModLabels(m).length?' — '+E.mapModLabels(m).join(' · '):' — sem modificadores'} · quantidade +${m.quantity||0}%`} className={`relative aspect-square border-2 ${rarityBorder(m.rarity)} bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]`}>
                 <img src="/sprites/maps/academy-map.png" alt="" className="absolute inset-0 h-full w-full object-contain p-[3px]"/>
                 <span className="absolute bottom-0 right-[3px] text-[11px] text-[#e8e2d0]">T{m.tier}</span></div>))}
@@ -595,7 +698,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
               if(search.trim()&&!total)return null;
               return <div key={kind} className="mb-3">
               <h4 className="text-gold-300 tracking-[.18em] text-[13px] border-b border-gold-900 pb-1 mb-1.5">{label} <span className="text-muted tracking-normal">({total})</span></h4>
-              {total?<div className="grid grid-cols-10 gap-[2px] content-start">
+              {total?<div className="grid grid-cols-12 gap-[2px] content-start">
             {inv.map((g,i)=>(
               <div key={g.id} draggable onDragStart={dragStart({type:'gem',entry:g})}
                 onClick={e=>{if(e.ctrlKey||e.metaKey)transferEntry(g);
@@ -641,7 +744,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                 </div>);
               return <div className="mb-3">
               <h4 className="text-gold-300 tracking-[.18em] text-[13px] border-b border-gold-900 pb-1 mb-1.5">⬢ Joias da árvore <span className="text-muted tracking-normal">({totalJ})</span></h4>
-              {totalJ?<div className="grid grid-cols-10 gap-[2px] content-start">
+              {totalJ?<div className="grid grid-cols-12 gap-[2px] content-start">
                 {invJ.map(j=>cellJ(j,'inventário',e=>{if(e.ctrlKey||e.metaKey)transferEntry(j);
                   else setMsg(j.name+': abra a árvore de passivas e clique num soquete de joia alocado pra soquetar.');},'entry'))}
                 {stashJ.map(j=>cellJ(j,'baú',()=>act(()=>{save.shared.jewelStash=save.shared.jewelStash.filter(x=>x!==j);
@@ -657,7 +760,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             {[['Equipados (teclas 1–5)',ch.flasks.map((f,i)=>({f,src:'gear',i}))],
               ['No inventário — clique equipa',ch.inventory.filter(e=>e.kind==='flask').map(f=>({f,src:'inv'}))],
               ['No baú — clique equipa', (save.shared.flaskStash||[]).map(f=>({f,src:'stash'}))]].map(([title,list])=>(
-              <Section hideEmpty={!!search.trim()} key={title} title={title} cols={10}>
+              <Section hideEmpty={!!search.trim()} key={title} title={title} cols={12}>
                 {filterSearch(list,search,x=>flaskSearchFields(x.f)).map(({f,src,i})=>(
                   <div key={f.id} draggable={src!=='gear'}
                     onDragStart={src!=='gear'?dragStart({type:src==='stash'?'stashFlask':'entry',entry:f}):undefined}
@@ -669,7 +772,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                     onMouseMove={e=>!drag&&setEntryTip({x:e.clientX,y:e.clientY,html:E.flaskDesc(f)})}
                     onMouseLeave={()=>setEntryTip(null)}
                     title={f.name}
-                    className={`relative aspect-square cursor-pointer border-2 ${rarityBorder(f.rarity)} ${src==='gear'&&flaskSlot===i?'!border-white':''} bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]`}>
+                    className={`relative aspect-[1/2] cursor-pointer border-2 ${rarityBorder(f.rarity)} ${src==='gear'&&flaskSlot===i?'!border-white':''} bg-[radial-gradient(ellipse_at_50%_40%,#161b24,#05070b_80%)]`}>
                     <img src={`/sprites/flask-${f.sprite||'life'}.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain p-[3px] pointer-events-none"/>
                     {f.quality>0&&<span className="absolute top-0 right-[3px] text-[10px] text-[#7fe0c8]">{f.quality}%</span>}
                     <span className="absolute bottom-0 left-[2px] text-[9px] text-gold-300">{src==='gear'?'tecla '+(i+1):src}</span>
@@ -691,16 +794,23 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   {E.SLOT_LABEL[u.slot]||u.slot} · ilvl {u.minIlvl}+</div>
               </div>;})}
           </Section>}
-          {tab==='Unique'&&filterSearch((save.shared.stashItems||[]).filter(it=>(it._tab||'')==='Unique'),search,itemFields).length>0&&
-            <Section hideEmpty={!!search.trim()} title="Únicos guardados" cols={10}>
-              {filterSearch((save.shared.stashItems||[]).filter(it=>(it._tab||'')==='Unique'),search,itemFields).map((it,i)=>itemCell(it,i,retrieve))}
-            </Section>}
-          {tab==="Merchant's"&&<><div className="grid gap-[2px] h-full grid-cols-12" style={{gridAutoRows:'1fr'}}>
-            {Array.from({length:144},(_,i)=>(
-              <div key={i} className="relative grid">{itemCell(stored[i],i,retrieve)}
-                {tab==="Merchant's"&&stored[i]&&<span className="absolute bottom-0 left-0 bg-black/80 text-gold-300 text-[10px] px-1 pointer-events-none">⛁ {10+(stored[i].ilvl||1)*2}</span>}
-              </div>))}
-          </div>{search.trim()&&!stored.length&&<p className="text-muted text-sm mt-2">Nenhum item com “{search.trim()}” nesta aba.</p>}</>}
+          {tab==='Unique'&&(save.shared.stashItems||[]).some(it=>(it._tab||'')==='Unique')&&<div className="mb-2">
+            <p className="text-[11px] tracking-[.2em] uppercase text-[#a8905e] border-b border-[#3d3423] pb-0.5 mb-1">Únicos guardados — aba 12x12, arraste pra reorganizar</p>
+            {gridBoard('stashUnique',E.STASH_COLS,E.STASH_ROWS,
+              (save.shared.stashItems||[]).filter(it=>(it._tab||'')==='Unique'),
+              it=>itemCell(it,it.id,retrieve),(d,x,y)=>dropOnStashCell('Unique',d,x,y),'w-full')}
+          </div>}
+          {tab==="Merchant's"&&<>
+            <p className="text-[11px] text-[#9a8a68] mb-1">Aba comum 12x12 — item ocupa o retângulo dele (arma 2x4, armadura 2x3…). Arraste pra reorganizar; clique/arraste pro inventário pra retirar. Células ocupadas: {E.usedCells(storedAll)}/144.</p>
+            {gridBoard('stashMerchant',E.STASH_COLS,E.STASH_ROWS,storedAll,
+              it=>itemCell(it,it.id,retrieve),(d,x,y)=>dropOnStashCell("Merchant's",d,x,y),'w-full')}
+            {storedAll.some(it=>!Number.isInteger(it.gx))&&<div className="mt-2">
+              <p className="text-[12px] text-[#e8a49a]">Sem espaço nesta aba (migração) — clique pra retirar:</p>
+              <div className="grid grid-cols-6 gap-[2px] mt-1">
+                {storedAll.filter(it=>!Number.isInteger(it.gx)).map(it=>(
+                  <div key={it.id} className="aspect-square">{itemCell(it,it.id,retrieve)}</div>))}
+              </div></div>}
+            {search.trim()&&!stored.length&&<p className="text-muted text-sm mt-2">Nenhum item com “{search.trim()}” nesta aba.</p>}</>}
         </div>
         </div>
         <aside className="order-1 lg:order-2 shrink-0 lg:w-[92px] min-h-0 overflow-y-auto flex flex-row flex-wrap lg:flex-nowrap lg:flex-col gap-[2px] px-2 lg:px-0 lg:py-2 lg:pr-1.5 lg:border-l lg:border-[#4a3a1c] bg-black/30">
@@ -718,18 +828,18 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('bench')}>⚒ Bancada</PoeButton>
           <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}>⛁ Mercador</PoeButton>
         </>)}
-        {/* Doll+frascos à esquerda, grade à direita (lg): ocupa o painel
-            inteiro sem metade vazia; mobile empilha com largura pela altura. */}
-        <div className="px-3 pt-1 flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-hidden">
-         <div className="flex flex-col min-h-0 lg:flex-1 lg:min-w-0">
-          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(460px,97%,calc((50dvh-205px)*0.86))] lg:w-[min(640px,98%,calc((100dvh-330px)*1.28))]"
+        {/* Igual ao PoE: doll em cima, frascos, grade 12x5 larga embaixo.
+            Item ocupa o retângulo dele (arma 2x4, armadura 2x3, frasco 1x2). */}
+        <div className="px-3 pt-1 flex-1 flex flex-col gap-1.5 min-h-0 overflow-hidden">
+         <div className="flex flex-col items-center min-h-0 shrink-0">
+          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(97%,clamp(240px,calc((100dvh-610px)*1.33),500px))]"
             style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
             <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
           </div>
-          <div className="mx-auto mt-1.5 shrink-0 w-[min(460px,97%,calc((50dvh-205px)*0.86))] lg:w-[min(640px,98%,calc((100dvh-330px)*1.28))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
-            <div className="grid grid-cols-5 gap-1 w-[460px] max-w-full mx-auto">
+          <div className="mx-auto mt-1.5 shrink-0 w-[min(97%,clamp(240px,calc((100dvh-610px)*1.33),500px))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
+            <div className="grid grid-cols-5 gap-1 w-[420px] max-w-full mx-auto">
               {ch.flasks.map((f,i)=>(
                 <div key={i} {...dropProps('flask'+i,d=>{
                     if(d.type==='entry'&&d.entry.kind==='flask')act(()=>say(E.equipFlask(ch,d.entry,i)));
@@ -743,26 +853,23 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   onMouseLeave={()=>setEntryTip(null)}
                   title={`${f.name} — tecla ${i+1} · cargas ${Math.floor(f.charges)}/${f.max} · clique seleciona o slot · arraste um frasco pra cá`}
                   className={`text-center border-2 cursor-pointer ${rarityBorder(f.rarity)} ${flaskSlot===i?'!border-white brightness-150':''} ${over==='flask'+i?'!border-gold-300 brightness-150':''} bg-black/30 py-0.5`}>
-                  <img src={`/sprites/flask-${f.sprite||'life'}.webp`} alt="" draggable={false} className="h-12 lg:h-14 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)] pointer-events-none"/>
+                  <img src={`/sprites/flask-${f.sprite||'life'}.webp`} alt="" draggable={false} className="h-10 lg:h-12 mx-auto object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,.9)] pointer-events-none"/>
                   <span className="block text-[10px] text-gold-200">{i+1}{f.quality?' · q'+f.quality+'%':''}</span>
                 </div>))}
             </div>
           </div>
-          <div className="flex-1"/>
          </div>
-         <div className="flex flex-col min-h-0 lg:w-[38%] lg:shrink-0">
-          {/* grade: 12x5 mobile, 6x10 lg preenchendo a altura do painel */}
-          <div className="mx-auto mt-2 lg:mt-0 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 flex flex-col w-[min(460px,97%,calc((50dvh-205px)*0.86))] lg:w-full border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
+         <div className="flex flex-col items-center min-h-0 shrink-0 w-full">
+          {/* grade 12x5 com encaixe: arraste o item pra célula que quiser */}
+          <div className="mx-auto shrink-0 flex flex-col w-[min(740px,99%)] border border-[#57492c] bg-[#05070b] shadow-[inset_0_0_26px_rgba(0,0,0,.95)]" >
             <div className="flex items-center justify-between px-2 py-[3px] border-b border-[#3d3a30] bg-black/50">
-              <span className="text-gold-300 text-[13px] whitespace-nowrap shrink-0" title="loot cai aqui; você decide depositar no baú ou vender"><span className="text-gold-500">◆</span> {ch.inventory.length}/60{(ch.overflow||[]).length?` · fila ${(ch.overflow||[]).length}`:''}</span>
-              <span className="text-[11px] leading-tight text-right text-[#9a8a68]">Ctrl+clique transfere · direito arma currency/identifica · Shift divide/repete · Alt detalhes</span>
+              <span className="text-gold-300 text-[13px] whitespace-nowrap shrink-0" title="células ocupadas da grade 12x5; loot cai aqui e você decide depositar ou vender"><span className="text-gold-500">◆</span> {E.usedCells(ch.inventory)}/60 células{(ch.overflow||[]).length?` · fila ${(ch.overflow||[]).length}`:''}</span>
+              <span className="text-[11px] leading-tight text-right text-[#9a8a68]">arraste pra reorganizar · Ctrl+clique transfere · direito arma currency/identifica · Alt detalhes</span>
             </div>
-            <div className="grid grid-cols-12 lg:grid-cols-6 lg:grid-rows-10 lg:flex-1 lg:min-h-0 gap-[2px] p-[3px]" {...dropProps('invgrid',dropOnInventory)}>
-              {Array.from({length:60},(_,i)=>(
-                <div key={i} className="aspect-square lg:aspect-auto lg:min-h-0 grid">{entryCell(ch.inventory[i],i)}</div>))}
-            </div>
+            {gridBoard('invgrid',E.INV_COLS,E.INV_ROWS,ch.inventory,
+              e=>entryCell(e,e.id),dropOnInventoryCell,'w-full')}
           </div>
-          <div className="min-h-[58px] shrink-0 flex flex-col items-center justify-start pt-1 pb-1 border-t border-[#3d3423] bg-black/45">
+          <div className="min-h-[58px] w-full shrink-0 flex flex-col items-center justify-start pt-1 pb-1 border-t border-[#3d3423] bg-black/45">
             {ch.labEnchant?.pending&&<div className="flex items-center gap-1.5 flex-wrap justify-center px-2 pb-1">
               <span className="text-[12px] text-[#7fd8ff]">✦ Encantamento do labirinto pendente:</span>
               {['helmet','gloves','boots'].map(slot=>(
@@ -800,18 +907,26 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           {/* Inventário do mercador: grade visual com ícone, preço e tooltip */}
           <div>
             <h3 className="text-gold-300 tracking-[.18em]">MERCADOR — clique pra comprar</h3>
-            <div className="grid grid-cols-5 gap-[3px] mt-2">
-              {filterSearch(E.VENDOR_STOCK,vendorSearch,st=>vendorSearchFields(st,{currencyFields:[...Object.keys(st.cost),...Object.keys(st.give||{})].map(n=>currencyFields(currencyByName(n)||[n,'basic','']))})).map(st=>{const afford=Object.entries(st.cost).every(([n,v])=>E.curCount(n)>=v);
+            {(()=>{const stock=filterSearch(E.VENDOR_STOCK,vendorSearch,st=>vendorSearchFields(st,{currencyFields:[...Object.keys(st.cost),...Object.keys(st.give||{})].map(n=>currencyFields(currencyByName(n)||[n,'basic','']))}));
+              const sizes=stock.map(st=>st.gear?[2,3]:[1,1]);
+              const{positions,rows}=E.packSizes(sizes,6);
+              return <div className="relative mt-2 border border-[#241c10] bg-[#05070b]" style={{aspectRatio:`6/${Math.max(2,rows)}`}}>
+              <div className="absolute inset-0 grid" style={{gridTemplateColumns:'repeat(6,1fr)',gridTemplateRows:`repeat(${Math.max(2,rows)},1fr)`}}>
+                {Array.from({length:6*Math.max(2,rows)},(_,i)=>(<div key={i} className="border border-[#1d2431]"/>))}
+              </div>
+              {stock.map((st,si)=>{const afford=Object.entries(st.cost).every(([n,v])=>E.curCount(n)>=v);
                 const giveName=st.give?Object.keys(st.give)[0]:null;
                 const icon=st.mapTier?'/sprites/maps/academy-map.png':st.gear?'/sprites/item-armor.webp':`/sprites/cur/${slug(giveName)}.png`;
                 const price=Object.entries(st.cost).map(([n,v])=>`${n} ×${v}`).join(' + ');
+                const[w,h]=sizes[si],pos=positions[si];
                 return <button key={st.id} disabled={!afford}
+                  style={{left:`${pos.x/6*100}%`,top:`${pos.y/Math.max(2,rows)*100}%`,width:`${w/6*100}%`,height:`${h/Math.max(2,rows)*100}%`}}
                   title={`${st.label} — custo: ${price} (você tem ${Object.entries(st.cost).map(([n])=>E.curCount(n)).join('/')})${afford?' · clique compra':' · sem currency'}`}
                   onMouseEnter={()=>setVendorTip({label:st.label,price,afford,
                     have:Object.entries(st.cost).map(([n,v])=>`${n}: tem ${E.curCount(n)}/${v}`).join(' · ')})}
                   onMouseLeave={()=>setVendorTip(null)}
                   onClick={()=>act(()=>{const r=E.buyVendor(save.shared,ch,st.id);setMsg(r.msg);})}
-                  className={`relative aspect-square border-2 bg-[radial-gradient(ellipse_at_50%_40%,#1a140d,#05070b_82%)] ${st.gear?rarityBorder('rare'):st.mapTier?rarityBorder('normal'):CURRENCY_BORDER} ${afford?'hover:!border-gold-300 cursor-pointer':'opacity-45 cursor-not-allowed'}`}>
+                  className={`absolute border-2 bg-[radial-gradient(ellipse_at_50%_40%,#1a140d,#05070b_82%)] ${st.gear?rarityBorder('rare'):st.mapTier?rarityBorder('normal'):CURRENCY_BORDER} ${afford?'hover:!border-gold-300 cursor-pointer':'opacity-45 cursor-not-allowed'}`}>
                   <img src={icon} onError={e=>{e.currentTarget.src='/sprites/orb-chaos.webp';}} alt="" draggable={false}
                     className="absolute inset-0 w-full h-full object-contain p-2 pointer-events-none"/>
                   {st.give&&Object.values(st.give)[0]>1&&<span className="absolute top-0 right-1 text-[12px] text-[#e8e2d0] [text-shadow:0_1px_2px_#000]">×{Object.values(st.give)[0]}</span>}
@@ -820,9 +935,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
                   <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[10px] leading-tight text-gold-200 px-0.5 py-[2px] pointer-events-none">
                     {Object.entries(st.cost).map(([n,v])=>`${v}× ${n.replace('Orb of ','').replace(' Scroll','')}`).join(' + ')}</span>
                 </button>;})}
-              {!vendorSearch.trim()&&Array.from({length:5},(_,i)=>(<div key={'empty'+i} className="aspect-square border border-[#241c10] bg-[#05070b]"/>))}
-              {vendorSearch.trim()&&!filterSearch(E.VENDOR_STOCK,vendorSearch,st=>vendorSearchFields(st,{currencyFields:[...Object.keys(st.cost),...Object.keys(st.give||{})].map(n=>currencyFields(currencyByName(n)||[n,'basic','']))})).length&&<p className="text-muted text-sm col-span-5">Nenhum item do mercador com “{vendorSearch.trim()}”.</p>}
-            </div>
+              {vendorSearch.trim()&&!stock.length&&<p className="absolute inset-0 flex items-center justify-center text-muted text-sm">Nenhum item do mercador com “{vendorSearch.trim()}”.</p>}
+            </div>;})()}
             <div className="mt-2 min-h-[44px] border border-gold-900 bg-black/50 px-3 py-2 text-sm">
               {vendorTip?<><b className="text-gold-200">{vendorTip.label}</b>
                 <span className="block text-[12px] text-muted">Preço: {vendorTip.price} · {vendorTip.have}{vendorTip.afford?' · clique pra comprar':' · currency insuficiente'}</span></>
@@ -833,41 +947,9 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
           <div>
             <h3 className="text-gold-300 tracking-[.18em]">SEU INVENTÁRIO — Ctrl+clique vende</h3>
             <p className="text-muted text-[12px]">Clique marca pra receita em conjunto. Receitas: RGB ligado → Chromatic · 6 soquetes → 7 Jeweller's · qualidade 40% → Whetstone/Scrap · 3 iguais → Alchemy/Chaos · conjunto raro → 2–4 Chaos.</p>
-            <div className="grid grid-cols-6 gap-[3px] mt-2 max-h-[330px] overflow-y-auto content-start">
-              {filterSearch(ch.inventory.filter(e=>e.kind==='gem'),vendorSearch,gemFields).map(g=>(
-                <button key={g.id}
-                  onMouseMove={e=>setGemTip({x:e.clientX,y:e.clientY,gem:g,extra:'Ctrl+clique vende por Scroll of Wisdom ×1'})}
-                  onMouseLeave={()=>setGemTip(null)}
-                  onClick={e=>{if(e.ctrlKey||e.metaKey)act(()=>{
-                    const one=E.removeEntry(ch,g,1);
-                    if(one){E.giveCurrency(save.shared,ch,'Scroll of Wisdom',1);setGemTip(null);
-                      setMsg('Vendeu '+g.name+': Scroll of Wisdom ×1 → inventário');}});}}
-                  className={`relative aspect-square border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${gemBorder(E.gemColor(g.name))} hover:!border-gold-300`}>
-                  <img src={gemIcon(g)} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=gemFallback(g.name);}} alt="" draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none"/>
-                  {g.count>1&&<span className="absolute top-0 right-1 text-[11px] text-[#e8e2d0]">×{g.count}</span>}
-                  <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none text-[#c8c0aa]">{g.name}</span>
-                </button>))}
-              {filterSearch(ch.inventory.filter(e=>e.kind==='item'),vendorSearch,itemFields).map(it=>{const on=sellSel.includes(it.id);
-                const {reward}=E.vendorRecipeReward([it]);
-                return <button key={it.id}
-                  title={`${E.itemTitle(it)} · ${E.SLOT_LABEL[it.slot]} · ilvl ${it.ilvl}${it.quality?` · q${it.quality}%`:''} — vende por ${Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')} · Ctrl+clique vende · clique marca`}
-                  onMouseMove={e=>!drag&&setTip({x:e.clientX,y:e.clientY,item:it})} onMouseLeave={()=>setTip(null)}
-                  onClick={e=>{if(e.ctrlKey||e.metaKey){act(()=>{
-                      ch.inventory=ch.inventory.filter(i=>i.id!==it.id);
-                      for(const n in reward)E.giveCurrency(save.shared,ch,n,reward[n]);
-                      setSellSel(sellSel.filter(x=>x!==it.id));setSel(null);setTip(null);
-                      setMsg('Vendeu '+E.itemTitle(it)+': '+Object.entries(reward).map(([n,v])=>n+' ×'+v).join(', ')+' → inventário');});}
-                    else setSellSel(on?sellSel.filter(x=>x!==it.id):[...sellSel,it.id]);}}
-                  className={`relative aspect-square border-2 bg-[radial-gradient(ellipse_at_50%_40%,#161d2a,#05070d_82%)] ${rarityBorder(it.rarity)} ${on?'!border-white brightness-150':'hover:!border-gold-500'}`}>
-                  <ItemIcon item={it} variant="grid" className="absolute inset-0 pointer-events-none"/>
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-                    {it.sockets?.length>0&&<SocketOverlay item={it} size={13} gemColorOf={g=>E.gemColor(g.name)}/>}</span>
-                  {on&&<span className="absolute top-0 left-1 text-gold-300 text-[13px]">☑</span>}
-                  <span className={`absolute bottom-0 inset-x-0 bg-black/75 text-[9px] leading-tight px-0.5 truncate pointer-events-none ${it.rarity==='rare'?'text-[#f3d27a]':it.rarity==='magic'?'text-[#7fb2ff]':it.rarity==='unique'?'text-[#e8a34a]':'text-[#c8c0aa]'}`}>{E.itemTitle(it)}</span>
-                </button>;})}
-              {!filterSearch(ch.inventory.filter(e=>e.kind==='item'),vendorSearch,itemFields).length&&!filterSearch(ch.inventory.filter(e=>e.kind==='gem'),vendorSearch,gemFields).length&&<p className="text-muted text-sm col-span-6">{vendorSearch.trim()?`Nenhum equipamento seu com “${vendorSearch.trim()}”.`:'Nenhum equipamento no inventário.'}</p>}
-            </div>
+            {gridBoard('vendorSell',E.INV_COLS,E.INV_ROWS,ch.inventory,
+              e=>vendorSellCell(e),()=>{},'w-full mt-2 border border-[#241c10] bg-[#05070b]')}
+            {!ch.inventory.length&&<p className="text-muted text-sm mt-1">Inventário vazio.</p>}
             {(()=>{const items=ch.inventory.filter(i=>i.kind==='item'&&sellSel.includes(i.id));
               const {reward,notes}=E.vendorRecipeReward(items);
               return <div className="mt-2 border border-gold-900 bg-black/50 p-2 text-sm">
@@ -1025,8 +1107,9 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       style={{left:Math.min(tip.x+16,innerWidth-320),top:Math.min(tip.y+16,innerHeight-220)}}
       >
       <div style={{background:tip.item.rarity==='rare'?'#3a2f0a':tip.item.rarity==='magic'?'#101a3a':tip.item.rarity==='unique'?'#3a1f08':'#222',margin:'-12px -12px 8px',padding:6}}><b className="text-gold-200">{E.itemTitle(tip.item)}</b></div>
-      {tip.item.sockets?.length>0&&<div className={`relative mx-auto mb-2 w-[92px] h-[92px] border-2 ${rarityBorder(tip.item.rarity)} bg-black/40`}>
-        <ItemIcon item={tip.item} className="absolute inset-0 opacity-90"/>
+      {tip.item.sockets?.length>0&&<div className={`relative mx-auto mb-2 border-2 ${rarityBorder(tip.item.rarity)} bg-black/40`}
+        style={{width:E.entrySize(tip.item)[0]*46,height:E.entrySize(tip.item)[1]*46}}>
+        <ItemIcon item={tip.item} rect={E.entrySize(tip.item)} className="absolute inset-0 opacity-90"/>
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <SocketOverlay item={tip.item} size={27} gemColorOf={g=>E.gemColor(g.name)}/></span>
       </div>}

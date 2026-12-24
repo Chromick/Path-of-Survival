@@ -135,9 +135,10 @@ test('inventário: loot empilha, grade cheia vai pra fila e volta ao liberar',()
   addToInventory(ch,{kind:'currency',name:'Chaos Orb',count:2});
   addToInventory(ch,{kind:'currency',name:'Chaos Orb',count:3});
   assert.equal(ch.inventory.length,1);assert.equal(ch.inventory[0].count,5);
-  for(let i=0;i<INV_CAP-1;i++)addToInventory(ch,{kind:'item',id:'i'+i,slot:'boots',name:'Botas',sockets:[],gems:[]});
+  // grade 12x5 = 60 CÉLULAS (encaixe PoE): anel 1x1 enche célula a célula
+  for(let i=0;i<INV_CAP-1;i++)addToInventory(ch,{kind:'item',id:'i'+i,slot:'ring1',name:'Anel',sockets:[],gems:[]});
   assert.equal(ch.inventory.length,INV_CAP);
-  const r=addToInventory(ch,{kind:'item',id:'extra',slot:'boots',name:'Botas',sockets:[],gems:[]});
+  const r=addToInventory(ch,{kind:'item',id:'extra',slot:'ring1',name:'Anel',sockets:[],gems:[]});
   assert.equal(r.where,'overflow');assert.equal(ch.overflow.length,1);
   addToInventory(ch,{kind:'currency',name:'Chaos Orb',count:1}); // stack existente recebe mesmo cheio
   assert.equal(ch.inventory[0].count,6);

@@ -63,12 +63,14 @@ export const GemTooltip=({tip})=>{
    (12.114 arquivos do Bruno) ainda não está no repo — usa o ícone
    genérico existente do tipo com o matiz da base/unique por cima,
    pra bases diferentes não parecerem o mesmo item. */
-export const ItemIcon=({item,className='',style,variant='box'})=>{
+export const ItemIcon=({item,className='',style,variant='box',rect=null})=>{
   const ic=iconForItem(item);
   /* variant doll/grid/box: escala por slot igual PoE (items.js) — arma
-     preenche a altura do slot alto, grade ocupa a célula. O pai tem
-     overflow-hidden, então escalar não vaza. */
-  const scale=itemIconScale(item?.slot,variant);
+     preenche a altura do slot alto, grade ocupa a célula. Com rect=[w,h]
+     (encaixe 12x5/12x12) a arte preenche o RETÂNGULO do item: escala pela
+     proporção pra não sobrar faixa vazia em arma 2x4/armadura 2x3. */
+  const scale=rect?Math.max(rect[0]/rect[1],rect[1]/rect[0])*0.96
+    :itemIconScale(item?.slot,variant);
   /* NÃO juntar `relative` com `absolute` do chamador: as duas classes de
      posição colidem, o span colapsa pra altura 0 e o ícone some (bug do
      print do Bruno: só soquete/borda). Quem chama com absolute inset-0

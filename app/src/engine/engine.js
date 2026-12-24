@@ -1,4 +1,5 @@
 /* Engine do Path of Survival (dados + regras). UI vive em React/Tailwind. */
+import {INV_COLS,INV_ROWS,STASH_COLS,STASH_ROWS,entrySize,sizeLabel,canPlace,findSpot,placeEntries,moveEntry,usedCells,packSizes} from './grid.js'; // encaixe PoE 12x5/12x12
 import {BASE_DEFS,UNIQUES,baseByName,basesForSlot,rollBase,rollImplicit,baseReq,
   uniqueByName,rollUnique,rollUniqueAffixes,iconForItem} from './items.js'; // Onda 2B S6/S7/V1
 import {BANDITS,BANDIT_MAP,banditFx,normalizeLeague,leagueFromFlags,isHardcore,isSSF,leagueLabel,leagueAfterDeath,missingAttrs,reqWarningText,gemAttrReq,esIntBonusPct,BENCH_SOCKET_CRAFTS,BENCH_SOCKET_MAP,qualityEffect,rollCorruptOutcome,encodeBuildCode,decodeBuildCode,manaCostFor} from './onda7.js'; // Onda 7
@@ -855,11 +856,14 @@ function addGemToBag(ch,name,level,quality){ // nível NÃO persiste: gema sempr
   return r.entry;
 }
 /* ---------- Inventário unificado (loot cai AQUI; baú é decisão do jogador) ----------
-   Grade 12x5=60. Entradas: item (equipamento), currency (stack), gem (stack
-   idêntica), map, card, quality. Grade cheia: stack existente ainda recebe;
-   o resto vai pra fila ch.overflow e entra sozinho quando liberar espaço —
+   Grade 12x5=60 CÉLULAS, encaixe real estilo PoE (grid.js): arma 2x4
+   (varinha/adaga 1x4), armadura 2x3, elmo/luvas/botas 2x2, cinto 2x1,
+   anel/amuleto/currency/gema/mapa 1x1, frasco 1x2. Posição (gx,gy) na
+   entrada, sem sobreposição; arrastar move o retângulo inteiro.
+   Sem encaixe livre: stack existente ainda recebe; o resto vai pra fila
+   ch.overflow e entra sozinho quando liberar espaço que caiba —
    nada se perde e nada vai pro baú sem o jogador mandar. */
-const INV_CAP=60;
+const INV_CAP=INV_COLS*INV_ROWS; // 60 células (não 60 itens)
 function entryKind(e){return e&&e.kind?e.kind:'item';}
 function normalizeEntry(e){
   if(!e||typeof e!=='object')return null;
@@ -889,10 +893,13 @@ function stackKey(e){
    separada no inventário, pra transferir/vender só uma parte. */
 function splitStack(ch,entry){
   if(!entry||(entry.count||1)<2)return{ok:false,msg:'Pilha de 1 não divide.'};
-  if(ch.inventory.length>=INV_CAP)return{ok:false,msg:'Inventário cheio pra dividir a pilha.'};
-  const half=Math.floor(entry.count/2);
+  const part={...entry,id:uid(),count:Math.floor(entry.count/2),splitId:uid()};
+  delete part.gx;delete part.gy;
+  const spot=findSpot(ch.inventory,part,INV_COLS,INV_ROWS);
+  if(!spot)return{ok:false,msg:'Sem célula livre pra dividir a pilha.'};
+  const half=part.count;
   entry.count-=half;
-  const part={...entry,id:uid(),count:half,splitId:uid()};
+  part.gx=spot.x;part.gy=spot.y;
   ch.inventory.push(part);
   return{ok:true,msg:entry.name+' dividido: '+entry.count+' + '+half,part};}
 function normalizeInventory(ch){
@@ -902,7 +909,10 @@ function normalizeInventory(ch){
     const k=stackKey(e);const ex=k&&out.find(x=>stackKey(x)===k);
     if(ex)ex.count=(ex.count||1)+(e.count||1);else out.push(e);}return out;};
   ch.inventory=merge(ch.inventory);ch.overflow=merge(ch.overflow);
-  while(ch.inventory.length>INV_CAP)ch.overflow.push(ch.inventory.pop());
+  // migração/encaixe: posição válida fica, resto first-fit, sem encaixe = fila
+  const{placed,unfit}=placeEntries(ch.inventory,INV_COLS,INV_ROWS);
+  ch.inventory=placed;
+  for(const e of unfit)if(!ch.overflow.includes(e))ch.overflow.push(e);
   refillOverflow(ch);
   return ch;
 }
@@ -911,7 +921,10 @@ function refillOverflow(ch){
   for(let i=ch.overflow.length-1;i>=0;i--){const e=ch.overflow[i];const k=stackKey(e);
     const ex=k&&ch.inventory.find(x=>stackKey(x)===k);
     if(ex){ex.count=(ex.count||1)+(e.count||1);ch.overflow.splice(i,1);moved++;}}
-  while(ch.inventory.length<INV_CAP&&ch.overflow.length){ch.inventory.push(ch.overflow.shift());moved++;}
+  for(let i=0;i<ch.overflow.length;){
+    const e=ch.overflow[i];const spot=findSpot(ch.inventory,e,INV_COLS,INV_ROWS);
+    if(!spot){i++;continue;} // não cabe agora: fica na fila, próximo pode caber
+    e.gx=spot.x;e.gy=spot.y;ch.overflow.splice(i,1);ch.inventory.push(e);moved++;}
   return moved;
 }
 function addToInventory(ch,raw){
@@ -919,10 +932,11 @@ function addToInventory(ch,raw){
   const e=normalizeEntry(raw);const k=stackKey(e); // sem cópia: identidade do item importa
   const ex=k&&ch.inventory.find(x=>stackKey(x)===k);
   if(ex){ex.count=(ex.count||1)+(e.count||1);return{ok:true,where:'inventory',entry:ex,stacked:true};}
-  if(ch.inventory.length<INV_CAP){ch.inventory.push(e);return{ok:true,where:'inventory',entry:e};}
+  const spot=findSpot(ch.inventory,e,INV_COLS,INV_ROWS);
+  if(spot){e.gx=spot.x;e.gy=spot.y;ch.inventory.push(e);return{ok:true,where:'inventory',entry:e};}
   const ox=k&&ch.overflow.find(x=>stackKey(x)===k);
   if(ox){ox.count=(ox.count||1)+(e.count||1);return{ok:true,where:'overflow',entry:ox,stacked:true};}
-  ch.overflow.push(e);return{ok:true,where:'overflow',entry:e};
+  delete e.gx;delete e.gy;ch.overflow.push(e);return{ok:true,where:'overflow',entry:e};
 }
 function removeEntry(ch,entry,count){
   for(const list of [ch.inventory,ch.overflow||[]]){
@@ -972,6 +986,14 @@ function withdrawCurrency(shared,ch,name,count){
 function depositEntry(shared,ch,entry,tab){
   if(!entry)return{ok:false,msg:'Nada pra guardar.'};
   if(isSSF(ch))return{ok:false,msg:'SSF: sem baú compartilhado — o loot mora no seu inventário.'}; // S20
+  let stashSpot=null,stashTab=null;
+  if(entryKind(entry)==='item'){ // confere encaixe na aba ANTES de tirar do inventário
+    stashTab=tab&&['Unique',"Merchant's"].includes(tab)?tab:(entry.rarity==='unique'?'Unique':"Merchant's");
+    shared.stashItems=shared.stashItems||[];normalizeStashItems(shared);
+    stashSpot=findSpot(shared.stashItems.filter(i=>(i._tab||"Merchant's")===stashTab),
+      entry,STASH_COLS,STASH_ROWS);
+    if(!stashSpot)return{ok:false,
+      msg:'Aba '+stashTab+' cheia pra um item '+sizeLabel(entry)+' — libere espaço no baú.'};}
   if(entry.kind==='currency'){const n=depositCurrency(shared,ch,entry.name,entry.count);
     return{ok:n>0,msg:n?entry.name+' ×'+n+' → baú (Moedas)':'Nada pra depositar.'};}
   removeEntry(ch,entry);
@@ -994,10 +1016,34 @@ function depositEntry(shared,ch,entry,tab){
     return{ok:false,msg:'Melhoria de quality se usa clicando nela no inventário.'};}
   if(entry.kind==='organ'){addToInventory(ch,entry); // 14A: parte mora no inventário até o tanque
     return{ok:false,msg:'Parte do Metamorph fica no inventário — monte o boss no tanque de Tane durante a run.'};}
-  entry._tab=tab&&['Unique',"Merchant's"].includes(tab)?tab:(entry.rarity==='unique'?'Unique':"Merchant's");
-  shared.stashItems=shared.stashItems||[];shared.stashItems.push(entry);
-  return{ok:true,msg:entry.name+' → baú ('+entry._tab+')'};
+  entry._tab=stashTab;
+  entry.gx=stashSpot.x;entry.gy=stashSpot.y;shared.stashItems.push(entry);
+  return{ok:true,msg:entry.name+' → baú ('+entry._tab+')',entry};
 }
+/* Baú comum 12x12 por aba (Merchant's/Únicos guardados): mesma regra de
+   encaixe do inventário. Item sem encaixe na migração fica sem posição
+   (gx removido) e a UI mostra na faixa "sem espaço" — nunca some. */
+function normalizeStashItems(shared){
+  if(!shared)return shared;
+  shared.stashItems=Array.isArray(shared.stashItems)?shared.stashItems:[];
+  for(const tab of['Unique',"Merchant's"]){
+    const inTab=shared.stashItems.filter(i=>(i._tab||"Merchant's")===tab);
+    placeEntries(inTab,STASH_COLS,STASH_ROWS);}
+  return shared;}
+function retrieveEntry(shared,ch,item){ // baú -> inventário (fila se não encaixar)
+  if(!item)return{ok:false,msg:'Nada pra retirar.'};
+  shared.stashItems=(shared.stashItems||[]).filter(i=>i!==item);
+  delete item._tab;delete item.gx;delete item.gy;
+  const r=addToInventory(ch,item);
+  return{ok:true,where:r.where,entry:item,
+    msg:item.name+' → '+(r.where==='overflow'?'fila (sem encaixe na grade 12x5)':'inventário')};}
+function moveInventoryEntry(ch,entry,x,y){
+  normalizeInventory(ch);
+  return moveEntry(ch.inventory,entry,x,y,INV_COLS,INV_ROWS);}
+function moveStashEntry(shared,item,x,y){
+  normalizeStashItems(shared);
+  const inTab=(shared.stashItems||[]).filter(i=>(i._tab||"Merchant's")===(item?._tab||"Merchant's"));
+  return moveEntry(inTab,item,x,y,STASH_COLS,STASH_ROWS);}
 /* Gemas moram nos soquetes do item (item.gems[i]); quem manda na build é o
    GEAR equipado, como no PoE — sem teto de ativas. Modelo de links (F1):
    it.linkGroups particiona os soquetes em grupos (ex.: 3+3); suporte só
@@ -1548,7 +1594,8 @@ function normalizeSharedGems(){ // baú: nível reseta, quality fica
     for(const g of it.gems||[])if(g){g.level=1;g.quality=clamp(g.quality||0,0,GEM_QUALITY_MAX);}}
   save.shared.jewelStash=(save.shared.jewelStash||[]).filter(e=>e&&e.kind==='jewel').map(e=>normalizeJewel(e));
   save.shared.flaskStash=(save.shared.flaskStash||[]).filter(e=>e&&(e.kind==='flask'||FLASK_TYPE_MAP[e.kind]))
-    .map(e=>normalizeFlaskInstance({...e,flaskKind:e.flaskKind||e.kind}));}
+    .map(e=>normalizeFlaskInstance({...e,flaskKind:e.flaskKind||e.kind}));
+  normalizeStashItems(save.shared);} // migração: aba 12x12 com encaixe
 function loadSave(){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
     if(s&&s.v===2&&Array.isArray(s.characters)){save=s;save.shared=Object.assign(defaultSave().shared,save.shared||{});normalizeMaps();normalizeSharedGems();save.characters.forEach(migrateChar);
@@ -2814,7 +2861,7 @@ const CLASS_ZONES=[['Templar',6,12],['Duelist',19,12],['Marauder',31,12],['Scion
 
 export {TEMPLE_UNLOCK_ACT,TEMPLE_SLOTS,TEMPLE_INCURSIONS_NEEDED,TEMPLE_ROOMS,TEMPLE_ROOM_MAP,templeUnlocked,templeMonsterLevel,templeReady,gainIncursionCharge,templeSwapOffers,changeTempleRoom,templePlan,resetTempleState,normalizeTempleState,HEIST_UNLOCK_ACT,HEIST_MAX_CONTRACTS,SPECIALTIES,ROGUES,ROGUE_MAP,HEIST_TARGETS,HEIST_TARGET_MAP,heistUnlocked,rollContract,contractCost,buyContract,contractMonsterLevelFor,normalizeHeistState,rogueState,rogueXpNext,gainRogueXp,canRunContract,gainContract,ACTIVES,SUPPORTS,CURRENCIES,STASH_TABS,CLASSES,KEYSTONES,NOTABLES,TREE_DATA,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemKind,gemMinAct,entityKindForGem,ENTITY_BASE,entityStats,BENCH_CRAFTS,BENCH_MAP,benchCraftValue,applyBenchCraft,METAMODS,METAMOD_MAP,applyMetamod,ACT_QUESTS,questForAct,questState,claimActQuest,allocateAtlas,refundAtlasPoint,toggleVoidstone,toggleFavouriteMap,recordAtlasBossBank,gainSulphite,buyDelveUpgrade,atlasGraph,atlasPointsTotal,VOIDSTONES,VOIDSTONE_MAP,voidstoneFloor,favouriteSlots,mapDropTier,recordWitness,invitationReady,invitationPlan,delveUnlocked,delveMonsterLevel,delveSulphiteCost,delveSulphiteCap,delveNodeForDepth,DELVE_UPGRADES,delveUpgradeCost,HARVEST_CRAFTS,applyHarvestCraft,makeVeiled,revealVeiled,organCounts,spendOrgan,EXPEDITION_MERCHANTS,artifactCount,expeditionCostLabel,ensureExpeditionStock,refreshExpeditionStock,ROG_CHOICES,buyRog,buyTujen,GWENNEN_CATEGORIES,buyGwennen,buyDannigLogbook,vendorRecipeReward,VENDOR_STOCK,buyVendor,vendorGemStock,buyVendorGem,refreshVendorStock,VENDOR_REFRESH_COST,divinationCollection,divinationCounts,exchangeDivination,convertLegacyCards,DIVINATION_CARDS,PANTHEON,PANTHEON_MAP,pantheonUnlocked,pantheonFx,PANTHEON_UPGRADES,pantheonUpgradeOf,pantheonUpgraded,upgradePantheon,PROPHECIES,PROPHECY_COST,activeProphecy,sealProphecy,applyCruciblePassive,applySynthImplicit,makeMirroredItem,corruptIncursionItem,LABS,labUnlocked,ascPointsOf,ASC_TREES,ascTreeOf,ascPointsFree,canAllocateAsc,allocateAscPending,respecAsc,canChooseAsc,chooseAscendancy,normalizeAsc,MAP_MODS,MAP_MOD_MAP,rollMapItem,rollBlightedMap,mapFx,mapModLabels,ATLAS_NODES,ATLAS_MAP,atlasBonuses,atlasPoints,canAllocateAtlas,kitavaPenalty,resistances,migrateChar,
  CLASS_MAP,CLASS_LORE,CLASS_ZONES,STARTER_GEM,STARTER_SUPPORT,SLOT_LABEL,SLOT_ICON,ASC_LEVELS,ascPointsForLevel,nextAscLevel,
- loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,entryKind,normalizeInventory,addToInventory,removeEntry,refillOverflow,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,normalizeLinkGroups,rollLinkGroups,linkGroupLabel,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR,
+ loadSave,persist,cur,newCharacter,gemColor,socketFits,socketHitTest,socketDropState,linkedSockets,curCount,stashCount,INV_CAP,INV_COLS,INV_ROWS,STASH_COLS,STASH_ROWS,entrySize,sizeLabel,canPlace,findSpot,usedCells,packSizes,entryKind,normalizeInventory,normalizeStashItems,addToInventory,removeEntry,refillOverflow,retrieveEntry,moveInventoryEntry,moveStashEntry,invCurrencyCount,currencyTotal,spendCurrency,giveCurrency,depositCurrency,withdrawCurrency,depositEntry,splitStack,itemActiveGem,syncLoadout,equipItem,unequipItem,socketGem,unsocketGem,linkGroups,normalizeLinkGroups,rollLinkGroups,linkGroupLabel,trySocketGemInRun,gemDestinations,freeSocketCount,equippedActiveCount,monsterBaseXP,charXpForKill,charXpMultiplier,CHAR_XP_DIVISOR,
  JEWEL_TYPES,rollJewel,rollClusterJewel,normalizeJewel,jewelDesc,normalizeJewels,socketJewel,unsocketJewel,
  OILS,anointRecipe,anointAmulet,ENCHANT_POOLS,rollEnchant,applyLabEnchant,useLabEnchant,
  FLASK_TYPES,FLASK_TYPE_MAP,FLASK_AFFIX,rollFlask,makeFlask,normalizeFlaskInstance,normalizeFlasks,flaskDesc,flaskAffixText,equipFlask,gainFlaskCharges,BANDITS,BANDIT_MAP,chooseBandit,leagueLabel,isHardcore,isSSF,leagueAfterDeath,BENCH_SOCKET_CRAFTS,applyBenchSocketCraft,exportBuildCode,importBuildCode};
