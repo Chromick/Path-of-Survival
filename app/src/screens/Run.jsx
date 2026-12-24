@@ -15,7 +15,8 @@ export default function Run({sel,onExit}){
   const [gemTip,setGemTip]=useState(null);
   const pausedRef=useRef(false);const joyOrigin=useRef(null);const hudRef=useRef(null);
   useEffect(()=>{
-    startAmbient(sel); // S22 trilha do ato/mapaconst cv=canvasRef.current;
+    startAmbient(sel); // S22 trilha do ato/mapa
+    const cv=canvasRef.current;
     const ar=window.innerWidth/window.innerHeight;
     if(ar<1){cv.width=720;cv.height=Math.round(720/ar);}else{cv.width=1280;cv.height=720;}
     R.initRun(cv,{

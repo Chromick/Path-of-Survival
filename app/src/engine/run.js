@@ -3600,7 +3600,8 @@ function update(dt){
       lines.push({nova:true,x:z.x,y:z.y,r:12,maxR:z.r,life:.3,color:z.color});
       if(dist2(z,P)<z.r*z.r){hurtPlayer(z.dmg,z.element,{type:z.type});if(z.slowPlayer)P.slowT=Math.max(P.slowT||0,2.2);}}}
   ezones=ezones.filter(z=>!z.done);
-  for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;if(e.legionFrozen)continue; // 5A: congelado não ageif(e.atkAnim>0)e.atkAnim-=dt;if(mapFxNow.enemyRegen&&e.hp<e.maxhp)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*mapFxNow.enemyRegen/100*dt);
+  for(const e of enemies){if(e.hp<=0)continue;e.flash-=dt;if(e.legionFrozen)continue; // 5A: congelado não age
+    if(e.atkAnim>0)e.atkAnim-=dt;if(mapFxNow.enemyRegen&&e.hp<e.maxhp)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*mapFxNow.enemyRegen/100*dt);
     if(e.dot>0)e.hp-=e.dot*dt;
     if(e.ail){const a=e.ail;let dotDps=0;
       if(a.ignite&&a.ignite.t>0){a.ignite.t-=dt;dotDps+=a.ignite.dps;}
