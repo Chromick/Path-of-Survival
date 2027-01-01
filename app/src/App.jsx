@@ -7,6 +7,7 @@ import Hideout from './screens/Hideout.jsx';
 import Kingsmarch from './screens/Kingsmarch.jsx';
 import Sheet from './screens/Sheet.jsx';
 import Run from './screens/Run.jsx';
+import Zone from './screens/Zone.jsx';
 import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
 import * as E from './engine/engine.js';
 import {BackButton} from './components/ui.jsx';
@@ -85,7 +86,9 @@ export default function App(){
         <p className="text-[12px] text-[#8a7a52] mt-2 tracking-[.25em]">CARREGANDO…</p>
       </div>
     </div>;}
-  if(screen==='run')return <Run sel={runSel} onExit={m=>{if(m==='__ascendancy__'){setScreen('ascension');}else{setMenuMsg(m||'');setScreen('menu');}refresh();}}/>;
+  if(screen==='run'){const onExit=m=>{if(m==='__ascendancy__'){setScreen('ascension');}else{setMenuMsg(m||'');setScreen('menu');}refresh();};
+    // ARPG: campanha e mapas são zonas exploráveis; modos especiais antigos ficam no motor dormente
+    return (runSel.kind==='act'||runSel.kind==='map')?<Zone sel={runSel} onExit={onExit}/>:<Run sel={runSel} onExit={onExit}/> ;}
   if(screen==='menu')return <><BackButton onClick={()=>setScreen('select')} title="Voltar pra seleção de personagem"/><Menu ch={E.cur()} msg={menuMsg}
     onPlayPhase={()=>setScreen('phases')}
     onSwitchChar={()=>setScreen('select')} onOptions={()=>setScreen('options')}

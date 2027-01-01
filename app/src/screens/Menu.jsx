@@ -316,7 +316,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
           <PoeButton big onClick={onPlayPhase}
             className="shrink-0 mt-2 !h-14 !px-12 lg:!px-20 !py-0 !text-xl lg:!text-2xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
             ▶ &nbsp;JOGAR</PoeButton>
-          <p className="shrink-0 mt-1 text-muted text-[11px] lg:text-xs tracking-[.2em]">ESCOLHER A FASE</p>
+          <p className="shrink-0 mt-1 text-muted text-[11px] lg:text-xs tracking-[.2em]">CAMPANHA E MAPAS</p>
         </>:<p className="text-muted mt-10">Nenhum personagem selecionado.</p>}
       </section>
       {/* direita */}
@@ -333,7 +333,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
     </main>
   </div>;
 }
-/* ===== ESCOLHER FASE: atos, mapas, labirinto, panteão e atlas ===== */
+/* ===== CAMPANHA E MAPAS: atos, mapas, labirinto, panteão e atlas ===== */
 const PhaseSection=({title,children})=>(
   <section className="min-w-0 border border-gold-900 bg-black/50 p-3 lg:p-4">
     <h2 className="text-gold-300 tracking-[.2em] text-sm lg:text-base text-center">{title}</h2>
@@ -370,7 +370,7 @@ export function PhaseSelect({ch,onStart,refresh}){
   return <div className="fixed inset-0 h-[100dvh] overflow-y-auto bg-[linear-gradient(rgba(4,5,9,.78),rgba(4,5,9,.94)),url(/login-bg-v3.webp)] bg-cover bg-center">
     <div className="mx-auto w-full max-w-[1240px] px-3 lg:px-6 pt-[76px] pb-28">
       <header className="text-center">
-        <Plaque>ESCOLHER FASE</Plaque>
+        <Plaque>CAMPANHA E MAPAS</Plaque>
         <p className="mt-2 text-muted text-sm max-w-[680px] mx-auto">Sobreviva à horda. Todo o loot cai no <b className="text-gold-300">inventário</b> — você decide depositar no baú ou vender. Você entra com <b className="text-gold-300">todas as gemas soquetadas no gear</b> — quem manda é soquete e link, como no PoE.</p>
         <p className="mt-1 text-[#d8c9a3]">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
       </header>
@@ -961,7 +961,7 @@ export function PhaseSelect({ch,onStart,refresh}){
         <PoeButton big disabled={startBlocked} onClick={()=>onStart(sel)}
           title={startBlocked?'Enxofre/testemunhas insuficientes pra essa fase':''}
           className="!h-12 !px-10 lg:!px-14 !py-0 !text-lg lg:!text-xl !border-gold-300 bg-gradient-to-b from-[#b97a24] via-[#7a4a10] to-[#3d2408] shadow-glow">
-          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':sel.kind==='sanctum'?'ENTRAR NO SANCTUM':sel.kind==='pinnacle'?'ABRIR O CONVITE':'ENTRAR NA HORDA'}</PoeButton>
+          ▶ &nbsp;{sel.kind==='delve'?'DESCER PRA MINA':sel.kind==='invitation'?'ACEITAR O CONVITE':sel.kind==='temple'?'ENTRAR NO TEMPLO':sel.kind==='heistrun'?'RODAR O CONTRATO':sel.kind==='sanctum'?'ENTRAR NO SANCTUM':sel.kind==='pinnacle'?'ABRIR O CONVITE':'ENTRAR NA ZONA'}</PoeButton>
       </div>
     </div>
   </div>;
