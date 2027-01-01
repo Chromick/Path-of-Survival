@@ -1,171 +1,201 @@
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.jsx';
 import Logo from '../components/Logo.jsx';
+import {VitralLogoStacked,RosaceaPool,CharCard,ActionButton,ResourceBar,StatDiamond,
+  VnPanel,Caco,vnClassColor} from '../components/vitral.jsx';
+import {displayClassName,startClassOf} from '../engine/vitral.js';
 import * as E from '../engine/engine.js';
 import {whiteMapWarning} from '../engine/onda7.js'; // F15
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+/* VITRAL NEGRO — seleção de personagem como na imagem aprovada
+   (refs-ui/identidade/vitral-negro/...character-selection...webp):
+   logo empilhada no topo esquerdo, herói grande sobre a poça-rosácea,
+   card de informações + atributos embaixo, painel direito com cards-caco
+   dos personagens reais do save e JOGAR/CRIAR NOVO/EXCLUIR.
+   Elementos da biblioteca reutilizável (components/vitral.jsx +
+   public/vitral/ + classes .vn-*); medidas em ASSETS.md. */
+function useVnScale(){
+  const calc=()=>Math.min(1,window.innerHeight/1152,window.innerWidth/1900);
+  const [s,setS]=useState(calc);
+  useEffect(()=>{const f=()=>setS(calc());window.addEventListener('resize',f);
+    return()=>window.removeEventListener('resize',f);},[]);
+  return Math.max(.5,s);
+}
+const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
 export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
   const [sel,setSel]=useState(save.currentId);
   const [confirm,setConfirm]=useState(false);
-  const c=save.characters.find(x=>x.id===sel)||save.characters[0];
-  const del=()=>{const rest=save.characters.filter(x=>x.id!==c.id);onDelete&&onDelete(c.id);setSel(rest[0]?.id);setConfirm(false);};
-  return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col lg:flex-row bg-[linear-gradient(rgba(4,5,9,.55),rgba(4,5,9,.88)),url(/login-bg-v3.webp)] bg-cover bg-center">
-    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_42%_42%,transparent_30%,rgba(0,0,0,.72)_100%)]"/>
-    {/* personagem selecionado — centro-esquerda (lista fica à direita, como no PoE) */}
-    <main className="relative order-1 flex-1 flex flex-col items-center min-w-0 min-h-0 w-full px-3">
-      <Logo className="shrink-0 mt-1 text-[clamp(26px,5.5dvh,46px)]"/>
-      <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-end">
-      {c?<>
-          <div className="relative flex flex-col items-center justify-end flex-1 min-h-0 w-full">
-            <div className="absolute top-[4%] w-[380px] max-w-[80vw] h-[380px] max-h-[44dvh] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.20),transparent_65%)] pointer-events-none"/>
-            <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}-v5.webp`} alt={c.cls}
-              className="relative z-10 flex-1 min-h-0 max-h-[44dvh] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
-
-            {/* plataforma de pedra com volume: degrau/base, parede lateral em blocos,
-                topo em lajes e sombra de contato sob os pés (SVG em camadas) */}
-            <div className="relative -mt-6 lg:-mt-8 w-[min(460px,84vw,60dvh)] shrink-0">
-              <svg viewBox="0 0 560 136" className="block w-full h-auto" aria-hidden="true">
-                <defs>
-                  <radialGradient id="posTop" cx="50%" cy="35%" r="78%">
-                    <stop offset="0%" stopColor="#9a7c42"/><stop offset="42%" stopColor="#66502a"/>
-                    <stop offset="72%" stopColor="#3d2c15"/><stop offset="100%" stopColor="#211609"/>
-                  </radialGradient>
-                  <radialGradient id="posPlinthTop" cx="50%" cy="38%" r="78%">
-                    <stop offset="0%" stopColor="#57431f"/><stop offset="60%" stopColor="#332612"/>
-                    <stop offset="100%" stopColor="#1a1208"/>
-                  </radialGradient>
-                  <linearGradient id="posWall" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#140d06"/><stop offset="18%" stopColor="#4d3a1e"/>
-                    <stop offset="50%" stopColor="#7d6234"/><stop offset="82%" stopColor="#453218"/>
-                    <stop offset="100%" stopColor="#100a05"/>
-                  </linearGradient>
-                  <linearGradient id="posPlinthWall" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#0d0906"/><stop offset="25%" stopColor="#382a16"/>
-                    <stop offset="50%" stopColor="#54401f"/><stop offset="80%" stopColor="#2e2110"/>
-                    <stop offset="100%" stopColor="#0a0704"/>
-                  </linearGradient>
-                  <linearGradient id="posWallShade" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ffe1a0" stopOpacity=".20"/>
-                    <stop offset="32%" stopColor="#000000" stopOpacity="0"/>
-                    <stop offset="100%" stopColor="#000000" stopOpacity=".74"/>
-                  </linearGradient>
-                  <filter id="posBlur" x="-40%" y="-160%" width="180%" height="420%">
-                    <feGaussianBlur stdDeviation="5"/>
-                  </filter>
-                  <filter id="posBlurTight" x="-40%" y="-160%" width="180%" height="420%">
-                    <feGaussianBlur stdDeviation="2.4"/>
-                  </filter>
-                  <clipPath id="posTopClip"><ellipse cx="280" cy="36" rx="228" ry="30"/></clipPath>
-                  <clipPath id="posWallClip">
-                    <path d="M52,36 A228,30 0 0 0 508,36 L508,64 A228,30 0 0 1 52,64 Z"/>
-                  </clipPath>
-                  <clipPath id="posPlinthWallClip">
-                    <path d="M18,86 A262,31 0 0 0 542,86 L542,100 A262,31 0 0 1 18,100 Z"/>
-                  </clipPath>
-                </defs>
-                {/* sombra no chão */}
-                <ellipse cx="280" cy="126" rx="252" ry="12" fill="#000" opacity=".82" filter="url(#posBlur)"/>
-                {/* degrau/base: parede + topo visível como anel ao redor do tambor */}
-                <path d="M18,86 A262,31 0 0 0 542,86 L542,100 A262,31 0 0 1 18,100 Z" fill="url(#posPlinthWall)"/>
-                <g clipPath="url(#posPlinthWallClip)" stroke="rgba(0,0,0,.5)" strokeWidth="2">
-                  {[90,160,230,300,370,440,505].map(x=><line key={x} x1={x} y1="80" x2={x} y2="134"/>)}
-                  <ellipse cx="280" cy="93" rx="262" ry="31" fill="none"/>
-                </g>
-                <path d="M18,86 A262,31 0 0 0 542,86 L542,100 A262,31 0 0 1 18,100 Z" fill="url(#posWallShade)"/>
-                <ellipse cx="280" cy="86" rx="262" ry="31" fill="url(#posPlinthTop)" stroke="#5d4820" strokeWidth="2"/>
-                {/* tambor principal: parede lateral em blocos de pedra */}
-                <path d="M52,36 A228,30 0 0 0 508,36 L508,64 A228,30 0 0 1 52,64 Z" fill="url(#posWall)"/>
-                <g clipPath="url(#posWallClip)">
-                  <g stroke="rgba(0,0,0,.52)" strokeWidth="2">
-                    {[112,170,228,286,344,402,458].map(x=><line key={x} x1={x} y1="28" x2={x} y2="98"/>)}
-                    <ellipse cx="280" cy="50" rx="228" ry="30" fill="none"/>
-                  </g>
-                  <g stroke="rgba(255,228,170,.13)" strokeWidth="1.4">
-                    {[115,173,231,289,347,405,461].map(x=><line key={x} x1={x} y1="30" x2={x} y2="96"/>)}
-                  </g>
-                  <polyline points="332,64 344,76 337,89" fill="none" stroke="rgba(8,5,2,.65)" strokeWidth="1.6"/>
-                  <polyline points="196,72 206,82 200,92" fill="none" stroke="rgba(8,5,2,.55)" strokeWidth="1.4"/>
-                </g>
-                <path d="M52,36 A228,30 0 0 0 508,36 L508,64 A228,30 0 0 1 52,64 Z" fill="url(#posWallShade)"/>
-                {/* topo em lajes: juntas radiais, anéis concêntricos e trincas */}
-                <ellipse cx="280" cy="36" rx="228" ry="30" fill="url(#posTop)"/>
-                <g clipPath="url(#posTopClip)">
-                  <g stroke="rgba(10,6,2,.42)" strokeWidth="2">
-                    {[[508,36],[477,51],[394,62],[280,66],[166,62],[83,51],[52,36],[83,21],[166,10],[280,6],[394,10],[477,21]]
-                      .map(([x,y],i)=><line key={i} x1="280" y1="36" x2={x} y2={y}/>)}
-                    <ellipse cx="280" cy="36" rx="170" ry="21" fill="none"/>
-                    <ellipse cx="280" cy="36" rx="112" ry="13" fill="none"/>
-                  </g>
-                  <polyline points="148,52 178,47 197,54 226,50" fill="none" stroke="rgba(8,5,2,.55)" strokeWidth="1.5"/>
-                  <polyline points="382,19 404,27 430,23" fill="none" stroke="rgba(8,5,2,.5)" strokeWidth="1.5"/>
-                </g>
-                <ellipse cx="280" cy="36" rx="228" ry="30" fill="none" stroke="#8a6a2f" strokeWidth="2.4"/>
-                <ellipse cx="280" cy="36" rx="206" ry="24.5" fill="none" stroke="rgba(232,201,135,.34)" strokeWidth="1.6"/>
-                {/* brilho na borda frontal do topo */}
-                <path d="M52,36 A228,30 0 0 0 508,36" fill="none" stroke="rgba(255,224,160,.5)" strokeWidth="2"/>
-                {/* sombra de contato forte sob os pés */}
-                <ellipse cx="280" cy="41" rx="88" ry="12.5" fill="#000" opacity=".78" filter="url(#posBlur)"/>
-                <ellipse cx="280" cy="40" rx="50" ry="7.5" fill="#000" opacity=".88" filter="url(#posBlurTight)"/>
-              </svg>
+  const s=useVnScale();const u=n=>Math.round(n*s);
+  const chars=save.characters;
+  const c=chars.find(x=>x.id===sel)||chars[0];
+  const del=()=>{const rest=chars.filter(x=>x.id!==c.id);onDelete&&onDelete(c.id);
+    setSel(rest[0]?.id);setConfirm(false);};
+  useEffect(()=>{
+    const f=e=>{
+      if(confirm){if(e.key==='Escape')setConfirm(false);return;}
+      if(e.key==='Enter'&&c)onPlay(c.id);
+      else if((e.key==='Delete'||e.key==='Backspace')&&c)setConfirm(true);
+      else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        const i=chars.findIndex(x=>c&&x.id===c.id);
+        const n=chars[(i+(e.key==='ArrowDown'?1:-1)+chars.length)%chars.length];
+        if(n)setSel(n.id);}
+    };
+    window.addEventListener('keydown',f);
+    return()=>window.removeEventListener('keydown',f);
+  },[c,chars,confirm,onPlay]);
+  const b=c?E.bonuses(c):null;
+  const life=c?Math.round((90+c.level*12+b.str*2)*(1+(b.life||0)/100)):0;
+  const essence=c?Math.round((60+c.level*6+b.int*2)*(1+(b.mana||0)/100)):0;
+  const act=c?Math.min(10,c.actUnlocked||1):1;
+  const xpPct=x=>{try{const p=E.xpProgress(x);const v=p.pct??p.progress??0;return v>1?v/100:v;}catch{return 0;}};
+  return <div className="fixed inset-0 h-[100dvh] overflow-hidden vn-font flex flex-col lg:flex-row"
+    style={{background:'url(/vitral/bg-catedral.webp) center/cover no-repeat #05060a'}}>
+    <div className="pointer-events-none absolute inset-0" style={{background:
+      'radial-gradient(52% 60% at 34% 42%,transparent 34%,rgba(0,0,0,.62) 100%),linear-gradient(180deg,rgba(0,0,0,.3),transparent 26%,transparent 66%,rgba(0,0,0,.72))'}}/>
+    {/* palco do herói — centro-esquerda, como na imagem */}
+    <main className="relative flex-1 min-w-0 min-h-0 flex flex-col" style={{padding:`${u(26)}px ${u(40)}px 0`}}>
+      <div className="flex items-start justify-between shrink-0">
+        <VitralLogoStacked scale={s}/>
+        <button type="button" onClick={onLogout} title="Voltar pro login"
+          className="vn-btn shrink-0 uppercase" style={{fontSize:u(17),letterSpacing:'.24em',
+            padding:`${u(10)}px ${u(22)}px`,marginTop:u(10)}}>← Sair</button>
+      </div>
+      <div className="relative flex-1 min-h-0">
+        {c?<>
+          <RosaceaPool className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
+            style={{width:u(940),maxWidth:'98%',bottom:u(150),opacity:.88,
+              filter:`saturate(.72) brightness(.82) drop-shadow(0 0 ${u(46)}px ${vnClassColor(c.cls)}66)`}}/>
+          <img key={c.id} src={`/sprites/player-${c.cls.toLowerCase()}-v5.webp`}
+            alt={displayClassName(c.cls)}
+            className="absolute left-1/2 -translate-x-1/2 object-contain"
+            style={{height:u(620),maxHeight:'calc(100% - '+u(150)+'px)',bottom:u(232),
+              filter:'drop-shadow(0 30px 34px rgba(0,0,0,.95)) drop-shadow(0 0 34px rgba(212,175,55,.18))'}}/>
+        </>:<div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <Caco style={{height:u(110),opacity:.85,filter:'drop-shadow(0 0 20px rgba(212,175,55,.5))'}}/>
+          <p className="uppercase" style={{fontSize:u(34),letterSpacing:'.34em',color:'#ffe9a8',
+            marginTop:u(24),textShadow:'0 3px 10px #000'}}>Nenhuma voz no vitral</p>
+          <p style={{fontSize:u(22),color:'#cbbd97',marginTop:u(10),textShadow:'0 2px 6px #000'}}>
+            A catedral espera o seu primeiro personagem.</p>
+        </div>}
+        {/* card de informações + atributos, embaixo como na imagem */}
+        {c&&<div className="absolute left-0 right-0 flex items-end" style={{bottom:u(64),gap:u(44)}}>
+          <VnPanel style={{width:u(520),maxWidth:'56%'}}>
+            <div className="relative" style={{padding:`${u(22)}px ${u(34)}px ${u(24)}px`}}>
+              <div className="flex items-baseline justify-between" style={{gap:u(16)}}>
+                <b className="truncate uppercase" style={{fontSize:u(40),lineHeight:1.05,
+                  letterSpacing:'.04em',color:'#f2e7c8',textShadow:'0 3px 10px #000'}}>{c.name}</b>
+                <span className="vn-chip shrink-0" style={{fontSize:u(22)}}>Nv. {c.level}</span>
+              </div>
+              <div style={{fontSize:u(27),color:vnClassColor(c.cls),filter:'brightness(1.7)',
+                textShadow:'0 2px 6px #000',marginTop:u(2)}}>
+                {c.asc||displayClassName(c.cls)}
+                <span style={{color:'#a99a78',filter:'none',fontSize:u(21)}}>
+                  {' '}· Liga {E.leagueLabel(c)}</span>
+              </div>
+              <div className="flex flex-col" style={{gap:u(12),marginTop:u(18)}}>
+                <ResourceBar scale={s} label="Vida" icon="♥" value={life} max={life} color="#c1273a"/>
+                <ResourceBar scale={s} label="Essência" icon="◆" value={essence} max={essence} color="#1b7a6e"/>
+              </div>
+              <div className="uppercase" style={{fontSize:u(22),letterSpacing:'.14em',color:'#e8dcc0',
+                marginTop:u(18),textShadow:'0 2px 6px #000'}}>
+                <span style={{color:'#d4af37'}}>✦</span>{' '}
+                {mapsUnlocked(c)?'Mapas — Atlas aberto':`Ato ${ROMAN[act-1]} — ${actInfo(act).name}`}
+              </div>
+            </div>
+          </VnPanel>
+          <div className="shrink-0 hidden xl:block" style={{paddingBottom:u(6)}}>
+            <div className="flex" style={{gap:u(38)}}>
+              {[['FOR',b.str],['DES',b.dex],['VIT',Math.round(life/16)],['INT',b.int]].map(([k,v])=>
+                <div key={k} className="text-center">
+                  <div style={{fontSize:u(20),letterSpacing:'.2em',color:'#cbbd97',
+                    textShadow:'0 2px 6px #000'}}>{k}</div>
+                  <div style={{fontSize:u(36),color:'#f2e7c8',lineHeight:1.1,
+                    textShadow:'0 3px 8px #000'}}>{v}</div>
+                </div>)}
+            </div>
+            <div className="flex" style={{gap:u(26),marginTop:u(24),paddingLeft:u(10)}}>
+              <StatDiamond scale={s} icon="⚔" color="#ffe9a8"/>
+              <StatDiamond scale={s} icon="⛨" color="#d4af37"/>
+              <StatDiamond scale={s} icon="✦" color="#ff5a4e"/>
+              <StatDiamond scale={s} icon="♟" color="#5ff2dd"/>
             </div>
           </div>
-          <h1 className="mt-1 shrink-0 text-[clamp(26px,5dvh,46px)] leading-tight text-gold-200 tracking-[.18em] text-center [text-shadow:0_3px_10px_#000,0_0_26px_rgba(217,185,106,.35)]">{c.name}</h1>
-          <p className="mt-0.5 shrink-0 text-[#d8c9a3] tracking-[.25em] text-[clamp(11px,1.8dvh,15px)] [text-shadow:0_2px_5px_#000]">NÍVEL {c.level} · {(c.asc||c.cls).toUpperCase()} · LIGA {E.leagueLabel(c)}</p>
-        </>:<div className="text-center py-8">
-          <p className="text-gold-300 tracking-[.3em] text-xl">NENHUM EXILADO</p>
-          <p className="text-muted mt-2">Wraeclast espera o seu primeiro personagem.</p>
         </div>}
-        </div>
-      <div className="mt-2 mb-[1.8dvh] shrink-0 flex flex-wrap justify-center items-stretch gap-2.5 px-1">
-          <PoeButton big disabled={!c} onClick={()=>c&&onPlay(c.id)}
-            className="!h-12 !px-10 sm:!px-14 !py-0 !text-lg sm:!text-xl !border-gold-400 bg-gradient-to-b from-[#a86a1e] via-[#7a4a10] to-[#3d2408] shadow-glow disabled:opacity-40">JOGAR</PoeButton>
-          <PoeButton big onClick={onCreate} className="!h-12 !px-5 sm:!px-8 !py-0">CRIAR PERSONAGEM</PoeButton>
-          <PoeButton big disabled={!c} onClick={()=>setConfirm(true)}
-            className="!h-12 !px-5 sm:!px-8 !py-0 !text-[#e8a49a] disabled:opacity-40">EXCLUIR</PoeButton>
-        </div>
-      </main>
-      {/* lista de personagens — painel à DIREITA, altura total, rolagem interna (como no PoE) */}
-      <aside className="poe-panel relative order-2 w-full lg:w-[clamp(300px,22vw,380px)] shrink-0 flex flex-col h-[36dvh] lg:h-full min-h-0">
-        <div className="shrink-0 text-center py-2.5 border-b border-gold-800 bg-gradient-to-b from-[#3d2c12] to-[#1c1206]">
-          <Plaque>PERSONAGENS</Plaque>
-          <div className="text-muted text-xs mt-1 tracking-widest">[ Mostrar todos ] · {account||'Convidado'}</div>
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-1.5">
-          {save.characters.map(x=>(
-            <button key={x.id} onClick={()=>setSel(x.id)} onDoubleClick={()=>onPlay(x.id)}
-              className={`relative w-full min-h-[68px] shrink-0 flex items-center gap-3 px-3 py-2 border text-left transition ${c&&x.id===c.id?'border-gold-400 bg-gradient-to-r from-[#4a3418]/90 to-[#241a0e]/80 shadow-glow':'border-gold-800/70 bg-black/45 hover:border-gold-600 hover:bg-black/60'}`}>
-              {c&&x.id===c.id&&<span className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-gold-300 to-gold-600"/>}
-              <ClassIcon cls={x.cls} asc={x.asc} size={52}/>
-              <span className="min-w-0">
-                <b className="block truncate text-gold-200 tracking-wide text-[17px] [text-shadow:0_2px_3px_#000]">{x.name}</b>
-                <span className="block text-[#d8c9a3] text-sm">Nível {x.level} {x.asc||x.cls}</span>
-                <span className="block text-muted text-xs">Liga Standard · recorde {fmtT(x.best||0)}</span>
-              </span>
-              <span className="ml-auto text-gold-500 text-lg">{c&&x.id===c.id?'◆':'◇'}</span>
-            </button>))}
-          {!save.characters.length&&<p className="shrink-0 text-muted text-center py-3">Nenhum exilado ainda. Crie o primeiro.</p>}
-          {Array.from({length:Math.max(0,8-save.characters.length)}).map((_,i)=>(
-            <div key={'empty'+i} className="w-full min-h-[68px] shrink-0 flex items-center gap-3 px-3 py-2 border border-gold-700 bg-gradient-to-r from-[#2e2110]/90 to-black/55 shadow-[inset_0_1px_0_rgba(255,233,187,.14),inset_0_0_20px_rgba(0,0,0,.65)]">
-              <span className="w-[52px] h-[52px] shrink-0 border-2 border-gold-600 bg-[radial-gradient(circle_at_50%_38%,#45351d,#140d06_74%)] shadow-[inset_0_2px_8px_rgba(0,0,0,.8)] flex items-center justify-center text-gold-400 text-xl">◇</span>
-              <span><b className="block text-[#e3d3a8] tracking-wide text-[15px] [text-shadow:0_2px_3px_#000]">Slot vazio</b>
-              <span className="block text-[#c4b28a] text-xs">Crie um novo exilado</span></span>
-            </div>))}
-        </div>
-        <div className="shrink-0 border-t border-gold-800 px-3 py-2 flex justify-between text-xs text-muted tracking-widest">
-          <span>{save.characters.length} PERSONAGEM{save.characters.length===1?'':'S'}</span><span>LIGA {c?E.leagueLabel(c):'STANDARD'}</span>
-        </div>
-      </aside>
-    {confirm&&c&&<div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 px-4">
-      <div className="poe-panel w-[min(440px,94vw)] p-6 text-center">
-        <Plaque>EXCLUIR PERSONAGEM</Plaque>
-        <p className="mt-4 text-[#d8c9a3]">Excluir <b className="text-gold-200">{c.name}</b> (nível {c.level} {c.asc||c.cls})?</p>
-        <p className="text-muted text-sm mt-1">O personagem e o equipamento dele somem para sempre.</p>
-        <div className="flex gap-3 justify-center mt-5">
-          <PoeButton big onClick={()=>setConfirm(false)}>Cancelar</PoeButton>
-          <PoeButton big onClick={del} className="!text-[#ffb0a3] !border-[#8a3a2a]">Excluir</PoeButton>
-        </div>
       </div>
+      {/* rodapé da imagem: versão · dica · conta */}
+      <div className="relative shrink-0 flex items-center justify-between"
+        style={{height:u(52),fontSize:u(19),color:'#cbbd97',textShadow:'0 2px 6px #000'}}>
+        <span>v1.0.4 — Build Vitral <span style={{color:'#d4af37'}}>✦</span></span>
+        <span className="hidden md:block" style={{color:'#a99a78'}}>
+          Dica: o vitral quebra, mas a luz encontra um caminho.</span>
+        <span>{account||'Convidado'}</span>
+      </div>
+    </main>
+    {/* painel direito: personagens salvos + ações, altura total */}
+    <aside className="relative shrink-0 flex flex-col min-h-0 w-full lg:w-auto"
+      style={{width:undefined}}>
+      <VnPanel className="flex flex-col min-h-0 h-full"
+        style={{width:u(640),maxWidth:'100vw',margin:`${u(14)}px ${u(16)}px ${u(14)}px 0`}}>
+        <div className="relative flex flex-col min-h-0 h-full"
+          style={{padding:`${u(30)}px ${u(34)}px ${u(26)}px`}}>
+          <div className="shrink-0 flex items-baseline justify-between">
+            <span className="uppercase" style={{fontSize:u(27),letterSpacing:'.3em',
+              color:'#e8dcc0',textShadow:'0 2px 8px #000'}}>Personagens salvos</span>
+            <span style={{fontSize:u(24),color:'#cbbd97'}}>{chars.length} / 6</span>
+          </div>
+          <div className="shrink-0 flex items-center" style={{gap:u(14),margin:`${u(14)}px 0 ${u(22)}px`}}>
+            <span className="flex-1" style={{height:1,background:'linear-gradient(90deg,transparent,rgba(212,175,55,.7))'}}/>
+            <span style={{color:'#d4af37',fontSize:u(16)}}>◆</span>
+            <span className="flex-1" style={{height:1,background:'linear-gradient(90deg,rgba(212,175,55,.7),transparent)'}}/>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col" style={{gap:u(18),paddingRight:u(4)}}>
+            {chars.map(x=><CharCard key={x.id} scale={s} color={vnClassColor(x.cls)}
+              selected={!!c&&x.id===c.id} portrait={`/icon-${x.cls.toLowerCase()}.webp`}
+              name={x.name} classLabel={x.asc||displayClassName(x.cls)} level={x.level}
+              xpPct={xpPct(x)} onClick={()=>setSel(x.id)} onDoubleClick={()=>onPlay(x.id)}/>)}
+            {!chars.length&&<div className="text-center" style={{padding:`${u(40)}px ${u(20)}px`,
+              border:'1px dashed rgba(212,175,55,.45)',background:'rgba(5,6,10,.6)'}}>
+              <Caco style={{height:u(72),margin:'0 auto',opacity:.8}}/>
+              <p className="uppercase" style={{fontSize:u(24),letterSpacing:'.26em',color:'#ffe9a8',
+                marginTop:u(18)}}>Nenhum personagem</p>
+              <p style={{fontSize:u(20),color:'#cbbd97',marginTop:u(8)}}>
+                Crie o primeiro e atravesse o vitral.</p>
+            </div>}
+          </div>
+          <div className="shrink-0 flex flex-col" style={{gap:u(18),marginTop:u(24)}}>
+            <ActionButton scale={s} kind="play" icon="⚔" disabled={!c}
+              onClick={()=>c&&onPlay(c.id)}>Jogar</ActionButton>
+            <ActionButton scale={s} kind="create" icon="✚" onClick={onCreate}>Criar novo</ActionButton>
+            <ActionButton scale={s} kind="delete" icon="🗑" disabled={!c}
+              onClick={()=>setConfirm(true)}>Excluir</ActionButton>
+          </div>
+          <div className="shrink-0 flex items-center justify-center"
+            style={{gap:u(16),marginTop:u(24),fontSize:u(20),color:'#cbbd97'}}>
+            <span className="vn-key" style={{fontSize:u(18)}}>ENTER</span><span>— Confirmar</span>
+            <span className="vn-key" style={{fontSize:u(18),marginLeft:u(18)}}>DEL</span><span>— Excluir</span>
+          </div>
+        </div>
+      </VnPanel>
+    </aside>
+    {confirm&&c&&<div className="fixed inset-0 z-20 flex items-center justify-center bg-black/75 px-4">
+      <VnPanel style={{width:u(560),maxWidth:'94vw'}}>
+        <div className="relative text-center" style={{padding:`${u(36)}px ${u(44)}px ${u(34)}px`}}>
+          <Caco style={{height:u(64),margin:'0 auto',filter:'drop-shadow(0 0 14px rgba(193,39,58,.6))'}}/>
+          <p className="uppercase" style={{fontSize:u(30),letterSpacing:'.3em',color:'#ffe9a8',
+            marginTop:u(18)}}>Excluir personagem</p>
+          <p style={{fontSize:u(23),color:'#e8dcc0',marginTop:u(16)}}>
+            Excluir <b style={{color:'#ffe9a8'}}>{c.name}</b> (nível {c.level} {c.asc||displayClassName(c.cls)})?</p>
+          <p style={{fontSize:u(20),color:'#a99a78',marginTop:u(8)}}>
+            O personagem e o equipamento dele somem para sempre.</p>
+          <div className="flex justify-center" style={{gap:u(18),marginTop:u(28)}}>
+            <button type="button" className="vn-btn uppercase" onClick={()=>setConfirm(false)}
+              style={{fontSize:u(22),letterSpacing:'.22em',padding:`${u(14)}px ${u(36)}px`}}>Cancelar</button>
+            <button type="button" className="vn-action vn-action-delete uppercase" onClick={del}
+              style={{width:'auto',fontSize:u(22),letterSpacing:'.22em',padding:`${u(14)}px ${u(36)}px`}}>Excluir</button>
+          </div>
+        </div>
+      </VnPanel>
     </div>}
   </div>;
 }

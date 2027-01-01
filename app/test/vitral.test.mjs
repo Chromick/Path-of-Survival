@@ -37,3 +37,19 @@ test('passivas sol partido: cunhas, chumbo, caminho ouro, nó-caco',()=>{
     assert.ok(t.includes(k),k);
   assert.match(t,/CONFIRMAR/); // alocação/confirmação mantidas
 });
+test('seleção Vitral Negro: biblioteca, cards reais, ações e comparação',()=>{
+  const menu=read('../src/screens/Menu.jsx'),lib=read('../src/components/vitral.jsx'),
+        css=read('../src/index.css'),app=read('../src/App.jsx');
+  for(const k of ['VitralLogoStacked','RosaceaPool','CharCard','ActionButton',
+    'ResourceBar','StatDiamond','Personagens salvos','displayClassName'])
+    assert.ok(menu.includes(k),k);
+  for(const k of ['CharCard','ActionButton','PortraitFrame','vnClassColor','poca-rosacea.svg','moldura-retrato.svg'])
+    assert.ok(lib.includes(k),k);
+  for(const k of ['.vn-card','.vn-action-play','.vn-action-create','.vn-action-delete','.vn-chip','.vn-xpbar'])
+    assert.ok(css.includes(k),k);
+  for(const f of ['poca-rosacea.svg','moldura-retrato.svg','card-caco.svg'])
+    assert.ok(fs.existsSync(new URL('../public/vitral/'+f,import.meta.url)),f);
+  assert.match(menu,/Enter.*onPlay|e\.key==='Enter'/); // ENTER confirma
+  assert.match(menu,/Excluir personagem/); // confirmação de exclusão
+  assert.doesNotMatch(app,/Voltar pro login.*<Select/); // sem Voltar sobre a logo
+});

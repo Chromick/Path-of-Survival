@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 240">
+  <!-- VITRAL NEGRO: poça de luz em rosácea (chão sob o herói na seleção,
+       criação e altar). Elipse isométrica 2:1, cacos rubi/teal/ouro com
+       linhas de chumbo e anéis concêntricos. Tingir via opacity/filter. -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#d4af37" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#d4af37" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="pool"><ellipse cx="430" cy="120" rx="412" ry="104"/></clipPath>
+  </defs>
+  <ellipse cx="430" cy="120" rx="430" ry="120" fill="url(#glow)"/>
+  <g clip-path="url(#pool)">
+    <ellipse cx="430" cy="120" rx="412" ry="104" fill="#14101c"/>
+    <!-- cunhas de vidro alternadas -->
+    <g opacity=".92">
+      <path d="M430 120 L842 120 A412 104 0 0 1 787 181 Z" fill="#7a1626"/>
+      <path d="M430 120 L787 181 A412 104 0 0 1 636 211 Z" fill="#0f4a42"/>
+      <path d="M430 120 L636 211 A412 104 0 0 1 430 224 Z" fill="#8a6d1f"/>
+      <path d="M430 120 L430 224 A412 104 0 0 1 224 211 Z" fill="#a31f33"/>
+      <path d="M430 120 L224 211 A412 104 0 0 1 73 181 Z" fill="#14665a"/>
+      <path d="M430 120 L73 181 A412 104 0 0 1 18 120 Z" fill="#6e5518"/>
+      <path d="M430 120 L18 120 A412 104 0 0 1 73 59 Z" fill="#8c1a2c"/>
+      <path d="M430 120 L73 59 A412 104 0 0 1 224 29 Z" fill="#0d3f38"/>
+      <path d="M430 120 L224 29 A412 104 0 0 1 430 16 Z" fill="#7a5c16"/>
+      <path d="M430 120 L430 16 A412 104 0 0 1 636 29 Z" fill="#b3243c"/>
+      <path d="M430 120 L636 29 A412 104 0 0 1 787 59 Z" fill="#177a6c"/>
+      <path d="M430 120 L787 59 A412 104 0 0 1 842 120 Z" fill="#97751f"/>
+    </g>
+    <!-- brilho central e reflexos -->
+    <ellipse cx="430" cy="120" rx="250" ry="62" fill="url(#glow)"/>
+    <ellipse cx="330" cy="96" rx="150" ry="30" fill="#fff" opacity=".10"/>
+    <ellipse cx="560" cy="150" rx="120" ry="24" fill="#5ff2dd" opacity=".10"/>
+    <!-- linhas de chumbo: raios + anéis -->
+    <g stroke="#0a0a0f" stroke-width="5" opacity=".85">
+      <path d="M430 120 L842 120 M430 120 L787 181 M430 120 L636 211 M430 120 L430 224 M430 120 L224 211 M430 120 L73 181 M430 120 L18 120 M430 120 L73 59 M430 120 L224 29 M430 120 L430 16 M430 120 L636 29 M430 120 L787 59"/>
+    </g>
+    <g fill="none" stroke="#0a0a0f" stroke-width="5" opacity=".85">
+      <ellipse cx="430" cy="120" rx="318" ry="80"/>
+      <ellipse cx="430" cy="120" rx="222" ry="56"/>
+      <ellipse cx="430" cy="120" rx="128" ry="32"/>
+    </g>
+    <g fill="none" stroke="#d4af37" stroke-width="2" opacity=".55">
+      <ellipse cx="430" cy="120" rx="368" ry="93"/>
+      <ellipse cx="430" cy="120" rx="272" ry="68"/>
+      <ellipse cx="430" cy="120" rx="176" ry="44"/>
+    </g>
+    <!-- sol partido no centro -->
+    <g transform="translate(430 120) scale(1 .42)">
+      <circle r="52" fill="none" stroke="#ffe9a8" stroke-width="5" opacity=".9"/>
+      <path d="M0 -52 L12 -14 L52 0 L12 14 L0 52 L-12 14 L-52 0 L-12 -14 Z" fill="#d4af37" opacity=".85"/>
+      <path d="M6 -40 L34 -8 L12 6 L26 34 L2 18 L-8 40 L-16 8 L-38 -6 L-12 -14 Z" fill="#c1273a" opacity=".9"/>
+    </g>
+  </g>
+  <ellipse cx="430" cy="120" rx="412" ry="104" fill="none" stroke="#0a0a0f" stroke-width="7"/>
+  <ellipse cx="430" cy="120" rx="412" ry="104" fill="none" stroke="#d4af37" stroke-width="2.5" opacity=".8"/>
+  <ellipse cx="430" cy="120" rx="428" ry="114" fill="none" stroke="#d4af37" stroke-width="1.5" opacity=".35"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" preserveAspectRatio="none">
+  <!-- VITRAL NEGRO: moldura de retrato (overlay sobre o busto no card de
+       personagem, criação e hub). Cantos em caco rubi/teal, filete de ouro,
+       losango no topo. Estica com o elemento (preserveAspectRatio=none). -->
+  <rect x="3" y="3" width="194" height="194" fill="none" stroke="#0a0a0f" stroke-width="6"/>
+  <rect x="8" y="8" width="184" height="184" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+  <rect x="14" y="14" width="172" height="172" fill="none" stroke="#d4af37" stroke-width="1" opacity=".45"/>
+  <path d="M3 44 L3 3 L44 3 L28 19 L19 28 Z" fill="#c1273a" stroke="#0a0a0f" stroke-width="2"/>
+  <path d="M197 44 L197 3 L156 3 L172 19 L181 28 Z" fill="#1b7a6e" stroke="#0a0a0f" stroke-width="2"/>
+  <path d="M3 156 L3 197 L44 197 L28 181 L19 172 Z" fill="#1b7a6e" stroke="#0a0a0f" stroke-width="2"/>
+  <path d="M197 156 L197 197 L156 197 L172 181 L181 172 Z" fill="#8a6d1f" stroke="#0a0a0f" stroke-width="2"/>
+  <path d="M100 0 L112 12 L100 24 L88 12 Z" fill="#14101c" stroke="#d4af37" stroke-width="2"/>
+  <path d="M100 5 L106 12 L100 19 L94 12 Z" fill="#c1273a"/>
+</svg>

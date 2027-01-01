@@ -7,9 +7,13 @@ contra a imagem aprovada e avaliação do Bruno antes da próxima.
 ## Onde fica cada coisa
 - `app/public/vitral/` — imagens/SVG servidos (`/vitral/...`)
 - `app/src/components/vitral.jsx` — componentes React (`VitralLogo`,
-  `VnPanel`, `VnDivider`, `Emblema`, `Caco`, `Cantos`, tokens `VN`)
+  `VitralLogoStacked`, `VnPanel`, `VnDivider`, `Emblema`, `Caco`, `Cantos`,
+  `RosaceaPool`, `PortraitFrame`, `CharCard`, `ActionButton`, `ResourceBar`,
+  `StatDiamond`, `vnClassColor`, tokens `VN`)
 - `app/src/index.css` — tokens `--vn-*` e classes `.vn-panel`, `.vn-input`,
-  `.vn-btn-primary`, `.vn-btn`, `.vn-divider`, `.vn-gold-text`, `.vn-font`
+  `.vn-btn-primary`, `.vn-btn`, `.vn-divider`, `.vn-gold-text`, `.vn-font`,
+  `.vn-card` (cor via `--vn-card`), `.vn-chip`, `.vn-xpbar`, `.vn-action`
+  (`-play` rubi/`-create` teal/`-delete`), `.vn-bar`, `.vn-key`, `.vn-diamond`
 
 ## Paleta (tokens)
 | Token | Hex | Uso |
@@ -40,6 +44,9 @@ sem baixar fonte; títulos em caixa alta com letter-spacing largo.
 | `canto-moldura.svg` | canto de moldura com cacos rubi/teal (espelhar p/ 4 cantos) | painéis, janelas, tooltip |
 | `chao-losango.svg` | tile de chão isométrico 128×64 | arena, fundos, padrões |
 | `feixe-luz.svg` | feixe de luz translúcido (tingir via CSS/opacity) | criação, altar, destaques |
+| `poca-rosacea.svg` (860×240) | poça de luz em rosácea: elipse iso 2:1, cunhas rubi/teal/ouro, chumbo, sol partido no centro | seleção, criação, altar |
+| `moldura-retrato.svg` | moldura overlay de retrato: cantos-caco rubi/teal/ouro, losango no topo (estica) | card de personagem, criação, hub |
+| `card-caco.svg` (600×160) | textura de vidro em losangos de chumbo + brilho diagonal (sob a cor da classe) | cards, botões JOGAR/CRIAR |
 
 ## Medidas da imagem alvo do login (2048×1152) e regra de escala
 Tela escala por `s = min(1, altura/1152, largura/1500)`, mínimo 0,52 —
@@ -58,7 +65,26 @@ em 1920×850, s≈0,74 e nada corta.
   `--vn-space-1..5`: 6/12/18/26/38).
 - Cantos da tela: © esquerda, versão/build direita, 17px, margem 34/26px.
 
+## Medidas da imagem alvo da seleção (2048×1152) e regra de escala
+Tela escala por `s = min(1, altura/1152, largura/1900)`, mínimo 0,5 —
+em 1920×850, s≈0,74 e nada corta (conferido em render real).
+- Logo empilhada topo esquerdo: emblema ~196px, `VITRAL` ~104px,
+  `NEGRO` ~46px tracking 0,62em entre linhas, subtítulo 21px.
+- Herói ~620px de altura sobre poça-rosácea ~940×262px; card de
+  informações 520px (nome 40px, classe 27px, barras Vida/Essência 24px,
+  ato 22px) + atributos FOR/DES/VIT/INT 36px e 4 losangos de 62px.
+- Painel direito 640px (≈31% da imagem), padding 34px; título 27px
+  tracking 0,3em + contador `N / 6`; cards-caco 152px de altura
+  (retrato 132px com moldura, nome 35px, classe 26px na cor do vidro,
+  chip `Nv.` 21px, XP segmentada 10 casas), gap 18px, rolagem interna.
+- Botões JOGAR/CRIAR NOVO 88px, EXCLUIR 74px, gap 18px; dicas
+  ENTER/DEL com tecla `.vn-key` 18px. Rodapé 19px: versão · dica · conta.
+- Cor de vidro por classe (`vnClassColor`): Quebra-Vitral rubi,
+  Vigia da Luz ouro, Tecelã de Cacos teal; antigas: Duelist laranja,
+  Templar ouro velho, Shadow violeta, Scion azul.
+
 ## Estado
-- [x] Login (comparação em `comparacao-login.webp`) — aguardando avaliação
-- [ ] Seleção de personagem — só após aprovação do login
-- [ ] Criar novo personagem (3 classes) — idem
+- [x] Login (comparação em `comparacao-login.webp`) — aprovado pelo Bruno
+- [x] Seleção de personagem (comparação em `comparacao-selecao.webp`) —
+  aguardando avaliação
+- [ ] Criar novo personagem (3 classes) — só após aprovação da seleção
