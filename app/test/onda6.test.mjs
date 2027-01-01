@@ -334,14 +334,14 @@ function handleLevelup(){
 }
 function walkTo(kind,t){
   const mk=R.snapshot().events.markers.find(m=>m.kind===kind);
-  if(mk){R.keys['a']=mk.dx<-24;R.keys['d']=mk.dx>24;
-    R.keys['w']=mk.dy<-24;R.keys['s']=mk.dy>24;return mk;}
+  if(mk){{const sx=mk.dx-mk.dy,sy=(mk.dx+mk.dy)/2; // iso: tela
+    R.keys['a']=sx<-24;R.keys['d']=sx>24;R.keys['w']=sy<-24;R.keys['s']=sy>24;}return mk;}
   const a=t*0.9;
   R.keys['d']=Math.cos(a)>0.3;R.keys['a']=Math.cos(a)<-0.3;
   R.keys['s']=Math.sin(a)>0.3;R.keys['w']=Math.sin(a)<-0.3;
   return null;
 }
-const stopKeys=()=>{for(const k of['a','d','w','s'])R.keys[k]=false;};
+const stopKeys=()=>{for(const k of['a','d','w','s'])R.keys[k]=false;R.setJoy(null);};
 
 test('28A+26A simulação: profecia agenda mercenário cedo, recrutar luta e dá aura',()=>{
   const restore=seedRandom(424242);toasts=[];events=[];
@@ -393,8 +393,9 @@ test('2B simulação: profecia da veia, defender 30s paga fóssil',()=>{
         if(mk){const d=Math.hypot(mk.dx,mk.dy)||1; // orbita a veia defendendo
           const vx=-mk.dy/d+(d>170?mk.dx/d*0.8:d<80?-mk.dx/d*0.8:0);
           const vy=mk.dx/d+(d>170?mk.dy/d*0.8:d<80?-mk.dy/d*0.8:0);
-          R.keys['d']=vx>0.3;R.keys['a']=vx<-0.3;
-          R.keys['s']=vy>0.3;R.keys['w']=vy<-0.3;}
+          {const sx=vx-vy,sy=(vx+vy)/2;
+          R.keys['d']=sx>0.3;R.keys['a']=sx<-0.3;
+          R.keys['s']=sy>0.3;R.keys['w']=sy<-0.3;}}
       }
       R.update(1/30);t+=1/30;
       if(Math.floor(t)%17===0)R.draw();

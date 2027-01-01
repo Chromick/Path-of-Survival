@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import Logo from '../components/Logo.jsx';
 
 // Tela de login fiel ao PoE1: bandeiras no canto superior esquerdo, logo grande
 // no topo centro, painel escuro embaixo centro com Email/Senha/Gateway à
@@ -44,8 +45,7 @@ export default function Login({onLogin}){
           style={{background:bg}}/>))}
     </div>
     {/* logo grande no topo, sem retângulo */}
-    <img src="logo.webp" alt="Path of Survivor"
-      className="shrink min-h-0 h-[clamp(84px,23dvh,185px)] w-auto max-w-[min(380px,82vw)] object-contain mix-blend-screen drop-shadow-[0_14px_30px_rgba(0,0,0,.9)] pointer-events-none select-none"/>
+    <Logo className="shrink min-h-0 text-[clamp(40px,9dvh,72px)]"/>
     {/* painel de login */}
     <div className="shrink-0 w-[min(640px,96vw)]">
       <div className="relative border border-[#8a743f] bg-[linear-gradient(rgba(26,19,11,.92),rgba(13,9,6,.96)),url(/login-bg-v3.webp)] bg-[length:cover,900px] shadow-[inset_0_0_0_1px_#000,inset_0_0_40px_rgba(0,0,0,.9),0_24px_60px_rgba(0,0,0,.75)] outline outline-1 outline-[#2a1f0e] outline-offset-[5px] px-4 py-3.5 sm:px-6">
@@ -82,7 +82,7 @@ export default function Login({onLogin}){
             <button className={btn} onClick={()=>setMode(mode==='login'?'create':'login')}>{mode==='login'?'Criar conta':'Entrar'}</button>
             <button className={btn} onClick={()=>onLogin({guest:true})}>Convidado</button>
             <button className={btn} onClick={()=>setMsg('Liga Standard — sobreviva à horda, equipamento e baú permanentes.')}>Liga</button>
-            <button className={btn} onClick={()=>setMsg('Path of Survivor — jogo de fã de Bruno (Chromick). Arte original gerada; dados da wiki/Path of Building.')}>Créditos</button>
+            <button className={btn} onClick={()=>setMsg('Vitral Negro — jogo de Bruno (Chromick). Identidade própria: sol partido em vitral, isométrico 2,5D.')}>Créditos</button>
           </div>
         </div>
         {msg&&<p className="text-center text-gold-300 mt-3 [text-shadow:0_2px_4px_#000]">{msg}</p>}

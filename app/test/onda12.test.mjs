@@ -242,10 +242,10 @@ function handleLevelup(){
   const pick=ev.picks.find(p=>!p.gemKind)||ev.picks[0];
   R.chooseLevel(pick,pick.gemKind?'inventory':undefined);
   return true;}
-const stopKeys=()=>{for(const k of['a','d','w','s'])R.keys[k]=false;};
-function walkToward(dx,dy){
-  R.keys['a']=dx<-24;R.keys['d']=dx>24;
-  R.keys['w']=dy<-24;R.keys['s']=dy>24;}
+const stopKeys=()=>{for(const k of['a','d','w','s'])R.keys[k]=false;R.setJoy(null);};
+function walkToward(dx,dy){ // iso: joystick analógico na direção de tela exata
+  const sx=(dx-dy)/Math.SQRT2,sy=(dx+dy)/(2*Math.SQRT2),d=Math.hypot(sx,sy)||1;
+  R.setJoy({sx:0,sy:0,x:sx/d*100,y:sy/d*100});}
 
 test('27A simulação: convite consumido, Exarch em fases, kill e banca da voidstone',()=>{
   const restore=seedRandom(424242);toasts=[];events=[];

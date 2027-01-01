@@ -323,7 +323,7 @@ export default function Run({sel,onExit}){
       </div>
     </div>
     <div className="absolute left-2 bottom-2.5"><StatueOrb kind="life" value={P?Math.max(0,P.hp):0} max={P?.maxhp||1}/></div>
-    <div className="absolute left-2 lg:left-[104px] bottom-[122px] lg:bottom-2.5 flex gap-1 p-1 bg-gradient-to-b from-[#241a0e]/92 to-black/92 border border-gold-800 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)]">
+    <div className="absolute left-2 lg:left-[104px] bottom-[122px] lg:bottom-2.5 vitral-frame flex gap-1 p-1 bg-gradient-to-b from-[#17141f]/92 to-black/92">
       {hud?.flasks.map((f,i)=>(
         <button key={i} onClick={()=>R.useFlask(i)} title={`${f.name}${f.quality?` q${f.quality}%`:''} — ${f.desc||''} · tecla ${i+1} · ${f.charges}/${f.max} cargas (uso: ${f.useCost})${f.active>0?` · ativo ${f.active.toFixed(1)}s`:''}`}
           className={`relative w-9 h-[52px] border-2 rounded-b-[14px] bg-gradient-to-b from-[#1e1810]/90 to-black/95 overflow-hidden ${f.active>0?'border-white shadow-[0_0_10px_#f3d27a]':f.charges<f.useCost?'border-gold-900 opacity-55 grayscale':'border-gold-700'}`}>
@@ -337,7 +337,7 @@ export default function Run({sel,onExit}){
       title={P?.auras?.map(a=>`${a.name}: ${a.desc} (reserva ${a.reserve}%)`).join('\n')}>
       ✦ {Math.round((P?.reserve||0)*100)}% reservada{P?.auras?.length?` · ${P.auras.length} aura(s)`:''}</div>}
     <div className="absolute right-2 bottom-2.5"><StatueOrb kind="mana" value={P?.mana||0} max={P?.maxmana||1}/></div>
-    <div className="absolute right-2 lg:right-[104px] bottom-[122px] lg:bottom-2.5 flex flex-row-reverse flex-wrap-reverse gap-1 p-1 bg-gradient-to-b from-[#241a0e]/85 to-black/85 border border-gold-900 shadow-[inset_0_0_0_1px_#000,0_8px_24px_rgba(0,0,0,.8)] max-w-[46vw]">
+    <div className="absolute right-2 lg:right-[104px] bottom-[122px] lg:bottom-2.5 vitral-frame flex flex-row-reverse flex-wrap-reverse gap-1 p-1 bg-gradient-to-b from-[#17141f]/88 to-black/88 max-w-[46vw]">
       {hud?.groups.map(g=>(
         <div key={g.active+g.piece+g.socketIndex} onMouseMove={e=>{const ch=cur();
           const dps=ch?skillTooltipLines(ch,{active:g.active,supports:g.supports,quality:g.quality,piece:g.piece},{gemLevel:g.level}).lines.join(' · '):'';
@@ -351,11 +351,11 @@ export default function Run({sel,onExit}){
       className="lg:hidden absolute right-3 bottom-[190px] w-16 h-16 rounded-full border-2 border-gold-500 bg-bronze-900/80 text-gold-200 text-sm z-10">DASH</button>}
     {!event&&<button onPointerDown={e=>{e.preventDefault();R.portal();}}
       className="lg:hidden absolute right-3 top-[40px] border border-gold-700 bg-black/60 text-gold-200 px-3 py-2 z-10">Portal</button>}
-    {hud?.mini&&<div className="absolute right-2 top-9 w-[104px] h-[104px] rounded-full border-2 border-gold-700 bg-black/55 overflow-hidden hidden lg:block">
+    {hud?.mini&&<div className="absolute right-2 top-9 vitral-frame w-[104px] h-[104px] rotate-0 bg-black/60 overflow-hidden hidden lg:block [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]">
       <span className="absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full bg-gold-300"/>
       {hud.mini.map(([x,y,k],i)=><span key={i} className={`absolute w-[5px] h-[5px] rounded-full ${k===2?'bg-purple-400 w-2 h-2':k===1?'bg-orange-400':'bg-red-500'}`}
-        style={{left:50+Math.max(-42,Math.min(42,x*0.75)),top:50+Math.max(-42,Math.min(42,y*0.75))}}/>)}
-      {(hud.events?.markers||[]).slice(0,12).map((m,i)=>{const x=Math.max(-44,Math.min(44,(m.dx||0)/24)),y=Math.max(-44,Math.min(44,(m.dy||0)/24));
+        style={{left:50+Math.max(-42,Math.min(42,(x-y)*0.53)),top:50+Math.max(-42,Math.min(42,(x+y)*0.265))}}/>)}
+      {(hud.events?.markers||[]).slice(0,12).map((m,i)=>{const x=Math.max(-44,Math.min(44,((m.dx||0)-(m.dy||0))*0.0295)),y=Math.max(-44,Math.min(44,((m.dx||0)+(m.dy||0))*0.0147));
         return <span key={'mk'+i} title={m.label} className="absolute text-[11px] leading-none -translate-x-1/2 -translate-y-1/2 [text-shadow:0_1px_3px_#000]"
           style={{left:52+x,top:52+y,color:m.color||'#ffe9a8'}}>{m.icon||'◆'}</span>;})}
     </div>}
@@ -595,7 +595,7 @@ export default function Run({sel,onExit}){
     {event?.type==='end'&&!event.alive&&<div className="absolute inset-0 z-30 pointer-events-none"
       style={{background:'radial-gradient(ellipse at center, rgba(60,0,0,.25) 0%, rgba(20,0,0,.88) 78%, #000 100%)'}}>
       <div className="absolute top-[13%] left-0 right-0 text-center">
-        <div className="text-[13px] tracking-[.55em] text-[#a8905e]">PATH OF SURVIVOR</div>
+        <div className="text-[13px] tracking-[.55em] text-[#d4af37]">VITRAL NEGRO</div>
         <h2 className="text-[#c0392b] text-6xl lg:text-7xl font-bold tracking-[.18em] mt-2"
           style={{textShadow:'0 0 34px rgba(192,57,43,.75), 0 4px 0 #2a0505'}}>VOCÊ MORREU</h2>
         <p className="text-[#cbbd97] mt-3 text-sm">“You have died” — {event.runLabel||''} · sobreviveu {fmtT(event.time)} · {event.kills} abates</p>

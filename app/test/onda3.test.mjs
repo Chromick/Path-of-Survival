@@ -248,8 +248,8 @@ test('3A simulação: evento nasce no ato 4, encostar ativa, 3 ondas, óleos no 
       if(!bl){
         if(activated){finished=true;break;}
         const mk=snap.events.markers.find(m=>m.kind==='blight');
-        if(mk){R.keys['a']=mk.dx<-24;R.keys['d']=mk.dx>24;
-          R.keys['w']=mk.dy<-24;R.keys['s']=mk.dy>24;}
+        if(mk){{const sx=mk.dx-mk.dy,sy=(mk.dx+mk.dy)/2; // iso: tela
+          R.keys['a']=sx<-24;R.keys['d']=sx>24;R.keys['w']=sy<-24;R.keys['s']=sy>24;}}
         else{const a=t*0.9; // kite enquanto o evento não nasce
           R.keys['d']=Math.cos(a)>0.3;R.keys['a']=Math.cos(a)<-0.3;
           R.keys['s']=Math.sin(a)>0.3;R.keys['w']=Math.sin(a)<-0.3;}
@@ -261,8 +261,9 @@ test('3A simulação: evento nasce no ato 4, encostar ativa, 3 ondas, óleos no 
         if(mk){const d=Math.hypot(mk.dx,mk.dy)||1; // orbita a bomba bloqueando
           const vx=-mk.dy/d+(d>190?mk.dx/d*0.8:d<90?-mk.dx/d*0.8:0);
           const vy=mk.dx/d+(d>190?mk.dy/d*0.8:d<90?-mk.dy/d*0.8:0);
-          R.keys['d']=vx>0.3;R.keys['a']=vx<-0.3;
-          R.keys['s']=vy>0.3;R.keys['w']=vy<-0.3;}
+          {const sx=vx-vy,sy=(vx+vy)/2;
+          R.keys['d']=sx>0.3;R.keys['a']=sx<-0.3;
+          R.keys['s']=sy>0.3;R.keys['w']=sy<-0.3;}}
         if(bl.phase==='build'||bl.phase==='between'){
           autoBuild(['flame','ice','minion','debuff','lightning','buff']);
           R.blightStartWave();

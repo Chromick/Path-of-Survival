@@ -10,6 +10,7 @@ import Run from './screens/Run.jsx';
 import {Ascendancy,Tree,Loadout} from './screens/Tree.jsx';
 import * as E from './engine/engine.js';
 import {BackButton} from './components/ui.jsx';
+import Logo from './components/Logo.jsx';
 export default function App(){
   const [screen,setScreen]=useState('login');
   const [runSel,setRunSel]=useState({kind:'act',act:1});const [menuMsg,setMenuMsg]=useState('');
@@ -73,7 +74,7 @@ export default function App(){
       <img src={art} alt="" className="absolute inset-0 w-full h-full object-cover opacity-55"/>
       <div className="absolute inset-0" style={{background:'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.92) 100%)'}}/>
       <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-        <img src="/logo.webp" alt="Path of Survivor" className="h-24 lg:h-32 object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,.9)]"/>
+        <Logo className="text-[clamp(34px,7dvh,56px)]"/>
         <h2 className="text-gold-300 tracking-[.3em] text-2xl lg:text-3xl mt-4">{title.toUpperCase()}</h2>
         <p className="text-[#cbbd97] mt-2">{sub}</p>
         <div className="w-[min(420px,80vw)] h-[10px] mt-8 border border-gold-800 bg-black/70 overflow-hidden">

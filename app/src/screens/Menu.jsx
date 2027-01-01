@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.jsx';
+import Logo from '../components/Logo.jsx';
 import * as E from '../engine/engine.js';
 import {whiteMapWarning} from '../engine/onda7.js'; // F15
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
@@ -13,7 +14,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_42%_42%,transparent_30%,rgba(0,0,0,.72)_100%)]"/>
     {/* personagem selecionado — centro-esquerda (lista fica à direita, como no PoE) */}
     <main className="relative order-1 flex-1 flex flex-col items-center min-w-0 min-h-0 w-full px-3">
-      <img src="logo.webp" alt="" className="shrink-0 mt-1 h-[clamp(52px,11dvh,96px)] w-auto max-w-[70vw] object-contain mix-blend-screen pointer-events-none"/>
+      <Logo className="shrink-0 mt-1 text-[clamp(26px,5.5dvh,46px)]"/>
       <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-end">
       {c?<>
           <div className="relative flex flex-col items-center justify-end flex-1 min-h-0 w-full">
@@ -237,7 +238,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
   return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.93)),url(/login-bg-v3.webp)] bg-cover bg-center">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_26%,rgba(0,0,0,.74)_100%)]"/>
     <header className="relative shrink-0 flex flex-col items-center pt-2 px-16">
-      <img src="logo.webp" alt="" className="h-[clamp(44px,9dvh,84px)] w-auto max-w-[60vw] object-contain mix-blend-screen pointer-events-none"/>
+      <Logo className="text-[clamp(24px,4.8dvh,42px)]"/>
       {msg&&<p className="text-gold-300 text-sm text-center max-w-[720px]">{msg}</p>}
     </header>
     <main className="relative flex-1 min-h-0 grid grid-cols-[104px_minmax(0,1fr)_104px] sm:grid-cols-[168px_minmax(0,1fr)_168px] lg:grid-cols-[264px_minmax(0,1fr)_264px] gap-2 lg:gap-5 px-2 lg:px-6 pb-3">

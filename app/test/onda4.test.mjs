@@ -221,8 +221,9 @@ function steerTo(marker,dead,t){
     R.keys['d']=Math.cos(a)>0.3;R.keys['a']=Math.cos(a)<-0.3;
     R.keys['s']=Math.sin(a)>0.3;R.keys['w']=Math.sin(a)<-0.3;return;}
   const d=dead||26;
-  R.keys['a']=marker.dx<-d;R.keys['d']=marker.dx>d;
-  R.keys['w']=marker.dy<-d;R.keys['s']=marker.dy>d;
+  {const sx=marker.dx-marker.dy,sy=(marker.dx+marker.dy)/2;
+  R.keys['a']=sx<-d;R.keys['d']=sx>d;
+  R.keys['w']=sy<-d;R.keys['s']=sy>d;}
 }
 function clearKeys(){for(const k of['a','d','w','s'])R.keys[k]=false;}
 /* Roda a run perseguindo o marcador do evento até o toast de fim. */
