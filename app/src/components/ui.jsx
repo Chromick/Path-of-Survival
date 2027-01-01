@@ -167,11 +167,11 @@ export const SocketVisual=({color,gem,gemColor,size=26})=>{
     <circle cx={R} cy={R} r="33" fill="none" stroke="#000" strokeOpacity=".65" strokeWidth="2"/>
     {gem&&<>
       {/* joia facetada preenchendo o soquete */}
-      <polygon points="50,15 78,34 72,72 50,86 28,72 22,34" fill={`url(#j${uid})`} stroke={c[2]} strokeWidth="2.5"/>
-      <polygon points="50,15 78,34 50,44 22,34" fill="#fff" fillOpacity=".34"/>
-      <polygon points="50,44 72,72 50,86 28,72" fill="#000" fillOpacity=".22"/>
-      <polyline points="22,34 50,44 78,34" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="2"/>
-      <line x1="50" y1="44" x2="50" y2="86" stroke="#fff" strokeOpacity=".28" strokeWidth="2"/>
+      <polygon points="50,12 80,50 50,88 20,50" fill={`url(#j${uid})`} stroke="#0a0a0f" strokeWidth="4"/>
+      <polygon points="50,12 80,50 50,50 20,50" fill="#fff" fillOpacity=".30"/>
+      <polygon points="20,50 80,50 50,88" fill="#000" fillOpacity=".22"/>
+      <polyline points="20,50 50,12 80,50" fill="none" stroke="#ffe9a8" strokeOpacity=".75" strokeWidth="2.5"/>
+      <line x1="50" y1="12" x2="50" y2="88" stroke="#0a0a0f" strokeOpacity=".55" strokeWidth="2.5"/>
       <ellipse cx="38" cy="30" rx="9" ry="5.5" fill="#fff" fillOpacity=".85" transform="rotate(-24 38 30)"/>
     </>}
     {!gem&&<ellipse cx="38" cy="30" rx="11" ry="6" fill="#fff" fillOpacity=".10" transform="rotate(-24 38 30)"/>}
@@ -195,8 +195,8 @@ export const SocketOverlay=({item,size=26,gems,gemColorOf,renderSocket,className
   return <span className={`relative inline-block ${className}`} style={{width:W,height:H}}>
     <svg className="absolute inset-0 pointer-events-none" width={W} height={H} aria-hidden="true">
       {links.map(([a,b])=>{const[x1,y1]=center(a),[x2,y2]=center(b);return <g key={a+'-'+b}>
-        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#241a08" strokeWidth={Math.max(5,size*.30)} strokeLinecap="round"/>
-        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#c9a44e" strokeWidth={Math.max(3,size*.19)} strokeLinecap="round"/>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0a0a0f" strokeWidth={Math.max(6,size*.34)} strokeLinecap="round"/>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#d4af37" strokeWidth={Math.max(3,size*.19)} strokeLinecap="round"/>
         <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ffe9b0" strokeWidth={Math.max(1,size*.06)} strokeLinecap="round" strokeOpacity=".8"/>
         <circle cx={(x1+x2)/2} cy={(y1+y2)/2} r={Math.max(2.5,size*.13)} fill="#a8843c" stroke="#ffe9b0" strokeOpacity=".7"/>
       </g>;})}

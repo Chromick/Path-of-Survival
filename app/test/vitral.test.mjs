@@ -24,3 +24,10 @@ test('gameplay iso catedral: janelas, rosácea, caco no inimigo, orbes rubi/teal
   assert.match(ui,/#c1273a/);assert.match(ui,/#1b7a6e/);
   assert.match(ui,/segmentos de chumbo/);
 });
+test('inventário santo de vitral, abas-caco, soquete-joia, grade 12x5',()=>{
+  const h=read('../src/screens/Hideout.jsx'),ui=read('../src/components/ui.jsx');
+  assert.match(h,/saintRobe/);assert.match(h,/clip-path:polygon\(10px_0/);
+  assert.match(h,/#c1273a','#1b7a6e','#d4af37/);
+  assert.match(ui,/points="50,12 80,50 50,88 20,50"/);
+  assert.match(h,/INV_COLS,E\.INV_ROWS/);
+});

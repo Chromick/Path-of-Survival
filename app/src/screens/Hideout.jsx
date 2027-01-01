@@ -9,8 +9,8 @@ import {supportSpec} from '../engine/supports.js';
 const POS={weapon:'1/1/5/3',swapL:'1/3/2/4',helmet:'1/4/3/6',swapR:'1/6/2/7',offhand:'1/7/5/9',
  amulet:'2/6/3/7',ring1:'3/3/4/4',armor:'3/4/6/6',ring2:'3/6/4/7',gloves:'5/1/7/3',belt:'6/4/7/6',boots:'5/7/7/9'};
 const TAB_PT={Premium:'Premium',Currency:'Moedas',Essence:'Essências',Divination:'Divinação',Map:'Mapas',Fragment:'Fragmentos',Unique:'Únicos',Delve:'Delve',Blight:'Praga',Ultimatum:'Ultimato',Delirium:'Delírio',Gem:'Gemas',Flask:'Frascos',"Merchant's":'Mercador'};
-const TAB_COLOR=['#7a2e22','#5e3a7a','#8a6d1f','#2e5e46','#7a4a1f','#33527a','#6e2434','#3f6e5a','#7a5e1f','#4a2e6e','#2e6e7a','#6e5a2e','#5e2e4a','#335e2e','#7a3a2e'];
-const STONE="bg-[linear-gradient(rgba(10,12,16,.82),rgba(6,7,10,.94)),url(/arena-ground.webp)] bg-[length:auto,420px]";
+const TAB_COLOR=['#c1273a','#1b7a6e','#d4af37','#7a1f2e','#14524a','#a8843c','#8e2438','#1f6e62','#c9a44e','#5e1622','#0f3d36','#b8912f','#93283e','#17685c','#d4af37']; // cacos do vitral: rubi/teal/ouro
+const STONE="bg-[radial-gradient(300px_180px_at_0%_0%,rgba(193,39,58,.16),transparent_70%),radial-gradient(300px_180px_at_100%_0%,rgba(27,122,110,.18),transparent_70%),linear-gradient(rgba(10,10,15,.86),rgba(6,6,10,.95)),url(/arena-ground.webp)] bg-[length:auto,auto,auto,420px]";
 // V1: ícone pela base/unique (items.js) com matiz próprio — ver ItemIcon.
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
 const curCell=(name,effect,n,sel,onClick,dragProps)=>(
@@ -818,7 +818,7 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             <button key={name} disabled={name==='Premium'} title={name==='Premium'?'Premium — em breve':name+' — solte item/moeda/gema aqui pra guardar'}
               onClick={()=>name!=='Premium'&&setTab(name)}
               {...(name!=='Premium'?dropProps('tab'+name,d=>dropOnStash(name,d)):{})}
-              className={`flex-1 lg:flex-none min-w-0 whitespace-nowrap text-left px-2 py-[5px] lg:py-[7px] text-[11px] lg:text-[12px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${name==='Premium'?'text-[#777] grayscale opacity-45 cursor-not-allowed':tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
+              className={`flex-1 lg:flex-none min-w-0 whitespace-nowrap text-left pl-4 pr-2 py-[5px] lg:py-[7px] [clip-path:polygon(10px_0,100%_0,100%_100%,10px_100%,0_50%)] text-[11px] lg:text-[12px] tracking-wide border border-black/70 [text-shadow:0_1px_2px_#000] ${name==='Premium'?'text-[#777] grayscale opacity-45 cursor-not-allowed':tab===name?'text-gold-100 brightness-150 outline outline-1 outline-gold-400':'text-[#d8c9a3] opacity-80 hover:opacity-100'}`}
               style={{background:`linear-gradient(180deg,${TAB_COLOR[i%TAB_COLOR.length]},#14100a)`}}>{TAB_PT[name]||name}{search.trim()&&name!=='Premium'&&stashSearchCount(name)>0?` (${stashSearchCount(name)})`:''}</button>))}
         </aside>
       </section>}
@@ -832,11 +832,29 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
             Item ocupa o retângulo dele (arma 2x4, armadura 2x3, frasco 1x2). */}
         <div className="px-3 pt-1 flex-1 flex flex-col gap-1.5 min-h-0 overflow-hidden">
          <div className="flex flex-col items-center min-h-0 shrink-0">
-          <div className="grid gap-[4px] mx-auto shrink-0 w-[min(97%,clamp(240px,calc((100dvh-610px)*1.33),500px))]"
+          <div className="relative mx-auto shrink-0 w-[min(97%,clamp(240px,calc((100dvh-610px)*1.33),500px))]">
+           {/* santo de vitral: arco ogival, halo de sol partido e manto atrás do boneco */}
+           <svg aria-hidden viewBox="0 0 400 300" preserveAspectRatio="none" className="absolute inset-0 h-full w-full pointer-events-none">
+             <defs><linearGradient id="saintRobe" x1="0" y1="0" x2="0" y2="1">
+               <stop offset="0%" stopColor="#c1273a" stopOpacity=".34"/>
+               <stop offset="55%" stopColor="#1b7a6e" stopOpacity=".26"/>
+               <stop offset="100%" stopColor="#0a0a0f" stopOpacity=".1"/></linearGradient></defs>
+             <path d="M200 6 L356 110 L356 294 L44 294 L44 110 Z" fill="url(#saintRobe)" stroke="#d4af37" strokeOpacity=".55" strokeWidth="2.5"/>
+             <path d="M200 22 L338 116 L338 294 M200 22 L62 116 L62 294" fill="none" stroke="#0a0a0f" strokeWidth="5" strokeOpacity=".7"/>
+             <circle cx="200" cy="74" r="42" fill="none" stroke="#d4af37" strokeOpacity=".8" strokeWidth="3"/>
+             <circle cx="200" cy="74" r="30" fill="#d4af37" fillOpacity=".14" stroke="#0a0a0f" strokeWidth="3"/>
+             {Array.from({length:12},(_,k)=>{const a=k*Math.PI/6;
+               return <line key={k} x1={200+44*Math.cos(a)} y1={74+44*Math.sin(a)}
+                 x2={200+58*Math.cos(a)} y2={74+58*Math.sin(a)}
+                 stroke={k%3===0?'#c1273a':k%3===1?'#d4af37':'#1b7a6e'} strokeWidth="4" strokeOpacity=".85"/>;})}
+             <path d="M200 116 L252 294 L148 294 Z" fill="#0a0a0f" fillOpacity=".28"/>
+           </svg>
+          <div className="relative grid gap-[4px] w-full"
             style={{gridTemplateColumns:'repeat(8,1fr)',gridTemplateRows:'repeat(6,1fr)',aspectRatio:'8/6'}}>
             <div className="flex items-center justify-center gap-1 border border-[#57492c] bg-black/60 text-[13px]" style={{gridArea:POS.swapL}}><b className="text-gold-300">I</b><span className="text-[#555]">II</span></div>
             <div className="border border-[#3a2f1c] bg-black/40" style={{gridArea:POS.swapR}}/>
             {['weapon','helmet','amulet','offhand','ring1','armor','ring2','gloves','belt','boots'].map(dollSlot)}
+          </div>
           </div>
           <div className="mx-auto mt-1.5 shrink-0 w-[min(97%,clamp(240px,calc((100dvh-610px)*1.33),500px))] border border-[#4a3a1c] bg-black/55 shadow-[inset_0_0_22px_rgba(0,0,0,.9)] px-2 py-1" >
             <div className="grid grid-cols-5 gap-1 w-[420px] max-w-full mx-auto">
