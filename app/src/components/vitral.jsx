@@ -147,3 +147,122 @@ export function StatDiamond({scale=1,icon,color='#d4af37'}){
     <span aria-hidden style={{color,fontSize:u(30),textShadow:'0 2px 6px #000'}}>{icon}</span>
   </span>;
 }
+
+/* ---- Criação de personagem (imagem alvo aprovada) ---- */
+/* Logo horizontal do topo da criação: emblema sobre VITRAL (pergaminho)
+   NEGRO (rubi), divisor e subtítulo da tela. */
+export function VitralLogoInline({scale=1,subtitle='Criar personagem'}){
+  const u=n=>Math.round(n*scale);
+  return <div className="relative flex flex-col items-center select-none pointer-events-none vn-font"
+    role="img" aria-label="Vitral Negro">
+    <Emblema style={{height:u(128),marginBottom:u(-48),
+      filter:'drop-shadow(0 0 24px rgba(212,175,55,.5)) drop-shadow(0 10px 18px rgba(0,0,0,.9))'}}/>
+    <div className="font-bold uppercase whitespace-nowrap" style={{fontSize:u(76),lineHeight:1,letterSpacing:'.04em'}}>
+      <span style={{color:'#e8dcc0',textShadow:'0 3px 6px #000,0 0 26px rgba(232,220,192,.25)'}}>Vitral </span>
+      <span style={{color:'#c1273a',filter:'brightness(1.35)',textShadow:'0 3px 6px #000,0 0 26px rgba(193,39,58,.45)'}}>Negro</span>
+    </div>
+    <div className="flex items-center" style={{gap:u(16),marginTop:u(12),width:u(560),maxWidth:'90%'}}>
+      <span className="flex-1" style={{height:1,background:'linear-gradient(90deg,transparent,rgba(212,175,55,.85))'}}/>
+      <span style={{color:'#d4af37',fontSize:u(14)}}>◆</span>
+      <span className="uppercase whitespace-nowrap" style={{fontSize:u(21),letterSpacing:'.42em',
+        textIndent:'.42em',color:'#e8dcc0',textShadow:'0 2px 8px #000'}}>{subtitle}</span>
+      <span style={{color:'#d4af37',fontSize:u(14)}}>◆</span>
+      <span className="flex-1" style={{height:1,background:'linear-gradient(90deg,rgba(212,175,55,.85),transparent)'}}/>
+    </div>
+  </div>;
+}
+/* Poça de luz da classe: rosácea iso tingida na cor do vidro da classe
+   (rubi/ouro/teal), anéis de chumbo e sol partido no centro. */
+export function ClassPool({color,selected,style}){
+  return <svg viewBox="0 0 860 240" aria-hidden className="pointer-events-none"
+    style={{overflow:'visible',...style}}>
+    <defs>
+      <radialGradient id={`pool-${color}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor={color} stopOpacity=".95"/>
+        <stop offset=".55" stopColor={color} stopOpacity=".5"/>
+        <stop offset="1" stopColor={color} stopOpacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="430" cy="120" rx="424" ry="114" fill={`url(#pool-${color})`}
+      opacity={selected?1:.62}/>
+    <ellipse cx="430" cy="120" rx="406" ry="105" fill={color} opacity={selected?.34:.2}/>
+    <g fill="none" stroke={color} style={{filter:'brightness(1.7)'}}>
+      <ellipse cx="430" cy="120" rx="406" ry="105" strokeWidth="3.5" opacity={selected?.95:.6}/>
+      <ellipse cx="430" cy="120" rx="350" ry="89" strokeWidth="1.8" opacity=".7"/>
+      <ellipse cx="430" cy="120" rx="270" ry="67" strokeWidth="1.8" opacity=".6"/>
+      <ellipse cx="430" cy="120" rx="178" ry="43" strokeWidth="1.6" opacity=".55"/>
+      <ellipse cx="430" cy="120" rx="90" ry="21" strokeWidth="1.6" opacity=".6"/>
+    </g>
+    <g stroke="#0a0a0f" strokeWidth="2.4" opacity=".5">
+      <path d="M430 15 V225 M24 120 H836 M142 47 L718 193 M718 47 L142 193"/>
+    </g>
+    <path d="M430 90 L454 120 L430 150 L406 120 Z" fill="#ffe9a8"
+      stroke="#0a0a0f" strokeWidth="2" opacity={selected?.95:.55}/>
+  </svg>;
+}
+/* Feixe de luz caindo sobre a classe selecionada. */
+export function LightBeam({color,style}){
+  return <span aria-hidden className="pointer-events-none" style={{
+    background:`linear-gradient(180deg,transparent,${color}55 34%,${color}aa 82%,transparent)`,
+    clipPath:'polygon(42% 0,58% 0,96% 100%,4% 100%)',
+    filter:'blur(2px)',mixBlendMode:'screen',opacity:.55,...style}}/>;
+}
+/* Selo-losango com ícone (atributo/classe), cor do vidro por prop. */
+export function AttrSeal({scale=1,icon,color='#d4af37',size=62}){
+  const u=n=>Math.round(n*scale);
+  return <span className="relative inline-flex items-center justify-center shrink-0"
+    style={{width:u(size),height:u(size)}}>
+    <img src="/vitral/selo-atributo.svg" alt="" aria-hidden className="absolute inset-0 w-full h-full"/>
+    <span aria-hidden className="relative" style={{color,fontSize:u(size*.44),
+      filter:'brightness(1.5)',textShadow:'0 2px 6px #000'}}>{icon}</span>
+  </span>;
+}
+/* Placa de nome sob o herói na criação: selo + nome + subtítulo colorido. */
+export function ClassPlate({scale=1,color,icon,name,subtitle,selected,onClick}){
+  const u=n=>Math.round(n*scale);
+  return <button type="button" data-selected={selected?'true':'false'} onClick={onClick}
+    className="vn-plate flex items-center" style={{'--vn-card':color,
+      padding:`${u(10)}px ${u(26)}px ${u(10)}px ${u(14)}px`,gap:u(16),minWidth:u(330)}}>
+    <AttrSeal scale={scale} icon={icon} color={color} size={64}/>
+    <span className="flex-1 min-w-0">
+      <span className="block uppercase whitespace-nowrap" style={{fontSize:u(31),lineHeight:1.08,
+        letterSpacing:'.06em',color:selected?'#f2e7c8':'#cbbd97',textShadow:'0 3px 8px #000'}}>{name}</span>
+      <span className="block uppercase whitespace-nowrap" style={{fontSize:u(19),lineHeight:1.15,
+        letterSpacing:'.18em',color,filter:'brightness(1.75)',textShadow:'0 2px 6px #000'}}>{subtitle}</span>
+    </span>
+    <span aria-hidden style={{color:'#d4af37',fontSize:u(22),opacity:selected?1:.4}}>›</span>
+  </button>;
+}
+/* Barra de atributo do painel de lore (valor exibido 1–10). */
+export function AttrBar({scale=1,icon,label,value,max=10}){
+  const u=n=>Math.round(n*scale);
+  return <div className="flex items-center" style={{gap:u(14)}}>
+    <span aria-hidden style={{color:'#d4af37',fontSize:u(23),width:u(30),textAlign:'center',
+      textShadow:'0 2px 6px #000'}}>{icon}</span>
+    <span className="uppercase" style={{fontSize:u(20),letterSpacing:'.16em',color:'#e8dcc0',
+      width:u(168),textShadow:'0 2px 6px #000'}}>{label}</span>
+    <span className="vn-attrbar flex-1" style={{height:u(13)}}>
+      <i style={{width:Math.min(100,Math.max(0,value/max*100))+'%'}}/>
+    </span>
+    <b style={{fontSize:u(22),color:'#f2e7c8',width:u(34),textAlign:'right',
+      textShadow:'0 2px 6px #000'}}>{value}</b>
+  </div>;
+}
+/* Botão ATRAVESSAR dourado da criação. */
+export function CrossButton({scale=1,children,...props}){
+  const u=n=>Math.round(n*scale);
+  return <button type="button" {...props} className="vn-cross flex items-center justify-center"
+    style={{height:u(62),fontSize:u(36),letterSpacing:'.3em',textIndent:'.3em',gap:u(20)}}>
+    <span>{children}</span>
+    <span aria-hidden style={{textIndent:0}}>→</span>
+  </button>;
+}
+/* Chip VOLTAR do topo esquerdo. */
+export function BackChip({scale=1,children='Voltar',...props}){
+  const u=n=>Math.round(n*scale);
+  return <button type="button" {...props} className="vn-backchip"
+    style={{fontSize:u(21),letterSpacing:'.3em',padding:`${u(10)}px ${u(24)}px ${u(10)}px ${u(16)}px`,gap:u(14)}}>
+    <span aria-hidden style={{color:'#d4af37',fontSize:u(26),lineHeight:1}}>‹</span>
+    <span>{children}</span>
+  </button>;
+}

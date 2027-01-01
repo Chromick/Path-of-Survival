@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- VITRAL NEGRO: selo-losango de atributo/classe (placa de nome na
+       criação, atributos, raridade). Neutro ouro/chumbo; o ícone e a cor
+       da classe entram por cima via componente AttrSeal. -->
+  <path d="M40 3 L77 40 L40 77 L3 40 Z" fill="rgba(8,9,14,.92)" stroke="#d4af37" stroke-width="2.5"/>
+  <path d="M40 12 L68 40 L40 68 L12 40 Z" fill="none" stroke="#8a6d1f" stroke-width="1.2"/>
+  <path d="M40 3 L77 40 L40 40 Z" fill="#c1273a" opacity=".55"/>
+  <path d="M40 77 L3 40 L40 40 Z" fill="#1b7a6e" opacity=".55"/>
+</svg>

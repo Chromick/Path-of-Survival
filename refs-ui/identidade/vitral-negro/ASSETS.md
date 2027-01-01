@@ -9,11 +9,14 @@ contra a imagem aprovada e avaliação do Bruno antes da próxima.
 - `app/src/components/vitral.jsx` — componentes React (`VitralLogo`,
   `VitralLogoStacked`, `VnPanel`, `VnDivider`, `Emblema`, `Caco`, `Cantos`,
   `RosaceaPool`, `PortraitFrame`, `CharCard`, `ActionButton`, `ResourceBar`,
-  `StatDiamond`, `vnClassColor`, tokens `VN`)
+  `StatDiamond`, `vnClassColor`, tokens `VN`, `VitralLogoInline`,
+  `ClassPool`, `LightBeam`, `AttrSeal`, `ClassPlate`, `AttrBar`,
+  `CrossButton`, `BackChip`)
 - `app/src/index.css` — tokens `--vn-*` e classes `.vn-panel`, `.vn-input`,
   `.vn-btn-primary`, `.vn-btn`, `.vn-divider`, `.vn-gold-text`, `.vn-font`,
   `.vn-card` (cor via `--vn-card`), `.vn-chip`, `.vn-xpbar`, `.vn-action`
-  (`-play` rubi/`-create` teal/`-delete`), `.vn-bar`, `.vn-key`, `.vn-diamond`
+  (`-play` rubi/`-create` teal/`-delete`), `.vn-bar`, `.vn-key`, `.vn-diamond`,
+  `.vn-plate`, `.vn-attrbar`, `.vn-cross`, `.vn-backchip`, `.vn-nameinput`
 
 ## Paleta (tokens)
 | Token | Hex | Uso |
@@ -47,6 +50,8 @@ sem baixar fonte; títulos em caixa alta com letter-spacing largo.
 | `poca-rosacea.svg` (860×240) | poça de luz em rosácea: elipse iso 2:1, cunhas rubi/teal/ouro, chumbo, sol partido no centro | seleção, criação, altar |
 | `moldura-retrato.svg` | moldura overlay de retrato: cantos-caco rubi/teal/ouro, losango no topo (estica) | card de personagem, criação, hub |
 | `card-caco.svg` (600×160) | textura de vidro em losangos de chumbo + brilho diagonal (sob a cor da classe) | cards, botões JOGAR/CRIAR |
+| `poca-luz.svg` (860×240) | poça de luz neutra branco/ouro (tingir via filter/opacity; cor exata = componente `ClassPool`) | criação, altar, destaques |
+| `selo-atributo.svg` (80×80) | selo-losango ouro/chumbo com cacos rubi/teal (ícone por cima via `AttrSeal`) | placa de classe, atributos, raridade |
 
 ## Medidas da imagem alvo do login (2048×1152) e regra de escala
 Tela escala por `s = min(1, altura/1152, largura/1500)`, mínimo 0,52 —
@@ -83,11 +88,34 @@ em 1920×850, s≈0,74 e nada corta (conferido em render real).
   Vigia da Luz ouro, Tecelã de Cacos teal; antigas: Duelist laranja,
   Templar ouro velho, Shadow violeta, Scion azul.
 
+## Medidas da imagem alvo da criação (2048×1152) e regra de escala
+Tela escala por `s = min(1, altura/1152, largura/1900)`, mínimo 0,5 —
+em 1920×850, s≈0,74 e nada corta (conferido em render real 2048×1152
+e 1920×850: nome + ATRAVESSAR visíveis nos dois).
+- Voltar topo esquerdo + `CAPÍTULO I / A CATEDRAL PARTIDA`; logo central:
+  emblema ~128px sobre `VITRAL` pergaminho + `NEGRO` rubi ~76px,
+  divisor com `CRIAR PERSONAGEM` 21px tracking 0,42em.
+- 3 heróis ~508px (selecionado ~568px) sobre poças de luz ~566px na cor
+  da classe (rubi/ouro/teal), feixe na selecionada; placas de nome
+  ~330px+ com selo-losango 64px, nome 31px, subtítulo colorido 19px
+  (FORÇA BRUTA/PRECISÃO LETAL/MAGIA DOS FRAGMENTOS).
+- Painel direito 620px (≈30% da imagem), padding 34px: retrato 116px
+  com moldura, nome da classe 34px, título colorido, 3 traços com ícone;
+  HISTÓRIA 19px; ATRIBUTOS 5 barras (Força/Destreza/Vigor/Inteligência/
+  Sorte, valor 1–10 derivado dos atributos reais de início);
+  HABILIDADES INICIAIS 3 caixas 58px (gema ativa + suporte reais com
+  tooltip + Eco de Assinatura); chips arma/armadura; liga
+  Standard/Hardcore/SSF; nome 56px com dado aleatório; ATRAVESSAR
+  dourado 62px (desabilitado até nome válido de 2–24 letras).
+- Rodapé: `ESC Voltar`, `1–3 Trocar classe`, frase central. Teclas:
+  1/2/3 trocam classe, ESC volta, Enter cria.
+
 ## Estado
 - [x] Login (comparação em `comparacao-login.webp`) — aprovado pelo Bruno
 - [x] Seleção de personagem (comparação em `comparacao-selecao.webp`) —
-  aguardando avaliação
-- [ ] Criar novo personagem (3 classes) — só após aprovação da seleção
+  aprovado pelo Bruno
+- [x] Criar novo personagem (3 classes, comparação em
+  `comparacao-criacao.webp`) — aguardando avaliação
 
 ## Sprites das 3 classes iniciais
 - Fonte Tecelã de Cacos (2027-01-01, Bruno: fora do estilo dos outros):

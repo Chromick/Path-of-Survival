@@ -118,3 +118,45 @@ input,textarea{cursor:text;}
   border:1px solid rgba(212,175,55,.65);transform:rotate(45deg);
   box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),0 8px 18px rgba(0,0,0,.7);}
 .vn-diamond>*{transform:rotate(-45deg);}
+
+/* ===== VITRAL NEGRO — criação de personagem (placa de classe, barra de
+   atributo, botão ATRAVESSAR, voltar, input de nome). Cor da classe via
+   --vn-card no elemento. ===== */
+.vn-plate{position:relative;font-family:var(--vn-font);text-align:center;
+  background:linear-gradient(180deg,rgba(16,14,20,.94),rgba(6,7,11,.96)),url(/vitral/card-caco.svg);
+  background-size:auto,cover;border:1px solid rgba(212,175,55,.55);
+  outline:1px solid rgba(0,0,0,.9);outline-offset:2px;
+  box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 rgba(255,233,168,.14),0 10px 24px rgba(0,0,0,.75);
+  transition:border-color .15s,filter .15s,box-shadow .15s;}
+.vn-plate:hover{filter:brightness(1.2);}
+.vn-plate[data-selected="true"]{border-color:#ffe9a8;
+  box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px rgba(255,233,168,.5),
+    0 0 30px color-mix(in srgb,var(--vn-card,#d4af37) 70%,transparent),0 12px 28px rgba(0,0,0,.8);}
+.vn-attrbar{position:relative;background:rgba(4,5,9,.9);border:1px solid rgba(212,175,55,.45);
+  box-shadow:inset 0 2px 8px #000;overflow:hidden;}
+.vn-attrbar>i{position:absolute;inset:0;right:auto;display:block;
+  background:linear-gradient(180deg,#ffe9a8,#d4af37 55%,#9a7a24);
+  box-shadow:0 0 12px rgba(212,175,55,.65);}
+.vn-cross{position:relative;width:100%;font-family:var(--vn-font);font-weight:700;
+  text-transform:uppercase;color:#241a05;border:1px solid #6e5518;border-radius:2px;
+  background:linear-gradient(180deg,#fff3c4,#e8c97a 38%,#c9a44e 62%,#9a7a24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -12px 20px rgba(90,64,8,.45),
+    0 10px 26px rgba(0,0,0,.8),0 0 34px rgba(212,175,55,.3);
+  transition:filter .15s,transform .05s;}
+.vn-cross:hover:not(:disabled){filter:brightness(1.12);}
+.vn-cross:active:not(:disabled){transform:translateY(1px);}
+.vn-cross:disabled{opacity:.42;filter:grayscale(.55);box-shadow:0 8px 20px rgba(0,0,0,.75);}
+.vn-backchip{display:inline-flex;align-items:center;font-family:var(--vn-font);
+  text-transform:uppercase;color:var(--vn-parchment);background:rgba(6,7,11,.72);
+  border:1px solid rgba(212,175,55,.55);box-shadow:inset 0 1px 0 rgba(255,233,168,.14),0 6px 16px rgba(0,0,0,.7);
+  transition:border-color .15s,filter .15s;}
+.vn-backchip:hover{border-color:var(--vn-gold-light);filter:brightness(1.3);}
+.vn-nameinput{width:100%;font-family:var(--vn-font);color:var(--vn-parchment);
+  background:linear-gradient(180deg,rgba(4,5,9,.94),rgba(10,12,18,.94));
+  border:1px solid rgba(212,175,55,.6);border-radius:2px;outline:none;
+  box-shadow:inset 0 3px 12px #000;transition:border-color .15s,box-shadow .15s;}
+.vn-nameinput::placeholder{color:#8d7f61;font-style:italic;}
+.vn-nameinput:focus{border-color:var(--vn-gold-light);
+  box-shadow:inset 0 3px 12px #000,0 0 0 1px rgba(212,175,55,.5),0 0 18px rgba(212,175,55,.3);}
+.vn-nameinput[data-invalid="true"]{border-color:rgba(255,90,78,.85);
+  box-shadow:inset 0 3px 12px #000,0 0 16px rgba(193,39,58,.4);}

@@ -7,15 +7,18 @@
 // intactos); personagens antigos de outras classes continuam jogáveis.
 export const START_CLASSES=[
   {id:'Marauder',name:'Quebra-Vitral',attr:'Força',color:'#c1273a',glow:'rgba(193,39,58,.55)',
-   title:'O punho que racha o sol',
+   title:'O punho que racha o sol',subtitle:'Força bruta',icon:'⚒',
+   traits:[['⚒','Martelo'],['⛨','Pesado'],['✦','Perto']],weapon:'Martelo de Caco',armor:'Placa Rachada',eco:'Espiral da Fúria',
    lore:['Quando o sino rachou, ele não rezou: pegou o maior caco do chão e fez dele uma arma.',
          'Cada golpe abre uma fenda nova no vitral — e a luz que vaza queima quem estiver perto.']},
   {id:'Ranger',name:'Vigia da Luz',attr:'Destreza',color:'#d4af37',glow:'rgba(212,175,55,.55)',
-   title:'O olho na rosácea',
+   title:'O olho na rosácea',subtitle:'Precisão letal',icon:'◎',
+   traits:[['➶','Arco'],['♟','Ligeiro'],['◎','Distância']],weapon:'Arco Longo',armor:'Couro Leve',eco:'Folha em Voo',
    lore:['Ela mora onde a luz entra: no alto da rosácea, contando sombras no chão da nave.',
          'Nenhuma horda atravessa o feixe sem ser vista. Nenhuma flecha dela erra o caco certo.']},
   {id:'Witch',name:'Tecelã de Cacos',attr:'Inteligência',color:'#1b7a6e',glow:'rgba(27,122,110,.6)',
-   title:'A mão que costura vidro',
+   title:'A mão que costura vidro',subtitle:'Magia dos fragmentos',icon:'✦',
+   traits:[['✦','Cacos'],['☾','Oculto'],['◆','Área']],weapon:'Adaga de Vidro',armor:'Manto de Chumbo',eco:'Lua Rachada',
    lore:['Ela recolhe os mortos do vitral e os costura de volta com fio de chumbo e reza torta.',
          'O que ela tece não volta a viver — volta a servir.']},
 ];

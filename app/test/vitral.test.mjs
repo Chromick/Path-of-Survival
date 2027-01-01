@@ -8,8 +8,20 @@ test('criação: somente 3 classes iniciais for/des/int com nome próprio',()=>{
   for(const c of START_CLASSES){assert.ok(c.name&&c.lore.length>=2&&c.color);}
   const src=read('../src/screens/Creation.jsx');
   assert.match(src,/START_CLASSES\.map/);assert.doesNotMatch(src,/grid-cols-7|ORDER=/);
-  assert.match(src,/creation-vitral\.webp/);
-  assert.ok(fs.existsSync(new URL('../public/creation-vitral.webp',import.meta.url)));
+  assert.match(src,/bg-catedral\.webp/);
+  assert.ok(fs.existsSync(new URL('../public/vitral/bg-catedral.webp',import.meta.url)));
+  for(const k of ['VitralLogoInline','ClassPool','LightBeam','ClassPlate','AttrBar',
+    'CrossButton','BackChip','Atravessar','Nome do personagem','Habilidades iniciais'])
+    assert.ok(src.includes(k),k);
+  const lib=read('../src/components/vitral.jsx'),css=read('../src/index.css');
+  for(const k of ['ClassPool','LightBeam','ClassPlate','AttrBar','CrossButton','BackChip','AttrSeal','selo-atributo.svg'])
+    assert.ok(lib.includes(k),k);
+  for(const k of ['.vn-plate','.vn-attrbar','.vn-cross','.vn-backchip','.vn-nameinput'])
+    assert.ok(css.includes(k),k);
+  for(const f of ['poca-luz.svg','selo-atributo.svg'])
+    assert.ok(fs.existsSync(new URL('../public/vitral/'+f,import.meta.url)),f);
+  assert.match(src,/validName/); // validação do nome
+  assert.match(src,/Escape/); // ESC volta
   for(const id of START_CLASS_IDS)
     assert.ok(fs.existsSync(new URL(`../public/sprites/player-${id.toLowerCase()}-v5.webp`,import.meta.url)),id);
 });
