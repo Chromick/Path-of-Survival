@@ -88,3 +88,14 @@ em 1920×850, s≈0,74 e nada corta (conferido em render real).
 - [x] Seleção de personagem (comparação em `comparacao-selecao.webp`) —
   aguardando avaliação
 - [ ] Criar novo personagem (3 classes) — só após aprovação da seleção
+
+## Sprites das 3 classes iniciais
+- Fonte Tecelã de Cacos (2027-01-01, Bruno: fora do estilo dos outros):
+  `media-generation-create-one-new-full-body-game-0-7c6ac100-e480-4504-8c41-041bd57f08bf.webp`
+  (gerada usando Quebra-Vitral/Vigia como referência, fundo magenta chroma).
+- Processada: chroma removido sem fringe magenta, normalizada no padrão
+  das outras — canvas 240×360, corpo 300px, cabeça y40, pés y340.
+- Arquivos em uso: `app/public/sprites/player-witch-v5.webp` (criação,
+  seleção, hub, run, árvore), `app/public/icon-witch.webp` (busto
+  130×130) e cópia de biblioteca `app/public/vitral/tecela-de-cacos.webp`.
+- Conferência lado a lado: `comparacao-3-classes.webp`.
