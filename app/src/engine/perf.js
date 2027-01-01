@@ -10,5 +10,5 @@ export function normalizePerf(s){
   return{quality:q,
     vfxAlpha:Math.max(0.15,Math.min(1,s.vfxAlpha??1)),
     particleDensity:Math.max(0.1,Math.min(1.5,s.particleDensity??1)),
-    damageNumbers:s.damageNumbers!==false,
+    damageNumbers:s.damageNumbers!==false,shake:s.shake!==false,
     glow:s.glow!==false&&PERF_PRESETS[q].glow};}

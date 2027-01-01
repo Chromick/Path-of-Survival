@@ -56,6 +56,7 @@ export default function Run({sel,onExit}){
       if(towerKeys[e.key]&&hudRef.current?.events?.blight)R.blightBuild(towerKeys[e.key]);
       if(e.key.toLowerCase()==='u'&&hudRef.current?.events?.blight)R.blightUpgrade();
       if(e.key.toLowerCase()==='z')R.cycleLootFilter(); // S24
+      if(e.key.toLowerCase()==='r')R.unleashEcho(); // Eco de Assinatura
       if(e.key.toLowerCase()==='g')R.useFlare(); // 2A flare da mina
       if(e.key.toLowerCase()==='q')R.strongboxCurrency('reroll');
       if(e.key.toLowerCase()==='f')R.strongboxCurrency('upgrade');
@@ -89,7 +90,7 @@ export default function Run({sel,onExit}){
     <button onClick={()=>setShowHelp(v=>!v)} title="Ajuda / teclas" aria-label="Ajuda"
       className="absolute right-2 top-[118px] lg:top-[124px] w-6 h-6 rounded-full border border-gold-800 bg-black/55 text-gold-200 text-[12px] leading-none z-10">?</button>
     {showHelp&&<div className="absolute right-2 top-[148px] lg:top-[154px] text-right text-[11px] leading-relaxed text-[#cbbd97] bg-black/75 border border-gold-900 px-2.5 py-2 z-10">
-      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar (build/stats)<br/>Z filtro de loot · E interagir<br/>⛏ Mina: G flare · 🍄 Blight: Tab/6–0/U/E<br/>Baú: E abrir · Q/F currency</div>}
+      WASD mover · Espaço dash<br/>1–5 frascos · V portal · P pausar (build/stats)<br/>Z filtro de loot · E interagir · R Eco<br/>⛏ Mina: G flare · 🍄 Blight: Tab/6–0/U/E<br/>Baú: E abrir · Q/F currency</div>}
     {hud?.mapMods?.length>0&&<div className="absolute top-[38px] left-1/2 -translate-x-1/2 text-[11px] text-[#e8a49a] bg-black/55 border border-[#6e2434] px-3 py-1 max-w-[92vw] text-center hidden lg:block" title="Modificadores do mapa (item consumido)">🗺 {hud.mapMods.join(' · ')} · quantidade +{hud.mapQuantity||0}%</div>}
     {toast&&<div className="absolute top-[11%] left-1/2 -translate-x-1/2 bg-black/70 border border-gold-800 text-gold-200 px-3 py-1.5 text-[13px] text-center max-w-[72vw]">{toast}</div>}
     {/* Onda 1: santuário ativo / ritual / essência / marcadores */}
@@ -358,6 +359,14 @@ export default function Run({sel,onExit}){
         return <span key={'mk'+i} title={m.label} className="absolute text-[11px] leading-none -translate-x-1/2 -translate-y-1/2 [text-shadow:0_1px_3px_#000]"
           style={{left:52+x,top:52+y,color:m.color||'#ffe9a8'}}>{m.icon||'◆'}</span>;})}
     </div>}
+    {/* Eco de Assinatura: ressonância discreta sobre a barra de XP */}
+    {hud?.echo&&(hud.echo.pct>0||hud.echo.ready)&&<button onClick={()=>R.unleashEcho()}
+      title={hud.echo.ready?`Eco pronto: ${hud.echo.name} — aperte R`:`Ressonância do Eco (${hud.echo.name}): mate e crit pra encher, R dispara`}
+      className={`absolute left-1/2 -translate-x-1/2 bottom-[14px] w-44 h-[14px] bg-black/75 border z-10 ${hud.echo.ready?'animate-pulse':''}`}
+      style={{borderColor:hud.echo.color}}>
+      <span className="absolute inset-y-0 left-0" style={{width:hud.echo.pct+'%',background:hud.echo.color,opacity:.75}}/>
+      <span className="absolute inset-0 text-center text-[10px] leading-[14px] text-white [text-shadow:0_1px_2px_#000]">
+        ◉ {hud.echo.ready?hud.echo.name+' — R!':'Eco '+hud.echo.pct+'%'}</span></button>}
     {/* barra de XP */}
     <div className="absolute left-0 right-0 bottom-0 h-[8px] bg-black/80 border-t border-gold-900"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_9.7%,rgba(0,0,0,.85)_9.7%_10%)] z-10 pointer-events-none"/>
       <div className="h-full bg-gradient-to-r from-gold-600 to-gold-300 transition-all"
@@ -386,7 +395,7 @@ export default function Run({sel,onExit}){
           <button onClick={()=>R.cycleLootFilter()} title="Filtro de loot (tecla Z alterna)"
             className="border border-gold-800 text-[#cbbd97] px-2.5 py-1 text-[12px] bg-black/50">
             🔍 Filtro de loot: <b className="text-gold-200">{hud.lootFilter.label}</b> (Z)</button></div>}
-        <p className="text-muted text-center text-[12px] pt-1">WASD mover · Espaço dash · 1–5 frascos · V portal · E interagir · G flare · Blight Tab/6–0/U</p>
+        <p className="text-muted text-center text-[12px] pt-1">WASD mover · Espaço dash · 1–5 frascos · R Eco de Assinatura (ressonância cheia) · V portal · E interagir · G flare · Blight Tab/6–0/U</p>
       </div>
       <PoeButton onClick={()=>R.portal()}>Portal (banca 75%)</PoeButton>
     </Overlay>}

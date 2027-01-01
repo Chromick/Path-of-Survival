@@ -6,7 +6,8 @@ import {ACTIVES,SUPPORTS,cur,persist,getSave,bonuses,parseEffectBonus,ACTIVE_MAP
  rnd,irnd,pick,clamp,dist2,fmtT,esc,groupCapacity,CLASS_ICON,SLOT_ICON,ACTS,actInfo,mapsUnlocked,gemCapFor,monsterLevelFor,ilvlCapFor,runLabel,discoverGem,gemMinAct,entityKindForGem,entityStats,rollMapItem,mapFx,mapModLabels,atlasBonuses,LABS,labUnlocked,ascPointsOf,pantheonFx,resistances,defenses,armorReduction,evadeChance,auraInfo,ENEMY_TUNING,enemyDamageMul,enemySpeedMul,enemyHpMul,createSpatialGrid,rollJewel,rollClusterJewel,rollFlask,gainFlaskCharges,useLabEnchant,normalizeFlasks,makeVeiled,organCounts,spendOrgan,applyCruciblePassive,applySynthImplicit,makeMirroredItem,corruptIncursionItem,activeProphecy,recordAtlasBossBank,gainSulphite,mapDropTier,recordWitness,invitationReady,invitationPlan,delveUnlocked,delveSulphiteCost,templeUnlocked,templeReady,templePlan,resetTempleState,normalizeTempleState,gainIncursionCharge,heistUnlocked,normalizeHeistState,canRunContract,gainRogueXp,gainContract,rollContract,contractMonsterLevelFor,normalizeKingsmarchState,goldForRun,shipTick,kingsmarchUnlocked,sanctumUnlocked,sanctumMonsterLevel,normalizeSanctumState,grantRelic,spendPinnacleInvitation,recordPinnacleBank,pinnacleCounts,rollNamedUnique,normalizePinnacleState} from './engine.js';
 import {vfxFor,burstFx,trailFx,drawParticle,drawProjectileShape,drawLineFx,drawZoneFx,setVfxPerf} from './vfx.js';
 import {PERF_PRESETS,normalizePerf} from './perf.js';
-import {sfx} from './audio.js';
+import {sfx,echoSfx} from './audio.js';
+import {signatureFor,echoElement,newResonance,resonanceGain,resonanceDecay,resonanceReady,resonanceSpend,drawMotif,echoLayerFx,ECHO_MAX,ECHO_RADIUS,ECHO_ANTICIPATION,ECHO_RESIDUE,ECHO_HITSTOP,ECHO_FX_CAP,ECHO_BASE_DAMAGE} from './echo.js'; // Eco de Assinatura (autoral)
 import {resolveSpec} from './skills-high.js';
 import {supportMods as supportModsPure} from './supports.js'; // ETAPA 4: catálogo+mods
 import {ACT_ENEMIES,LAB_ENEMIES,ELITE_AFFIXES,enemiesFor,bossKitFor,bossPhase} from './enemies.js'; // inimigos/bosses: referência primeiro
@@ -58,7 +59,7 @@ export function snapshot(){const ch=cur();return{P:P&&{hp:P.hp,maxhp:P.maxhp,man
   crit:P.crit,critMulti:P.critMulti,charges:P.charges,maxCharges:P.maxCharges,auras:P.auras,ailments:Object.keys(P.ailments).filter(k=>P.ailments[k].t>0)},
   time,kills,runTier,runDepth,runScore,runCharXP:Math.round(runCharXP),bossActive,runSel,blightedMap:!!(mapItem&&mapItem.blighted),runLabel:(mapItem&&mapItem.blighted)?'🍄 Mapa Blighted Tier '+runSel.tier:(mapItem&&mapItem.logbook)?'📖 Logbook de Dannig Tier '+runSel.tier:runLabel(runSel),mapMods:mapItem?mapModLabels(mapItem):[],mapQuantity:mapItem?(mapItem.quantity||0)+(atlasFx.quantity||0):0,bossName:runSel.kind==='map'?(mapBossKitRun?mapBossKitRun.name+' ('+mapBossKitRun.bandLabel+')':'Chefe do mapa'):runSel.kind==='invitation'?'Chefões testemunhados da Maven':runSel.kind==='delve'?'Guardião da Mina':runSel.kind==='temple'?'O Omnitector':runSel.kind==='heistrun'?'Alvo do contrato':runSel.kind==='lab'?'Izaro, o Imperador':actInfo(runSel.act).boss,monsterLevel:monsterLevelFor(runSel),name:ch?ch.name:'',
   noGemLevelUp:!!(ch&&ch.noGemLevelUp),freeSockets:ch?freeSocketCount(ch):0,groups:groups.map(g=>({active:g.active,level:g.level,quality:g.quality,supports:[...g.supports],piece:g.piece,socketIndex:g.socketIndex,cap:groupCapacityRun(g),manaCost:manaCostFor({req:g.meta.req,level:g.level,supports:g.supports.length,behavior:effectiveBehavior(g)})})),entities:{minions:minions.length,totems:totems.length,traps:traps.length,minionHp:minions.reduce((a,m)=>a+Math.max(0,m.hp),0),minionMaxHp:minions.reduce((a,m)=>a+m.maxhp,0)},
-  events:eventSnapshot(),lootFilter:{id:lootFilterPreset,label:lootFilterLabel(lootFilterPreset)},flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
+  events:eventSnapshot(),echo:(()=>{const sg=signatureFor(cur()&&cur().cls);return{pct:Math.round(echoRes.value),ready:resonanceReady(echoRes),name:sg.name,color:sg.color};})(),lootFilter:{id:lootFilterPreset,label:lootFilterLabel(lootFilterPreset)},flasks:ch?ch.flasks.map((f,i)=>({...f,charges:Math.floor(f.charges),active:P?Math.max(0,P.buffs[f.flaskKind]||0):0})):[],mini:P?enemies.slice(0,80).map(e=>[Math.round((e.x-P.x)/18),Math.round((e.y-P.y)/18),e.boss?2:e.elite?1:0]):[]};}
 /* ---------- Comportamento das gemas (famílias adaptadas ao survivors) ---------- */
 function gemElement(meta){const t=meta.tags;
   if(t.includes('Fire'))return{name:'fire',color:'#ff8a3c'};
@@ -133,6 +134,7 @@ let sanctumRun=null; // Onda 11: Forbidden Sanctum (17A)
 let pinnacleRun=null; // Onda 12: arena pinnacle (27A)
 let ultFxCache=ultimatumFx([]); // fx agregados dos mods escolhidos (neutro fora do trial)
 let lootFilterPreset='padrao'; // S24: preset do personagem, lido no newRun
+let echoRes=newResonance(),echoFx=[],hitstopT=0; // Eco de Assinatura: ressonância + camadas desenhadas + hitstop do impacto
 let runSel={kind:'act',act:1};let mapItem=null,mapFxNow=mapFx([]),atlasFx=atlasBonuses(null);
 /* Performance: teto de inimigos simultâneos com fila de spawn (elite/boss
    furam a fila), grid espacial p/ colisão/AoE/nearest, HUD a 10Hz (antes:
@@ -545,7 +547,7 @@ function newRun(sel){
   P.culling=(b.uniqueFlags||[]).includes('culling')?0.10:0; // S7: efeito de unique
   P.onslaughtCapable=(b.uniqueFlags||[]).includes('onslaught');P.onslaughtT=0;
   evTimers={};for(const k of EVENT_KINDS)evTimers[k]=eventEligible(k,runSel)?(EVENT_SCHEDULE[k].first+(runSel.kind==='lab'?25:0))/(1+(atlasFx.eventChance||0)/100):Infinity; // S11 nó Maven acelera eventos
-  time=0;kills=0;spawnT=0;eliteT=['delve','temple','heistrun','sanctum','pinnacle'].includes(runSel.kind)?99999:38;bossT=['delve','temple','heistrun','sanctum'].includes(runSel.kind)?99999:runSel.kind==='pinnacle'?10:runSel.kind==='invitation'?18:runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
+  time=0;kills=0;spawnT=0;echoRes=newResonance();echoFx=[];hitstopT=0;eliteT=['delve','temple','heistrun','sanctum','pinnacle'].includes(runSel.kind)?99999:38;bossT=['delve','temple','heistrun','sanctum'].includes(runSel.kind)?99999:runSel.kind==='pinnacle'?10:runSel.kind==='invitation'?18:runSel.kind==='lab'?95:140;labTrapT=7;shake=0;runScore=0;runDepth=0;bossesKilled=0;scoreFrac=0;runCharXP=0;bossActive=false;bossAddT=0;
   ch.runs++;persist();
   if(runSel.kind==='delve')startMine(ch,runSel.depth);
   if(runSel.kind==='temple')startTempleRun(ch,runSel.plan);
@@ -709,6 +711,7 @@ function hurtEnemy(e,dmg,crit,opts){
     toast('🕸 Einhar: “Segura ela aí… CAPTURANDO!” A besta está na rede — proteja a captura.');
     sfx('impact-warcry');updateBuild();return;}
   e.hp-=dmg;e.flash=0.08;
+  if(crit&&dmg>0)resonanceGain(echoRes,'crit',time); // Eco: crit alimenta a ressonância (com teto/s)
   /* Alchemist's Mark: fogo/caos acumula no alvo único e explode no limiar */
   if(e.mark&&e.mark.kind==='alchemist'&&e.mark.t>0&&(opts.element==='fire'||opts.element==='chaos')&&!opts.alchExplode){
     e.alch=(e.alch||0)+dmg;const mg=e.mark.group;
@@ -731,6 +734,7 @@ function hurtEnemy(e,dmg,crit,opts){
   const leechManaPct=(opts.leechMana||0)+(P.leechMana||0);
   if(leechManaPct>0)P.leechManaPool+=dmg*leechManaPct/100;
   if(e.hp<=0&&!e.dead){e.dead=true;kills++;cur().totalKills++;
+    resonanceGain(echoRes,e.boss?'boss':e.elite?'elite':'kill',time); // Eco de Assinatura
     if(_sm)supportOnKill(e,opts.group,_sm,opts); // ETAPA 4 phantasm/on-kill/gatilho melee
     P.valor=Math.min(50,(P.valor||0)+1); // War Banner acumula Valor ao matar
     if(P.onslaughtCapable)P.onslaughtT=4; // S7: Onslaught ao matar
@@ -2938,7 +2942,8 @@ function dash(){if(P&&P.dashCd<=0){P.dashT=0.16;P.dashCd=2.1;burst(P.x,P.y,'#a98
 
 /* ---------- Atualização da run ---------- */
 function update(dt){
-  time+=dt;scoreFrac+=dt*2.2*scoreMul();if(scoreFrac>=1){runScore+=Math.floor(scoreFrac);scoreFrac%=1;}
+  if(hitstopT>0){hitstopT-=dt;updateEchoFx(dt);return;} // hitstop do Eco: congela o mundo, não a coreografia
+  time+=dt;resonanceDecay(echoRes,time,dt);updateEchoFx(dt);scoreFrac+=dt*2.2*scoreMul();if(scoreFrac>=1){runScore+=Math.floor(scoreFrac);scoreFrac%=1;}
   let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
   let my=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
   if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>14){mx=dx/d;my=dy/d;}}
@@ -7977,6 +7982,7 @@ function draw(){
     if(z.kind==='frostbomb')drawProjectileShape(ctx,p.x,p.y-12,0,
       Object.assign({},z.vfx,{size:1.5+Math.sin(time*10)*0.18}),time,glowSprite);}
   drawEvents(S); // Onda 1: objetos/círculo/espírito/setas
+  drawEchoFx(S); // Eco de Assinatura: resíduo no chão, antecipação/impacto por cima
   for(const l of loots){const p=S(l);if(p.x<-80||p.y<-80||p.x>W+80||p.y>H+80)continue;
     if(l._filter&&!l._filter.show)continue; // S24: escondido não desenha
     const bob=Math.sin(l.bob)*4;ctx.textAlign='center';
@@ -8498,6 +8504,59 @@ function draw(){
     ctx.fillStyle='rgba(243,210,122,.7)';ctx.beginPath();ctx.arc(joy.x,joy.y,18,0,6.29);ctx.fill();}
 }
 
+/* ---------- Eco de Assinatura (autoral, refs-ui/VFX-SFX-AUTORAL.md) ----------
+   Ressonância cheia + tecla R: antecipação (motivo contrai + nota subindo)
+   -> impacto em área (motivo explode + acorde + hitstop/shake leve)
+   -> resíduo gravado no chão. Dano escala com a skill mais forte da build;
+   elemento dominante tinge cor/timbre. Caps e Opções respeitados. */
+function echoDominantGroup(){
+  let best=null,bd=-1;
+  for(const g of groups){if(g.behavior==='aura')continue;
+    const d=groupDamage(g,ECHO_BASE_DAMAGE);if(d>bd){bd=d;best=g;}}
+  return best;}
+export function unleashEcho(){
+  if(mode!=='playing'||!P)return false;
+  const sig=signatureFor(cur()&&cur().cls);
+  if(!resonanceReady(echoRes)){
+    floater(P.x,P.y-62,'◉ Eco '+Math.round(echoRes.value)+'% — mate e crit pra encher',sig.color);
+    return false;}
+  resonanceSpend(echoRes);
+  const g=echoDominantGroup();
+  const element=g?elemOf(g,modsOf(g)).name:'physical';
+  if(echoFx.length>=ECHO_FX_CAP)echoFx.shift();
+  echoFx.push({x:P.x,y:P.y,phase:'anticipation',t:0,dur:ECHO_ANTICIPATION,
+    sig,element,group:g});
+  echoSfx(sig,element,'anticipation');
+  floater(P.x,P.y-66,'◉ '+sig.name+'!',sig.color);
+  updateBuild();return true;}
+function updateEchoFx(dt){
+  for(const fx of echoFx){fx.t+=dt;
+    if(fx.phase==='anticipation'&&fx.t>=fx.dur){ // impacto
+      fx.phase='impact';fx.t=0;fx.dur=0.34;fx.x=P?P.x:fx.x;fx.y=P?P.y:fx.y;
+      hitstopT=ECHO_HITSTOP;
+      if(perf.shake!==false)shake=Math.max(shake,5);
+      echoSfx(fx.sig,fx.element,'impact');
+      burst(fx.x,fx.y,echoElement(fx.element).color,26,300);
+      burst(fx.x,fx.y,fx.sig.color,18,210);
+      const g=fx.group;
+      grid.query(fx.x,fx.y,ECHO_RADIUS+48,o=>{
+        if(o.hp>0&&!o.dead&&dist2(fx,o)<(ECHO_RADIUS+o.r)*(ECHO_RADIUS+o.r))
+          hurtEnemy(o,g?groupDamage(g,ECHO_BASE_DAMAGE):ECHO_BASE_DAMAGE*2,false,
+            {element:fx.element,knock:1.4,noChain:true});});
+    }else if(fx.phase==='impact'&&fx.t>=fx.dur){
+      fx.phase='residue';fx.t=0;fx.dur=ECHO_RESIDUE;
+      echoSfx(fx.sig,fx.element,'residue');
+    }}
+  echoFx=echoFx.filter(fx=>fx.t<fx.dur);}
+function drawEchoFx(S){
+  for(const fx of echoFx){const p=S(fx);
+    if(p.x<-ECHO_RADIUS-60||p.y<-ECHO_RADIUS-60||p.x>W+ECHO_RADIUS+60||p.y>H+ECHO_RADIUS+60)continue;
+    const{ r,alpha }=echoLayerFx(fx.phase,fx.t/fx.dur);
+    ctx.save();ctx.translate(p.x,p.y);
+    ctx.strokeStyle=fx.phase==='residue'?fx.sig.color:echoElement(fx.element).color;
+    if(perf.quality!=='baixa'){ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;}
+    drawMotif(ctx,fx.sig.motif,r,alpha*perf.vfxAlpha,time,fx.phase);
+    ctx.restore();}}
 export {newRun,update,draw,useFlask,dash,doCarry,endRun,keys,labEnchantUse};
 export function chooseLevel(c,target){c.apply(target);mode='playing';updateBuild();}
 /* Toggle "sem gemas no level-up": persiste no personagem (vale nas próximas

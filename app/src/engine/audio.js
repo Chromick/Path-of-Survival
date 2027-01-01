@@ -1,5 +1,6 @@
 // Trilha e efeitos sintetizados (WebAudio) — sem arquivos
 import {musicSpecFor} from './onda8.js'; // S22 música leve por ato
+import {echoElement} from './echo.js'; // Eco de Assinatura: timbre por elemento
 let ctx=null,master=null,drone=null;
 function ensure(){if(ctx)return ctx;
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -65,3 +66,44 @@ export function sfx(kind){const s=settings();if(s.sfx===false)return;
     const ng=ctx.createGain();ng.gain.setValueAtTime(conf[4]*0.9,t);
     ng.gain.exponentialRampToValueAtTime(.0001,t+conf[2]);
     src.connect(f);f.connect(ng);ng.connect(master);src.start(t);}}
+
+/* Eco de Assinatura: motivo sonoro da classe sintetizado (sem arquivo,
+   sem ElevenLabs/Kling). Três camadas sincronizadas com o visual:
+   antecipação = nota subindo; impacto = acorde do motivo + ruído do
+   elemento; resíduo = última nota caindo e desvanecendo.
+   Respeita Opções > Som (sfx) e tem throttle próprio. */
+export function echoSfx(sig,element,layer){
+  const s=settings();if(s.sfx===false||!sig)return;
+  const now=performance.now(),key='echo-'+layer;
+  if(now-(_lastSfx[key]||0)<120)return;
+  _lastSfx[key]=now;ensure();ctx.resume();
+  const el=echoElement(element),t=ctx.currentTime;
+  const freq=n=>sig.root*Math.pow(2,(n+el.shift)/12);
+  const note=(f,at,dur,vol,type)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||el.wave;o.frequency.setValueAtTime(f,t+at);
+    g.gain.setValueAtTime(0.0001,t+at);
+    g.gain.exponentialRampToValueAtTime(vol,t+at+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+at+dur);
+    o.connect(g);g.connect(master);o.start(t+at);o.stop(t+at+dur+0.05);};
+  if(layer==='anticipation'){
+    // sobe pelo motivo: cada nota um degrau, volume crescendo
+    sig.notes.forEach((n,i)=>note(freq(n),i*0.055,0.22,0.028+i*0.012));
+  }else if(layer==='impact'){
+    sig.notes.forEach(n=>note(freq(n),0,0.5,0.075));
+    note(freq(12),0,0.65,0.06,'sine'); // oitava por cima, brilho
+    const len=Math.floor(ctx.sampleRate*0.32),buf=ctx.createBuffer(1,len,ctx.sampleRate),
+      d=buf.getChannelData(0);
+    let ns=987654;for(let i=0;i<len;i++){ns=(ns*48271)%2147483647;
+      d[i]=((ns/2147483647)*2-1)*(1-i/len);} // ruído determinístico
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=el.noise;
+    const ng=ctx.createGain();ng.gain.setValueAtTime(0.09,t);
+    ng.gain.exponentialRampToValueAtTime(0.0001,t+0.32);
+    src.connect(f);f.connect(ng);ng.connect(master);src.start(t);
+  }else{ // residue: a assinatura "ecoando" pra longe
+    const last=sig.notes[sig.notes.length-1];
+    note(freq(last),0,0.9,0.035,'sine');
+    note(freq(last-12),0.12,1.1,0.025,'sine');
+  }
+}
