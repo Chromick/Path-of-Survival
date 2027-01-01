@@ -18,3 +18,9 @@ test('personagem antigo de outra classe preservado (nome não renomeado)',()=>{
   assert.equal(displayClassName('Templar'),'Templar');
   assert.equal(displayClassName('Scion'),'Scion');
 });
+test('gameplay iso catedral: janelas, rosácea, caco no inimigo, orbes rubi/teal',()=>{
+  const run=read('../src/engine/run.js'),ui=read('../src/components/ui.jsx');
+  for(const k of ['drawVitralBackdrop','drawRosaceaPools','caco','shard'])assert.ok(run.includes(k),k);
+  assert.match(ui,/#c1273a/);assert.match(ui,/#1b7a6e/);
+  assert.match(ui,/segmentos de chumbo/);
+});
