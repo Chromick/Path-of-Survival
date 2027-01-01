@@ -127,3 +127,18 @@ e 1920×850: nome + ATRAVESSAR visíveis nos dois).
   seleção, hub, run, árvore), `app/public/icon-witch.webp` (busto
   130×130) e cópia de biblioteca `app/public/vitral/tecela-de-cacos.webp`.
 - Conferência lado a lado: `comparacao-3-classes.webp`.
+
+## Personagens aprovados (2027-01-01, Bruno: "gostei desses personagens")
+- Fontes fundo preto em `personagens/media-generation-extract-*.webp`
+  (Quebra-Vitral rubi/martelo, Vigia da Luz ouro/arco, Tecelã teal/cajado).
+- Processados: fundo preto removido por flood-fill da borda + rampa de
+  alpha na transição e descontaminação (sem halo), canvas igual
+  800×960, corpo 900px, pés y935, centro pelo bbox.
+- Arquivos: `app/public/vitral/quebra-vitral.webp`, `vigia-da-luz.webp`,
+  `tecela-de-cacos.webp` + bustos 256×256 `icon-quebra-vitral.webp`,
+  `icon-vigia-da-luz.webp`, `icon-tecela-de-cacos.webp`.
+- Uso via `classArt()`/`classIcon()` em `engine/vitral.js`: criação,
+  seleção, hub, zona (flip por direção mantido, altura 118px), árvore,
+  retrato da run e ClassIcon. Classes antigas mantêm sprite/ícone delas.
+- Folha de conferência: `personagens/folha-personagens.webp`;
+  comparativo telas: `comparacao-personagens.webp`.

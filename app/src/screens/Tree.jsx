@@ -6,6 +6,7 @@ import {matchesSearch,filterSearch,treeNodeSearchFields,gemSearchFields,jewelSea
 import {supportSpec} from '../engine/supports.js';
 import ASC_ICONS from '../data/asc-icons.json';
 import {treeFrameSpec,ascPortraitSpec} from '../engine/onda8.js'; // V14/V2
+import {classArt} from '../engine/vitral.js';
 /* Mini-árvore de ascendência igual ao jogo: nós/posições/efeitos reais 3.30,
    ícone real (atlas asc-icons), caminho aceso, sem label (só tooltip). */
 function AscMiniTree({tree,alloc,pending,canSet,onNode,onHover,size=520,query=''}){
@@ -243,7 +244,7 @@ export function Tree({ch,save,onBack,refresh}){
       const i=new Image();i.onload=()=>draw();
       i.src='/sprites/tree-icons'+(variant==='dim'?'-dim':'')+'-'+s+'.webp';sheets[variant].push(i);}
     const CLASS_ART={};for(const c of['Marauder','Ranger','Witch','Duelist','Templar','Shadow','Scion']){
-      const i=new Image();i.onload=()=>draw();i.src='/sprites/player-'+c.toLowerCase()+'-v5.webp';CLASS_ART[c]=i;}
+      const i=new Image();i.onload=()=>draw();i.src=classArt(c);CLASS_ART[c]=i;}
     const ASC_ART=ch.asc?(()=>{const i=new Image();i.onload=()=>draw();
       i.src=ascPortraitSpec(ch.asc,ch.cls).src;return i;})():null; // V2 retrato da ascendência
     const allocSet=new Set([...ch.passives,...Object.keys(ch.masteries||{})]);

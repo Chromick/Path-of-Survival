@@ -2,7 +2,7 @@ import React,{useRef,useEffect,useState} from 'react';
 import * as E from '../engine/engine.js';
 import * as Z from '../engine/zone.js';
 import {isoProject,isoUnproject,sortByDepth} from '../engine/iso.js';
-import {displayClassName} from '../engine/vitral.js';
+import {displayClassName,classArt} from '../engine/vitral.js';
 import {startAmbient,sfx} from '../engine/audio.js';
 import {skillImg,gemImg} from '../components/ui.jsx';
 
@@ -26,7 +26,7 @@ export default function Zone({sel,onExit}){
     const before=E.charLevelOf(ch);ch.level=before;
     const imgs={};
     const load=(k,src)=>{const im=new Image();im.src=src;imgs[k]=im;};
-    load('player','/sprites/player-'+ch.cls.toLowerCase()+'-v5.webp');
+    load('player',classArt(ch.cls));
     load('enemy','/sprites/enemy-act'+(sel.kind==='map'?10:sel.act||1)+'.webp');
     load('boss','/sprites/boss-'+(sel.kind==='map'?'kitava':BOSS_SPRITE[sel.act||1])+'-v2.webp');
     load('bg','/vitral/bg-catedral.webp');
@@ -223,7 +223,7 @@ function draw(ctx,cv,st,imgs,ch,aim){
   for(const o of sortByDepth(ents)){const c=toScreen(o.x,o.y);
     ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(c.x,c.y+4,o.player?30:26,11,0,0,Math.PI*2);ctx.fill();
     if(o.player){
-      if(imgs.player?.complete){const h=118,w=h*240/360;
+      if(imgs.player?.complete){const h=118,w=h*(imgs.player.naturalWidth/imgs.player.naturalHeight||240/360);
         ctx.save();if(p.face<0){ctx.translate(c.x,c.y);ctx.scale(-1,1);ctx.translate(-c.x,-c.y);}
         if(p.hurtT>0)ctx.globalAlpha=0.65;
         ctx.drawImage(imgs.player,c.x-w/2,c.y-h+8,w,h);ctx.restore();}

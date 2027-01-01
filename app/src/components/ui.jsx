@@ -4,6 +4,7 @@ export {drawnIconUri};
 import React from 'react';
 import {gemInfo} from '../engine/geminfo.js';
 import {iconForItem,itemIconScale} from '../engine/items.js';
+import {classIcon} from '../engine/vitral.js';
 export {itemIconScale};
 /* Borda de raridade estilo PoE (pedido do Bruno): item em qualquer tela
    mostra a raridade na borda — normal cinza, mágico azul, raro
@@ -120,8 +121,8 @@ export const Toggle=({on,onClick})=>(
 export const ClassIcon=({cls,asc,size=54})=>{
   const spec=ascPortraitSpec(asc,cls);
   return <span className="relative inline-block" title={spec.label}>
-    <img src={asc?spec.src:`icon-${cls.toLowerCase()}.webp`} alt={asc||cls}
-      onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=`icon-${cls.toLowerCase()}.webp`;}}
+    <img src={asc?spec.src:classIcon(cls)} alt={asc||cls}
+      onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=classIcon(cls);}}
       style={{width:size,height:size,filter:spec.filter,borderColor:asc?spec.color:undefined,
         boxShadow:asc?`0 4px 14px rgba(0,0,0,.7),0 0 10px ${spec.color}66`:undefined}}
       className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)]"/>

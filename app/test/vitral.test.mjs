@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert';import fs from 'node:fs';
-import {START_CLASSES,START_CLASS_IDS,displayClassName} from '../src/engine/vitral.js';
+import {START_CLASSES,START_CLASS_IDS,displayClassName,classArt,classIcon} from '../src/engine/vitral.js';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 test('criação: somente 3 classes iniciais for/des/int com nome próprio',()=>{
   assert.equal(START_CLASSES.length,3);
@@ -64,4 +64,16 @@ test('seleção Vitral Negro: biblioteca, cards reais, ações e comparação',(
   assert.match(menu,/Enter.*onPlay|e\.key==='Enter'/); // ENTER confirma
   assert.match(menu,/Excluir personagem/); // confirmação de exclusão
   assert.doesNotMatch(app,/Voltar pro login.*<Select/); // sem Voltar sobre a logo
+});
+
+test('personagens aprovados: arte nova nas 3 classes, antigas preservadas',()=>{
+  assert.equal(classArt('Marauder'),'/vitral/quebra-vitral.webp');
+  assert.equal(classArt('Ranger'),'/vitral/vigia-da-luz.webp');
+  assert.equal(classArt('Witch'),'/vitral/tecela-de-cacos.webp');
+  assert.equal(classArt('Templar'),'/sprites/player-templar-v5.webp');
+  for(const c of START_CLASSES)for(const f of [c.art,c.iconArt])
+    assert.ok(fs.existsSync(new URL('../public'+f,import.meta.url)),f);
+  assert.equal(classIcon('Scion'),'/icon-scion.webp');
+  for(const f of ['../src/screens/Creation.jsx','../src/screens/Menu.jsx','../src/screens/Zone.jsx','../src/screens/Tree.jsx'])
+    assert.ok(read(f).includes('classArt'),f);
 });
