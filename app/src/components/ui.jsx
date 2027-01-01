@@ -118,11 +118,11 @@ export const Toggle=({on,onClick})=>(
   <button onClick={onClick} className={`w-[34px] h-[34px] rounded-full border-2 border-gold-700 text-white shrink-0 ${on?'bg-[radial-gradient(circle_at_38%_32%,#ffb27a,#8e3a12_72%)]':'bg-[radial-gradient(circle_at_38%_32%,#9a9aa2,#33333c_72%)] text-[#888]'}`}>{on?'✓':'✕'}</button>);
 /* V2: com ascendência, o retrato é o DELA (arte asc-*.webp + cor/sigilo
    programáticos por ascendência), não mais busto da classe + medalhão. */
-export const ClassIcon=({cls,asc,size=54})=>{
+export const ClassIcon=({cls,asc,size=54,level=30})=>{
   const spec=ascPortraitSpec(asc,cls);
   return <span className="relative inline-block" title={spec.label}>
-    <img src={asc?spec.src:classIcon(cls)} alt={asc||cls}
-      onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=classIcon(cls);}}
+    <img src={asc?spec.src:classIcon(cls,level)} alt={asc||cls}
+      onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=classIcon(cls,level);}}
       style={{width:size,height:size,filter:spec.filter,borderColor:asc?spec.color:undefined,
         boxShadow:asc?`0 4px 14px rgba(0,0,0,.7),0 0 10px ${spec.color}66`:undefined}}
       className="object-cover border-2 border-gold-700 rounded shadow-[0_4px_14px_rgba(0,0,0,.7)]"/>

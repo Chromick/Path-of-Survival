@@ -244,7 +244,7 @@ export function Tree({ch,save,onBack,refresh}){
       const i=new Image();i.onload=()=>draw();
       i.src='/sprites/tree-icons'+(variant==='dim'?'-dim':'')+'-'+s+'.webp';sheets[variant].push(i);}
     const CLASS_ART={};for(const c of['Marauder','Ranger','Witch','Duelist','Templar','Shadow','Scion']){
-      const i=new Image();i.onload=()=>draw();i.src=classArt(c);CLASS_ART[c]=i;}
+      const i=new Image();i.onload=()=>draw();i.src=classArt(c,c===ch.cls?ch.level:30);CLASS_ART[c]=i;}
     const ASC_ART=ch.asc?(()=>{const i=new Image();i.onload=()=>draw();
       i.src=ascPortraitSpec(ch.asc,ch.cls).src;return i;})():null; // V2 retrato da ascendência
     const allocSet=new Set([...ch.passives,...Object.keys(ch.masteries||{})]);

@@ -2,7 +2,7 @@ import React,{useRef,useEffect,useState} from 'react';
 import * as E from '../engine/engine.js';
 import * as Z from '../engine/zone.js';
 import {isoProject,isoUnproject,sortByDepth} from '../engine/iso.js';
-import {displayClassName,classArt} from '../engine/vitral.js';
+import {displayClassName,classArt,visualStage} from '../engine/vitral.js';
 import {startAmbient,sfx} from '../engine/audio.js';
 import {skillImg,gemImg} from '../components/ui.jsx';
 
@@ -26,13 +26,19 @@ export default function Zone({sel,onExit}){
     const before=E.charLevelOf(ch);ch.level=before;
     const imgs={};
     const load=(k,src)=>{const im=new Image();im.src=src;imgs[k]=im;};
-    load('player',classArt(ch.cls));
+    load('player',classArt(ch.cls,ch.level));
+    let stage=visualStage(ch.level);
     load('enemy','/sprites/enemy-act'+(sel.kind==='map'?10:sel.act||1)+'.webp');
     load('boss','/sprites/boss-'+(sel.kind==='map'?'kitava':BOSS_SPRITE[sel.act||1])+'-v2.webp');
     load('bg','/vitral/bg-catedral.webp');
     const cb={charLevel:ch.level,
       onKill:(e,xp)=>{ch.charXP=Math.min(E.xpForLevel(E.MAX_LEVEL),(ch.charXP||0)+xp);
-        ch.totalKills=(ch.totalKills||0)+1;E.gainFlaskCharges(ch,e.kind==='boss'?10:e.kind==='elite'?3:0.5);},
+        ch.totalKills=(ch.totalKills||0)+1;E.gainFlaskCharges(ch,e.kind==='boss'?10:e.kind==='elite'?3:0.5);
+        // progressão visual: cruzou nv.10/30, troca o sprite na hora + aviso
+        const lvl=E.charLevelOf(ch),st2=visualStage(lvl);
+        if(st2>stage){stage=st2;load('player',classArt(ch.cls,lvl));
+          setToast('✦ O vitral se fecha sobre você — nível '+lvl+', nova armadura!');
+          setTimeout(()=>setToast(''),4200);sfx('loot');}},
       onLoot:l=>{
         if(l.kind==='currency')E.addToInventory(ch,{kind:'currency',name:l.name,count:l.count||1});
         else if(l.kind==='map')E.addToInventory(ch,{kind:'map',map:E.rollMapItem(l.tier)});

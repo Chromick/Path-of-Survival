@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert';import fs from 'node:fs';
-import {START_CLASSES,START_CLASS_IDS,displayClassName,classArt,classIcon} from '../src/engine/vitral.js';
+import {START_CLASSES,START_CLASS_IDS,displayClassName,classArt,classIcon,visualStage} from '../src/engine/vitral.js';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 test('criação: somente 3 classes iniciais for/des/int com nome próprio',()=>{
   assert.equal(START_CLASSES.length,3);
@@ -76,4 +76,30 @@ test('personagens aprovados: arte nova nas 3 classes, antigas preservadas',()=>{
   assert.equal(classIcon('Scion'),'/icon-scion.webp');
   for(const f of ['../src/screens/Creation.jsx','../src/screens/Menu.jsx','../src/screens/Zone.jsx','../src/screens/Tree.jsx'])
     assert.ok(read(f).includes('classArt'),f);
+});
+
+test('progressão visual por nível: estágios 1/2/3 nos limiares 10 e 30',()=>{
+  assert.equal(visualStage(1),1);assert.equal(visualStage(9),1);
+  assert.equal(visualStage(10),2);assert.equal(visualStage(29),2);
+  assert.equal(visualStage(30),3);assert.equal(visualStage(100),3);
+  assert.equal(classArt('Marauder',1),'/vitral/quebra-vitral-e1.webp');
+  assert.equal(classArt('Marauder',10),'/vitral/quebra-vitral-e2.webp');
+  assert.equal(classArt('Marauder',30),'/vitral/quebra-vitral.webp');
+  assert.equal(classArt('Ranger',5),'/vitral/vigia-da-luz-e1.webp');
+  assert.equal(classArt('Witch',29),'/vitral/tecela-de-cacos-e2.webp');
+  assert.equal(classIcon('Witch',1),'/vitral/icon-tecela-de-cacos-e1.webp');
+  assert.equal(classIcon('Ranger',30),'/vitral/icon-vigia-da-luz.webp');
+  // classes antigas não têm estágio: sprite delas em qualquer nível
+  assert.equal(classArt('Templar',1),'/sprites/player-templar-v5.webp');
+  assert.equal(classArt('Templar',50),'/sprites/player-templar-v5.webp');
+  // todos os arquivos de estágio existem
+  for(const c of START_CLASSES)for(const lvl of [1,10,30])
+    for(const f of [classArt(c.id,lvl),classIcon(c.id,lvl)])
+      assert.ok(fs.existsSync(new URL('../public'+f,import.meta.url)),f);
+  // telas usam o nível real; criação mostra estágio 1 + dica
+  assert.match(read('../src/screens/Creation.jsx'),/classArt\(sc\.id,1\)/);
+  assert.match(read('../src/screens/Creation.jsx'),/visual evolui nos níveis 10 e 30/);
+  assert.match(read('../src/screens/Menu.jsx'),/classArt\(c\.cls,c\.level\)/);
+  assert.match(read('../src/screens/Menu.jsx'),/classArt\(ch\.cls,ch\.level\)/);
+  assert.match(read('../src/screens/Zone.jsx'),/O vitral se fecha sobre você/);
 });

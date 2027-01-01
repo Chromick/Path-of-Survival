@@ -142,3 +142,24 @@ e 1920×850: nome + ATRAVESSAR visíveis nos dois).
   retrato da run e ClassIcon. Classes antigas mantêm sprite/ícone delas.
 - Folha de conferência: `personagens/folha-personagens.webp`;
   comparativo telas: `comparacao-personagens.webp`.
+
+## Progressão visual por nível (2027-01-01, ideia do Bruno)
+- Começa mais normal, sem tanta armadura; o vitral se fecha sobre o
+  personagem conforme o nível: **estágio 1 nv.1–9, estágio 2 nv.10–29,
+  estágio 3 nv.30+** (armadura completa = personagens aprovados).
+- Fontes fundo preto em `personagens/media-generation-same-*.webp`
+  (Quebra/Vigia/Tecelã e1/e2), processadas igual ao estágio 3:
+  flood-fill da borda + rampa de alpha, canvas 800×960, corpo 900px,
+  pés y935.
+- Arquivos: `app/public/vitral/{quebra-vitral,vigia-da-luz,tecela-de-cacos}-e1.webp`
+  e `-e2.webp` + bustos `icon-*-e1/e2.webp` 256×256.
+- Uso: `classArt(classe,nivel)`/`classIcon(classe,nivel)`/`visualStage(nivel)`
+  em `engine/vitral.js`. Criação mostra estágio 1 com dica "o visual
+  evolui nos níveis 10 e 30"; seleção/hub/zona/árvore pelo nível real;
+  ao cruzar nv.10/30 na zona, sprite troca na hora com aviso
+  "O vitral se fecha sobre você".
+- Classes antigas preservadas não têm estágio (sprite delas sempre).
+- Folha 3×3: `progressao-visual.webp`.
+- Futuro (Bruno): peças de equipamento equipadas compõem o visual do
+  personagem — muitos assets, não agora; por enquanto progressão é
+  por nível.

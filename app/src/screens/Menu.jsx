@@ -66,7 +66,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
           <RosaceaPool className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
             style={{width:u(940),maxWidth:'98%',bottom:u(150),opacity:.88,
               filter:`saturate(.72) brightness(.82) drop-shadow(0 0 ${u(46)}px ${vnClassColor(c.cls)}66)`}}/>
-          <img key={c.id} src={classArt(c.cls)}
+          <img key={c.id} src={classArt(c.cls,c.level)}
             alt={displayClassName(c.cls)}
             className="absolute left-1/2 -translate-x-1/2 object-contain"
             style={{height:u(620),maxHeight:'calc(100% - '+u(150)+'px)',bottom:u(232),
@@ -151,7 +151,7 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col" style={{gap:u(18),paddingRight:u(4)}}>
             {chars.map(x=><CharCard key={x.id} scale={s} color={vnClassColor(x.cls)}
-              selected={!!c&&x.id===c.id} portrait={classIcon(x.cls)}
+              selected={!!c&&x.id===c.id} portrait={classIcon(x.cls,x.level)}
               name={x.name} classLabel={x.asc||displayClassName(x.cls)} level={x.level}
               xpPct={xpPct(x)} onClick={()=>setSel(x.id)} onDoubleClick={()=>onPlay(x.id)}/>)}
             {!chars.length&&<div className="text-center" style={{padding:`${u(40)}px ${u(20)}px`,
@@ -291,7 +291,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
             NÍVEL {ch.level} · {(ch.asc||ch.cls).toUpperCase()}{ch.asc?' · '+ch.cls.toUpperCase():''} · LIGA {E.leagueLabel(ch)}</p>
           <div className="relative flex-1 min-h-0 w-full flex items-end justify-center">
             <div className="absolute bottom-[6%] w-[420px] max-w-[86%] h-[420px] max-h-[52dvh] rounded-full bg-[radial-gradient(circle,rgba(217,185,106,.18),transparent_65%)] pointer-events-none"/>
-            <img src={classArt(ch.cls)} alt={ch.cls}
+            <img src={classArt(ch.cls,ch.level)} alt={ch.cls}
               className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
             <div className="absolute bottom-0 w-[min(380px,80%)] h-[26px] rounded-[50%] bg-[radial-gradient(ellipse,rgba(0,0,0,.88),transparent_70%)] pointer-events-none"/>
           </div>

@@ -33,5 +33,19 @@ export const VITRAL={lead:'#0a0a0f',gold:'#d4af37',goldLight:'#ffe9a8',
 // Arte do personagem: 3 classes novas usam os personagens aprovados do
 // Vitral Negro (canvas 800x960, pés na mesma base); classes antigas
 // preservadas mantêm o sprite delas.
-export const classArt=id=>startClassOf(id)?.art||`/sprites/player-${String(id).toLowerCase()}-v5.webp`;
-export const classIcon=id=>startClassOf(id)?.iconArt||`/icon-${String(id).toLowerCase()}.webp`;
+//
+// Progressão visual por nível (Bruno, 2027-01-01): começa mais normal,
+// sem tanta armadura, e o vitral vai se fechando sobre o personagem —
+// estágio 1 nv.1–9, estágio 2 nv.10–29, estágio 3 (armadura completa,
+// arte aprovada) nv.30+. Futuro: peças de equipamento compõem o visual
+// (muitos assets; por enquanto a progressão é por nível).
+export const visualStage=level=>level>=30?3:level>=10?2:1;
+const stageSuffix=level=>{const st=visualStage(level);return st===3?'':'-e'+st;};
+export const classArt=(id,level=30)=>{
+  const sc=startClassOf(id);
+  if(!sc)return `/sprites/player-${String(id).toLowerCase()}-v5.webp`;
+  return sc.art.replace(/\.webp$/,stageSuffix(level)+'.webp');};
+export const classIcon=(id,level=30)=>{
+  const sc=startClassOf(id);
+  if(!sc)return `/icon-${String(id).toLowerCase()}.webp`;
+  return sc.iconArt.replace(/\.webp$/,stageSuffix(level)+'.webp');};

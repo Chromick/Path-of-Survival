@@ -81,7 +81,7 @@ export default function Creation({onCreate,onBack}){
             <button type="button" title={`${sc.name} — ${sc.attr}`} onClick={()=>setCls(sc.id)}
               className="relative flex flex-col items-center justify-end"
               style={{height:'100%',width:'100%'}}>
-              <img src={classArt(sc.id)} alt={sc.name}
+              <img src={classArt(sc.id,1)} alt={sc.name}
                 className="relative object-contain object-bottom pointer-events-none transition-all"
                 style={{height:u(active?568:508),maxHeight:'calc(100% - '+u(150)+'px)',
                   filter:active
@@ -104,7 +104,7 @@ export default function Creation({onCreate,onBack}){
           <span className="vn-key" style={{fontSize:u(17),marginLeft:u(16)}}>1–3</span> Trocar classe
         </span>
         <span className="hidden xl:block" style={{color:'#a99a78'}}>
-          <span style={{color:'#d4af37'}}>✦</span> Escolha quem atravessará o Vitral.</span>
+          <span style={{color:'#d4af37'}}>✦</span> O vitral se fecha sobre você: o visual evolui nos níveis 10 e 30.</span>
         <span className="hidden md:block" style={{color:'#a99a78'}}>Outras vozes ainda dormem no vitral.</span>
       </div>
     </main>
@@ -115,7 +115,7 @@ export default function Creation({onCreate,onBack}){
         <div className="relative flex flex-col min-h-0 h-full overflow-y-auto"
           style={{padding:`${u(20)}px ${u(34)}px ${u(14)}px`}}>
           <div className="flex shrink-0" style={{gap:u(26)}}>
-            <PortraitFrame src={classIcon(cls)} alt={sel.name} size={u(116)}/>
+            <PortraitFrame src={classIcon(cls,1)} alt={sel.name} size={u(116)}/>
             <div className="min-w-0 flex-1">
               <h2 className="uppercase" style={{fontSize:u(34),lineHeight:1.05,letterSpacing:'.05em',
                 color:'#f2e7c8',textShadow:'0 3px 10px #000'}}>{sel.name}</h2>
