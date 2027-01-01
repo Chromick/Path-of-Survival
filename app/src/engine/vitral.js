@@ -1,0 +1,28 @@
+// VITRAL NEGRO — identidade própria (imagens aprovadas por Bruno,
+// refs-ui/identidade/vitral-negro/). Inspiração nas mecânicas profundas,
+// visual/nomes nossos: nada idêntico ao PoE.
+//
+// Criação nova começa com SOMENTE 3 classes (força/destreza/inteligência).
+// Por baixo, cada uma usa a base mecânica existente (árvore/gemas/save
+// intactos); personagens antigos de outras classes continuam jogáveis.
+export const START_CLASSES=[
+  {id:'Marauder',name:'Quebra-Vitral',attr:'Força',color:'#c1273a',glow:'rgba(193,39,58,.55)',
+   title:'O punho que racha o sol',
+   lore:['Quando o sino rachou, ele não rezou: pegou o maior caco do chão e fez dele uma arma.',
+         'Cada golpe abre uma fenda nova no vitral — e a luz que vaza queima quem estiver perto.']},
+  {id:'Ranger',name:'Vigia da Luz',attr:'Destreza',color:'#d4af37',glow:'rgba(212,175,55,.55)',
+   title:'O olho na rosácea',
+   lore:['Ela mora onde a luz entra: no alto da rosácea, contando sombras no chão da nave.',
+         'Nenhuma horda atravessa o feixe sem ser vista. Nenhuma flecha dela erra o caco certo.']},
+  {id:'Witch',name:'Tecelã de Cacos',attr:'Inteligência',color:'#1b7a6e',glow:'rgba(27,122,110,.6)',
+   title:'A mão que costura vidro',
+   lore:['Ela recolhe os mortos do vitral e os costura de volta com fio de chumbo e reza torta.',
+         'O que ela tece não volta a viver — volta a servir.']},
+];
+export const START_CLASS_IDS=START_CLASSES.map(c=>c.id);
+export const startClassOf=id=>START_CLASSES.find(c=>c.id===id)||null;
+// Nome de exibição: classe inicial ganha nome próprio; personagem antigo
+// de outra classe mantém o nome dele (preservado, sem renomear save).
+export const displayClassName=id=>startClassOf(id)?.name||id;
+export const VITRAL={lead:'#0a0a0f',gold:'#d4af37',goldLight:'#ffe9a8',
+  ruby:'#c1273a',teal:'#1b7a6e',tealLight:'#7fe0c8',stone:'#23202a'};
