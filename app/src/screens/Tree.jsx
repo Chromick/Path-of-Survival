@@ -120,7 +120,7 @@ export function AscTreePanel({ch,refresh,onClose}){
         setInfo('Pontos de ascendência devolvidos. Pra trocar de ascendência: complete um labirinto e use o altar.');}}>
         Respec ascendência</PoeButton>
     </div>
-    {tip&&<div className="fixed z-[60] pointer-events-none w-[300px] border border-[#6b5322] bg-[linear-gradient(180deg,rgba(20,16,10,.97),rgba(5,7,11,.97))] shadow-[0_10px_30px_rgba(0,0,0,.9)] text-left"
+    {tip&&<div className="fixed z-[60] pointer-events-none w-[300px] border border-[#6b5322] bg-[radial-gradient(180px_90px_at_0%_0%,rgba(193,39,58,.28),transparent_70%),radial-gradient(180px_90px_at_100%_0%,rgba(27,122,110,.28),transparent_70%),linear-gradient(180deg,rgba(16,14,22,.97),rgba(7,6,12,.97))] shadow-[0_10px_30px_rgba(0,0,0,.9)] text-left"
       style={{left:Math.min(tip.x+16,innerWidth-316),top:Math.min(tip.y+16,innerHeight-200)}}>
       <div className="px-3 py-1.5 border-b border-gold-900 bg-black/50 text-center">
         <div className="text-gold-200 tracking-[.1em]">{tip.n.kind==='start'?ch.asc:tip.n.name}</div>
@@ -268,7 +268,28 @@ export function Tree({ch,save,onBack,refresh}){
     const draw=()=>{
       const v=view.current,W=cv.width,H=cv.height,q=queryRef.current,s=v.scale;
       const px=(x,y)=>[W/2+(x-v.x)*s,H/2+(y-v.y)*s];
-      ctx.fillStyle='#060809';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#07060c';ctx.fillRect(0,0,W,H);
+      /* SOL PARTIDO: a árvore é um vitral — cunhas rubi/teal/ouro e anéis
+         de chumbo atrás dos nós, centrados no medalhão (dados por baixo
+         intactos; só o visual é nosso) */
+      {const[sx,sy]=px(0,0),SR=1500*s;
+       if(sx>-SR&&sx<W+SR&&sy>-SR&&sy<H+SR){
+         const cols=['rgba(193,39,58,.10)','rgba(212,175,55,.08)','rgba(27,122,110,.10)'];
+         for(let k=0;k<24;k++){const a0=k*Math.PI/12,a1=a0+Math.PI/12;
+           ctx.fillStyle=cols[k%3];ctx.beginPath();ctx.moveTo(sx,sy);
+           ctx.arc(sx,sy,SR,a0,a1);ctx.closePath();ctx.fill();}
+         for(const f of[.18,.34,.52,.72,.94]){
+           ctx.strokeStyle='rgba(10,10,15,.85)';ctx.lineWidth=Math.max(2,3.2*s);
+           ctx.beginPath();ctx.arc(sx,sy,SR*f,0,7);ctx.stroke();
+           ctx.strokeStyle='rgba(212,175,55,.28)';ctx.lineWidth=Math.max(1,1.1*s);
+           ctx.beginPath();ctx.arc(sx,sy,SR*f,0,7);ctx.stroke();}
+         ctx.strokeStyle='rgba(10,10,15,.8)';ctx.lineWidth=Math.max(1.6,2.4*s);
+         for(let k=0;k<24;k++){const a=k*Math.PI/12;
+           ctx.beginPath();ctx.moveTo(sx+Math.cos(a)*SR*.12,sy+Math.sin(a)*SR*.12);
+           ctx.lineTo(sx+Math.cos(a)*SR,sy+Math.sin(a)*SR);ctx.stroke();}
+         const cg=ctx.createRadialGradient(sx,sy,0,sx,sy,SR*.3);
+         cg.addColorStop(0,'rgba(255,233,168,.20)');cg.addColorStop(1,'rgba(255,233,168,0)');
+         ctx.fillStyle=cg;ctx.beginPath();ctx.arc(sx,sy,SR*.3,0,7);ctx.fill();}}
       // fundo dos grupos (PSGroupBackground): disco ornado bem escuro
       for(const[gx,gy,bg]of E.TREE_GROUPS){
         if(!bg)continue;const[x,y]=px(gx,gy),r=BG_R[bg]*s;
@@ -316,10 +337,11 @@ export function Tree({ch,save,onBack,refresh}){
         }
         ctx.stroke();};
       const lw=Math.max(1,.34*s);
-      edgePass((a,b)=>!a&&!b,'rgba(96,80,54,.55)',lw);
+      edgePass((a,b)=>!a&&!b,'rgba(10,10,15,.9)',lw*2.1); /* chumbo */
+      edgePass((a,b)=>!a&&!b,'rgba(96,110,104,.55)',lw);
       edgePass((a,b)=>a!==b,'rgba(168,138,80,.85)',lw);
       edgePass((a,b)=>a&&b,'rgba(243,210,122,.25)',lw*3);
-      edgePass((a,b)=>a&&b,'#ecca7d',lw*1.4);
+      edgePass((a,b)=>a&&b,'#d4af37',lw*1.5); /* caminho de ouro */
       // maestrias primeiro (círculo grande atrás do cluster), depois o resto
       const drawNode=(id)=>{
         const n=E.TREE_NODES[id];if(n.kind==='proxy')return;
@@ -342,6 +364,13 @@ export function Tree({ch,save,onBack,refresh}){
         const variant=(alloc||can||isStart||n.kind==='mastery')?'color':'dim';
         const sheet=cell&&sheets[variant][cell[0]];
         const ir=n.kind==='mastery'?r*.96:r*.84;
+        if(n.kind!=='mastery'){ /* caco de vidro: losango atrás do ícone */
+          const shardCol=alloc||isStart?'rgba(212,175,55,.30)'
+            :can?'rgba(127,224,200,.22)':'rgba(58,53,72,.35)';
+          ctx.fillStyle=shardCol;ctx.strokeStyle='#0a0a0f';
+          ctx.lineWidth=Math.max(1,.3*s);ctx.beginPath();
+          ctx.moveTo(x,y-r*1.18);ctx.lineTo(x+r*.92,y);ctx.lineTo(x,y+r*1.18);
+          ctx.lineTo(x-r*.92,y);ctx.closePath();ctx.fill();ctx.stroke();}
         ctx.beginPath();ctx.arc(x,y,ir,0,7);
         ctx.fillStyle='#0b0a09';ctx.fill();
         const startArt=isStart?CLASS_ART[ch.cls]:null;
@@ -536,7 +565,7 @@ export function Tree({ch,save,onBack,refresh}){
     <canvas ref={ref} className="absolute inset-0 w-full h-full cursor-grab touch-none"/>
     {/* painel discreto superior esquerdo */}
     <div className="absolute top-[68px] left-3 z-10 text-left bg-black/55 border border-gold-900/70 px-3 py-2 w-[230px]">
-      <div className="text-gold-200 tracking-[.22em] text-[13px]">ÁRVORE DE PASSIVAS</div>
+      <div className="text-gold-200 tracking-[.22em] text-[13px]">SOL PARTIDO · PASSIVAS</div>
       <p className="text-parchment text-[13px] mt-1">{ch.name} · {ch.asc||ch.cls} · nível {ch.level}</p>
       <p className="text-muted text-[13px]">Pontos: <b className="text-gold-300">{E.pointsFree(ch)-pendingCost}</b> livres de {ch.points}
         {pendingCount>0&&<span className="text-gold-200"> · {pendingCount} pendente(s)</span>}

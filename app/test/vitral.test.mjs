@@ -31,3 +31,9 @@ test('inventário santo de vitral, abas-caco, soquete-joia, grade 12x5',()=>{
   assert.match(ui,/points="50,12 80,50 50,88 20,50"/);
   assert.match(h,/INV_COLS,E\.INV_ROWS/);
 });
+test('passivas sol partido: cunhas, chumbo, caminho ouro, nó-caco',()=>{
+  const t=read('../src/screens/Tree.jsx');
+  for(const k of ['SOL PARTIDO','caminho de ouro','caco de vidro','rgba(193,39,58,.10)'])
+    assert.ok(t.includes(k),k);
+  assert.match(t,/CONFIRMAR/); // alocação/confirmação mantidas
+});

@@ -45,3 +45,14 @@ pedra escura com brilho de vitral discreto nos cantos. HUD continua limpa
 Muda: nome/logo, paleta/molduras, projeção da run, chão/props, minimapa.
 Não muda: sistemas, gemas/suportes, árvore, atos/mapas/mecânicas, Eco de
 Assinatura, save (chaves antigas preservadas — personagem continua igual).
+
+## Imagens aprovadas (2027-01-01) — alvo tela a tela
+`refs-ui/identidade/vitral-negro/*.webp`: gameplay iso, criação,
+inventário/baú e passivas. Bruno: "o jogo tem que ficar assim como na
+imagem", inspiração nas mecânicas, não idêntico ao PoE. Ao iniciar,
+somente 3 classes: Quebra-Vitral (força), Vigia da Luz (destreza),
+Tecelã de Cacos (inteligência); personagens antigos preservados.
+Aplicado em ondas: criação 3 classes/poças de luz, gameplay catedral
+(rosácea/janelas/caco no inimigo/orbes rubi-teal), inventário santo de
+vitral/abas-caco/soquete-joia, passivas Sol Partido (cunhas de vidro,
+nós-caco, caminho de ouro; dados/alocação por baixo intactos).
