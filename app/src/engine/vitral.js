@@ -49,3 +49,18 @@ export const classIcon=(id,level=30)=>{
   const sc=startClassOf(id);
   if(!sc)return `/icon-${String(id).toLowerCase()}.webp`;
   return sc.iconArt.replace(/\.webp$/,stageSuffix(level)+'.webp');};
+
+// NPCs da história (base cristã, esboço do amigo do Bruno adaptado):
+// Padre é o fio condutor no refúgio; Destino é presença/teaser por
+// enquanto — ainda não é chefe jogável.
+export const NPC_ART={
+  padre:{name:'Padre',art:'/vitral/padre.webp',icon:'/vitral/icon-padre.webp'},
+  destino:{name:'Destino',art:'/vitral/destino.webp',icon:'/vitral/icon-destino.webp'},
+};
+export const PRIEST_DIALOGUE=[
+  'Eu vi o vitral da igreja rachar e a chuva cair vermelha. Cem anos depois, ainda ouço o vidro chorar.',
+  'O vitral era um véu: protegia este mundo, mas também nos ensinava a adorar reflexos.',
+  'Chamamos de amor o que muitas vezes é só paixão — desejo que consome e possui. Amor de verdade entrega, corrige e permanece.',
+  'O Destino não quer acabar com a fé. Ele quer administrá-la: possuir influentes, converter massas pelo medo e herdar as orações.',
+  'Nem toda revelação que recebo vem limpa. Parte é verdade, parte é eco dele. Discerne, filho. E quando lutares, não te tornes aquilo que combates.',
+];

@@ -163,3 +163,15 @@ e 1920×850: nome + ATRAVESSAR visíveis nos dois).
 - Futuro (Bruno): peças de equipamento equipadas compõem o visual do
   personagem — muitos assets, não agora; por enquanto progressão é
   por nível.
+
+## NPCs Padre e Destino (2027-01-02)
+- Fontes fundo preto em `personagens/media-generation-extract-only-the-old-priest-*.webp`
+  e `media-generation-recreate-the-destiny-villain-*.webp`.
+- Processados igual aos heróis: fundo preto removido, canvas 800×960,
+  pés y935. Arquivos: `app/public/vitral/padre.webp`, `destino.webp`
+  + bustos 256×256 `icon-padre.webp`, `icon-destino.webp`.
+- Uso: `NPC_ART`/`PRIEST_DIALOGUE` em `engine/vitral.js`; Padre é NPC
+  clicável no hub/refúgio com diálogo curto (véu, paixão vs amor,
+  Destino administra a fé, discernimento); Destino aparece como
+  presença/teaser no diálogo, ainda não é chefe jogável.
+- Folha de conferência: `personagens/folha-padre-destino.webp`.

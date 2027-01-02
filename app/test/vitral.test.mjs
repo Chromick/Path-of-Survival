@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert';import fs from 'node:fs';
-import {START_CLASSES,START_CLASS_IDS,displayClassName,classArt,classIcon,visualStage} from '../src/engine/vitral.js';
+import {START_CLASSES,START_CLASS_IDS,displayClassName,classArt,classIcon,visualStage,NPC_ART,PRIEST_DIALOGUE} from '../src/engine/vitral.js';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 test('criação: somente 3 classes iniciais for/des/int com nome próprio',()=>{
   assert.equal(START_CLASSES.length,3);
@@ -102,4 +102,15 @@ test('progressão visual por nível: estágios 1/2/3 nos limiares 10 e 30',()=>{
   assert.match(read('../src/screens/Menu.jsx'),/classArt\(c\.cls,c\.level\)/);
   assert.match(read('../src/screens/Menu.jsx'),/classArt\(ch\.cls,ch\.level\)/);
   assert.match(read('../src/screens/Zone.jsx'),/O vitral se fecha sobre você/);
+});
+
+test('NPCs Padre e Destino: sprites, diálogo no hub, Destino teaser',()=>{
+  for(const npc of Object.values(NPC_ART))for(const f of [npc.art,npc.icon])
+    assert.ok(fs.existsSync(new URL('../public'+f,import.meta.url)),f);
+  assert.ok(PRIEST_DIALOGUE.length>=4);
+  const all=PRIEST_DIALOGUE.join(' ');
+  for(const k of ['véu','paixão','administr','Discerne'])assert.ok(all.includes(k),k);
+  const menu=read('../src/screens/Menu.jsx');
+  for(const k of ['NPC_ART.padre.art','NPC_ART.destino.art','PRIEST_DIALOGUE','Falar com o Padre'])
+    assert.ok(menu.includes(k),k);
 });

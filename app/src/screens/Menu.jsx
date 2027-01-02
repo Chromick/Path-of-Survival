@@ -3,7 +3,7 @@ import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.j
 import Logo from '../components/Logo.jsx';
 import {VitralLogoStacked,RosaceaPool,CharCard,ActionButton,ResourceBar,StatDiamond,
   VnPanel,Caco,vnClassColor} from '../components/vitral.jsx';
-import {displayClassName,startClassOf,classArt,classIcon} from '../engine/vitral.js';
+import {displayClassName,startClassOf,classArt,classIcon,NPC_ART,PRIEST_DIALOGUE} from '../engine/vitral.js';
 import * as E from '../engine/engine.js';
 import {whiteMapWarning} from '../engine/onda7.js'; // F15
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
@@ -263,6 +263,7 @@ const NavBtn=({icon,label,sub,onClick,accent})=>(
     </span>
   </button>);
 export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg}){
+  const [priestLine,setPriestLine]=useState(-1);
   const res=ch?resistances(ch):null;const def=ch?defenses(ch):null;
   const auras=ch?(ch.loadout||[]).filter(g=>auraInfo(g.active)):[];
   return <div className="fixed inset-0 h-[100dvh] overflow-hidden flex flex-col bg-[linear-gradient(rgba(4,5,9,.72),rgba(4,5,9,.93)),url(/login-bg-v3.webp)] bg-cover bg-center">
@@ -294,6 +295,12 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
             <img src={classArt(ch.cls,ch.level)} alt={ch.cls}
               className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.95)]"/>
             <div className="absolute bottom-0 w-[min(380px,80%)] h-[26px] rounded-[50%] bg-[radial-gradient(ellipse,rgba(0,0,0,.88),transparent_70%)] pointer-events-none"/>
+            <button onClick={()=>setPriestLine(0)} title="Falar com o Padre"
+              className="group absolute left-0 bottom-0 z-20 hidden md:flex flex-col items-center">
+              <img src={NPC_ART.padre.art} alt="Padre"
+                className="h-[clamp(140px,24dvh,230px)] object-contain drop-shadow-[0_16px_18px_rgba(0,0,0,.95)] transition group-hover:brightness-125"/>
+              <span className="mt-[-8px] border border-gold-700 bg-black/75 px-2 py-0.5 text-[11px] tracking-[.25em] text-gold-200">PADRE</span>
+            </button>
           </div>
           <div className="shrink-0 w-full max-w-[680px] px-1 text-center">
             {res&&<p className="text-[12px] lg:text-sm leading-snug" title={`Bruta: fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
@@ -331,6 +338,25 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
         <button onClick={onLogout} className="text-muted hover:text-gold-200 text-xs lg:text-sm tracking-widest py-1">SAIR DA CONTA</button>
       </nav>
     </main>
+    {priestLine>=0&&<div className="absolute inset-0 z-40 flex items-end justify-center bg-black/55 p-4" onClick={()=>setPriestLine(-1)}>
+      <div className="relative w-full max-w-[860px] border border-gold-700 bg-[#0a0a0f]/95 shadow-glow" onClick={e=>e.stopPropagation()}>
+        <img src={NPC_ART.destino.art} alt="" aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 h-[240px] opacity-25 [mask-image:linear-gradient(to_left,black,transparent)]"/>
+        <div className="relative flex gap-4 p-4 lg:p-5">
+          <img src={NPC_ART.padre.icon} alt="Padre" className="h-24 w-24 lg:h-32 lg:w-32 shrink-0 border border-gold-800 object-cover"/>
+          <div className="min-w-0 flex-1">
+            <p className="tracking-[.3em] text-gold-300 text-xs">PADRE · {priestLine+1}/{PRIEST_DIALOGUE.length}</p>
+            <p className="mt-2 text-parchment text-base lg:text-lg leading-relaxed">{PRIEST_DIALOGUE[priestLine]}</p>
+            <div className="mt-4 flex gap-3">
+              {priestLine<PRIEST_DIALOGUE.length-1
+                ?<PoeButton onClick={()=>setPriestLine(priestLine+1)}>Continuar</PoeButton>
+                :<PoeButton onClick={()=>setPriestLine(-1)}>Amém</PoeButton>}
+              <PoeButton onClick={()=>setPriestLine(-1)}>Fechar</PoeButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>}
   </div>;
 }
 /* ===== CAMPANHA E MAPAS: atos, mapas, labirinto, panteão e atlas ===== */
