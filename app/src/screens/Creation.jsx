@@ -81,12 +81,15 @@ export default function Creation({onCreate,onBack}){
             <button type="button" title={`${sc.name} — ${sc.attr}`} onClick={()=>setCls(sc.id)}
               className="relative flex flex-col items-center justify-end"
               style={{height:'100%',width:'100%'}}>
-              <img src={classArt(sc.id,1)} alt={sc.name}
+              <span aria-hidden className="absolute pointer-events-none" style={{bottom:u(118),left:'50%',
+                transform:'translateX(-50%)',width:u(430),height:u(560),maxHeight:'92%',opacity:1,
+                background:`radial-gradient(52% 58% at 50% 46%,rgba(0,0,0,.46),rgba(0,0,0,.2) 58%,transparent 78%)`}}/>
+              <img src={classArt(sc.id,1)} alt={sc.name} data-stage="1"
                 className="relative object-contain object-bottom pointer-events-none transition-all"
-                style={{height:u(active?568:508),maxHeight:'calc(100% - '+u(150)+'px)',
+                style={{height:u(active?568:508),maxHeight:'calc(100% - '+u(150)+'px)',opacity:1,
                   filter:active
-                    ?`brightness(1.12) drop-shadow(0 26px 30px rgba(0,0,0,.95)) drop-shadow(0 0 34px ${sc.glow})`
-                    :'brightness(.62) saturate(.75) drop-shadow(0 22px 26px rgba(0,0,0,.95))'}}/>
+                    ?`brightness(1.24) contrast(1.1) saturate(1.14) drop-shadow(0 26px 30px rgba(0,0,0,.98)) drop-shadow(0 0 38px ${sc.glow})`
+                    :`brightness(1.08) contrast(1.08) saturate(1.08) drop-shadow(0 22px 26px rgba(0,0,0,.98)) drop-shadow(0 0 22px ${sc.glow})`}}/>
               <ClassPool color={sc.color} selected={active}
                 style={{width:u(566),maxWidth:'112%',marginTop:u(-96),
                   filter:`drop-shadow(0 0 ${u(active?42:20)}px ${sc.glow})`}}/>

@@ -69,8 +69,8 @@ export function Select({save,account,onPlay,onCreate,onDelete,onLogout}){
           <img key={c.id} src={classArt(c.cls,c.level)}
             alt={displayClassName(c.cls)}
             className="absolute left-1/2 -translate-x-1/2 object-contain"
-            style={{height:u(620),maxHeight:'calc(100% - '+u(150)+'px)',bottom:u(232),
-              filter:'drop-shadow(0 30px 34px rgba(0,0,0,.95)) drop-shadow(0 0 34px rgba(212,175,55,.18))'}}/>
+            style={{height:u(620),maxHeight:'calc(100% - '+u(150)+'px)',bottom:u(232),opacity:1,
+              filter:'brightness(1.14) contrast(1.08) saturate(1.1) drop-shadow(0 30px 34px rgba(0,0,0,.98)) drop-shadow(0 0 34px rgba(212,175,55,.28))'}}/>
         </>:<div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <Caco style={{height:u(110),opacity:.85,filter:'drop-shadow(0 0 20px rgba(212,175,55,.5))'}}/>
           <p className="uppercase" style={{fontSize:u(34),letterSpacing:'.34em',color:'#ffe9a8',

@@ -124,3 +124,9 @@ test('assets novos: inimigos chefes props banners icones tpose',()=>{
   for(const f of ['quebra-vitral','vigia-da-luz','tecela-de-cacos','padre','destino','inimigo-demonio-cacos','inimigo-acolito-sangue','inimigo-elite-imbuido','inimigo-espectro-fios'])
     assert.ok(fs.existsSync(new URL('../../refs-ui/identidade/vitral-negro/tpose/'+f+'-tpose-alpha.webp',import.meta.url)),f);
 });
+test('criação estágio 1 opaco: sem apagar não selecionados nem mostrar final',()=>{
+  const c=read('../src/screens/Creation.jsx');
+  assert.match(c,/classArt\(sc\.id,1\)/);assert.match(c,/classIcon\(cls,1\)/);
+  assert.match(c,/opacity:1/);assert.doesNotMatch(c,/brightness\(\.62\)|saturate\(\.75\)|mixBlendMode/);
+  assert.match(c,/brightness\(1\.08\)/);assert.match(c,/brightness\(1\.24\)/);
+});

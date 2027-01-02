@@ -75,6 +75,7 @@ export const RosaceaPool=({className='',style})=>
 export function PortraitFrame({src,alt='',size,style}){
   return <span className="relative block shrink-0 overflow-hidden" style={{width:size,height:size,...style}}>
     <img src={src} alt={alt} className="absolute inset-0 w-full h-full object-cover object-top"
+      style={{opacity:1,filter:'brightness(1.18) contrast(1.08) saturate(1.1)'}}
       onError={e=>{e.currentTarget.style.display='none';}}/>
     <img src="/vitral/moldura-retrato.svg" alt="" aria-hidden
       className="absolute inset-0 w-full h-full pointer-events-none"/>
