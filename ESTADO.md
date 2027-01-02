@@ -141,3 +141,5 @@ como `Path of Survival.html` (save fica no navegador onde ele jogar).
 ## Regras
 - Uma etapa por vez; playtest do Bruno fecha cada uma. Obsidian sempre atualizado.
 - Sem publicar/commit/push sem aprovação. Alvo: notebook dele e celular, no navegador.
+
+- 2027-01-02: onda assets história integrada (inimigos/chefes/NPCs/props/banners/ícones/T-pose), 333 testes.

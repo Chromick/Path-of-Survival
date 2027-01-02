@@ -3,7 +3,7 @@ import {PoeButton,ClassIcon,Toggle,Plaque,rarityBorder} from '../components/ui.j
 import Logo from '../components/Logo.jsx';
 import {VitralLogoStacked,RosaceaPool,CharCard,ActionButton,ResourceBar,StatDiamond,
   VnPanel,Caco,vnClassColor} from '../components/vitral.jsx';
-import {displayClassName,startClassOf,classArt,classIcon,NPC_ART,PRIEST_DIALOGUE} from '../engine/vitral.js';
+import {displayClassName,startClassOf,classArt,classIcon,NPC_ART,PRIEST_DIALOGUE,PROP_ART,BANNER_ART,ICON_ART} from '../engine/vitral.js';
 import * as E from '../engine/engine.js';
 import {whiteMapWarning} from '../engine/onda7.js'; // F15
 import {PATCH_INFO,ACTIVES,SUPPORTS,CURRENCIES,NOTABLES,KEYSTONES,ASC_LEVELS,ascPointsForLevel,ACTS,actInfo,mapsUnlocked,resistances,defenses,auraInfo,mapModLabels,ATLAS_NODES,canAllocateAtlas,PANTHEON,pantheonUnlocked,LABS,labUnlocked} from '../engine/engine.js';
@@ -275,10 +275,10 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
     <main className="relative flex-1 min-h-0 grid grid-cols-[104px_minmax(0,1fr)_104px] sm:grid-cols-[168px_minmax(0,1fr)_168px] lg:grid-cols-[264px_minmax(0,1fr)_264px] gap-2 lg:gap-5 px-2 lg:px-6 pb-3">
       {/* esquerda */}
       <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
-        <NavBtn icon="/sprites/item-belt.webp" label="Baú e inventário" sub="equipamento e loot" onClick={()=>onNav('hideout')}/>
+        <NavBtn icon={PROP_ART.bau} label="Baú e inventário" sub="equipamento e loot" onClick={()=>onNav('hideout')}/>
         <NavBtn icon="/sprites/orb-vaal.webp" label="Árvore de passivas" sub={ch?`${E.pointsFree(ch)} pts livres`:''} onClick={()=>onNav('tree')}/>
-        <NavBtn icon="/sprites/orb-chromatic.webp" label="Gemas" sub={ch?`${ch.loadout.length} ativas no gear`:''} onClick={()=>onNav('loadout')}/>
-        <NavBtn icon="/sprites/item-amulet.webp" label="Personagem" sub="ofensa, defesa e DPS por skill" onClick={()=>onNav('sheet')}/>
+        <NavBtn icon={ICON_ART.gemaTeal} label="Gemas" sub={ch?`${ch.loadout.length} ativas no gear`:''} onClick={()=>onNav('loadout')}/>
+        <NavBtn icon={ICON_ART.amuleto} label="Personagem" sub="ofensa, defesa e DPS por skill" onClick={()=>onNav('sheet')}/>
         <NavBtn icon="/sprites/item-helmet.webp" accent={!!ch&&!ch.asc&&(ch.ascPoints||0)>=2}
           label={ch?.asc?ch.asc:'Ascendência'}
           sub={ch?(ch.asc?`${E.ascPointsFree(ch)} pts livres · ${ch.ascPoints}/8`:(ch.ascPoints||0)>=2?'escolher no altar!':'pelo Labirinto'):''}
@@ -301,6 +301,14 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
                 className="h-[clamp(140px,24dvh,230px)] object-contain drop-shadow-[0_16px_18px_rgba(0,0,0,.95)] transition group-hover:brightness-125"/>
               <span className="mt-[-8px] border border-gold-700 bg-black/75 px-2 py-0.5 text-[11px] tracking-[.25em] text-gold-200">PADRE</span>
             </button>
+            <button onClick={()=>onNav('merchant')} title="Mercador"
+              className="group absolute right-0 bottom-0 z-20 hidden md:flex flex-col items-center">
+              <img src={NPC_ART.mercador.art} alt="Mercador" className="h-[clamp(140px,24dvh,230px)] object-contain drop-shadow-[0_16px_18px_rgba(0,0,0,.95)] transition group-hover:brightness-125"/>
+              <span className="mt-[-8px] border border-gold-700 bg-black/75 px-2 py-0.5 text-[11px] tracking-[.25em] text-gold-200">MERCADOR</span>
+            </button>
+            <img src={BANNER_ART.quebra} alt="" aria-hidden className="pointer-events-none absolute left-[8%] top-0 hidden xl:block h-[34dvh] opacity-80"/>
+            <img src={BANNER_ART.tecela} alt="" aria-hidden className="pointer-events-none absolute right-[8%] top-0 hidden xl:block h-[34dvh] opacity-80"/>
+            <img src={PROP_ART.waypoint} alt="" aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 h-[18dvh] opacity-35"/>
           </div>
           <div className="shrink-0 w-full max-w-[680px] px-1 text-center">
             {res&&<p className="text-[12px] lg:text-sm leading-snug" title={`Bruta: fogo ${res.raw.fire}% · gelo ${res.raw.cold}% · raio ${res.raw.lightning}% · caos ${res.raw.chaos}%${res.penalty?` — Maldição de Kitava −${res.penalty}%`:''} · cap ${res.cap}%`}>
@@ -329,7 +337,7 @@ export function Menu({ch,onPlayPhase,onSwitchChar,onOptions,onLogout,onNav,msg})
       {/* direita */}
       <nav className="min-w-0 flex flex-col justify-center gap-2 lg:gap-3 py-1">
         <NavBtn icon="/sprites/maps/academy-map.png" label="Atlas" sub={ch&&mapsUnlocked(ch)?`${ch.atlas?.allocated?.length||0}/${ch.atlas?.points||0} pontos · ◆ ${ch.atlas?.socketedVoidstones?.length||0}/4 voidstones`:'após o Ato 10'} onClick={onPlayPhase}/>
-        <NavBtn icon="/sprites/orb-chaos.webp" label="Mercador" sub="vender e comprar" onClick={()=>onNav('merchant')}/>
+        <NavBtn icon={ICON_ART.moedaCaco} label="Mercador" sub="vender e comprar" onClick={()=>onNav('merchant')}/>
         <NavBtn icon="/sprites/item-weapon.webp" label="Kingsmarch" accent={!!ch?.kingsmarch?.ship&&ch.kingsmarch.ship.runsLeft===0}
           sub={ch&&E.kingsmarchUnlocked(ch)?`🪙 ${(ch.kingsmarch?.gold||0).toLocaleString('pt-BR')} ouro${ch.kingsmarch?.ship?(ch.kingsmarch.ship.runsLeft>0?' · ⛵ volta em '+ch.kingsmarch.ship.runsLeft+' run(s)':' · ⛵ BARCO ATRACOU!'):''}`:'cidade dos settlers · Ato 4'}
           onClick={()=>onNav('kingsmarch')}/>

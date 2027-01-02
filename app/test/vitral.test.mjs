@@ -114,3 +114,13 @@ test('NPCs Padre e Destino: sprites, diálogo no hub, Destino teaser',()=>{
   for(const k of ['NPC_ART.padre.art','NPC_ART.destino.art','PRIEST_DIALOGUE','Falar com o Padre'])
     assert.ok(menu.includes(k),k);
 });
+test('assets novos: inimigos chefes props banners icones tpose',()=>{
+  const src=read('../src/engine/vitral.js'),run=read('../src/engine/run.js'),menu=read('../src/screens/Menu.jsx');
+  for(const k of ['ENEMY_ART','BOSS_ART','PROP_ART','BANNER_ART','ICON_ART','enemyArtFor','bossArtForAct'])assert.ok(src.includes(k),k);
+  for(const f of ['inimigo-demonio-cacos','inimigo-acolito-sangue','inimigo-elite-imbuido','inimigo-espectro-fios','chefe-odio','chefe-paixao','chefe-equilibrio','mercador','sacerdote-sangue','prop-bau','prop-bancada','prop-waypoint','banner-quebra-vitral','banner-vigia-da-luz','banner-tecela-de-cacos','gema-rubi','gema-ouro','gema-teal','frasco-vida','frasco-essencia','moeda-caco','amuleto-sol-partido'])
+    assert.ok(fs.existsSync(new URL('../public/vitral/'+f+'.webp',import.meta.url)),f);
+  assert.match(run,/enemyArtFor\(e\)/);assert.match(run,/bossArtForAct/);
+  for(const k of ['NPC_ART.mercador.art','BANNER_ART.quebra','PROP_ART.waypoint'])assert.ok(menu.includes(k),k);
+  for(const f of ['quebra-vitral','vigia-da-luz','tecela-de-cacos','padre','destino','inimigo-demonio-cacos','inimigo-acolito-sangue','inimigo-elite-imbuido','inimigo-espectro-fios'])
+    assert.ok(fs.existsSync(new URL('../../refs-ui/identidade/vitral-negro/tpose/'+f+'-tpose-alpha.webp',import.meta.url)),f);
+});

@@ -825,8 +825,8 @@ export default function Hideout({save,ch,onBack,refresh,initialPanel=null}){
       {/* ===== INVENTÁRIO ===== */}
       <section className={`flex-1 min-h-0 min-w-0 flex flex-col ${STONE} shadow-[inset_0_0_60px_rgba(0,0,0,.9)]`}>
         {header('INVENTÁRIO',<>
-          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('bench')}>⚒ Bancada</PoeButton>
-          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}>⛁ Mercador</PoeButton>
+          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('bench')}><img src="/vitral/prop-bancada.webp" alt="" className="inline h-5 w-5 object-contain"/> Bancada</PoeButton>
+          <PoeButton className="!px-2.5 !py-1 text-[12px] whitespace-nowrap" onClick={()=>setPanel('vendor')}><img src="/vitral/icon-mercador.webp" alt="" className="inline h-5 w-5 object-contain"/> Mercador</PoeButton>
         </>)}
         {/* Igual ao PoE: doll em cima, frascos, grade 12x5 larga embaixo.
             Item ocupa o retângulo dele (arma 2x4, armadura 2x3, frasco 1x2). */}

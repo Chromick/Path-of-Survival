@@ -56,7 +56,16 @@ export const classIcon=(id,level=30)=>{
 export const NPC_ART={
   padre:{name:'Padre',art:'/vitral/padre.webp',icon:'/vitral/icon-padre.webp'},
   destino:{name:'Destino',art:'/vitral/destino.webp',icon:'/vitral/icon-destino.webp'},
+  mercador:{name:'Mercador',art:'/vitral/mercador.webp',icon:'/vitral/icon-mercador.webp'},
+  sacerdote:{name:'Sacerdote de Sangue',art:'/vitral/sacerdote-sangue.webp',icon:'/vitral/icon-sacerdote-sangue.webp'},
 };
+export const ENEMY_ART={demonio:'/vitral/inimigo-demonio-cacos.webp',acolito:'/vitral/inimigo-acolito-sangue.webp',elite:'/vitral/inimigo-elite-imbuido.webp',espectro:'/vitral/inimigo-espectro-fios.webp'};
+export const BOSS_ART={odio:'/vitral/chefe-odio.webp',paixao:'/vitral/chefe-paixao.webp',equilibrio:'/vitral/chefe-equilibrio.webp'};
+export const PROP_ART={bau:'/vitral/prop-bau.webp',bancada:'/vitral/prop-bancada.webp',waypoint:'/vitral/prop-waypoint.webp'};
+export const BANNER_ART={quebra:'/vitral/banner-quebra-vitral.webp',vigia:'/vitral/banner-vigia-da-luz.webp',tecela:'/vitral/banner-tecela-de-cacos.webp'};
+export const ICON_ART={gemaRubi:'/vitral/gema-rubi.webp',gemaOuro:'/vitral/gema-ouro.webp',gemaTeal:'/vitral/gema-teal.webp',frascoVida:'/vitral/frasco-vida.webp',frascoEssencia:'/vitral/frasco-essencia.webp',moedaCaco:'/vitral/moeda-caco.webp',amuleto:'/vitral/amuleto-sol-partido.webp'};
+export const enemyArtFor=e=>e?.elite?ENEMY_ART.elite:e?.spec?.behavior==='caster'?ENEMY_ART.acolito:e?.spec?.behavior==='fast'||e?.kind==='fast'?ENEMY_ART.espectro:ENEMY_ART.demonio;
+export const bossArtForAct=act=>BOSS_ART[['odio','paixao','equilibrio'][(Math.max(1,act||1)-1)%3]];
 export const PRIEST_DIALOGUE=[
   'Eu vi o vitral da igreja rachar e a chuva cair vermelha. Cem anos depois, ainda ouço o vidro chorar.',
   'O vitral era um véu: protegia este mundo, mas também nos ensinava a adorar reflexos.',

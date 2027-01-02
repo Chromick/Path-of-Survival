@@ -37,6 +37,7 @@ import {eventEligible,EVENT_KINDS,EVENT_SCHEDULE,EVENT_META,SHRINE_DURATION,shri
  rollMercenary,mercenaryStats,AFFLICTION_DURATION,WISP_TYPES,wispLootFor,wispDropChance,
  KALANDRA_DURATION,KALANDRA_RADIUS,KALANDRA_ALIVE_CAP,kalandraReward,
  crucibleReward,synthesisReward,mapBossKitForTier,mapBossReward,vesselDropChance} from './events.js'; // Ondas 1+2B+3+4+5+6: eventos (lógica pura)
+import {enemyArtFor,bossArtForAct} from './vitral.js';
 import {evaluateLoot,normalizeLootFilter,nextLootFilter,lootFilterLabel,LOOT_FILTERS} from './lootfilter.js'; // S24
 import {manaCostFor,manaRegenFor,enemyDamageType,blockChanceFor,esRechargeAmount,tinctureBurnPerSec,trapCap,flaskChargesForKill,buffList,weatherFor,isHardcore,isSSF,leagueAfterDeath,leagueLabel} from './onda7.js'; // Onda 7
 import {applyMinionDamage,gemDamageFactor,omenSpec,sceneDepthSpec} from './onda8.js'; // Onda 8
@@ -167,9 +168,8 @@ const SPR={};for(const n of['zombie','skeleton','demon','boss']){const i=new Ima
 const ENEMY_ACT={};for(let a=1;a<=10;a++){const i=new Image();i.src='/sprites/enemy-act'+a+'.webp';ENEMY_ACT[a]=i;}
 const PROP_ACT={};for(let a=1;a<=10;a++){const i=new Image();i.src='/sprites/prop-act'+a+'.webp';PROP_ACT[a]=i;}
 const ENEMY_SPR={};for(const pool of[...Object.values(ACT_ENEMIES),LAB_ENEMIES])for(const sp of pool){const i=new Image();i.src='/sprites/'+sp.sprite;ENEMY_SPR[sp.slug]=i;}
-function enemySprite(e){const a=runSel.kind==='act'?runSel.act:runSel.kind==='lab'?3:runSel.kind==='delve'?4:runSel.kind==='temple'?7:runSel.kind==='heistrun'?9:runSel.kind==='sanctum'?8:(((runSel.tier||14)-1)%10)+1;
-  const img=(e&&e.spec&&ENEMY_SPR[e.spec.slug])||ENEMY_ACT[a];
-  return img&&img.complete&&img.naturalWidth?img:tintedSprite(e&&e.elite?'demon':'zombie');}
+const VITRAL_SPR={};function vitralSpr(src){if(!VITRAL_SPR[src]){const i=new Image();i.src=src;VITRAL_SPR[src]=i;}const i=VITRAL_SPR[src];return i.complete&&i.naturalWidth?i:null;}
+function enemySprite(e){return vitralSpr(enemyArtFor(e))||tintedSprite(e&&e.elite?'demon':'zombie');}
 const ALLY={};for(const n of['zombie','skeleton','golem','totem','trap','spectre','spirit','reaper','guardian','skitterbot','relic','clone','minion']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
 /* Aliados identidade PoE v2: golem por elemento, totem ancestral */
 for(const n of['raging-spirit','zombie-v2','skeleton-v2','golem-flame','golem-ice','golem-lightning','golem-stone','totem-v2','spectre-v2']){const i=new Image();i.src='/sprites/ally-'+n+'.webp';ALLY[n]=i;}
@@ -185,8 +185,7 @@ function allySprite(ent){let k=ent.kind;
   return img&&img.complete&&img.naturalWidth?img:null;}
 const BOSS_SPR={};for(const n of['brutus','vaal','dominus','malachai','kitava','tsoagoth','arakaali','solaris-lunaris','trindade','izaro']){const i=new Image();i.src='/sprites/boss-'+n+'-v2.webp';BOSS_SPR[n]=i;}
 const BOSS_BY_ACT=['brutus','vaal','dominus','malachai','kitava','tsoagoth','arakaali','solaris-lunaris','trindade','kitava'];
-function bossSprite(e){const n=(e&&e.kit&&e.kit.slug)||(runSel.kind==='lab'?'izaro':runSel.kind==='act'?BOSS_BY_ACT[runSel.act-1]:null);
-  const img=n&&BOSS_SPR[n];return img&&img.complete&&img.naturalWidth?img:tintedSprite('boss');}
+function bossSprite(e){const act=runSel.kind==='act'?runSel.act:(((runSel.tier||1)-1)%3)+1;return vitralSpr(bossArtForAct(act))||tintedSprite('boss');}
 const GROUND=new Image();GROUND.src='/arena-ground.webp';
 const GROUNDS={};for(let a=1;a<=10;a++){const i=new Image();i.src='/ground-act'+a+'.webp';GROUNDS['act'+a]=i;}
 {const i=new Image();i.src='/ground-map.webp';GROUNDS.map=i;GROUNDS.lab=i;GROUNDS.invitation=i;

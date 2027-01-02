@@ -175,3 +175,12 @@ e 1920×850: nome + ATRAVESSAR visíveis nos dois).
   Destino administra a fé, discernimento); Destino aparece como
   presença/teaser no diálogo, ainda não é chefe jogável.
 - Folha de conferência: `personagens/folha-padre-destino.webp`.
+
+## Onda assets história (2027-01-02)
+- Inimigos 800x960 alpha: inimigo-demonio-cacos, inimigo-acolito-sangue, inimigo-elite-imbuido, inimigo-espectro-fios. Zona: elite=imbuído, caster=acólito, fast=espectro, demais=demônio.
+- Chefes: chefe-odio, chefe-paixao, chefe-equilibrio; campanha/mapas ciclam por ato/tier.
+- NPCs: padre, destino, mercador (hub clicável), sacerdote-sangue (biblioteca).
+- Props/banners: prop-bau, prop-bancada, prop-waypoint, banner-quebra-vitral/vigia-da-luz/tecela-de-cacos.
+- Ícones 512: gema-rubi/ouro/teal, frasco-vida/essencia, moeda-caco, amuleto-sol-partido.
+- T-pose alpha 1200x960 em tpose/*-tpose-alpha.webp: 3 heróis estágio3, padre, destino, 4 inimigos. Ressalva: Quebra saiu A-pose diagonal, regenerar antes rig.
+- Pipeline animação futura: T-pose limpa -> recorte peças (cabeça/torso/braços/pernas/capa) -> pivôs -> idle respiração, walk bob/pernas, attack arco arma, hit flash/recuo; sprites atuais frontais sem animação desenhada.

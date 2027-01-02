@@ -73,3 +73,6 @@ nv.10–29, estágio 3 armadura completa nv.30+), com aviso no jogo ao
 cruzar o limiar: "O vitral se fecha sobre você". Futuro desejado: as
 peças de equipamento equipadas compõem o visual do personagem (muitos
 assets/mudanças; fica pra depois).
+
+## Assets e T-pose (2027-01-02)
+Inimigos, chefes Ódio/Paixão/Equilíbrio, NPCs, props, banners e ícones integrados conforme ASSETS.md. T-poses alpha para animação futura; Quebra em A-pose regenerar antes rig.
